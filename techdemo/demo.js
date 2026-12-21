@@ -10,11 +10,17 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { maakWereldBeeld } from '../wereld/js/beeld.js';
+import { boomVorm } from '../wereld/js/render.js';
+import { TREES, T } from '../wereld/js/world.js';
 
+// het vangnet van de wereld mag geen eigen nabewerking bouwen (dan loopt het beeld buiten onze keten om en lijken effecten niets te doen)
+if (!/[?&]vast=1/.test(location.search)) try { history.replaceState(null, '', location.pathname + (location.search ? location.search + '&' : '?') + 'vast=1' + location.hash); } catch {}
 const q = new URLSearchParams(location.search);
 const $ = id => document.getElementById(id);
 const B = maakWereldBeeld({ canvas: $('c'), ui: false, seed: +(q.get('seed') || 3), zonderNabewerking: true, opFrame: (dt, t) => perBeeld(dt, t) });
 const R = B.renderer, scene = B.scene, camera = B.camera;
+// shaderfouten opvangen en tonen (op de iPhone zie je de console niet)
+const fouten = []; R.debug.onShaderError = (gl, prog, vs, fs) => { const l = (gl.getShaderInfoLog(fs) || gl.getShaderInfoLog(vs) || gl.getProgramInfoLog(prog) || '').trim().split('\n')[0]; fouten.push(l); console.error('demo shaderfout', l); };
 const zon = scene.children.find(o => o.isDirectionalLight), hemi = scene.children.find(o => o.isHemisphereLight);
 
 /* ---------- pixelverhouding: de demo beslist, het vangnet van de wereld niet ---------- */
@@ -27,42 +33,80 @@ addEventListener('resize', () => setTimeout(() => { setPR(PR); R.setSize(innerWi
 const D = {
   uTijd: { value: 0 }, uStreek: { value: 0 }, uGolf: { value: 0 }, uPlas: { value: 0 }, uWindLaag: { value: 0 },
   uDun: { value: 0 }, uDunA: { value: 35 }, uDunB: { value: 140 },
+  uAOh: { value: 0 }, uHoog: { value: null }, uVer: { value: 0 }, uVerD: { value: 140 }, uTex: { value: 0 }, uTexK: { value: null },
+  uKom: { value: 0 }, uCel: { value: 0 }, uImp: { value: 0 }, uImpD: { value: 170 },
 };
+const DEC = 'uniform float uTijd, uStreek, uGolf, uPlas, uWindLaag, uDun, uDunA, uDunB, uAOh, uVer, uVerD, uTex, uKom, uCel, uImp, uImpD; uniform sampler2D uHoog, uTexK;\n';
 
 /* ---------- shaders van de wereld uitbreiden ---------- */
-// fragment: vlak voor de nevel (de nevel van de wereld legt zich er nog over). vWP, vWN, vMat en vn() bestaan in elke gepatchte shader.
+// fragment: vlak voor de nevel (de nevel van de wereld legt zich er nog over). vWP, vWN, vMat, vn(), uSchMat en uWeerMap bestaan in elke gepatchte shader.
 const FRAG = /* glsl */`
 { vec3 dN = normalize(vWN); float dD = length(vWP - cameraPosition);
+  float dh1 = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
+  // hoekschaduw uit de hoogtekaart: hoeveel hoger land rondom ligt (dalbodem, voet van een terras of klif) bepaalt hoeveel hemel je ziet
+  if (uAOh > 0. && dD < 400.) {
+    vec2 ts = vec2(textureSize(uHoog, 0)); float occ = 0.;
+    for (int k = 0; k < 8; k++) { float a = float(k) * .785 + dh1 * .785; vec2 d = vec2(cos(a), sin(a));
+      for (int j = 0; j < 2; j++) { float r = j == 0 ? 3. : 9.; vec2 q = vWP.xz + d * r;
+        float rowf = q.y / uWeerMap.y * ts.y, colf = q.x / uWeerMap.x * ts.x - .5 * mod(floor(rowf + .5), 2.);
+        float h = texture2D(uHoog, (vec2(colf, rowf) + .5) / ts).r; occ += clamp((h - vWP.y - .4) / r, 0., 1.); } }
+    gl_FragColor.rgb *= 1. - uAOh * .6 * occ / 16.; }
+  // geschilderde textuur zonder herhaling: twee monsters per beeldpunt, elk met een andere draaiing en verschuiving per tegel, gemengd met ruis
+  if (uTex > 0. && dD < 150. && (abs(vMat - 13.) < .5 || abs(vMat - 14.) < .5 || abs(vMat - 16.) < .5 || abs(vMat - 17.) < .5 || abs(vMat - 19.) < .5 || abs(vMat - 10.) < .5 || abs(vMat - 15.) < .5)) {
+    vec3 an = abs(dN); vec2 uv = an.y > .7 ? vWP.xz : an.x > an.z ? vWP.zy : vWP.xy; uv *= abs(vMat - 19.) < .5 ? .9 : .45;
+    vec2 t1 = floor(uv), t2 = floor(uv + .5);
+    float r1 = fract(sin(dot(t1, vec2(41.3, 289.1))) * 43758.5) * 6.283, r2 = fract(sin(dot(t2, vec2(17.7, 113.5))) * 43758.5) * 6.283;
+    mat2 R1 = mat2(cos(r1), -sin(r1), sin(r1), cos(r1)), R2 = mat2(cos(r2), -sin(r2), sin(r2), cos(r2));
+    float s1 = texture2D(uTexK, R1 * uv + r1).r, s2 = texture2D(uTexK, R2 * (uv + .5) + r2).r;
+    vec2 f = abs(fract(uv) - .5), f2 = abs(fract(uv + .5) - .5); float w = smoothstep(.0, .5, max(f.x, f.y) - max(f2.x, f2.y) + .25);
+    float s = mix(s1, s2, clamp(w, 0., 1.));
+    gl_FragColor.rgb *= clamp(1. + (s - .5) * 2.8 * uTex * smoothstep(150., 50., dD), .45, 1.6); }
+  // zonvlekken door het bladerdak: op grond die in de schaduw ligt, ronde vlekjes zon die zacht bewegen
+  #ifdef DEMO_TERR
+  #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0 && defined( SHADOWMAP_TYPE_PCF )
+  if (uKom > 0. && dD < 140. && (vMat < 1.5 || abs(vMat - 3.) < .5 || abs(vMat - 4.) < .5 || abs(vMat - 25.) < .5 || abs(vMat - 26.) < .5)) {
+    vec4 sc = uSchMat * vec4(vWP, 1.);
+    float lit = (sc.x > 0. && sc.x < 1. && sc.y > 0. && sc.y < 1. && sc.z < 1.) ? texture(directionalShadowMap[0], vec3(sc.xy, sc.z - .002)) : 1.;
+    if (lit < .5) { vec2 w = vWP.xz * 1.5 + vec2(sin(uTijd * .9), cos(uTijd * .7)) * .2 * uWind;
+      float s = smoothstep(.5, .56, vn(w) * .6 + vn(w * 2.3 + 5.) * .4);
+      gl_FragColor.rgb = mix(gl_FragColor.rgb, gl_FragColor.rgb * vec3(1.9, 1.75, 1.45), s * .8 * uKom * smoothstep(-.02, .2, uSunDir.y)); } }
+  #endif
+  #endif
   // wind door gras en akkers: brede lichte golven die met de wind meeschuiven (Ghibli)
   if (uGolf > 0. && (vMat < .5 || abs(vMat - 9.) < .5 || abs(vMat - 25.) < .5 || abs(vMat - 22.) < .5)) {
     vec2 wq = vWP.xz * .045 + vec2(uTijd * .32, uTijd * .11);
     float g = smoothstep(.55, .95, vn(wq) * .7 + vn(wq * 2.7 + 3.1) * .3);
     gl_FragColor.rgb *= 1. + g * .16 * uGolf * smoothstep(260., 60., dD); }
-  // plassen na regen: op vlakke stukken grond donkere natte vlekken die de hemel spiegelen
-  if (uPlas > 0. && dN.y > .985 && vMat < 12.5 && vMat != 10.) {
-    float nz = vn(vWP.xz * .38) * .75 + vn(vWP.xz * 1.3 + 7.) * .25;
-    float m = smoothstep(.55, .57, nz) * uPlas, rand = smoothstep(.5, .55, nz) * (1. - m) * uPlas;
+  // plassen na regen: in de laagtes van paden, aarde en plein, donker en spiegelend, met een natte rand
+  if (uPlas > 0. && dN.y > .985 && (abs(vMat - 3.) < .5 || abs(vMat - 4.) < .5 || abs(vMat - 5.) < .5 || abs(vMat - 6.) < .5 || abs(vMat - 8.) < .5)) {
+    float nz = vn(vWP.xz * .55) * .7 + vn(vWP.xz * 1.9 + 7.) * .3;
+    float m = smoothstep(.58, .6, nz) * uPlas, rand = smoothstep(.52, .58, nz) * (1. - m) * uPlas;
     vec3 V = normalize(cameraPosition - vWP); float fr = .2 + .8 * pow(1. - max(V.y, 0.), 3.);
     vec3 Rf = reflect(-V, vec3(0., 1., 0.)); float sp = pow(max(dot(Rf, uSunDir), 0.), 300.) * 3.;
-    vec3 spiegel = mix(uSkyTop * .8, uSkyTop * 1.15 + vec3(.05), smoothstep(0., .6, Rf.y)) + uSunHaze * sp;
-    gl_FragColor.rgb *= 1. - rand * .35;   // natte rand rond de plas
+    vec2 golfje = vec2(vn(vWP.xz * 6. + uTijd * .5), vn(vWP.zx * 6. - uTijd * .4)) - .5;
+    vec3 spiegel = mix(uSkyTop * .8, uSkyTop * 1.15 + vec3(.05), smoothstep(0., .6, Rf.y + golfje.x * .05)) + uSunHaze * sp;
+    gl_FragColor.rgb *= 1. - rand * .38;
     gl_FragColor.rgb = mix(gl_FragColor.rgb, mix(gl_FragColor.rgb * .35, spiegel, fr), m); }
-  // penseelstreken vast op het oppervlak: korte streken langs de hoogtelijnen (en rond de kruinen), met een ribbel van het penseel
+  // penseelstreken vast op het oppervlak: op wanden langs de hoogtelijnen, op vlakke grond in een trage wervelende richting (zoals een schilder
+  // die met de vorm meegaat); elke streek iets eigen van tint, met de ribbels van het penseel
   if (uStreek > 0.) {
-    vec3 tg = cross(dN, vec3(0., 1., 0.)); tg = dot(tg, tg) < 1e-3 ? vec3(1., 0., 0.) : normalize(tg); vec3 bt = cross(dN, tg);
-    float sc = 1. / max(1., dD / 35.);   // verder weg grotere streken, zoals een schilder werkt
+    vec3 tg; if (abs(dN.y) > .85) { float a = (vn(vWP.xz * .035) * .7 + vn(vWP.xz * .11) * .3) * 9.; tg = vec3(cos(a), 0., sin(a)); }
+    else tg = cross(dN, vec3(0., 1., 0.));
+    tg = tg - dN * dot(tg, dN); tg = dot(tg, tg) < 1e-4 ? vec3(1., 0., 0.) : normalize(tg); vec3 bt = cross(dN, tg);
+    float sc = 1. / max(1., dD / 30.);
     vec2 sq = vec2(dot(vWP, tg), dot(vWP, bt)) * sc;
-    vec2 st = sq * vec2(1.4, 5.); float rij = floor(st.y); st.x += rij * .37;
-    vec2 sid = vec2(floor(st.x), rij); float h = fract(sin(dot(sid, vec2(12.9898, 78.233))) * 43758.5453);
-    float rib = vn(vec2(sq.x * 1.3, sq.y * 34.)) - .5;
-    float k = (h - .5) * .34 + rib * .2;
+    vec2 st = sq * vec2(1.5, 5.5); float rij = floor(st.y); st.x += rij * .37 + fract(sin(rij * 7.1) * 91.3) * .8;
+    vec2 sid = vec2(floor(st.x), rij); float h = fract(sin(dot(sid, vec2(12.9898, 78.233))) * 43758.5453), h2 = fract(h * 13.7 + .31), h3 = fract(h * 7.9 + .67);
+    vec2 inS = fract(st) - .5; float kop = smoothstep(.5, .38, abs(inS.x)) * smoothstep(.5, .3, abs(inS.y));   // streek dunner aan begin en einde
+    float rib = vn(vec2(sq.x * 1.3, sq.y * 38.)) - .5;
     float lum = dot(gl_FragColor.rgb, vec3(.3, .59, .11));
-    gl_FragColor.rgb *= 1. + k * uStreek;
-    gl_FragColor.rgb = mix(gl_FragColor.rgb, mix(vec3(lum), gl_FragColor.rgb, 1.15), uStreek * .5); }
+    vec3 tint = vec3(1. + (h - .5) * .16, 1. + (h2 - .5) * .1, 1. + (h3 - .5) * .16);
+    gl_FragColor.rgb = mix(gl_FragColor.rgb, gl_FragColor.rgb * tint * (1. + (h - .5) * .22 + rib * .16 * kop), uStreek);
+    gl_FragColor.rgb = mix(gl_FragColor.rgb, mix(vec3(lum), gl_FragColor.rgb, 1.12), uStreek * .5); }
 }
 `;
-// vertex: wind in de lage planten en minder kussens op afstand. Vlak voor de projectie; 'transformed' is de vorm van één exemplaar.
-const VERT = (wind, dun) => /* glsl */`
+// vertex: wind in de lage planten, minder kussens op afstand, verre bomen weg (de beeldjes nemen over). Vlak voor de projectie.
+const VERT = (wind, dun, boom) => /* glsl */`
 {
   #ifdef USE_INSTANCING
   vec3 ip = (modelMatrix * instanceMatrix * vec4(0., 0., 0., 1.)).xyz;
@@ -73,27 +117,74 @@ const VERT = (wind, dun) => /* glsl */`
     transformed.xz += vec2(.06, .035) * hh * f * uWindLaag * uWind; }` : ''}
   ${dun ? `if (uDun > 0.) { float dd = distance(ip, cameraPosition); float hs = fract(sin(dot(ip.xz, vec2(12.9898, 78.233))) * 43758.5453);
     if (hs < uDun * smoothstep(uDunA, uDunB, dd)) transformed *= 0.; }` : ''}
+  ${boom ? `if (uImp > 0. && distance(ip.xz, cameraPosition.xz) > uImpD) transformed *= 0.;` : ''}
 }
 `;
+// grond veraf lichter: in de grondshader van de wereld de duurste lagen (kussenpatroon, droogtebarsten, afspoeling) overslaan voorbij uVerD,
+// met een gerafelde grens (bayer) zodat er geen harde ring komt
+const VERAF = [
+  ['if (!vert && m < 1.5) c = kussens(c, p, n, m, fw);', 'if (!vert && m < 1.5 && (uVer < .5 || length(p - cameraPosition) < uVerD + 30. * bayer(gl_FragCoord.xy))) c = kussens(c, p, n, m, fw);'],
+  ['diffuseColor.rgb = droogLaag(diffuseColor.rgb, vWP, normalize(vWN), m);', 'if (uVer < .5 || length(vWP - cameraPosition) < uVerD + 30. * bayer(gl_FragCoord.xy)) diffuseColor.rgb = droogLaag(diffuseColor.rgb, vWP, normalize(vWN), m);'],
+  ['diffuseColor.rgb = erosieLaag(diffuseColor.rgb, vWP, normalize(vWN), m);', 'if (uVer < .5 || length(vWP - cameraPosition) < uVerD * 1.5 + 30. * bayer(gl_FragCoord.xy)) diffuseColor.rgb = erosieLaag(diffuseColor.rgb, vWP, normalize(vWN), m);'],
+];
 const WIND = new Set(['kussen', 'pol', 'tijm', 'asfodel', 'riet', 'struik', 'kapper', 'ferula', 'bloem', 'brem', 'mirte']);
 const DUN = new Set(['kussen', 'pol', 'tijm', 'asfodel', 'steen']);
-const gepatcht = new WeakSet();
+const BOOM = new Set(['parasolden', 'tamarisk', 'steenlinde', 'aleppoden', 'mastiek', 'oleander', 'johannesbrood', 'eik', 'jeneverbes', 'olijf', 'populier', 'plataan', 'den', 'amandel', 'steeneik', 'ceder', 'esdoorn', 'cipres', 'granaat', 'vijg', 'wegedoorn']);
+const gepatcht = new WeakSet(); let verafGevonden = 0;
 function patchMat(mat, kind) {
-  if (!mat || gepatcht.has(mat) || !mat.onBeforeCompile || mat.onBeforeCompile === THREE.Material.prototype.onBeforeCompile) return 0;
+  if (!mat || gepatcht.has(mat)) return 0;
+  if (kind === 'person') return patchFiguur(mat);
+  if (!mat.onBeforeCompile || mat.onBeforeCompile === THREE.Material.prototype.onBeforeCompile) return 0;
   gepatcht.add(mat);
   const vorige = mat.onBeforeCompile, sleutel = mat.customProgramCacheKey ? mat.customProgramCacheKey.bind(mat) : () => '';
-  const wind = WIND.has(kind), dun = DUN.has(kind);
+  const wind = WIND.has(kind), dun = DUN.has(kind), boom = BOOM.has(kind), terr = kind === 'cell';
   mat.onBeforeCompile = (sh, r) => { vorige.call(mat, sh, r);
     if (!sh.fragmentShader.includes('#ifdef USE_FOG\n{ vec3 V = vWP')) return;   // niet de gewone patch van de wereld: niets doen
     Object.assign(sh.uniforms, D);
-    const dec = 'uniform float uTijd, uStreek, uGolf, uPlas, uWindLaag, uDun, uDunA, uDunB;\n';
-    sh.fragmentShader = dec + sh.fragmentShader.replace('#ifdef USE_FOG\n{ vec3 V = vWP', FRAG + '#ifdef USE_FOG\n{ vec3 V = vWP');
-    if (wind || dun) sh.vertexShader = dec + sh.vertexShader.replace('#include <project_vertex>', VERT(wind, dun) + '#include <project_vertex>');
+    let f = sh.fragmentShader.replace('#ifdef USE_FOG\n{ vec3 V = vWP', FRAG + '#ifdef USE_FOG\n{ vec3 V = vWP');
+    if (terr) for (const [a, b] of VERAF) if (f.includes(a)) { f = f.replace(a, b); verafGevonden++; }
+    sh.fragmentShader = (terr ? '#define DEMO_TERR\n' : '') + DEC + f;
+    if (wind || dun || boom) sh.vertexShader = DEC + sh.vertexShader.replace('#include <project_vertex>', VERT(wind, dun, boom) + '#include <project_vertex>');
   };
-  mat.customProgramCacheKey = () => sleutel() + '|demo' + (wind ? 'w' : '') + (dun ? 'd' : '');
+  mat.customProgramCacheKey = () => sleutel() + '|demo' + (wind ? 'w' : '') + (dun ? 'd' : '') + (boom ? 'b' : '') + (terr ? 't' : '');
   mat.needsUpdate = true; return 1;
 }
-function patchAlles() { let n = 0; scene.traverse(o => { if (!o.material) return; const k = (o.userData.kind || '') + ''; for (const m of [].concat(o.material)) n += patchMat(m, k); }); return n; }
+// figuren: vlakke tinten (drie lichtbanden) en een donkere rand aan de omtrek, zoals getekende figuren voor een geschilderde achtergrond
+function patchFiguur(mat) {
+  gepatcht.add(mat);
+  const vorige = mat.onBeforeCompile && mat.onBeforeCompile !== THREE.Material.prototype.onBeforeCompile ? mat.onBeforeCompile : null, sleutel = mat.customProgramCacheKey ? mat.customProgramCacheKey.bind(mat) : () => '';
+  mat.onBeforeCompile = (sh, r) => { if (vorige) vorige.call(mat, sh, r); sh.uniforms.uCel = D.uCel;
+    sh.fragmentShader = 'uniform float uCel;\n' + sh.fragmentShader.replace('#include <dithering_fragment>', `#include <dithering_fragment>
+      if (uCel > 0.) { vec3 c = gl_FragColor.rgb; float l = dot(c, vec3(.3, .59, .11)), b = l < .18 ? .62 : l < .42 ? .82 : 1.;
+        vec3 vlak = c / max(l, 1e-3) * mix(l, .36 * b + .08, .75);
+        float rim = 1. - abs(dot(normalize(vNormal), normalize(vViewPosition)));
+        vlak *= 1. - smoothstep(.62, .8, rim) * .65;
+        gl_FragColor.rgb = mix(c, vlak, uCel); }`); };
+  mat.customProgramCacheKey = () => sleutel() + '|demofig'; mat.needsUpdate = true; return 1;
+}
+function patchAlles() { let n = 0; scene.traverse(o => { if (!o.material) return; const k = (o.userData.kind || o.userData.pick || '') + ''; for (const m of [].concat(o.material)) n += patchMat(m, k); }); return n; }
+
+/* ---------- hoogtekaart, textuur, streek ---------- */
+function maakHoogte() {
+  const W = B.W, top = B.terr.top, n = W.W * W.H, a = new Uint16Array(n);
+  for (let i = 0; i < n; i++) a[i] = THREE.DataUtils.toHalfFloat(top[i] ?? 0);
+  const t = new THREE.DataTexture(a, W.W, W.H, THREE.RedFormat, THREE.HalfFloatType); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; D.uHoog.value = t;
+}
+function maakSteen() {   // een korrelige, geschilderde steen- en pleistertextuur: vegen, vlekjes en fijne barstjes
+  const S = 512, cv = document.createElement('canvas'); cv.width = cv.height = S; const x = cv.getContext('2d');
+  x.fillStyle = '#808080'; x.fillRect(0, 0, S, S); let z = 7; const r = () => (z = (z * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 2600; i++) { const g = 40 + r() * 175 | 0; x.fillStyle = `rgba(${g},${g},${g},${.1 + r() * .22})`; x.save(); x.translate(r() * S, r() * S); x.rotate(r() * 6.283);
+    x.beginPath(); x.ellipse(0, 0, 4 + r() * 26, 2 + r() * 7, 0, 0, 6.283); x.fill(); x.restore(); }
+  x.strokeStyle = 'rgba(40,40,40,.35)'; x.lineWidth = 1;
+  for (let i = 0; i < 40; i++) { let px = r() * S, py = r() * S; x.beginPath(); x.moveTo(px, py); for (let k = 0; k < 8; k++) { px += (r() - .5) * 30; py += (r() - .5) * 30; x.lineTo(px, py); } x.stroke(); }
+  const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; D.uTexK.value = t;
+}
+function maakStreekTextuur() {   // één penseelstreek: dichter in het midden, haren als lijnen, gerafelde uiteinden
+  const cv = document.createElement('canvas'); cv.width = 128; cv.height = 64; const x = cv.getContext('2d'); let z = 3; const r = () => (z = (z * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 70; i++) { const y = 10 + r() * 44, l = 10 + r() * 18, e = 128 - 8 - r() * 22; x.strokeStyle = `rgba(255,255,255,${.35 + r() * .6})`; x.lineWidth = 1.5 + r() * 3;
+    x.beginPath(); x.moveTo(l, y); x.bezierCurveTo(40, y + (r() - .5) * 8, 90, y + (r() - .5) * 8, e, y + (r() - .5) * 6); x.stroke(); }
+  const t = new THREE.CanvasTexture(cv); return t;
+}
 
 /* ---------- wolken aan de hemel ---------- */
 const sky = scene.children.find(o => o.material?.uniforms?.uTop);
@@ -226,6 +317,49 @@ function maakVuren() {
   if (plekken.length) { const [x, y, z] = B.celXYZ(plekken[0]); zwermMid = [x, y, z]; }
 }
 
+/* ---------- bomen: kruinvormen, verre beeldjes, kruinen uit streken ---------- */
+// dezelfde vormregels als de wereld (boomVorm): per soort en variant de bladklompen (middelpunt, straal, kleur)
+const KLEIN = new Set(['kussen', 'tijm', 'asfodel', 'kapper', 'wijnrank', 'ferula', 'struik', 'brem', 'mirte', 'wegedoorn', 'mastiek', 'riet']);
+const variantVan = t => { const n = TREES[t.type]; if (KLEIN.has(n)) return 1; if (t.old || t.hak || t.s > 1.32) return 0; const h = Math.sin(t.x * 7.13 + t.z * 3.71) * 9631.7; return 1 + ((h - Math.floor(h)) < .5 ? 0 : 1); };
+const KLOMP = new Map();
+function klompen(t) { const k = t.type * 8 + variantVan(t); if (!KLOMP.has(k)) { const v = boomVorm(t.type, k & 7); KLOMP.set(k, v ? v.filter(p => p.klomp || (p.ico && p.m !== 31)) : []); } return KLOMP.get(k); }
+// verre bomen als één schijfje (beeldje) met de gemiddelde kruinkleur: vanaf uImpD neemt dit de plaats in van de echte boom
+let imp = null;
+function maakImpostors() {
+  const L = B.W.trees.filter(t => !t.dood && !KLEIN.has(TREES[t.type]));
+  const pos = new Float32Array(L.length * 3), col = new Float32Array(L.length * 3), sz = new Float32Array(L.length), c = new THREE.Color(), som = new THREE.Color();
+  L.forEach((t, i) => { const ks = klompen(t); const sc = t.s * (t.old ? 1.2 : 1); let hy = 0, r = 0; som.setRGB(0, 0, 0);
+    for (const p of ks) { hy += p.t[1]; r = Math.max(r, Math.hypot(p.t[0], p.t[2]) + p.s[0]); som.add(c.set(p.c)); }
+    const n = Math.max(1, ks.length); const y = (B.hoogteOp?.(t.x, t.z) ?? 0) + hy / n * sc;
+    pos.set([t.x, y, t.z], i * 3); som.multiplyScalar(.82 / n); col.set([som.r, som.g, som.b], i * 3); sz[i] = Math.max(1.5, r * 2 * sc); });
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('sz', new THREE.BufferAttribute(sz, 1));
+  const cv = document.createElement('canvas'); cv.width = cv.height = 64; const x = cv.getContext('2d'); const gr = x.createRadialGradient(32, 36, 4, 32, 32, 31);
+  gr.addColorStop(0, '#fff'); gr.addColorStop(.75, '#ddd'); gr.addColorStop(1, 'rgba(160,160,160,0)'); x.fillStyle = gr; x.beginPath(); x.arc(32, 32, 31, 0, 6.283); x.fill();
+  const m = new THREE.PointsMaterial({ size: 1, vertexColors: true, map: new THREE.CanvasTexture(cv), alphaTest: .5, sizeAttenuation: true, fog: true });
+  m.onBeforeCompile = sh => { sh.uniforms.uImpD = D.uImpD; sh.vertexShader = 'attribute float sz; uniform float uImpD;\n' + sh.vertexShader.replace('gl_PointSize = size;', 'gl_PointSize = size * sz;')
+    .replace('#include <project_vertex>', '#include <project_vertex>\n if (distance((modelMatrix * vec4(position, 1.)).xz, cameraPosition.xz) < uImpD) gl_Position = vec4(2., 2., 2., 1.);'); };
+  imp = new THREE.Points(g, m); imp.frustumCulled = false; imp.visible = false; laag.add(imp);
+}
+// kruinen uit streken: rond elke bladklomp van de bomen bij het dorp kaartjes met een penseelstreek, schuin op het oppervlak van de kruin
+let kaart = null;
+function maakKaarten() {
+  const tg = B.controls.target, L = B.W.trees.filter(t => !t.dood && Math.hypot(t.x - tg.x, t.z - tg.z) < 130);
+  const rij = []; let z = 11; const r = () => (z = (z * 16807) % 2147483647) / 2147483647;
+  for (const t of L) { const sc = t.s * (t.old ? 1.2 : 1), y0 = B.hoogteOp?.(t.x, t.z) ?? 0, cr = Math.cos(t.rot), sr = Math.sin(t.rot);
+    for (const p of klompen(t)) { const rr = Math.max(p.s[0], p.s[2]) * sc, n = Math.min(40, Math.max(4, Math.round(rr * rr * 3.2)));
+      const cx = t.x + (p.t[0] * cr + p.t[2] * sr) * sc, cz = t.z + (-p.t[0] * sr + p.t[2] * cr) * sc, cy = y0 + p.t[1] * sc;
+      for (let k = 0; k < n; k++) { const u = r() * 2 - 1, a = r() * 6.283, w = Math.sqrt(1 - u * u); const nx = w * Math.cos(a), ny = u * .8 + .2, nz = w * Math.sin(a);
+        const f = sc * (1.02 + r() * .12); rij.push([cx + nx * p.s[0] * f, cy + ny * p.s[1] * f, cz + nz * p.s[2] * f, nx, ny, nz, rr * (.9 + r() * .5), p.c, r()]); } } }
+  const pg = new THREE.PlaneGeometry(1, .5); const tex = maakStreekTextuur();
+  const mat = new THREE.MeshLambertMaterial({ map: tex, alphaTest: .35, side: THREE.DoubleSide });
+  const mesh = new THREE.InstancedMesh(pg, mat, Math.max(1, rij.length)); const m4 = new THREE.Matrix4(), qq = new THREE.Quaternion(), qr = new THREE.Quaternion(), nrm = new THREE.Vector3(), Z = new THREE.Vector3(0, 0, 1), c = new THREE.Color();
+  rij.forEach((d, i) => { nrm.set(d[3], d[4], d[5]).normalize(); qq.setFromUnitVectors(Z, nrm); qr.setFromAxisAngle(Z, d[8] * 6.283); qq.multiply(qr);
+    m4.compose(new THREE.Vector3(d[0], d[1], d[2]), qq, new THREE.Vector3(d[6], d[6], 1)); mesh.setMatrixAt(i, m4);
+    c.set(d[7]).multiplyScalar(.7 + d[8] * .6).offsetHSL((d[8] - .5) * .05, 0, 0); if (d[4] > .5) c.multiplyScalar(1.12); mesh.setColorAt(i, c); });
+  mesh.count = rij.length; mesh.receiveShadow = true; mesh.castShadow = false; mesh.visible = false; mesh.userData.kind = 'kaart'; laag.add(mesh); kaart = mesh;
+  console.info('demo: streekkaartjes', rij.length, 'op', L.length, 'bomen');
+}
+
 /* ---------- lichtkleur: gekleurde schaduw ---------- */
 // schaduw krijgt alleen hemellicht; maak je dat koeler en de zon warmer, dan worden schaduwen blauw en helder i.p.v. grijs (Ghibli)
 const KOEL = new THREE.Color('#8fb0e8'), WARM = new THREE.Color('#ffd2a0');
@@ -235,7 +369,9 @@ function lichtKleur() {
   const g = basis.gezet;
   if (!hemi.color.equals(g.hc) || hemi.intensity !== g.hi) { basis.hc.copy(hemi.color); basis.hi = hemi.intensity; }
   if (!zon.color.equals(g.zc)) basis.zc.copy(zon.color);
-  hemi.color.copy(basis.hc).lerp(KOEL, .45 * schaduwKleur); hemi.intensity = basis.hi * (1 + .35 * schaduwKleur); zon.color.copy(basis.zc).lerp(WARM, .25 * schaduwKleur);
+  // bij regen (bewolkt) geen zonlicht meer, dus geen schaduw: het licht komt van de hele hemel. De wereld dimt de zon nu maar tot 40 %.
+  const rg = Math.min(1, B.V.U.uRain.value * 1.4); zon.intensity *= (1 - rg * .95) / (1 - Math.min(1, B.V.U.uRain.value) * .6);
+  hemi.color.copy(basis.hc).lerp(KOEL, .45 * schaduwKleur); hemi.intensity = basis.hi * (1 + .35 * schaduwKleur) * (1 + .7 * rg); zon.color.copy(basis.zc).lerp(WARM, .25 * schaduwKleur);
   g.hc.copy(hemi.color); g.hi = hemi.intensity; g.zc.copy(zon.color);
 }
 
@@ -270,6 +406,8 @@ const O = [
   { id: 'scherp', k: 'winst', naam: 'Verscherpen', kost: '≈ 2 %', adv: ['aan', 'uit'], th: 'ja', zet: v => { AF.uScherp.value = v ? 1 : 0; }, meer: 'Maakt een lagere pixelverhouding bijna onzichtbaar.' },
   { id: 'dun', k: 'winst', naam: 'Minder kussens op afstand', kost: 'winst', adv: ['aan', 'aan'], th: 'ja', zet: v => { D.uDun.value = v ? .8 : 0; }, meer: 'Vanaf 35 m vallen geleidelijk kussens, pollen en stenen weg (tot 80 % op 140 m). Ze worden niet getekend; de grondtextuur blijft. Echte culling (ze ook niet meer aanleveren) is de stap daarna in de wereldcode.' },
   { id: 'boom', k: 'winst', naam: 'Volle boomvorm tot', kost: '±', adv: ['0,7', '1,5'], th: 'ja', soort: 'keuze', waarden: [[.7, '0,7×'], [1, '1×'], [1.5, '1,5×']], standaard: () => 1, zet: v => B.V.zetBoomDetail(v), meer: 'Hoe ver de volle boomvorm getoond wordt voor de eenvoudige kruin. Platte beeldjes voor verre bomen (impostors) zitten nog niet in de demo.' },
+  { id: 'ver', k: 'winst', naam: 'Grondshader veraf lichter', kost: 'winst ≈ 5-10 %', adv: ['aan', 'aan'], th: 'ja', zet: v => { D.uVer.value = v ? 1 : 0; }, meer: 'Voorbij 140 m slaat de grond het kussenpatroon, de droogtebarsten en de afspoeling over (met een gerafelde grens). Daar zie je ze door de nevel toch amper. In de wereld zelf kan het nog verder: een aparte, korte grondshader voor veraf.' },
+  { id: 'imp', k: 'winst', naam: 'Verre bomen als beeldjes', kost: 'winst', adv: ['aan', 'twijfel'], th: 'ja', zet: v => { D.uImp.value = v ? 1 : 0; if (imp) imp.visible = v; }, meer: 'Voorbij 170 m wordt elke boom één rond schijfje in zijn kruinkleur. Zoom uit (Eiland) om het te zien en te vergelijken. Eerste versie: nog zonder licht en schaduwkant; in de wereld zou dat een klein vooraf getekend beeldje per soort worden.' },
   { id: 'twee', k: 'winst', naam: 'Figuren op tweeën', kost: '−0,1 ms', adv: ['twijfel', 'twijfel'], th: 'testen', zet: v => { opTweeen = v; }, meer: 'Mensen bewegen met 12 houdingen per seconde, zoals handgetekende animatie. De camera blijft vloeiend.' },
   { id: 'doek', k: 'gratis', naam: 'Doekkorrel en vignet', kost: '≈ 0,5 %', adv: ['aan', 'aan'], th: 'ja (twijfel)', zet: v => { AF.uDoek.value = v ? 1 : 0; }, meer: 'Fijne weefselkorrel en donkerder randen. Bekijk het op een groot scherm.' },
   { id: 'grade', k: 'gratis', naam: 'Kleurgradering', kost: '≈ 1 %', adv: ['Bruegel', 'Bruegel'], th: 'ja / Ghibli testen', soort: 'keuze', waarden: [[0, 'Uit'], [1, 'Bruegel'], [2, 'Ghibli']], standaard: () => 0, zet: v => { AF.uGrade.value = v; }, meer: 'Bruegel: warme aardetinten, zachte hooglichten. Ghibli: voller, koele heldere schaduwen. Later per seizoen een eigen palet.' },
@@ -281,21 +419,19 @@ const O = [
   { id: 'plas', k: 'gratis', naam: 'Plassen na regen', kost: '≈ 1,5 %', adv: ['aan na regen', 'aan na regen'], th: 'ja', zet: v => { D.uPlas.value = v ? 1 : 0; }, meer: 'Natte vlekken op vlakke grond die de hemel spiegelen. Hier altijd aan om te bekijken; later alleen na een bui, en ze drogen op.' },
   { id: 'vuur', k: 'gratis', naam: 'Schijnsel van vuur', kost: '≈ 0,5 %', adv: ['aan', 'aan'], th: 'ja', zet: v => { for (const f of vuren) f.m.visible = v; }, meer: 'Warme vlek op de grond rond een vuur op de pleinen, sterker bij avond. Geen echt licht. Zet de tijd op avond.' },
   { id: 'wolk', k: 'gratis', naam: 'Wolken aan de hemel', kost: '≈ 0,5 %', adv: ['aan', 'aan'], th: 'ja', zet: v => { if (sky) sky.material.uniforms.uWolk.value = v ? 1 : 0; }, meer: 'Alleen zichtbaar als de camera laag staat en de horizon toont: kies het standpunt Horizon.' },
+  { id: 'kom', k: 'gratis', naam: 'Zonvlekken door het bladerdak', kost: '≈ 0,5 %', adv: ['aan', 'aan'], th: 'testen', zet: v => { D.uKom.value = v ? 1 : 0; }, meer: 'Op grond in de schaduw van bomen verschijnen ronde vlekjes zon die zacht bewegen (komorebi). Kijk in de straat of onder de bomen bij het plein.' },
+  { id: 'cel', k: 'gratis', naam: 'Figuren vlak geschilderd met rand', kost: '≈ 0,5 %', adv: ['twijfel', 'twijfel'], th: 'testen', zet: v => { D.uCel.value = v ? 1 : 0; }, meer: 'Mensen in drie vlakke lichttinten met een donkere omtrek, zoals getekende figuren voor een geschilderde achtergrond. Kijk in de straat.' },
   { id: 'gloed', k: 'gratis', naam: 'Gloed (bestaat al)', kost: '≈ 3 %', adv: ['aan', 'aan'], th: '—', standaard: () => true, zet: v => { if (pasGloed) pasGloed.enabled = v; }, meer: 'Ter vergelijking: de gloed die de wereld nu al heeft.' },
   { id: 'streek', k: 'middel', naam: 'Penseelstreken op de oppervlakken', kost: '≈ 3 %', adv: ['twijfel', 'aan'], th: 'testen', zet: v => { D.uStreek.value = v ? 1 : 0; }, meer: 'Streken vast op muren, rotsen, grond en kruinen, langs de hoogtelijnen; ze draaien mee met de camera. Eerste versie, nog grof.' },
+  { id: 'aoh', k: 'middel', naam: 'Hoekschaduw uit de hoogtekaart', kost: '≈ 3 %', adv: ['aan', 'aan'], th: 'ja', zet: v => { D.uAOh.value = v ? 1 : 0; }, meer: 'Dalbodems, de voet van terrassen en kliffen en alles wat in een kom ligt, krijgt minder hemellicht. Hier live berekend (16 metingen per beeldpunt); in de wereld kan het één keer gebakken worden bij het opbouwen van de tegels, en dan kost het niets.' },
+  { id: 'tex', k: 'middel', naam: 'Geschilderde texturen zonder herhaling', kost: '≈ 2 %', adv: ['aan', 'aan'], th: 'ja', zet: v => { D.uTex.value = v ? 1 : 0; }, meer: 'Muren, pleister, kalk, hout en rots krijgen een korrelige, geschilderde textuur. Elk stuk wordt twee keer opgezocht in een andere draaiing en verschuiving, en die twee worden gemengd: zo zie je geen herhaling. Alleen dichtbij (tot 120 m). Kijk in de straat.' },
   { id: 'licht', k: 'middel', naam: 'Echte lichtbronnen bij het vuur (4)', kost: '≈ 5 %', adv: ['twijfel', 'aan'], th: 'ja (voorkeur)', zet: v => { lichtAan = v; if (v) for (const f of vuren) if (!f.l.parent) laag.add(f.l); }, meer: 'Het vuur verlicht echt muren en figuren. De eerste keer aanzetten laat alle shaders opnieuw bouwen (even haperen).' },
   { id: 'zacht', k: 'gratis', naam: 'Zachte schaduwranden', kost: '≈ 0 tot 1 %', adv: ['twijfel', 'aan'], th: 'testen', zet: v => { zon.shadow.radius = v ? 3.5 : 1; R.shadowMap.needsUpdate = true; }, meer: 'De schaduwproef tast dezelfde punten af, maar wijder uit elkaar: zachtere randen voor bijna niets. Bij grote waarden kan de rand korrelig worden.' },
   { id: 'k4096', k: 'middel', naam: 'Schaduwkaart 4096', kost: '≈ 4 %, +48 MB', adv: ['uit', 'aan'], th: 'testen', zet: v => { const n = v ? 4096 : 2048; if (zon.shadow.mapSize.x !== n) { zon.shadow.map?.dispose(); zon.shadow.map = null; zon.shadow.mapSize.set(n, n); R.shadowMap.needsUpdate = true; } }, meer: 'Scherpere schaduwranden van takken, luifels en figuren.' },
   { id: 'elk', k: 'middel', naam: 'Schaduw elk beeld vernieuwen', kost: '≈ 11 %', adv: ['uit', 'aan'], th: '—', zet: v => { elkBeeldSchaduw = v; }, meer: 'Schaduwen van lopende figuren schuiven vloeiend mee in plaats van om de drie beelden.' },
+  { id: 'kaart', k: 'zwaar', naam: 'Kruinen uit penseelstreken', kost: '≈ 8-20 %', adv: ['uit', 'twijfel'], th: 'testen op bomen en struiken', zet: v => { if (kaart) kaart.visible = v; }, meer: 'Rond elke bladklomp van de bomen en struiken bij het dorp liggen schuine kaartjes met een penseelstreek, zodat de kruin uit streken bestaat en de rand rafelt. Alleen rond het eerste dorp (130 m). Eerste versie.' },
   { id: 'filter', k: 'zwaar', naam: 'Penseelstreken als schermfilter', kost: '≈ 9 %', adv: ['uit', 'twijfel'], th: 'testen', zet: v => { if (pasStreek) pasStreek.enabled = v; }, meer: 'Het hele beeld uitgesmeerd langs de vormen. Ter vergelijking met de streken op de oppervlakken.' },
-  { id: 'n-ao', k: 'niet', naam: 'Gebakken hoekschaduw', kost: '0 per beeld', adv: ['aan', 'aan'], th: 'ja', meer: 'Moet bij het opbouwen van de tegels berekend worden.' },
-  { id: 'n-grond', k: 'niet', naam: 'Grondshader veraf lichter', kost: 'winst', adv: ['aan', 'aan'], th: 'ja', meer: 'Grootste winst; vraagt een tweede, kortere versie van de grondshader.' },
-  { id: 'n-imp', k: 'niet', naam: 'Verre bomen als platte beelden', kost: 'winst', adv: ['aan', 'uit'], th: 'ja', meer: '' },
-  { id: 'n-tex', k: 'niet', naam: 'Geschilderde texturen (zonder herhaling)', kost: '≈ 2 %', adv: ['aan', 'aan'], th: 'ja', meer: 'Herhaling vermijden: texturen in willekeurige draaiing en schaal mengen per huis en per cel.' },
   { id: 'n-fig', k: 'niet', naam: 'Meer detail in figuren dichtbij', kost: '≈ 2 %', adv: ['aan', 'aan'], th: 'ja', meer: '' },
-  { id: 'n-kom', k: 'niet', naam: 'Zonvlekken door het bladerdak', kost: '≈ 0,5 %', adv: ['aan', 'aan'], th: 'testen', meer: '' },
-  { id: 'n-cel', k: 'niet', naam: 'Figuren vlak geschilderd met rand', kost: '≈ 4 %', adv: ['twijfel', 'twijfel'], th: 'testen', meer: '' },
-  { id: 'n-kaart', k: 'niet', naam: 'Kruinen uit streek-strookjes', kost: '≈ 8-20 %', adv: ['uit', 'twijfel'], th: 'testen op bomen en struiken', meer: '' },
   { id: 'n-rook', k: 'niet', naam: 'Zachte rook en mist aan de grond', kost: '≈ 4 %', adv: ['uit', 'aan'], th: 'testen (desktop)', meer: '' },
 ];
 const AAN = new Set(['aan', 'Bruegel', '1,5 + verscherpen', '2', '1,5', 'aan in de zomer', 'aan na regen']);
@@ -305,6 +441,7 @@ function teken() {
   const groepen = Object.keys(kg);
   $('opts').innerHTML = `
     <div class="rij"><button data-prof="gsm">Advies iPhone</button><button data-prof="pc">Advies pc (RTX 3090)</button><button data-prof="uit">Alles uit</button></div>
+    <div class="rij"><button id="vgl" style="flex:1">Vergelijk: houd ingedrukt = alles uit</button></div>
     <div class="rij"><button data-zicht="dorp">Dorp</button><button data-zicht="straat">Straat</button><button data-zicht="start">Eiland</button><button data-zicht="horizon">Horizon</button></div>
     <div class="rij">${['lente', 'zomer', 'herfst', 'winter'].map((s, i) => `<button data-sz="${i}">${s}</button>`).join('')}</div>
     <label class="uitleg" for="uur">Tijd van de dag <output id="uuro"></output></label><input id="uur" type="range" min="5" max="22.5" step=".1" value="${B.state.hour}" style="width:100%;accent-color:var(--ac)">
@@ -327,9 +464,9 @@ function toonOpt(o) {
 }
 function zet(o, v) { if (!o.zet) return; staat[o.id] = v; o.zet(v); toonOpt(o); }
 const PROF = {
-  gsm: { pr: 1.5, scherp: 1, dun: 1, boom: .7, twee: 0, doek: 1, grade: 1, schkleur: 1, wind: 1, deeltjes: 1, zwerm: 1, hitte: 0, plas: 0, vuur: 1, wolk: 1, gloed: 1, streek: 0, licht: 0, zacht: 0, k4096: 0, elk: 0, filter: 0 },
-  pc: { pr: 2, scherp: 0, dun: 1, boom: 1.5, twee: 0, doek: 1, grade: 1, schkleur: 1, wind: 1, deeltjes: 1, zwerm: 1, hitte: 0, plas: 0, vuur: 1, wolk: 1, gloed: 1, streek: 1, licht: 1, zacht: 1, k4096: 1, elk: 1, filter: 0 },
-  uit: { pr: Math.min(devicePixelRatio, 2), scherp: 0, dun: 0, boom: 1, twee: 0, doek: 0, grade: 0, schkleur: 0, wind: 0, deeltjes: 0, zwerm: 0, hitte: 0, plas: 0, vuur: 0, wolk: 0, gloed: 1, streek: 0, licht: 0, zacht: 0, k4096: 0, elk: 0, filter: 0 },
+  gsm: { pr: 1.5, scherp: 1, dun: 1, boom: .7, twee: 0, doek: 1, grade: 1, schkleur: 1, wind: 1, deeltjes: 1, zwerm: 1, hitte: 0, plas: 0, vuur: 1, wolk: 1, gloed: 1, streek: 0, licht: 0, zacht: 0, k4096: 0, elk: 0, filter: 0, ver: 1, imp: 1, kom: 1, cel: 0, aoh: 1, tex: 1, kaart: 0 },
+  pc: { pr: 2, scherp: 0, dun: 1, boom: 1.5, twee: 0, doek: 1, grade: 1, schkleur: 1, wind: 1, deeltjes: 1, zwerm: 1, hitte: 0, plas: 0, vuur: 1, wolk: 1, gloed: 1, streek: 1, licht: 1, zacht: 1, k4096: 1, elk: 1, filter: 0, ver: 1, imp: 0, kom: 1, cel: 0, aoh: 1, tex: 1, kaart: 0 },
+  uit: { pr: Math.min(devicePixelRatio, 2), scherp: 0, dun: 0, boom: 1, twee: 0, doek: 0, grade: 0, schkleur: 0, wind: 0, deeltjes: 0, zwerm: 0, hitte: 0, plas: 0, vuur: 0, wolk: 0, gloed: 1, streek: 0, licht: 0, zacht: 0, k4096: 0, elk: 0, filter: 0, ver: 0, imp: 0, kom: 0, cel: 0, aoh: 0, tex: 0, kaart: 0 },
 };
 const ZICHT = { dorp: () => window.__go('dorp'), straat: () => { window.__go('dorp'); window.__go('straat'); }, start: () => window.__go('start'),
   horizon: () => { const c = B.controls.target.clone(); camera.position.set(c.x + 60, c.y + 8, c.z + 60); B.controls.update(); } };
@@ -344,12 +481,18 @@ $('opts').addEventListener('click', e => {
   else if (d.meet) meet(O.find(x => x.id === d.meet));
 });
 $('opts').addEventListener('input', e => { if (e.target.id === 'uur') { window.__set({ hour: +e.target.value }); $('uuro').textContent = (+e.target.value).toFixed(1) + ' u'; } });
+// vergelijken: zolang je de knop vasthoudt, staat alles uit (behalve de pixelverhouding); loslaten zet je keuzes terug
+let vglOud = null;
+const vglAan = e => { if (e.target.id !== 'vgl' || vglOud) return; e.preventDefault(); vglOud = { ...staat }; for (const [k, v] of Object.entries(PROF.uit)) { if (k === 'pr') continue; const o = O.find(x => x.id === k); const w = o.soort === 'keuze' ? v : !!v; if (staat[k] !== w) { o.zet(w); staat[k] = w; } } };
+const vglUit = () => { if (!vglOud) return; for (const o of O) if (o.zet && o.id !== 'pr' && staat[o.id] !== vglOud[o.id]) { o.zet(vglOud[o.id]); staat[o.id] = vglOud[o.id]; } vglOud = null; };
+$('opts').addEventListener('pointerdown', vglAan); addEventListener('pointerup', vglUit); addEventListener('pointercancel', vglUit);
 $('toggle').addEventListener('click', () => { const p = $('paneel'), open = p.hidden; p.hidden = !open; $('toggle').setAttribute('aria-expanded', String(open)); });
 
 /* ---------- meten ---------- */
+let gepatchtN = 0;
 let ft = 1 / 60, vorig = performance.now(), fpsGem = 60; const ftLijst = [];
 function hud(now) { const dt = (now - vorig) / 1000; vorig = now; ft = ft * .95 + dt * .05; ftLijst.push(dt * 1000); if (ftLijst.length > 600) ftLijst.shift();
-  const i = R.info.render; $('hud').textContent = `${(1 / ft).toFixed(0)} beelden/s · ${(ft * 1000).toFixed(1)} ms${gpuMs != null ? ` · grafische kaart ${gpuMs.toFixed(1)} ms` : ''} · ${(i.triangles / 1e6).toFixed(2)} M driehoeken · ${i.calls} opdrachten · px ${PR}`;
+  const i = R.info.render; $('hud').textContent = `${(1 / ft).toFixed(0)} beelden/s · ${(ft * 1000).toFixed(1)} ms${gpuMs != null ? ` · grafische kaart ${gpuMs.toFixed(1)} ms` : ''} · ${(i.triangles / 1e6).toFixed(2)} M driehoeken · ${i.calls} opdrachten · px ${PR} · keten ${keten && ketenNodig() ? 'aan' : 'uit'} · ${gepatchtN} shaders${fouten.length ? ` · SHADERFOUT: ${fouten[0].slice(0, 80)}` : ''}`;
   requestAnimationFrame(hud); }
 const wacht = ms => new Promise(r => setTimeout(r, ms));
 async function venster(ms) { await wacht(700); const n0 = ftLijst.length, g0 = []; const t0 = performance.now(); let gs = [];
@@ -366,12 +509,12 @@ async function meet(o) {
 
 /* ---------- start ---------- */
 B.klaar.then(async () => {
-  zetPR(PR); bouwKeten(); maakVuren(); haakTweeen();
-  const n = patchAlles(); console.info('demo: shaders uitgebreid', n);
+  zetPR(PR); bouwKeten(); maakVuren(); haakTweeen(); maakHoogte(); maakSteen(); maakImpostors(); window.__go('dorp'); maakKaarten();
+  const n = patchAlles(); gepatchtN = n; console.info('demo: shaders uitgebreid', n);
   window.__go('dorp'); $('load').hidden = true;
   for (const o of O) if (o.standaard) staat[o.id] = o.standaard(); else staat[o.id] = false;
   staat.gloed = true; teken(); requestAnimationFrame(hud);
   // later opgebouwde delen (bouwplaatsen, nieuwe tegels) ook uitbreiden
-  setInterval(() => patchAlles(), 3000);
+  setInterval(() => { gepatchtN += patchAlles(); }, 3000);
   window.__demo = { B, O, staat, zet: (id, v) => zet(O.find(o => o.id === id), v), D, AF, meet: id => meet(O.find(o => o.id === id)) };
 });
