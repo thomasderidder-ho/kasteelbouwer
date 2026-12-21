@@ -368,3 +368,9 @@ Verdorde bomen en boomskeletten tonen waar het water ontbreekt. Het is brandhout
 - De maand komt uit de lopende jaartijd (`state.yt`), dus het beeld verandert traag mee, ook binnen een seizoen. De proefscène-schuiven (bloesem, herfstkleur, kaal) gaan voor.
 - Bron: algemene kennis van mediterrane fenologie, geen veldmetingen; de data zijn bij benadering.
 - Geen sprongen (Thomas 21 dec): `B.zetTijd({yt})` met een kleine stap (< 0,35 seizoen, bv. één speldag) laat de jaartijd traag naar de nieuwe waarde schuiven (tijdconstante ~1,5 s); de soortkleuren schuiven daarbovenop nog eens traag (~6 s). Een grote sprong of `meteen: true` zet meteen. Het spel geeft per dag `yt = seizoen - 0,5 + (dag + 0,5) / 12` (dag 0-11), zodat het midden van het seizoen het volle seizoensbeeld is.
+
+## Beeldtechniek: randen gladden, gloed (21 dec)
+- Randen gladden (MSAA) staat nu ook op gsm en tablet aan (was uit). Op Apple-chips kost dat weinig; het vangnet dat de pixeldichtheid verlaagt bij trage beelden blijft.
+- Nabewerking in één keten (beeld.js `bouwNabewerking`, `B.beeldTechniek({gloed, smaa, ao})`): gloed (bloom op halve resolutie, drempel 0,8), SMAA (extra rand-gladder voor dunne lijnen), GTAO (licht in hoeken, zwaar). Standaard: gloed 0,3 op computer, uit op gsm tot er op de iPhone gemeten is.
+- De keten rekent in schermkleuren (doelen als 'XR-doel' met sRGB), omdat de eigen shaders (zee, hemel, rook) schermkleuren schrijven. Zonder die truc werd het beeld bleek; dat gold ook voor de oude GTAO-knop.
+- Proefscène: groep 'Beeldtechniek' met schuiven voor gloed, SMAA en GTAO.

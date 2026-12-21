@@ -46,6 +46,11 @@ const GROEPEN = [
     { id: 'verkeer', label: 'Vertrapt rond huizen en paden', min: 0, max: 1, step: .01, waarde: 0, vast: true, fmt: pct, traag: true, zet: v => B.verkeerRond(+v) },
     { id: 'ouder', label: 'Extra verwering van muren', min: 0, max: 10, step: .1, waarde: 0, vast: true, fmt: v => `+${(+v).toFixed(1)} gen.`, zet: v => B.forceer({ ouder: +v }) },
   ] },
+  { naam: 'Beeldtechniek', open: false, uitleg: 'Nabewerking over het hele beeld. Gloed: lichte delen stralen zacht uit. Randen extra gladden: ook dunne takken en touwen zonder trapjes. Licht in hoeken: zwaar, enkel voor krachtige toestellen.', sch: [
+    { id: 'gloed', label: 'Gloed (bloom)', min: 0, max: 1, step: .01, waarde: .3, vast: true, fmt: pct, zet: v => B.beeldTechniek({ gloed: +v }) },
+    { id: 'smaa', label: 'Randen extra gladden (SMAA)', min: 0, max: 1, step: 1, waarde: 0, vast: true, fmt: v => +v ? 'aan' : 'uit', zet: v => B.beeldTechniek({ smaa: !!+v }) },
+    { id: 'gtao', label: 'Licht in hoeken (GTAO, zwaar)', min: 0, max: 1, step: 1, waarde: 0, vast: true, fmt: v => +v ? 'aan' : 'uit', zet: v => B.beeldTechniek({ ao: !!+v }) },
+  ] },
   { naam: 'Kleur van het beeld (proef)', open: false, uitleg: 'Een filter over het hele scherm, om snel een stemming te proberen. Wat bevalt, zet ik daarna in de belichting zelf.', sch: [
     { id: 'verz', label: 'Verzadiging', min: 0, max: 2, step: .01, waarde: 1, vast: true, fmt: x2, zet: filter },
     { id: 'contr', label: 'Contrast', min: .5, max: 1.6, step: .01, waarde: 1, vast: true, fmt: x2, zet: filter },

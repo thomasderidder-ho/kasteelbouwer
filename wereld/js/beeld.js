@@ -24,7 +24,7 @@ const hot = opts.ui === false ? null : window.claude?.hot;
 const SEASONS = ['lente', 'zomer', 'herfst', 'winter'];
 const state = { stilstand: false, seed: opts.seed ?? 3, hour: 15.8, season: 1, gen: 16, haze: 35, detail: 100 };
 
-const renderer = new THREE.WebGLRenderer({ canvas: opts.canvas || $('c'), antialias: !mobile, powerPreference: 'high-performance' });
+const renderer = new THREE.WebGLRenderer({ canvas: opts.canvas || $('c'), antialias: true, powerPreference: 'high-performance' });   // ook op gsm: randen gladden (MSAA) kost op Apple-chips weinig
 renderer.setPixelRatio(Math.min(devicePixelRatio, mobile ? 1.5 : 2));
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -42,7 +42,7 @@ const sky = V.buildSky(); scene.add(sky);
 let hemiBase = 1, BEDWET = 0, FLASH = 0, nextBolt = 0, seasonT = 0, seasonal = null, lanterns = null, RAIN = 0, rainFx = null, sunBase = 1, wheels = null, riversRef = null, motes = null, fauna = null, fortLife = null, sealife = null, composer = null, sndPts = null, people = null, lastChron = 99, W = null, terr = null, world = new THREE.Group(), herds = null, glow = null, mist = null, props = [], trees = [], picks = [], sea = null, audio = null, riverPts = [], herdPts = [];
 scene.add(world);
 
-function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); if (glow) glow.material.uniforms.uScale.value = h * .9; if (fortLife) fortLife.smokeMat.uniforms.uScale.value = h * .9; }
+function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); if (composer) { composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(w, h); } camera.aspect = w / h; camera.updateProjectionMatrix(); if (glow) glow.material.uniforms.uScale.value = h * .9; if (fortLife) fortLife.smokeMat.uniforms.uScale.value = h * .9; }
 addEventListener('resize', resize); resize();
 
 const status = t => { $('load').textContent = t; };
@@ -630,23 +630,43 @@ window.__tris = () => { const o = {}; scene.traverse(m => { if (!m.isMesh || !m.
 // iOS zet het geluid stil als de pagina even weg was ('interrupted'): bij terugkeer weer aanzetten
 document.addEventListener('visibilitychange', () => { if (!document.hidden && audio && $('snd').getAttribute('aria-pressed') === 'true' && audio.ac.state !== 'running') audio.resume(); });
 
-/* ---------- schermruimte-occlusie (GTAO): enkel als optie, voor krachtige toestellen ---------- */
-$('ssao').addEventListener('click', async () => {
-  const on = $('ssao').getAttribute('aria-pressed') !== 'true';
-  $('ssao').setAttribute('aria-pressed', String(on));
-  if (!on) { composer?.dispose?.(); composer = null; return; }
-  $('ssao').textContent = 'Laden…';
-  const [{ EffectComposer }, { RenderPass }, { GTAOPass }, { OutputPass }] = await Promise.all([
-    import('three/addons/postprocessing/EffectComposer.js'), import('three/addons/postprocessing/RenderPass.js'),
-    import('three/addons/postprocessing/GTAOPass.js'), import('three/addons/postprocessing/OutputPass.js')]);
-  const c = new EffectComposer(renderer); c.setPixelRatio(renderer.getPixelRatio()); c.setSize(innerWidth, innerHeight);
+/* ---------- nabewerking: gloed (bloom), randen gladden (SMAA) en licht in hoeken (GTAO) ----------
+   Alles staat in één keten die enkel bestaat als er iets aan staat. Gloed: lichte delen (zon op witte kalk, lantaarns, vuur,
+   zonlicht op het water) stralen zacht uit; berekend op halve resolutie. SMAA: een extra rand-gladder bovenop de MSAA van de
+   kaart, vooral voor dunne lijnen (takken, touwen, gras). GTAO: zwaar, enkel op krachtige toestellen. */
+const NABEW = { gloed: mobile ? 0 : .3, smaa: false, ao: false };
+let nabewBouw = 0;
+async function bouwNabewerking() {
+  const k = ++nabewBouw, aan = NABEW.gloed > 0 || NABEW.smaa || NABEW.ao;
+  if (!aan) { composer?.dispose?.(); composer = null; return; }
+  const [{ EffectComposer }, { RenderPass }, { GTAOPass }, { UnrealBloomPass }, { ShaderPass }, { CopyShader }, { SMAAPass }] = await Promise.all([
+    import('three/addons/postprocessing/EffectComposer.js'), import('three/addons/postprocessing/RenderPass.js'), import('three/addons/postprocessing/GTAOPass.js'),
+    import('three/addons/postprocessing/UnrealBloomPass.js'), import('three/addons/postprocessing/ShaderPass.js'), import('three/addons/shaders/CopyShader.js'), import('three/addons/postprocessing/SMAAPass.js')]);
+  if (k !== nabewBouw) return;
+  const pr = renderer.getPixelRatio(), w = innerWidth, h = innerHeight;
+  const rt = new THREE.WebGLRenderTarget(w * pr, h * pr, { type: THREE.HalfFloatType, samples: 4 });   // de keten verliest anders de MSAA van het scherm
+  // de eigen shaders (zee, hemel, rook) schrijven schermkleuren; daarom rekent de keten in schermkleuren, net als zonder nabewerking:
+  // de doelen gedragen zich als 'XR-doel' met sRGB, zodat three.js de omzetting doet zoals voor het scherm (anders wordt alles bleek)
+  rt.texture.colorSpace = THREE.SRGBColorSpace;
+  const c = new EffectComposer(renderer, rt); c.setPixelRatio(pr); c.setSize(w, h);
+  for (const t of [c.renderTarget1, c.renderTarget2]) { t.isXRRenderTarget = true; t.texture.colorSpace = THREE.SRGBColorSpace; }
   c.addPass(new RenderPass(scene, camera));
-  const ao = new GTAOPass(scene, camera, innerWidth, innerHeight);
-  ao.updateGtaoMaterial({ radius: 1.2, distanceExponent: 1.4, thickness: 1.5, scale: 1, samples: 12 });
-  ao.blendIntensity = .8; c.addPass(ao); c.addPass(new OutputPass());
-  composer = c; $('ssao').textContent = 'Licht in hoeken (zwaar)';
+  if (NABEW.ao) { const ao = new GTAOPass(scene, camera, w, h); ao.updateGtaoMaterial({ radius: 1.2, distanceExponent: 1.4, thickness: 1.5, scale: 1, samples: 12 }); ao.blendIntensity = .8; c.addPass(ao); }
+  if (NABEW.gloed > 0) { const b = new UnrealBloomPass(new THREE.Vector2(w / 2, h / 2), NABEW.gloed * .55, .55, .8); c.addPass(b); c.gloed = b; }
+  c.addPass(new ShaderPass(CopyShader));   // geen tweede kleuromzetting
+  if (NABEW.smaa) c.addPass(new SMAAPass());
+  composer?.dispose?.(); composer = c;
+}
+function beeldTechniek(o = {}) {   // { gloed 0..1, smaa, ao }: alleen de sterkte van de gloed wijzigen vraagt geen nieuwe keten
+  const oud = { ...NABEW }; Object.assign(NABEW, o);
+  if (composer?.gloed && oud.gloed > 0 && NABEW.gloed > 0 && oud.smaa === NABEW.smaa && oud.ao === NABEW.ao) { composer.gloed.strength = NABEW.gloed * .55; return { ...NABEW }; }
+  bouwNabewerking(); return { ...NABEW };
+}
+if (!opts.zonderNabewerking) bouwNabewerking();
+$('ssao')?.addEventListener('click', () => {
+  const on = $('ssao').getAttribute('aria-pressed') !== 'true';
+  $('ssao').setAttribute('aria-pressed', String(on)); beeldTechniek({ ao: on });
 });
-addEventListener('resize', () => composer?.setSize(innerWidth, innerHeight));
 
 /* ---------- de ingang voor het spel ---------- */
 /* De wereld staat in tegels (16 × 16 cellen). herbouwCellen(lijst) tekent enkel de tegels rond de gewijzigde cellen opnieuw;
@@ -833,6 +853,7 @@ const bosAPI = { zet: (id, cellen) => { const n = groei?.bos(cellen, true) || 0;
   weg: (id, ookGroei = true) => { const c = bossen?.cellen(id); if (c && ookGroei) groei?.bos(c, false); bossen?.weg(id); SHADOW_DIRTY = true; }, alle: () => bossen?.alle() || [], info: id => bossen?.info(id) };
 const API = { get bos() { return bosAPI; }, get kraam() { return kraamAPI; }, staat: wereldStaat, herstel: wereldHerstel, get groei() { return groeiAPI; }, get W() { return W; }, hoogteOp, grondOnder, begaanbaar, celOp: (x, z) => V.heightAt(W, terr, x, z).i, get terr() { return terr; }, scene, camera, controls, renderer, V, state, get lopers() { return lopers; }, get boot() { return schipB; }, get bouwplaats() { return plaatsen; }, get ingreep() { return ingrepen; }, get dorpsboom() { return dorpsboomAPI; }, verkeer: arr => { W.verkeer = Float32Array.from(arr); W.verkeerV = (W.verkeerV || 0) + 1; spelTex(); }, puin: (id, v) => ingrepen?.puin(id, v), ruineAf: (c, v) => ingrepen?.ruineAf(c, v), ontdekt, voorvertoning,
   get uitsnede() { return UITS; }, zetUitsnede: o => { opts.uitsnede = o; }, forceer: o => { for (const k in o) { if (o[k] == null) delete OVR[k]; else OVR[k] = o[k]; } return { ...OVR }; },
+  beeldTechniek,
   zetJaar: yt => { state.year = false; state.yt = ((yt % 4) + 4) % 4; state.season = Math.round(state.yt) % 4; applySeason(); }, dichtheid, kapRond, groeiJaren, verkeerRond,
   K, herbouw, herbouwCellen, celXYZ, kiesCel, zetTijd, zetWeer, naar, geluid, muziek: () => window.__muziek, get audio() { return audio; }, stilstand: aan => { state.stilstand = !!aan; }, bouw: s => { state.seed = s; return build(s); }, klaar: null };
 window.__beeld = API;
