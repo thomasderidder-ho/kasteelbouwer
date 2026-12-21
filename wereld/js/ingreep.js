@@ -687,5 +687,7 @@ export function maakIngrepen({ THREE, V, wereld, scene, herbouwCellen, bomen, ge
     return fouten.length ? { ok: false, fouten } : true;
   }
   function update(dt) { if (getrokken.length) trekUpdate(dt); if (zaagwerk.length) zaagUpdate(dt); figurenTekenen(dt); if (vallend.length) bomenUpdate(dt); if (grachten.size) grachtWater(dt); if (deel.length || wolk.length) deeltjes(dt); }
-  return { groep, vel, trek, ruim, propsWeg, hak, effen, graaf, grachtWeg, klaar, bomenBij, update, ruinesTekenen, puin, ruineAf, jaar, staat, herstel, get jaarNu() { return JAAR; }, get vallend() { return vallend.length; } };
+  // ruïnes waarop een huis verder gebouwd wordt: niet meer apart tekenen (de bouwplaats tekent de oude muren onder het huis)
+  function ruineBebouwd(ids) { for (const [id, m] of ruinMesh) m.visible = !ids.has(id); }
+  return { ruineBebouwd, groep, vel, trek, ruim, propsWeg, hak, effen, graaf, grachtWeg, klaar, bomenBij, update, ruinesTekenen, puin, ruineAf, jaar, staat, herstel, get jaarNu() { return JAAR; }, get vallend() { return vallend.length; } };
 }

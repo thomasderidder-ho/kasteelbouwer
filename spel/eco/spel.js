@@ -138,7 +138,7 @@ export function plekFout(s, soort, i, ctx = {}) {
   const w = s.w, r = s.r, k = w.kind[i], hd = (a, b) => hexD(w, a, b);
   if (soort === 'burchtpuin') return ctx.poort != null && hd(i, ctx.poort) <= 2 ? null : 'Tik bij de poort van de oude burcht.';
   if (i < 0 || k === K.ZEE || k === K.RIVIER || VAST.has(k)) return 'Daar staat al iets of het is water.';
-  if ((ctx.ruines || []).includes(i)) return 'Daar liggen de oude muren.';
+  if ((ctx.ruines || []).includes(i) && !(soort === 'huis' && (ctx.ruinesKlein || []).includes(i))) return soort === 'huis' ? 'Daar liggen oude muren die de bewoners nog niet kennen.' : 'Daar liggen de oude muren. Een stenen huis kan erop verder bouwen.';
   if (s.boom != null && hd(s.boom, i) <= 1 && !BW.PLAN[soort]?.land) return 'Daar groeit de dorpsboom: hij heeft ruimte nodig.';
   if (s.pleinVrij?.includes(i) && !BW.PLAN[soort]?.land && !['plein', 'kapel', 'fontein', 'markt', 'weg', 'pad'].includes(soort)) return 'Hier blijft het plein rond de dorpsboom vrij. Daar komen later de jaarmarkten.';
   if (s.dist[i] > (BW.PLAN[soort]?.werk ? (['visplaats', 'zoutpan'].includes(soort) ? 80 : 45) : 26)) return 'Te ver van het dorp.';   // een werkplaats staat bij haar grondstof, mag verder

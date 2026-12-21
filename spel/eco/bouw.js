@@ -63,7 +63,7 @@ export const PLAN = {
   terras:    { naam: 'Terras', per: { raapsteen: 1.5 }, arbeid: .3, lagen: 4, wens: 'voorraad', ambacht: 'stapelaar', eco: 'terras' },
   put:       { naam: 'Put', vast: { raapsteen: 6 }, arbeid: 1.2, lagen: 8, wens: 'water', eco: 'put' },
   stortbak:  { naam: 'Stortbak', vast: { raapsteen: 5, kalk: 2 }, arbeid: 1, lagen: 8, wens: 'water', eco: 'stortbak', beter: 'pleisteraar' },
-  graanschuur: { naam: 'Graanschuur', ploeg: 5, vast: { raapsteen: 8, hout: 3 }, arbeid: 1.5, lagen: 10, wens: 'voorraad', eco: 'graanschuur', beter: 'timmerman' },
+  graanschuur: { naam: 'Graanschuur', ploeg: 5, vast: { raapsteen: 8, hout: 3 }, arbeid: 1.5, lagen: 10, wens: 'voorraad', eco: 'graanschuur', beter: 'timmerman', minDagen: 12, stadia: true },
   houthakker: { naam: 'Houthakkersplek', vast: {}, arbeid: .08, lagen: 2, altijd: true, win: 'houthakker' },
   raapplaats: { naam: 'Stenen rapen', vast: {}, arbeid: .06, lagen: 2, altijd: true, win: 'raapplaats' },
   leemput:    { naam: 'Leemput', vast: {}, arbeid: .1, lagen: 2, altijd: true, win: 'leemput' },
@@ -73,17 +73,21 @@ export const PLAN = {
   boomgaard: { naam: 'Boomgaard', per: { takken: .3 }, arbeid: .2, lagen: 3, wens: 'voorraad', gebruik: 'gaard', altijd: true, land: true },   // soort kiest de speler (gaard.js); jonge bomen dragen pas na enkele jaren
   bosrust:   { naam: 'Gespaard bos', per: {}, arbeid: .02, lagen: 1, wens: 'warmte', gebruik: 'gespaard', altijd: true, land: true },   // niemand kapt hier: bos voor later en koelte voor het dorp
   plein:     { naam: 'Dorpsplein', vast: { raapsteen: 5, hout: 1 }, arbeid: .5, lagen: 4, wens: 'samen', mem: 'plein', ambacht: 'stapelaar' },
-  hut:       { naam: 'Hut', vast: { takken: 3, leem: 2, hout: 1 }, arbeid: .2, lagen: 3, wens: 'wonen', altijd: true },  // onderdak willen ze altijd
-  huis:      { naam: 'Huis', vast: { raapsteen: 4, leem: 3, hout: 2 }, arbeid: .5, lagen: 6, wens: 'wonen' },
+  hut:       { naam: 'Hut', vast: { takken: 3, leem: 2, hout: 1 }, arbeid: .2, lagen: 3, wens: 'wonen', altijd: true, minDagen: 7 },  // ongeveer één seizoen; intussen wonen ze in tenten  // onderdak willen ze altijd
+  huis:      { naam: 'Huis', vast: { raapsteen: 4, leem: 3, hout: 2 }, arbeid: .5, lagen: 6, wens: 'wonen', minDagen: 20, contour: 3, stadia: true },  // meerdere seizoenen; contour = hoogstens 3 vlakken die je zelf tekent
   weg:       { naam: 'Kalderimi', per: { raapsteen: .6 }, arbeid: .12, lagen: 2, wens: 'verbonden', ambacht: 'stapelaar' },
   kalkoven:  { naam: 'Kalkoven', vast: { raapsteen: 5 }, arbeid: 1, lagen: 6, wens: 'werk', eco: 'kalkoven' },
   burchtpuin: { naam: 'Puin voor de burchtpoort', ploeg: 6, vast: {}, arbeid: 6, lagen: 6, ambacht: 'stapelaar', altijd: true, wens: 'aanzien' },   // vanaf 30 mensen, na de eerste tocht; levert gekapte steen op
-  kapel:     { naam: 'Kapel', ploeg: 6, vast: { steen: 6, kalk: 2, hout: 2 }, arbeid: 2, lagen: 12, wens: 'samen', eco: 'kapel', ambacht: 'metselaar' },
+  kapel:     { naam: 'Kapel', ploeg: 6, vast: { steen: 6, kalk: 2, hout: 2 }, arbeid: 2, lagen: 12, wens: 'samen', eco: 'kapel', ambacht: 'metselaar', minDagen: 28, stadia: true },
 };
 
 // werkplaatsen van de meesters: bij de grondstof, zie werkplaats.js
 for (const [k, W] of Object.entries(WERK)) PLAN[k] = { naam: W.naam, vast: {}, arbeid: .6,   // de meester brengt zijn eigen gerief mee; de bewoners helpen bouwen
   lagen: 5, ambacht: W.amb, altijd: true, werk: true, wens: 'werk' };
+
+/* stadia van een gebouw, voor het beeld en de kaart: van fundering tot afwerking */
+export const STADIA = ['fundering', 'muren', 'dakgebinte', 'dak', 'afwerking'];
+export function stadium(pr) { if (pr.fase === 'klaar') return 'klaar'; const f = pr.gedaan / Math.max(1e-6, pr.arbeid); return f < .12 ? 'fundering' : f < .55 ? 'muren' : f < .72 ? 'dakgebinte' : f < .9 ? 'dak' : 'afwerking'; }
 
 /* ---------- het dorp krijgt een bouwlaag ---------- */
 export function bouwLaag(s) {
@@ -99,10 +103,13 @@ export function plan(s, soort, cellen, opt = {}) {
   const P = PLAN[soort]; if (!P) return { ok: false, waarom: 'onbekend' };
   if (!cellen?.length || cellen.some(c => !(c >= 0))) return { ok: false, waarom: 'Kies eerst een plek.' };
   if (P.ambacht && !s.ambacht[P.ambacht]) return { ok: false, waarom: `Daar is een ${AMBACHT[P.ambacht].naam.toLowerCase()} voor nodig.` };
-  const n = cellen.length, nodig = {};
+  if (P.contour && cellen.length > P.contour) return { ok: false, waarom: `Een ${P.naam.toLowerCase()} is hoogstens ${P.contour} vlakken groot.` };
+  const n = cellen.length, nodig = {}, groot = P.contour ? 1 + (n - 1) * .7 : 1;   // een groter huis vraagt meer, maar niet evenredig
+  // verder bouwen op oude muren: de helft minder steen, en het gaat een derde sneller
+  const ruine = soort === 'huis' ? cellen.find(c => s.ruines?.has(c)) ?? null : null, opRuine = ruine != null ? .65 : 1;
   for (const [m, a] of Object.entries(P.per || {})) nodig[m] = +(a * n).toFixed(2);
-  for (const [m, a] of Object.entries(P.vast || {})) nodig[m] = (nodig[m] || 0) + a;
-  const arbeid = P.arbeid * (P.per ? n : 1) * (s.ambacht[P.beter] ? .8 : 1);
+  for (const [m, a] of Object.entries(P.vast || {})) nodig[m] = (nodig[m] || 0) + +(a * groot * (m === 'raapsteen' && ruine != null ? .5 : 1)).toFixed(2);
+  const arbeid = P.arbeid * (P.per ? n : 1) * groot * opRuine * (s.ambacht[P.beter] ? .8 : 1);
   // op een plek met onzeker water helpen de bewoners de eerste jaren extra bij een put
   const arbeidPut = soort === 'put' && s.bron.soort < 2 && s.jaar < 3 ? .6 : 1;
   // steunen de bewoners het? een gevraagd plan wel; anders hangt het af van het vertrouwen
@@ -116,6 +123,7 @@ export function plan(s, soort, cellen, opt = {}) {
   s.volgId = Math.max(s.volgId || 0, ...s.projecten.map(p => p.id)) + 1;
   const pr = { id: s.volgId, soort, naam: P.naam, cellen: [...cellen], werf: opt.werf ?? cellen[0], fase: 'uitzetten',
     nodig, aanwezig: Object.fromEntries(Object.keys(nodig).map(m => [m, 0])), arbeid: arbeid * arbeidPut, gedaan: 0, lagen: P.lagen, laag: 0, gevraagd, gestart: { jaar: s.jaar, seizoen: s.seizoen } };
+  if (ruine != null) { pr.ruine = ruine; pr.minDagen = Math.round((P.minDagen || 0) * .7); }
   if (P.gebruik === 'gaard') { pr.boom = opt.boom || GA.besteSoort(s, cellen); pr.naam = GA.GAARD[pr.boom].naam; }
   if (P.vast && !opt.proef) for (const c of cellen) if (s.cellen.has(c)) E.laat(s, c); // het dorp groeit over zijn velden
   pr.bronnen = zoekBronnen(s, pr);
@@ -160,7 +168,8 @@ export function raming(s, pr) {
   let haal = 0, ontbreekt = [];
   for (const [m, a] of Object.entries(pr.nodig)) { const b = pr.bronnen[m]; if (!b || (MAT[m].voorraad && (s.voorraad[m] || 0) < a && !(m === 'kalk' && s.gebouwen.kalkoven))) { ontbreekt.push(m); continue; } if (!MAT[m].voorraad) haal += a * haalKost(s, m, b.d); }
   const totaal = haal + pr.arbeid, vrij = Math.max(.2, Math.min(E.vrijeArbeid(s), PLAN[pr.soort].ploeg ?? 4));
-  return { haal: +haal.toFixed(2), bouw: +pr.arbeid.toFixed(2), seizoenen: +(totaal / vrij).toFixed(1), ontbreekt };
+  const md = pr.minDagen ?? PLAN[pr.soort].minDagen ?? 0;
+  return { haal: +haal.toFixed(2), bouw: +pr.arbeid.toFixed(2), seizoenen: +Math.max(totaal / vrij, md / DAGEN).toFixed(1), ontbreekt };
 }
 
 /* ---------- één speldag ---------- */
@@ -194,7 +203,8 @@ export function dag(s, vrijSeizoen) {
     // dan bouwen, zover het materiaal reikt
     const klaarMat = Math.min(...Object.entries(pr.nodig).map(([m, a]) => a ? pr.aanwezig[m] / a : 1));
     pr.fase = klaarMat > .05 ? 'bouwen' : 'aanvoer';
-    const mag = pr.arbeid * klaarMat - pr.gedaan;
+    const P2 = PLAN[pr.soort], md = pr.minDagen ?? P2.minDagen;   // sommige werken laten zich niet haasten: muren moeten zetten, een dak komt na de muren
+    const mag = Math.min(pr.arbeid * klaarMat - pr.gedaan, md ? pr.arbeid / md + 1e-9 : Infinity);
     if (mag > 1e-6 && budget > 1e-6) { const kf = KU.factor(s, KU.PLAN_LIJN[pr.soort], pr.soort), w = Math.min(mag * kf, budget); pr.gedaan += w / kf; budget -= w; gebruikt += w; KU.xp(s, KU.PLAN_LIJN[pr.soort], w * 8); pr.laag = Math.floor(pr.lagen * pr.gedaan / pr.arbeid); s.handelingen.push({ wie: 'bouwer', project: pr.id, cel: pr.werf, laag: pr.laag, n: Math.max(1, Math.round(w * 30)) }); }
     if (pr.gedaan >= pr.arbeid - 1e-6 && klaarMat >= 1 - 1e-6) klaar(s, pr);
     budget += terug;
@@ -214,7 +224,7 @@ function klaar(s, pr) {
   else if (P.eco) { s.gebouwen[P.eco] = (s.gebouwen[P.eco] || 0) + 1; if (P.eco === 'stortbak') s.stortbakken++; }
   if (pr.soort === 'huis' || pr.soort === 'hut') s.huizen++;
   if (!P.land && !P.win) E.naProject(s, P.eco || pr.soort);
-  if (!P.land && !P.win) s.kroniek.push({ jaar: s.jaar, wat: `${P.naam} afgewerkt${pr.gevraagd ? ', zoals de bewoners vroegen' : ''}` });
+  if (!P.land && !P.win) s.kroniek.push({ jaar: s.jaar, wat: `${P.naam} afgewerkt${pr.ruine != null ? ', op de oude muren' : ''}${pr.gevraagd ? ', zoals de bewoners vroegen' : ''}` });
   s.handelingen.push({ wie: 'feest', project: pr.id, cel: pr.werf });
 }
 

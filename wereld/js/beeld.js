@@ -102,6 +102,7 @@ async function build(seed) {
   if (W.grotten?.length) { const gm = V.buildGrotten(W, terr, hMat); world.add(gm); }
   SPEL = V.makeSpelTex(W); verkeerV = -1; spelTex(); EROS = V.makeErosTex(W); JR = 0; JTS = null; W.erosie = null; W.afzet = null;
   ingrepen = maakIngrepen({ THREE, V, wereld: { get W() { return W; }, get terr() { return terr; } }, scene: world, herbouwCellen: l => herbouwCellen(l), bomen: () => trees, geluid: () => audio, camera, props: () => props, meld: (wat, t) => groei?.meld(wat, t) });
+  if (plaatsen) plaatsen.ruineHook = ids => ingrepen?.ruineBebouwd(ids);
   groei = maakGroei(W);
   ingrepen.ruinesTekenen(); if (W.propsWeg?.size) ingrepen.propsWeg([...W.propsWeg]);   // gras en steentjes die al weg waren, blijven weg
   V.makeMistTex(W, terr.top); TOPY = 10; for (let i = 0; i < W.N; i++) if (terr.top[i] > TOPY) TOPY = terr.top[i];
@@ -332,7 +333,8 @@ function save() { hot?.snapshot?.(() => ({ ...state })); }
 
 /* ---------- het weer (weer.js): een dag per twaalfde seizoen, het land reageert ---------- */
 let KL = null, LS = null, WD = null, VERLOOP = null, EXTERN = false, EROS = null, JR = 0, JTS = null;
-const dimmer = () => 1 - Math.max(RAIN * .6, VERLOOP ? VERLOOP.wolk * .42 : 0);
+// regen en zware bewolking: de zon verdwijnt (geen schaduw meer), het licht komt van de hele hemel (diffuus)
+const dimmer = () => 1 - Math.max(Math.min(1, RAIN * 1.4) * .95, VERLOOP ? Math.max(0, VERLOOP.wolk - .35) / .65 * .85 : 0);
 // de spellaag op de grond: R verkeer (W.verkeer, vertrapt gras), G nat rond levende bronnen en hun beek, B vers werk (W.vers, ingreep.jaar)
 /* ---------- uitsnede (proefscène): een representatief stuk eiland, als een maquette met doorsnede ----------
    o = { soort: 'dorp' | 'akkers' | 'kust' | 'kliffen' | 'rivier' | 'bos', breed (cellen, 56), diep (cellen, 48), cel (optioneel: het midden) } */
@@ -575,7 +577,7 @@ function frame() {
     // onweer: in de nazomer en de herfst, als het hard regent; bliksem en daarna de donder
     const stormy = VL ? VL.onweer && RAIN > .3 : false;
     if (stormy && t > nextBolt) { FLASH = 1; audio?.thunder?.(1.5 + Math.random() * 4); nextBolt = t + 6 + Math.random() * 14; }
-    FLASH = Math.max(0, FLASH - dt * 5); hemi.intensity = hemiBase * (1 - (1 - dimmer()) * .45) + FLASH * (Math.random() < .5 ? 2.5 : .8);
+    FLASH = Math.max(0, FLASH - dt * 5); hemi.intensity = hemiBase * (1 + (1 - dimmer()) * .7) + FLASH * (Math.random() < .5 ? 2.5 : .8);
     if (rainFx) { const u = rainFx.mat.uniforms; u.uCam.value.copy(tg); rainFx.mesh.visible = RAIN > .02;
       // sneeuw valt alleen boven de sneeuwgrens: lager regent het
       const flake = VL && VL.sneeuwt && heightAtTarget() > WD.dag.sneeuwgrens - .06 ? 1 : 0; u.uFlake.value += (flake - u.uFlake.value) * (window.__snap ? 1 : Math.min(1, dt * 2));

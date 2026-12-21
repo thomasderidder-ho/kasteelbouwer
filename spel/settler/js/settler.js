@@ -732,8 +732,15 @@ const EFFEN = new Set(['huis', 'graanschuur', 'kalkoven', 'kapel', 'plein', 'sto
 const BP = B.bouwplaats ? new Set(['hut', 'huis', 'veldmuur', 'omheining', 'put', 'terras', 'graanschuur', 'stortbak', 'kalkoven']) : null;
 const MAT_BP = { raapsteen: 'steen', steen: 'steen', leem: 'leem', hout: 'hout', takken: 'takken', zand: 'zand', kalk: 'kalk' };
 const LIJN = new Set(['veldmuur', 'omheining', 'terras']);
+/* tenten in het dorp: zolang een gezin geen hut heeft, woont het in een tent naast de bouwplaats */
+const dorpTenten = new THREE.Group(); dorpTenten.name = 'dorpTenten'; B.scene.add(dorpTenten);
+const tentGeo = new THREE.ConeGeometry(1.25, 1.7, 4, 1, true).rotateY(Math.PI / 4), tentMat = new THREE.MeshLambertMaterial({ color: '#e4d6b8', side: THREE.DoubleSide }), tentMat2 = new THREE.MeshLambertMaterial({ color: '#c9a77c', side: THREE.DoubleSide });
+function woonTenten(s) { dorpTenten.clear(); if (G.fase !== 'spel') return;
+  for (const pr of s.projecten) { if (pr.soort !== 'hut' || pr.fase === 'klaar' || pr.later) continue;
+    const c = W.nb[pr.werf].find(j => !s.projecten.some(q => q.werf === j || q.cellen.includes(j)) && W.kind[j] !== K.ZEE && W.kind[j] !== K.RIVIER) ?? pr.werf, [x, y, z] = B.celXYZ(c), a = pr.id * 1.7;
+    const t = new THREE.Mesh(tentGeo, pr.id % 2 ? tentMat : tentMat2); t.position.set(x + Math.cos(a) * .6, y + .85, z + Math.sin(a) * .6); t.rotation.y = a; t.castShadow = t.receiveShadow = true; dorpTenten.add(t); } }
 function tekenWerven(s) {
-  werf.update(s, BP);
+  werf.update(s, BP); woonTenten(s);
   if (!BP) return;
   const lijst = [];
   for (const pr of s.projecten) { if (!BP.has(pr.soort)) continue;
@@ -741,7 +748,8 @@ function tekenWerven(s) {
     for (const [m, n] of Object.entries(pr.nodig)) { const k = MAT_BP[m]; if (!k || !n) continue; materiaal[k] = Math.max(materiaal[k] || 0, Math.max(0, pr.aanwezig[m] / n - f)); }
     if (pr.soort === 'hut' && materiaal.takken != null) materiaal.riet = materiaal.takken;
     const lijn = BW.KU.PLAN_LIJN[pr.soort], o = { id: pr.id, soort: pr.soort, kunde: +BW.KU.kunde(s, lijn).toFixed(2), richting: s.kunde?.keuze?.[lijn] || null, fase: pr.fase, voortgang: pr.fase === 'klaar' ? 1 : f, materiaal, wacht: pr.wacht ? MAT_BP[pr.wacht.mat] || pr.wacht.mat : null };
-    if (LIJN.has(pr.soort)) o.cellen = pr.cellen; else { o.cel = pr.werf; o.hoek = (pr.id * 1.3) % (Math.PI / 3); }
+    if (LIJN.has(pr.soort)) o.cellen = pr.cellen; else { o.cel = pr.werf; o.hoek = (pr.id * 1.3) % (Math.PI / 3); if (pr.cellen.length > 1) o.cellen = pr.cellen; }
+    if (BW.PLAN[pr.soort].stadia) o.stadium = BW.stadium(pr); if (pr.ruine != null) o.ruine = pr.ruine;
     lijst.push(o); }
   B.bouwplaats.zet(lijst);
 }
@@ -889,7 +897,8 @@ $('plannen').onclick = () => {
 const markers = new THREE.Group(); B.scene.add(markers);
 const markGeo = new THREE.CylinderGeometry(1.5, 1.5, .15, 6), markOk = new THREE.MeshBasicMaterial({ color: '#2fd0c0', transparent: true, opacity: .55, depthWrite: false }), markNee = new THREE.MeshBasicMaterial({ color: '#e0604a', transparent: true, opacity: .5, depthWrite: false });
 const WINNEE = SP.WINNEE, LANDNEE = SP.LANDNEE;
-function geldig(soort, i) { return SP.plekFout(G.s, soort, i, { ontdekt: G.ontdekt, ruines: G.ruines.map(r => r.cel), start: !!G.plaatsen?.start, bomenBij: B.ingreep?.bomenBij, poort: burchtCel() }); }
+const MUURRUINE = new Set(['muren', 'half', 'grond', 'toren', 'kapel', 'muurlijn']);   // waar een huis op verder kan bouwen (geen terras, dorsvloer of stortbak)
+function geldig(soort, i) { return SP.plekFout(G.s, soort, i, { ontdekt: G.ontdekt, ruines: G.ruines.map(r => r.cel), start: !!G.plaatsen?.start, bomenBij: B.ingreep?.bomenBij, poort: burchtCel(), ruinesKlein: G.ruines.filter(r => r.gevonden && MUURRUINE.has(r.soort)).map(r => r.cel) }); }
 const kanGeo = new THREE.RingGeometry(CELL * .3, CELL * .4, 24).rotateX(-Math.PI / 2), kanMat = new THREE.MeshBasicMaterial({ color: '#5fd07a', transparent: true, opacity: .8, depthWrite: false, depthTest: false, side: THREE.DoubleSide });
 const ringMat = new THREE.LineBasicMaterial({ color: '#ffffff', transparent: true, opacity: .8, depthTest: false });
 function bereikRing(cel, kleur) { const pts = [], [x, y, z] = B.celXYZ(cel); for (let k = 0; k <= 64; k++) { const a = k / 64 * Math.PI * 2, px = x + Math.cos(a) * BW.BEREIK, pz = z + Math.sin(a) * BW.BEREIK, c = cellAt(px, pz); pts.push(new THREE.Vector3(px, (c >= 0 ? B.celXYZ(c)[1] : y) + 1.5, pz)); } const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), kleur ? new THREE.LineBasicMaterial({ color: kleur, transparent: true, opacity: .55, depthTest: false }) : ringMat); l.renderOrder = 6; markers.add(l); }
@@ -909,8 +918,8 @@ function startPlaatsen(soort, opt = {}) {
   sluitKaart(); const P = BW.PLAN[soort];
   G.plaatsen = { soort, cellen: [], start: !!opt.start }; G.loopt = false; speelKnop();
   G.plaatsen.kan = kanPlekken(soort);
-  const n = G.hutGepland || 0, wat = opt.start ? (STARTVRAAG[soort] || `Tik waar hut ${n + 1} van ${G.hutNodig} moet komen, dicht bij het plein.`) : P.per ? `Veeg of tik de cellen voor de ${P.naam.toLowerCase()}.` : `Tik waar de ${P.naam.toLowerCase()} moet komen.`;
-  tekst($('banner'), `<span>${wat}</span>${P.per ? '<button class="knop hoofd" id="pk">Klaar</button>' : ''}${opt.start ? '' : '<button class="knop licht" id="ps">Stop</button>'}`);
+  const n = G.hutGepland || 0, wat = opt.start ? (STARTVRAAG[soort] || `Tik waar hut ${n + 1} van ${G.hutNodig} moet komen, dicht bij het plein.`) : P.per ? `Veeg of tik de cellen voor de ${P.naam.toLowerCase()}.` : P.contour ? `Tik 1 tot ${P.contour} vlakken naast elkaar: zo groot wordt het huis. Op oude muren bouwen ze verder met de stenen die er liggen.` : `Tik waar de ${P.naam.toLowerCase()} moet komen.`;
+  tekst($('banner'), `<span>${wat}</span>${P.per || (P.contour && !opt.start) ? '<button class="knop hoofd" id="pk">Klaar</button>' : ''}${opt.start ? '' : '<button class="knop licht" id="ps">Stop</button>'}`);
   if ($('pk')) $('pk').onclick = () => G.plaatsen.cellen.length ? raming() : melding('Tik eerst minstens één cel aan.');
   if ($('ps')) $('ps').onclick = stopPlaatsen;
   tekenMarkers();
@@ -1001,6 +1010,8 @@ function celOnder(e) { const r = cv.getBoundingClientRect(); return B.kiesCel(e.
 function voegToe(e) {
   const P = G.plaatsen, cel = celOnder(e); if (cel < 0 || P.cellen.includes(cel)) return;
   const fout = geldig(P.soort, cel); if (fout) { if (!veeg) { weiger(fout); B.voorvertoning?.({ soort: 'vlak', cellen: [cel], ok: false, hoogte: .1 }); setTimeout(toonSpook, 1200); } return; }
+  if (BW.PLAN[P.soort].contour && !P.start) { const Pl = BW.PLAN[P.soort]; // een stenen huis: tik of veeg tot 3 aansluitende vlakken; de contour kies je zelf
+    if (P.cellen.length >= Pl.contour || (P.cellen.length && !P.cellen.some(c => W.nb[c].includes(cel)))) return; P.cellen.push(cel); tekenMarkers(); toonSpook(); if (P.cellen.length >= Pl.contour) raming(); return; }
   if (BW.PLAN[P.soort].vast) { P.cellen = [cel]; tekenMarkers(); toonSpook(); raming(); return; }
   if (P.cellen.length && !W.nb[P.cellen.at(-1)].includes(cel) && veeg) return; // vegen: alleen aansluitende cellen
   if (P.cellen.length >= 30) return; P.cellen.push(cel); tekenMarkers(); toonSpook();
@@ -1015,7 +1026,7 @@ cv.addEventListener('pointerdown', e => { neer = [e.clientX, e.clientY, performa
 cv.addEventListener('pointerup', e => { if (!neer || G.plaatsen) return; const kort = Math.hypot(e.clientX - neer[0], e.clientY - neer[1]) < 6 && performance.now() - neer[2] < 400; neer = null; if (!kort) return; const c = celOnder(e); const tk = G.fase === 'spel' && c >= 0 && G.tekens.find(t => hexD(t.cel, c) <= 2); if (tk && !G.kiesDoel) { kaart(`<h2>${tk.titel}</h2><p>${tk.tekst}</p><div class="rij"><button class="knop licht" id="tok">Sluiten</button></div>`, 'zij'); $('tok').onclick = sluitKaart; return; } const gr = GROTTEN.find(g => g.gevonden && c >= 0 && (hexD(g.cel, c) <= 1 || hexD(g.voor, c) <= 1)); if (gr && !G.kiesDoel) { toonGrot(gr); return; } const ru = G.ruines.find(r => r.gevonden && c >= 0 && hexD(r.cel, c) <= 1); if (ru && !G.kiesDoel) { kaart(`<h2>Oude ruïnes</h2><p>${ru.verhaal}</p>${G.s ? `<p>${G.s.dist[ru.cel] < 40 ? 'De bewoners halen hier stenen om mee te bouwen.' : 'Het is ver van het dorp.'}</p>` : ''}<div class="rij"><button class="knop licht" id="rok">Sluiten</button></div>`, 'zij'); $('rok').onclick = sluitKaart; return; } if (G.kiesDoel === 'verkenners') { if (c >= 0) stuurVerkenners(c); } else if (G.fase === 'kamp') kiesPlek(c); });
 
 const WINVOOR = { raapsteen: 'raapplaats', hout: 'houthakker', takken: 'houthakker', leem: 'leemput' };
-function duur(seiz) { const d = Math.max(1, Math.round(seiz * 12)); return d < 12 ? `ongeveer ${d} ${d === 1 ? 'dag' : 'dagen'}` : `ongeveer ${Math.round(d / 12 * 2) / 2} seizoen${d >= 18 ? 'en' : ''}`; }
+function duur(seiz) { const d = Math.max(1, Math.round(seiz * BW.DAGEN)), z = KL.DAGEN6; return d < z ? `ongeveer ${d} ${d === 1 ? 'dag' : 'dagen'}` : `ongeveer ${Math.round(d / z * 2) / 2} seizoen${d >= z * 1.5 ? 'en' : ''}`; }
 /* boomgaard: welke soort? de ondergrond van de getekende vlakken bepaalt hoe goed elke soort aanslaat */
 const GKLEUR = { groen: '#5fae5a', geel: '#c9b23a', oranje: '#d98a3a', rood: '#c05040' };
 function gaardKeus(s, P) {
@@ -1038,6 +1049,7 @@ function raming() {
   tekst($('banner'), '<span>Kijk of het plan goed is.</span>');
   kaart(`<h2>${Pl.gebruik === 'gaard' ? GA.GAARD[P.boom].naam : Pl.naam}</h2>${Pl.gebruik === 'gaard' ? gaardKeus(s, P) : ''}<ul>${bron}</ul><p>Dragen en bouwen: ${duur(ram.seizoenen)}${druk ? ', maar in dit seizoen hebben de bewoners weinig tijd. In de winter gaat het sneller.' : '.'}</p>
   ${(() => { if (P.start) return ''; const { pl, b } = ploegNu(s), g = HA.gewicht({ soort: P.soort, arbeid: pr.arbeid }, Pl); if (!g) return ''; const vol2 = b + g > pl + 1e-6; return `<p${vol2 ? ' class="teken-rood"' : ''}>${g === 1 ? 'Dit vraagt een ploeg' : 'Een kleine klus: drie delen een ploeg'}. ${vol2 ? `<b>Alle ${pl} ploegen hebben al werk.</b> Wacht tot er iets af is, of blaas iets af.` : `Bezet: ${Math.round(b * 10) / 10} van ${pl} ploegen.`}</p>`; })()}
+  ${pr.ruine != null ? '<p>Ze bouwen verder op de <b>oude muren</b>: de helft minder steen, en het gaat sneller. De oude stenen blijven zichtbaar in de muur.</p>' : ''}${Pl.minDagen && !P.start ? `<p>Dit laat zich niet haasten: ${Pl.stadia ? 'fundering, muren, dakgebinte, dak en afwerking komen na elkaar' : 'de bewoners wonen intussen in een tent'}.</p>` : ''}
   ${ram.ontbreekt.length ? `<p><b>Er ontbreekt iets:</b> ${ram.ontbreekt.map(m => m === 'kalk' ? 'kalk (bouw een kalkoven of koop kalk bij de handelaar)' : MATNAAM[m]).join(', ')}. Ze beginnen wel, en wachten dan.</p>` : ''}
   ${steunt ? (gevraagd ? '<p>Dit is wat de bewoners vroegen.</p>' : '<p>De bewoners willen meehelpen.</p>') : `<p>De bewoners zien het nut nog niet.${s.wensen.length ? ` Ze vragen nu: ${s.wensen.map(w => E.WENS[w]?.tekst.replace(/^Wij willen /, '').replace(/\.$/, '')).join('; ')}.` : ''} Bouw eerst wat ze vragen; dan vertrouwen ze je meer. Je kan het toch vragen, maar dan vertrouwen ze je wat minder.</p>`}
   ${(() => { const mis = [...new Set(Object.entries(pr.bronnen).filter(([m, b]) => !b && WINVOOR[m]).map(([m]) => WINVOOR[m]))]; return mis.length && !P.start ? `<p>Zonder die plek wacht dit werk. Richt ze eerst in:</p><div class="rij">${mis.map(w => `<button class="knop licht" data-eerstwin="${w}">${BW.PLAN[w].naam}</button>`).join('')}</div>` : ''; })()}
