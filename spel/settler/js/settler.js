@@ -475,7 +475,7 @@ function syncLand(eerste = false) {
   const s = G.s, L = spelLaag(W);
   for (const [i, u] of s.cellen) if (GM[u] && G.zicht.has(i)) L.gebruik[i] = GM[u];
   for (const i of s.terras) if (!L.gebruik[i]) L.gebruik[i] = 8;
-  for (let i = 0; i < W.N; i++) { L.weg[i] = G.wegZicht.has(i) || s.W.weg[i] > 1 ? s.W.weg[i] : 0; L.oversteek[i] = s.W.over[i]; }
+  for (let i = 0; i < W.N; i++) { L.weg[i] = G.wegZicht.has(i) || s.W.weg[i] > 1 || s.W.dek?.[i] ? s.W.weg[i] : 0; L.oversteek[i] = s.W.over[i]; }
   if (W.kindNat) for (let i = 0; i < W.N; i++) if (VAST.has(W.kind[i])) W.kindNat[i] = W.kind[i];
   for (let i = 0; i < W.N; i++) if (VAST.has(W.kind[i])) { L.gebruik[i] = 0; L.weg[i] = 0; }
   if (s.W.verkeer) { const D = WG.WEGP.pad.drempel; L.verkeer = new Float32Array(W.N); for (let i = 0; i < W.N; i++) L.verkeer[i] = Math.min(1, s.W.verkeer[i] / D); }
@@ -753,9 +753,9 @@ function tekenWerven(s) {
     if (pr.soort === 'hut' && materiaal.takken != null) materiaal.riet = materiaal.takken;
     const lijn = BW.KU.PLAN_LIJN[pr.soort], o = { id: pr.id, soort: pr.soort, kunde: +BW.KU.kunde(s, lijn).toFixed(2), richting: s.kunde?.keuze?.[lijn] || null, fase: pr.fase, voortgang: pr.fase === 'klaar' ? 1 : f, materiaal, wacht: pr.wacht ? MAT_BP[pr.wacht.mat] || pr.wacht.mat : null };
     if (LIJN.has(pr.soort)) o.cellen = pr.cellen; else { o.cel = pr.werf; o.hoek = (pr.id * 1.3) % (Math.PI / 3); if (pr.cellen.length > 1) o.cellen = pr.cellen; }
-    if (BW.PLAN[pr.soort].stadia) o.stadium = BW.stadium(pr); if (pr.ruine != null) o.ruine = pr.ruine; if (pr.soort === 'huis' || pr.soort === 'hut') { o.zone = SP.zone(s, pr.werf); { const gz = GZ.vanHuis(s, pr); if (gz) o.huishouden = gz; } if (pr.soort === 'huis') { o.kamers = pr.kamers ?? 2; if (pr.aanbouw?.length) o.aanbouw = pr.aanbouw.map(a => ({ soort: a.soort, jaar: a.jaar, cel: a.cel, klein: a.klein || false, instant: !!(a.verplaatst != null || a.klein) })); o.erf = SP.erf(s, pr); o.lagenMax = SP.lagenMax(s, pr.werf); o.lagen = Math.min(o.lagenMax, pr.lagen || 1); } } if (pr.buren?.length) o.buren = pr.buren; if (pr.molen) o.molen = pr.molen; if (pr.dakvorm) { o.dakvorm = pr.dakvorm; o.dak = pr.dak; o.gewelf = pr.dakvorm === 'gewelf'; }
+    if (BW.PLAN[pr.soort].stadia) o.stadium = BW.stadium(pr); if (pr.ruine != null) o.ruine = pr.ruine; if (pr.soort === 'huis' || pr.soort === 'hut') { o.zone = SP.zone(s, pr.werf); { const gz = GZ.vanHuis(s, pr); if (gz) o.huishouden = gz; if (pr.wit) { o.wit = +pr.wit.toFixed(2); o.witOud = +Math.min(1, (s.jaar - (pr.gewit ?? s.jaar)) / 3).toFixed(2); } } if (pr.soort === 'huis') { o.kamers = pr.kamers ?? 2; if (pr.aanbouw?.length) o.aanbouw = pr.aanbouw.map(a => ({ soort: a.soort, jaar: a.jaar, cel: a.cel, klein: a.klein || false, instant: !!(a.verplaatst != null || a.klein) })); o.erf = SP.erf(s, pr); o.lagenMax = SP.lagenMax(s, pr.werf); o.lagen = Math.min(o.lagenMax, pr.lagen || 1); } } if (pr.buren?.length) o.buren = pr.buren; if (pr.molen) o.molen = pr.molen; if (pr.dakvorm) { o.dakvorm = pr.dakvorm; o.dak = pr.dak; o.gewelf = pr.dakvorm === 'gewelf'; }
     if (pr.soort === 'hut') { o.bouw = 'houtskelet'; o.dak = 'riet'; }
-    if (pr.soort === 'brug') { o.over = 'kloof'; o.dek = pr.dek; o.bouw = s.ambacht.steenkapper && (s.voorraad.kalk || 0) >= 2 ? 'steen' : 'hout'; }
+    if (pr.soort === 'brug') { pr.bouw ??= s.ambacht.steenkapper && (s.voorraad.kalk || 0) >= 2 ? 'steen' : 'hout'; o.over = 'kloof'; o.dek = pr.dek; o.bouw = pr.bouw; }
     if (pr.soort === 'uitkijk') { o.hoek = SP.uitzicht(s, pr.werf).hoek; o.wit = (s.gebouwen.kalkoven || (s.voorraad.kalk || 0) >= 2) && pr.id % 3 ? 1 : 0; if (!o.cellen) o.cellen = pr.cellen; }   // borstwering gewit als er kalk is (niet elk terras)   // hout en leem met een rieten dak
     lijst.push(o); }
   lijst.push(...woonTenten(s));

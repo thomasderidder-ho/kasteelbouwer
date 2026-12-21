@@ -254,7 +254,7 @@ function klaar(s, pr) {
   if (P.mem) (s.mem ||= {})[P.mem] = true;
   if (P.win) (s.win ||= new Map()).set(pr.werf, WIN[P.win].geeft);
   if (P.gebruik) { let n = 0; for (const c of pr.cellen) n += E.gebruik(s, c, pr.boom || P.gebruik) ? 1 : 0; pr.aangelegd = n; }
-  if (pr.soort === 'brug') { const W = s.W; W.dek ||= new Int16Array(s.r.N); for (const c of pr.cellen) W.dek[c] = (pr.dek ?? s.r.lev[pr.cellen[0]]) + 1; E.herreken?.(s); s.kroniek.push({ jaar: s.jaar, wat: 'Een brug over de kloof: de overkant is dichtbij' }); }
+  if (pr.soort === 'brug') { const W = s.W; W.dek ||= new Int16Array(s.r.N); for (const c of pr.cellen) { W.dek[c] = (pr.dek ?? s.r.lev[pr.cellen[0]]) + 1; W.weg[c] = Math.max(W.weg[c], 2); if (c !== pr.cellen[0] && c !== pr.cellen.at(-1)) W.over[c] = pr.bouw === 'steen' ? 2 : 1; }   /* de wereld tekent de brug uit de spellaag: oversteek 1 plank, 2 stenen boog */ E.herreken?.(s); s.kroniek.push({ jaar: s.jaar, wat: 'Een brug over de kloof: de overkant is dichtbij' }); }
   if (P.eco === 'terras') for (const c of pr.cellen) s.terras.add(c);
   else if (P.eco) { s.gebouwen[P.eco] = (s.gebouwen[P.eco] || 0) + 1; if (P.eco === 'stortbak') s.stortbakken++; }
   if (pr.soort === 'huis' || pr.soort === 'hut') s.huizen++;

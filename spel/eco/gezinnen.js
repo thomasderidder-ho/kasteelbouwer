@@ -87,6 +87,14 @@ export function jaar(s, lagenMax = () => 1, erf = () => []) {
     const cel = st.soort === 'verdieping' ? null : vrijeErfCel(s, p, erf);
     if (cel === undefined) { if (st.kamer && lagenMax(s, p.werf) >= 2 && !(p.aanbouw || []).some(x => x.soort === 'verdieping')) { st.soort = 'verdieping'; st.wat = 'een verdieping'; } else continue; }   // geen plaats meer op het erf: dan naar boven, of niet
     (p.aanbouw ||= []).push({ ...st, jaar, gezin: g.id, cel: cel ?? null }); if (st.kamer) p.kamers = (p.kamers ?? 2) + 1; groei.push({ gezin: g.naam, huis: p.id, ...st }); }
+  // lichte renovatie (Thomas 21 dec 21:01 en 21:26): de gezinnen witten zelf, geleidelijk, zonder ploeg, ook oude huizen.
+  // Wie kalk heeft, wit elk jaar een stuk bij (eerst de voorgevel); een gewit huis wordt om de 1-3 jaar opnieuw gewit (netjes vaker).
+  const kalk = () => (s.voorraad.kalk || 0) >= .3 || s.gebouwen?.kalkoven;
+  for (const g of G) { const p = s.projecten.find(q => q.id === g.huis); if (!p || p.soort !== 'huis' || !kalk()) continue;
+    const om = g.karakter.netjes > .6 ? 1 : g.karakter.netjes > .3 ? 2 : 3, wil = h(g.id, 9) < .8;   // niet elk gezin wit
+    if (!wil) continue;
+    if ((p.wit || 0) < 1 && h(g.id, jaar + 13) < .6) { p.wit = Math.min(1, (p.wit || 0) + .35); p.gewit = jaar; if ((s.voorraad.kalk || 0) >= .3) s.voorraad.kalk -= .3; }
+    else if ((p.wit || 0) > .5 && jaar - (p.gewit ?? jaar) >= om) { p.gewit = jaar; if ((s.voorraad.kalk || 0) >= .2) s.voorraad.kalk -= .2; } }
   if (groei.length && !s.gezinEerst) { s.gezinEerst = jaar; s.kroniek.push({ jaar, wat: `De familie ${groei[0].gezin} bouwt ${groei[0].wat} aan het huis` }); }
   return groei;
 }
