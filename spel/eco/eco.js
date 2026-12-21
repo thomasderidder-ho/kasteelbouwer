@@ -154,6 +154,7 @@ export function kanGebruik(s, i, use) {
   if (use === 'olijf') return r.grond[i] > .15 && !r.zee[i] && r.hoogte[i] < .6 && r.helling[i] <= 3;
   if (use === 'weide') return r.weide[i] > .35 && !r.bouwbaar[i] || r.weide[i] > .6;
   if (use === 'bos') return s.houtNu[i] > .25;
+  if (use === 'gespaard') return s.houtNu[i] > .3 || (r.dekking?.[i] ?? 0) > .45;
   if (use === 'groeve') return r.steenKwaliteit[i] > .5;
   if (use === 'kleiput') return r.klei[i] > .5;
   if (use === 'vis') return r.vis[i] > .3;
@@ -180,6 +181,8 @@ export const WENS = {
   werk: { tekst: 'Wij willen iets maken om te verkopen.', projecten: ['kalkoven', 'oven', 'looierij', 'oliepers', 'steiger'] },
 };
 export const MAXWENS = 3;
+/* koelte: gespaard bos dicht bij het dorp (hoogstens +0,08 rust) */
+export function koelte(s) { let n = 0; for (const [i, u] of s.cellen) if (u === 'gespaard' && s.dist[i] <= 8) n++; return Math.min(.08, n * .01); }
 export function wensen(s) {
   // de dringendste eerst; de bewoners vragen hoogstens MAXWENS dingen tegelijk
   const o = [], m = s.mensen, v = s.voorraad, wz = s.welzijn, plein = s.mem?.plein || s.gebouwen.plein;
@@ -196,7 +199,8 @@ export function wensen(s) {
   return o.slice(0, MAXWENS);
 }
 export function steun(s, k) {
-  const match = (s.wensen || []).some(w => WENS[w].projecten.includes(k)), g = GEBOUW[k];
+  const raad = s.raad && !s.raad.klaar && (WENS[s.raad.opdracht]?.projecten || []).includes(k);   // de opdracht van de dorpsraad
+  const match = raad || (s.wensen || []).some(w => WENS[w].projecten.includes(k)), g = GEBOUW[k];
   const nodig = .45 + Math.min(.35, (g?.arbeid ?? 1) / 10);
   return { match, waarde: s.vertrouwen * .7 + (match ? .5 : 0), nodig };
 }
@@ -294,6 +298,8 @@ export function seizoen(s) {
   // bossen groeien terug (ook wat niet gekapt wordt)
   if (z === 2 && s.wild) s.wild.stand.forEach((st, k) => { const K = s.wild.cap[k]; if (s.wild.weg[k]) return; if (st < K * p.jacht.weg) { s.wild.weg[k] = true; s.wild.stand[k] = 0; s.kroniek.push({ jaar: s.jaar, wat: `Het wild is verdwenen uit de maquis (${s.wild.grootte[k]} cellen)` }); for (const [c, u] of s.cellen) if (u === 'jacht' && s.wild.zone[c] === k) s.cellen.delete(c); return; } s.wild.stand[k] = Math.min(K, st + p.jacht.aangroei * st * (1 - st / K)); });
   if (z === 2) for (let i = 0; i < s.r.N; i++) if (s.houtNu[i] < s.r.hout[i]) s.houtNu[i] = Math.min(s.r.hout[i], s.houtNu[i] + p.bos.aangroei);
+  // gespaard bos groeit dichter dan het was: oude bomen, schaduw
+  if (z === 2) for (const [i, u] of s.cellen) if (u === 'gespaard') s.houtNu[i] = Math.min(Math.max(s.r.hout[i], .3) * 1.15, s.houtNu[i] + p.bos.aangroei * 1.5);
   // verbruik: voedsel elk seizoen, hout in de winter, water per halfjaar
   eet(s, s.mensen * p.nood.voedsel / 4);
   if (z === 1 && s.profiel.hout > 20) v.hout += Math.min(s.mensen * .15, 5); // sprokkelhout: dood hout rapen kost niets
@@ -394,7 +400,7 @@ export function welzijn(s) {
     voedsel: Math.min(1, (v.graan + v.olie * .3 + v.kaas) / m / 1),          // een jaar voorraad = goed
     water: waterOk(s) ? waterZekerheid(s) : .3 * waterZekerheid(s),
     wonen: Math.min(1, s.huizen * s.p.huis.plaats / m),
-    rust: Math.min(1, 1.25 - Math.max(...[0, 1, 2, 3].map(z => vraag(s, z))) / Math.max(.1, werkers(s))), // wie te veel werkt, is niet gelukkig
+    rust: Math.min(1, 1.25 - Math.max(...[0, 1, 2, 3].map(z => vraag(s, z))) / Math.max(.1, werkers(s)) + koelte(s)), // wie te veel werkt, is niet gelukkig; schaduw van gespaard bos helpt wat
     samen: Math.min(1, .3 + (s.gebouwen.kapel ? .25 : 0) + (s.gebouwen.fontein ? .15 : 0) + (s.gebouwen.markt ? .15 : 0) + (s.mem?.plein ? .15 : 0) + (s.feest ? .1 : 0)),
     verbonden: Math.min(1, handelsToegang(s) * .6 + (s.buren || 0) * .2),
   };

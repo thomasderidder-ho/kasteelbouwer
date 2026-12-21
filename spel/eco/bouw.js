@@ -66,6 +66,7 @@ export const PLAN = {
   akker:     { naam: 'Akker', per: {}, arbeid: .12, lagen: 3, wens: 'voorraad', gebruik: 'akker', altijd: true, land: true },
   tuin:      { naam: 'Moestuin', per: { raapsteen: .4 }, arbeid: .15, lagen: 3, wens: 'voorraad', gebruik: 'tuin', altijd: true, land: true },
   weide:     { naam: 'Weide', per: { takken: .4 }, arbeid: .06, lagen: 3, wens: 'voorraad', gebruik: 'weide', altijd: true, land: true },
+  bosrust:   { naam: 'Gespaard bos', per: {}, arbeid: .02, lagen: 1, wens: 'warmte', gebruik: 'gespaard', altijd: true, land: true },   // niemand kapt hier: bos voor later en koelte voor het dorp
   plein:     { naam: 'Dorpsplein', vast: { raapsteen: 5, hout: 1 }, arbeid: .5, lagen: 4, wens: 'samen', mem: 'plein', ambacht: 'stapelaar' },
   hut:       { naam: 'Hut', vast: { takken: 3, leem: 2, hout: 1 }, arbeid: .2, lagen: 3, wens: 'wonen', altijd: true },  // onderdak willen ze altijd
   huis:      { naam: 'Huis', vast: { raapsteen: 4, leem: 3, hout: 2 }, arbeid: .5, lagen: 6, wens: 'wonen' },

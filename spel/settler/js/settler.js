@@ -10,6 +10,7 @@ import * as WG from './eco/wegen.js';
 import { bewoners } from './eco/bots.js';
 import * as SP from './eco/spel.js';
 import * as BV from './eco/bewaar.js';
+import * as QS from './eco/queesten.js';
 import { maakOpslag } from './opslag.js';
 import { verrijk } from './eco/plekken.js';
 import { maakWerf } from './werf.js';
@@ -441,7 +442,7 @@ function aangekomen(cel) {
 }
 function hashIds(l) { for (const x of l) { if (typeof x.id === 'number') continue; let h = 7; for (const ch of String(x.id)) h = (h * 31 + ch.charCodeAt(0)) % 1000003; x.id = h; } return l; }
 // de spellaag: velden, weiden, wegen en oversteken van de bewoners, getekend door de wereld
-const GM = { akker: 1, tuin: 2, olijf: 3, weide: 4, bos: 5, groeve: 6, kleiput: 7 };
+const GM = { akker: 1, tuin: 2, olijf: 3, weide: 4, bos: 5, groeve: 6, kleiput: 7, gespaard: 5 };
 const VAST = new Set([K.HUIS, K.HOF, K.PLEIN]);
 function syncLand(eerste = false) {
   const s = G.s, L = spelLaag(W);
@@ -454,7 +455,7 @@ function syncLand(eerste = false) {
   applySpelLaag(W, L);
   // bomen weg op wat bebouwd of bewerkt is (bos, weide en olijven laten we staan)
   const weg = new Set([K.HUIS, K.HOF, K.PLEIN, K.AKKER, K.TUIN, K.TERRAS]);
-  for (const pr of s.projecten) for (const c of [...pr.cellen, pr.werf]) weg.add(-1 - c);
+  for (const pr of s.projecten) if (pr.soort !== 'bosrust') for (const c of [...pr.cellen, pr.werf]) weg.add(-1 - c);
   // rond het plein ruimen de bewoners het bos (brandhout en plaats om te wonen)
   if (eerste) for (let i = 0; i < W.N; i++) if (hexD(i, s.c) <= 3) weg.add(-1 - i);
   for (let i = 0; i < W.N; i++) if (VAST.has(W.kind[i])) for (const j of W.nb[i]) weg.add(-1 - j);
@@ -491,9 +492,25 @@ function volgendeDag() {
   const nieuw = groeiLand();
   tekenWerven(s); loopNet(); lopers(hand, nieuw); ingrepen(hand);
   for (const g of gebeurt) if (g.soort === 'uitgeput') verhuisWin(g.winSoort, g.cel, g.mat === 'raapsteen' ? 'Het veld bij de raapplek is schoongeraapt. Het land is er nu beter voor een akker.' : 'De leemput is uitgeput.'); wachtWerk(s); if (G.padSync) { G.padSync = false; syncLand(); } toonTekens(); kundeNieuws(s); weerAdvies();
+  { const qk = QS.kijkQueeste(s); if (qk) { melding(qk.q.klaarZin); cue('herstel', { sterkte: .6 }); G.feest = 1; B.versiering?.zet?.(s.kleur); } }
+  if (!s.queeste && !G.queesteKaart && dagNr() - (G.laatstePlan ?? dagNr()) >= 10 && G.dag % 4 === 2) { const q = QS.aanbod(s); if (q) toonQueeste(q); }
   G.dag++;
   if (G.dag >= BW.DAGEN) { eindeSeizoen(); return; }
   zetDagWeer(G.dag); hud(); bewaarSpel();
+}
+const dagNr = () => G.s ? (G.s.jaar * 4 + G.s.seizoen) * BW.DAGEN + G.dag : 0;
+/* een kleine vraag van een bewoner: helpen kan, moet niet */
+function toonQueeste(q) {
+  const naam = q.wie || RAADNAMEN[(SEED * 3 + QS.QUEESTEN.indexOf(q) * 7) % RAADNAMEN.length]; G.queesteKaart = q.id;
+  kaart(`<div class="tag">EEN VRAAG VAN ${naam.toUpperCase()}</div><h2>${esc(q.vraag)}</h2><div class="rij"><button class="knop hoofd" id="qja">Ja, we helpen</button><button class="knop licht" id="qlater">Later</button></div>`, 'zij');
+  $('qja').onclick = () => { QS.aanvaard(G.s, q.id); G.s.queeste.naam = naam; G.queesteKaart = null; sluitKaart(); G.laatstePlan = dagNr(); startPlaatsen(q.plan); };
+  $('qlater').onclick = () => { QS.later(G.s, q.id); G.queesteKaart = null; G.laatstePlan = dagNr(); sluitKaart(); };
+}
+/* de dorpsraad: in de lente, vanaf genoeg mensen, kiest het dorp één opdracht */
+function toonRaad(keuzes) {
+  const s = G.s;
+  kaart(`<div class="tag">DE DORPSRAAD</div><h2>Wat wordt dit jaar onze opdracht?</h2><p>De raad kwam samen onder de dorpsboom. Kies mee. Wat bij de opdracht past, krijgt de steun van iedereen. Iets anders bouwen mag ook.</p><div class="lijst">${keuzes.map(k => `<button class="optie" data-op="${k}"><b>${QS.OPDRACHT[k]}</b><small>${esc(E.WENS[k]?.tekst || '')}</small></button>`).join('')}</div>`, 'zij');
+  document.querySelectorAll('[data-op]').forEach(b => b.onclick = () => { QS.kiesOpdracht(s, b.dataset.op); sluitKaart(); melding(`De opdracht van de raad: ${QS.OPDRACHT[b.dataset.op].toLowerCase()}.`); hud(); });
 }
 function afgewerkt(pr) {
   const s = G.s;
@@ -527,9 +544,12 @@ function eindeSeizoen() {
   if (s.seizoen !== 2 && G.bootTerug) { G.bootTerug = false; BOOT?.zet({ fase: 'vertrekt' }); }
   if (!BOOT && schip.visible && G.schip.t >= 1 && !G.schip.verdwijn && s.seizoen !== 2) { zetSchip(ankerplaats, zeeVoor(landing, 40), 30); G.schip.verdwijn = true; }
   { const z = SP.betereZone(s); if (z >= 0 && s.jaar >= 1) advies('zone' + (s.jaar >> 1), `Hier is het water onzeker. Bij de plek die ik je toon is er zeker water: bouw de volgende huizen daar, dan groeit het dorp naar het water. Een put helpt ook, en de eerste jaren gaat die sneller.`, z); }
+  { const rk = QS.kijkRaad(s); if (rk) { melding(`De opdracht van de raad is volbracht: ${QS.OPDRACHT[rk.opdracht].toLowerCase()}. Iedereen is trots.`); cue('herstel', { sterkte: .8 }); G.feest = 2; } }
   startSeizoen(); bewaarSpel(true);
   melding(`${SEIZ[s.seizoen]} begint.`);
-  if (s.seizoen === 2 && s.wensen.length) setTimeout(toonWens, 800);
+  { const qa = QS.aanbod(s, { alleenAltijd: true }); if (qa && !G.queesteKaart) setTimeout(() => toonQueeste(qa), 2500); }
+  { const rk = QS.raadKeuzes(s); if (rk) setTimeout(() => toonRaad(rk), 1500); else if (s.mensen >= QS.RAAD_VANAF - 3 && !s.raadGezegd) { s.raadGezegd = true; advies('raad', `Als we met ${QS.RAAD_VANAF} zijn, komt er een dorpsraad. Die kiest elke lente één opdracht voor het dorp.`, s.c); } }
+  if (s.seizoen === 2 && s.wensen.length && s.mensen < QS.RAAD_VANAF) setTimeout(toonWens, 800);   // met een dorpsraad kiest de raad
 }
 
 /* ---------- ingrepen in het landschap: wat de bewoners wegnemen. Winplaatsen raken uitgeput. ---------- */
@@ -548,11 +568,11 @@ function ingrepen(hand) {
     else if (v.d === 3) v.t.weg?.(); }
   G.gevallen = G.gevallen.filter(v => v.zaagt ? !v.af && v.d < 40 : v.d < 3);
   // wat de bewoners ruimen voor een veld of een bouwwerk: struiken uittrekken, bomen vellen, gras weg
-  for (const pr of s.projecten) if (!pr.geruimd && pr.fase !== 'uitzetten' && !BW.PLAN[pr.soort]?.win && I.ruim) { pr.geruimd = true; const cel = pr.cellen?.length ? pr.cellen : [pr.werf]; try { I.ruim(cel, { naar: s.c, helpers: Math.min(4, handen), stronken: !BW.PLAN[pr.soort]?.land || pr.soort !== 'weide' }); } catch (e) { console.warn('ruim', e); } }
+  for (const pr of s.projecten) if (!pr.geruimd && pr.fase !== 'uitzetten' && !BW.PLAN[pr.soort]?.win && pr.soort !== 'bosrust' && I.ruim) { pr.geruimd = true; const cel = pr.cellen?.length ? pr.cellen : [pr.werf]; try { I.ruim(cel, { naar: s.c, helpers: Math.min(4, handen), stronken: !BW.PLAN[pr.soort]?.land || pr.soort !== 'weide' }); } catch (e) { console.warn('ruim', e); } }
   for (const [cel, m] of bezig) {
     const n = SP.winTeller(s, cel);
     if (m === 'hout') { // elke dag met houtvervoer valt er een boom in de buurt
-      const bomen = I.bomenBij(cel, 5) || [];
+      const bomen = (I.bomenBij(cel, 5) || []).filter(t => { const c = cellAt(t.x, t.z); return c < 0 || s.cellen.get(c) !== 'gespaard'; });   // gespaard bos blijft staan
       if (bomen.length) { const t = I.vel(bomen[n % bomen.length]); if (t) G.gevallen.push({ t, d: 0, naar: cel }); }
       if (bomen.length <= 1) { SP.winOp(s, cel, 'hout'); verhuisWin('houthakker', cel, 'Rond de houthakkersplek zijn de bomen op; hier groeit het langzaam terug.'); cue('herstel', { sterkte: .4, cel }); }
     } else if (m === 'leem') { hakLog('leem' + cel, [cel], { voortgang: Math.min(1, n / SP.UIT.leem), diepte: 1 }); }
@@ -655,10 +675,11 @@ G.tekens = [];
 /* de plantengroei van de wereld, één stap per lente: niets schiet op in velden, huizen en paden; kudden grazen de weide kort */
 function plantengroei(s) { const Gr = B.groei; if (!Gr?.jaar) return;
   const blok = new Uint8Array(W.N), graas = new Float32Array(W.N);
-  for (const [i, u] of s.cellen) { if (u === 'weide') { graas[i] = Math.max(graas[i], .9); for (const j of W.nb[i]) graas[j] = Math.max(graas[j], .4); } else if (u !== 'bos' && u !== 'jacht') blok[i] = 1; }
+  for (const [i, u] of s.cellen) { if (u === 'weide') { graas[i] = Math.max(graas[i], .9); for (const j of W.nb[i]) graas[j] = Math.max(graas[j], .4); } else if (u !== 'bos' && u !== 'jacht' && u !== 'gespaard') blok[i] = 1; }
   for (let i = 0; i < W.N; i++) if (VAST.has(W.kind[i]) || s.W.weg[i] > 0 || BEZET?.has?.(i)) blok[i] = 1;
-  for (const pr of s.projecten) for (const c of pr.cellen || []) blok[c] = 1;
-  try { Gr.blok(blok); Gr.jaar({ regen: s.groeiRegen ?? 1, begrazing: graas }); } catch (e) { console.warn('groei', e); } }
+  for (const pr of s.projecten) if (pr.soort !== 'bosrust') for (const c of pr.cellen || []) blok[c] = 1;
+  const gespaard = [...s.cellen].filter(([, u]) => u === 'gespaard').map(([i]) => i);
+  try { Gr.blok(blok); if (gespaard.length) Gr.bescherm?.(gespaard, true); Gr.jaar({ regen: s.groeiRegen ?? 1, begrazing: graas }); } catch (e) { console.warn('groei', e); } }
 /* werk dat lang stilligt: het teken wordt dringender en een bewoner zegt een keer wat er ontbreekt */
 function wachtWerk(s) { for (const pr of s.projecten) { if (pr.fase === 'klaar') continue; pr.wd = pr.wacht ? (pr.wd || 0) + 1 : 0;
   if (pr.wd === 8) advies('wacht-' + (pr.wacht.mat || pr.soort), `${BW.PLAN[pr.soort]?.naam || pr.soort} ligt stil. ${pr.wacht.waarom}`, pr.werf); } }
@@ -846,7 +867,7 @@ function raming() {
   if ($('naarWerk')) $('naarWerk').onclick = () => { stopPlaatsen(); toonWerk(); };
   if ($('toch')) $('toch').onclick = () => bevestig(true);
   document.querySelectorAll('[data-eerstwin]').forEach(k => k.onclick = () => { stopPlaatsen(); startPlaatsen(k.dataset.eerstwin); });
-  function bevestig(toch) { const r2 = BW.plan(s, P.soort, P.cellen, { toch: P.start || toch }); if (r2.ok && toch) { s.vertrouwen = Math.max(.1, s.vertrouwen - .06); r2.project.toch = true; } if (!r2.ok) { melding(r2.waarom); return; } const start = P.start; stopPlaatsen(); tekenWerven(s);
+  function bevestig(toch) { G.laatstePlan = dagNr(); const r2 = BW.plan(s, P.soort, P.cellen, { toch: P.start || toch }); if (r2.ok && toch) { s.vertrouwen = Math.max(.1, s.vertrouwen - .06); r2.project.toch = true; } if (!r2.ok) { melding(r2.waarom); return; } const start = P.start; stopPlaatsen(); tekenWerven(s);
     if (start) { if (P.soort === 'hut') G.hutGepland = (G.hutGepland || 0) + 1; G.startRij.shift(); if (G.startRij.length) startPlaatsen(G.startRij[0], { start: true }); else beginSpel(); return; }
     syncLand(); melding(r2.waarschuwing || `De bewoners zetten de ${Pl.naam.toLowerCase()} uit. Laat de dagen lopen om ze te zien werken.`); }
   G.bevestig = bevestig;
@@ -863,7 +884,9 @@ function toonWerk() {
   const s = G.s; if (!s) return; const open = s.projecten.filter(p => p.fase !== 'klaar');
   const fase = { uitzetten: 'wordt uitgezet', aanvoer: 'materiaal wordt aangesleept', bouwen: 'wordt gebouwd' };
   const dr = BW.drukte(s), vul = Math.min(1, dr.seizoenen / BW.DRUK.vol);
-  kaart(`<h2>Het werk</h2><p>De bewoners werken van boven naar beneden. Wat bovenaan staat, krijgt eerst handen.</p><div class="last"><small>Werk voor ${dr.tekst}${dr.niveau === 2 ? ': geen handen meer vrij' : dr.niveau === 1 ? ': dat is veel' : ''}</small><div class="balk"><span style="width:${Math.round(vul * 100)}%;background:${dr.niveau === 2 ? '#b5562f' : dr.niveau === 1 ? '#e2a65e' : '#0a6763'}"></span></div></div>${open.length ? open.map((p, k) => `<div class="werkrij"><span><b>${esc(p.naam)}</b><small>${fase[p.fase] || ''}${p.wacht ? ' · ' + esc(p.wacht.waarom) : ''}</small></span>${k ? `<button class="mini" data-eerst="${p.id}">↑ Eerst</button>` : '<span></span>'}<button class="mini" data-af="${p.id}">Afblazen</button><div class="balk"><span style="width:${Math.round(voortgang(p) * 100)}%"></span></div></div>`).join('') : '<p><i>Er loopt nu geen werk. Plan iets met ＋.</i></p>'}<div class="rij"><button class="knop licht" id="sluitW">Sluiten</button></div>`, 'zij');
+  const qa = s.queeste ? QS.QUEESTEN.find(q => q.id === s.queeste.id) : null;
+  const kop = `${s.raad && !s.raad.klaar ? `<p class="raad k3"><b>Opdracht van de raad:</b> ${QS.OPDRACHT[s.raad.opdracht].toLowerCase()}</p>` : ''}${qa ? `<p class="raad k2"><b>Vraag van ${esc(s.queeste.naam || 'een bewoner')}:</b> ${esc(qa.vraag)}</p>` : ''}`;
+  kaart(`<h2>Het werk</h2>${kop}<p>De bewoners werken van boven naar beneden. Wat bovenaan staat, krijgt eerst handen.</p><div class="last"><small>Werk voor ${dr.tekst}${dr.niveau === 2 ? ': geen handen meer vrij' : dr.niveau === 1 ? ': dat is veel' : ''}</small><div class="balk"><span style="width:${Math.round(vul * 100)}%;background:${dr.niveau === 2 ? '#b5562f' : dr.niveau === 1 ? '#e2a65e' : '#0a6763'}"></span></div></div>${open.length ? open.map((p, k) => `<div class="werkrij"><span><b>${esc(p.naam)}</b><small>${fase[p.fase] || ''}${p.wacht ? ' · ' + esc(p.wacht.waarom) : ''}</small></span>${k ? `<button class="mini" data-eerst="${p.id}">↑ Eerst</button>` : '<span></span>'}<button class="mini" data-af="${p.id}">Afblazen</button><div class="balk"><span style="width:${Math.round(voortgang(p) * 100)}%"></span></div></div>`).join('') : '<p><i>Er loopt nu geen werk. Plan iets met ＋.</i></p>'}<div class="rij"><button class="knop licht" id="sluitW">Sluiten</button></div>`, 'zij');
   document.querySelectorAll('[data-eerst]').forEach(b => b.onclick = () => { const k = s.projecten.findIndex(p => p.id === +b.dataset.eerst), [p] = s.projecten.splice(k, 1), eerste = s.projecten.findIndex(q => q.fase !== 'klaar'); s.projecten.splice(eerste < 0 ? s.projecten.length : eerste, 0, p); melding(`${p.naam} komt eerst.`); toonWerk(); });
   document.querySelectorAll('[data-af]').forEach(b => b.onclick = () => { const k = s.projecten.findIndex(p => p.id === +b.dataset.af), [p] = s.projecten.splice(k, 1); werf.weg(p.id); melding(`${p.naam} wordt afgeblazen. Wat al is aangesleept, blijft liggen voor later.`); for (const [m, a] of Object.entries(p.aanwezig)) if (BW.MAT[m]?.voorraad) s.voorraad[m] = (s.voorraad[m] || 0) + a; toonWerk(); syncLand(); });
   $('sluitW').onclick = sluitKaart;

@@ -111,7 +111,7 @@ export function seizoenEinde(s, opt = {}) {
 export const hexD = (w, a, b) => { const ax = a % w.W, ay = a / w.W | 0, bx = b % w.W, by = b / w.W | 0, q1 = ax - (ay - (ay & 1)) / 2, q2 = bx - (by - (by & 1)) / 2, dq = q1 - q2, dr = ay - by; return (Math.abs(dq) + Math.abs(dr) + Math.abs(dq + dr)) / 2; };
 const VAST = new Set([K.HUIS, K.HOF, K.PLEIN]);
 export const WINNEE = { houthakker: 'Hier staan te weinig bomen of struiken.', raapplaats: 'Hier liggen geen losse stenen.', leemput: 'Hier is geen klei of vette aarde.' };
-export const LANDNEE = { akker: 'Hier is de grond te mager, te steil of te nat voor een akker.', tuin: 'Een moestuin vraagt goede grond en water dichtbij.', weide: 'Hier groeit te weinig gras voor een weide.' };
+export const LANDNEE = { akker: 'Hier is de grond te mager, te steil of te nat voor een akker.', tuin: 'Een moestuin vraagt goede grond en water dichtbij.', weide: 'Hier groeit te weinig gras voor een weide.', gespaard: 'Hier staat geen bos om te sparen.' };
 /* null als het mag, anders de reden in een zin voor het kind.
    ctx: { ontdekt (0/1/2 per cel, of leeg = alles gekend), ruines: [cel], start: bool (eerste hutten), bomenBij(cel, ringen) → bomen } */
 export function plekFout(s, soort, i, ctx = {}) {

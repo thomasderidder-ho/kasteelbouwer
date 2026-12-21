@@ -6,6 +6,7 @@ import { generateWorld, resourceMap, plekScore } from '../../wereld/js/world.js'
 import * as E from './eco.js';
 import * as BW from './bouw.js';
 import * as SP from './spel.js';
+import * as QS from './queesten.js';
 import { verrijk } from './plekken.js';
 const hexD = SP.hexD;
 
@@ -15,6 +16,7 @@ const SPELER = {
   braaf: { wensen: true, hutBijKrap: true, extra: [] },
   zuinig: { wensen: false, hutBijKrap: false, extra: [] },
   herstel: { wensen: true, hutBijKrap: true, naarZone: true, extra: [] },
+  helper: { wensen: false, hutBijKrap: true, queesten: true, raad: true, extra: [] },
   bouwwoede: { wensen: true, hutBijKrap: true, extra: ['akker', 'weide', 'tuin', 'veldmuur', 'put', 'graanschuur', 'huis'] },
   teveel: { wensen: true, hutBijKrap: true, geenRem: true, kans: .9, extra: ['akker', 'weide', 'tuin', 'veldmuur', 'put', 'graanschuur', 'huis', 'huis', 'terras', 'omheining'] },
 };
@@ -50,14 +52,16 @@ function speel(eiland, type) {
       const ws = Object.keys(BW.WIN).find(k => BW.WIN[k].geeft.includes(p.wacht.mat));
       if (ws && !s.projecten.some(q => q.fase !== 'klaar' && q.soort === ws)) plaats(ws); }
     if (process.env.WACHT) { const d = BW.drukte(s); (globalThis.DR ||= []).push(d.seizoenen + (d.niveau ? '!' + d.niveau : '')); }
+    if (T.queesten) { const q = QS.aanbod(s); if (q) { QS.aanvaard(s, q.id); const P = BW.PLAN[q.plan]; if (P.per) { const c = []; for (let i = 0; i < w.N && c.length < 4; i++) if (s.dist[i] >= 2 && s.dist[i] <= (q.plan === 'bosrust' ? 15 : 6) && !SP.plekFout(s, q.plan, i, {}) && (BW.PLAN[q.plan].gebruik ? E.kanGebruik(s, i, BW.PLAN[q.plan].gebruik) : true) && (!c.length || w.nb[c.at(-1)].includes(i))) c.push(i); if (c.length) plan(q.plan, c); } else plaats(q.plan); } }
+    if (T.raad) { const k = QS.raadKeuzes(s); if (k) QS.kiesOpdracht(s, k[0]); }
     const vrij = Math.max(0, E.vrijeArbeid(s));
     for (let d = 0; d < BW.DAGEN; d++) { const { gebeurt } = SP.speeldag(s, vrij);
-      for (const g of gebeurt) if (g.soort === 'uitgeput') { const c = SP.dichtstePlek(s, g.winSoort, {}, g.cel); if (c >= 0) { plan(g.winSoort, [c]); verhuis.push(g.winSoort); } } }
-    const { gebeurt } = SP.seizoenEinde(s);
+      QS.kijkQueeste(s); for (const g of gebeurt) if (g.soort === 'uitgeput') { const c = SP.dichtstePlek(s, g.winSoort, {}, g.cel); if (c >= 0) { plan(g.winSoort, [c]); verhuis.push(g.winSoort); } } }
+    const { gebeurt } = SP.seizoenEinde(s); QS.kijkRaad(s);
     SP.standVan(s, E.welzijn(s).totaal);
     if (s.jaar !== jaar0) { jaar0 = s.jaar; log.push({ bron: s.bron.soort, jaar: s.jaar, mensen: Math.round(s.mensen), huizen: s.huizen, welzijn: +E.welzijn(s).totaal.toFixed(2), stand: SP.STAND[s.stand || 0].naam, wacht: s.projecten.filter(p => p.wacht && p.fase !== 'klaar').length }); }
   }
-  if (process.env.WACHT) console.log(type, s.projecten.filter(p => p.fase !== "klaar").map(p => p.soort + (p.wacht ? ":" + p.wacht.waarom : "")).join(" | "), "druk", (globalThis.DR || []).join(" ")); globalThis.DR = [];
+  if (process.env.WACHT) console.log(type, s.projecten.filter(p => p.fase !== "klaar").map(p => p.soort + (p.wacht ? ":" + p.wacht.waarom : "")).join(" | "), "druk", (globalThis.DR || []).join(" "), "queesten", (s.queestenGedaan || []).join(","), "kleur", (s.kleur || []).join(","), "raad", JSON.stringify(s.raad), "open", JSON.stringify(s.queeste), fout.slice(0,4).join(";")); globalThis.DR = [];
   return { eiland, type, log, fout: [...new Set(fout)].slice(0, 5), verhuis: verhuis.length };
 }
 for (const e of EIL.split(',')) for (const t of TYPES.split(',')) {
