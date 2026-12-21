@@ -378,3 +378,10 @@ Verdorde bomen en boomskeletten tonen waar het water ontbreekt. Het is brandhout
 ## Zwaarte bomen en planten, dorpsversiering (21 dec)
 - Bomen en planten: alleen wat in of nabij het beeld valt wordt getekend (ruime marge achter en naast de camera voor schaduwen); kleine planten in volle vorm tot 55 m, struiken tot 95 m, bomen tot 150 m; voorbij hun vervaagafstand niets meer. Op gsm volle vorm tot 70 % van die afstanden en struiken zonder schaduw (`V.zetBoomDetail`). Meting eiland 11 bij de start: 3,35 → 2,38 M driehoeken; een tweede zicht 3,71 → 1,89 M.
 - `B.versiering.zet(lijst, {centrum, akkers, pad, stapel})`: 'kruiken', 'bank', 'luifel', 'stof', 'vlaggetjes', 'vogelverschrikker', 'paaltjes', 'stapel' (zie bouwplaats.js `maakVersiering`). Tekent zich vanzelf opnieuw als er huizen afgewerkt worden of de dorpsboom verplaatst. Zonder akkers of pad zoekt de wereld zelf (akkercellen in W.kind, betreden paden in W.verkeer).
+
+## Transparantie: water, waterval, schuim, mist (21 dec)
+- Zee: ondiep water helderder en turkoois, met een lichtnet (caustiek) van de golfjes; niet helderder dan ~44 % dekking, anders tekent de getrapte bodem zich af.
+- Rivier: helderder (de bedding schemert erdoor), kommen dieper; schuim iets dekkender.
+- Waterval: tussen de strepen doorschijnend, de gordijnen dunnen uit naar de randen.
+- Mist: wolkige textuur in plaats van een ronde vlek; vlakken vallen zacht weg als je er schuin op kijkt of er dichtbij bent (geen strepen of muren meer).
+- Kost: alleen extra rekenwerk in de bestaande shaders, geen extra tekenopdrachten.

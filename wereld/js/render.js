@@ -1666,8 +1666,13 @@ export function buildSea(w) {
         // schuimkoppen vanaf een stevige bries (~4 Bft): wit op de kammen, dat achter de kam uitwaaiert
         float wk = smoothstep(.4, .85, ws + uStorm * .5);
         foam += wk * smoothstep(.55, .95, vH + (vn(vP.xz * .7 + wd * t * 1.5) - .5) * .5) * smoothstep(2., 5., d) * (.5 + .5 * vn(vP.xz * 2.2 - wd * t));
+        // helder ondiep water: lichtnet (caustiek) van de golfjes op de bodem, turkoois waar het ondiep is
+        float ond = 1. - smoothstep(.15, 1.6, d);
+        float k1 = abs(vn(vP.xz * .9 + vec2(t * .25, t * .17)) - .5), k2 = abs(vn(vP.xz * 1.3 - vec2(t * .2, -t * .23) + 5.) - .5);
+        float caus = (1. - smoothstep(.0, .09, min(k1, k2))) * ond * smoothstep(-.05, .2, Ld.y) * (1. - uStorm);
+        c = mix(c, vec3(.42, .78, .74) * lit, ond * .25) + vec3(.9, .95, .8) * caus * .22 * lit;
         c = mix(c, vec3(.96, .96, .93) * lit, clamp(foam, 0., 1.) * .85);
-        float a = mix(.5, .97, smoothstep(.05, 1.3, d));   // ondiep helder, al snel troebel genoeg dat de getrapte bodem wegvalt a = max(a, foam * .9);
+        float a = mix(.44, .97, smoothstep(.1, 1.9, d)) + caus * .12;   // niet helderder: dan tekent de getrapte bodem zich af   // ondiep helder, al snel troebel genoeg dat de getrapte bodem wegvalt a = max(a, foam * .9);
         // nevel zoals op het land
         float dist = length(vP - cameraPosition), od = uFogDen * dist; float fog = 1. - exp(-od * od);
         c = mix(c, uFogCol, fog);
@@ -2885,12 +2890,20 @@ export function buildMist(w, terr, R) {
   // mistbanken: zachte vlakken in de dalen, met een getekende textuur
   const cv = typeof document !== 'undefined' ? document.createElement('canvas') : null; if (!cv) return null;
   cv.width = cv.height = 128; const x = cv.getContext('2d');
-  const gd = x.createRadialGradient(64, 64, 4, 64, 64, 64); gd.addColorStop(0, 'rgba(255,255,255,.55)'); gd.addColorStop(.6, 'rgba(255,255,255,.18)'); gd.addColorStop(1, 'rgba(255,255,255,0)');
-  x.fillStyle = gd; x.fillRect(0, 0, 128, 128);
+  // geen ronde vlek maar een wolkje uit vele zachte bollen, dun aan de rand
+  for (let k = 0; k < 26; k++) { const a = R() * 6.283, r = Math.sqrt(R()) * 34, px = 64 + Math.cos(a) * r, py = 64 + Math.sin(a) * r * .8, rr = 14 + R() * 22, al = .1 + R() * .14;
+    const gd = x.createRadialGradient(px, py, 1, px, py, rr); gd.addColorStop(0, `rgba(255,255,255,${al})`); gd.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gd; x.fillRect(0, 0, 128, 128); }
   const tex = new THREE.CanvasTexture(cv);
   const grp = new THREE.Group();
   const cells = []; for (let i = 0; i < w.N; i += 7) if ((w.kind[i] === K.BEDDING || w.kind[i] === K.RIVIER || w.kind[i] === K.WEIDE) && R() < .25) cells.push(i);
   const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, opacity: .5, color: C('#efe4d2'), fog: true });
+  // van opzij gezien zou het vlak een streep worden, van dichtbij een muur: dan valt het zacht weg
+  mat.onBeforeCompile = sh => {
+    sh.vertexShader = 'varying float vGraz; varying float vNear;\n' + sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+      { vec3 wp = (modelMatrix * vec4(transformed, 1.)).xyz, wn = normalize(mat3(modelMatrix) * vec3(0., 1., 0.)); vec3 vv = cameraPosition - wp; vNear = length(vv); vGraz = abs(dot(wn, vv / max(vNear, .001))); }`);
+    sh.fragmentShader = 'varying float vGraz; varying float vNear;\n' + sh.fragmentShader.replace('#include <opaque_fragment>', `diffuseColor.a *= smoothstep(.04, .3, vGraz) * smoothstep(3., 22., vNear);
+      #include <opaque_fragment>`);
+  };
   for (const i of cells.slice(0, 160)) {
     const s = 30 + R() * 50, m = new THREE.Mesh(new THREE.PlaneGeometry(s, s * .7).rotateX(-Math.PI / 2), mat);
     m.position.set(w.cx(i), terr.top[i] + 2.5 + R() * 4, w.cz(i)); m.rotation.y = R() * 6; m.userData.drift = R() * 6; m.userData.y0 = m.position.y;
@@ -3251,7 +3264,8 @@ export function buildRivers(w, terr) {
           float s1 = vn(vec2(u * 3.1, vP.y * .9 + t * 5.5)), s2 = vn(vec2(u * 7.3 + 3., vP.y * 1.7 + t * 7.));
           float streak = smoothstep(.35, .8, s1 * .6 + s2 * .4);
           c = mix(vec3(.62, .78, .80), vec3(.97, .98, .97), .45 + .5 * streak) * lit;
-          a = (.55 + .4 * streak) * (1. - droog * .9);
+          float zij = 1. - pow(abs(fract(u * .35) - .5) * 2., 6.) * .6;   // de gordijnen dunnen uit naar de randen
+          a = (.28 + .66 * streak) * zij * (1. - droog * .9);   // tussen de strepen zie je de rots erdoor
         } else {
           vec2 d = normalize(vF.xy + 1e-4), pp = vec2(-d.y, d.x); vec2 uv = vec2(dot(vP.xz, d), dot(vP.xz, pp));
           float sp = .35 + vel * 3.2;
@@ -3272,7 +3286,7 @@ export function buildRivers(w, terr) {
           foamA += smoothstep(.62, .9, n3) * vel * .35;
           foamA += clamp(vX.x - .7, 0., .8) * (.55 + .45 * smoothstep(.3, .7, n1 * .5 + n2 * .5));   // kolkend wit onder een val
           c = mix(c, vec3(.95, .96, .94) * lit, clamp(foamA, 0., 1.) * .85);
-          a = mix(.84, .93, pool) - shallow * .3 + foamA * .2;
+          a = mix(.74, .92, pool) - shallow * .32 + foamA * .25;   // helder: de bedding schemert erdoor, kommen dieper en donkerder
           if (droog > 0.) { a *= smoothstep(0., .22, vn(vP.xz * .35) - droog * .8 + .18); c = mix(c, vec3(.5, .52, .42) * lit, droog * .4); }   // zomer: enkel plassen in de kommen
           if (vX.z > 3.5) { float lace = smoothstep(.25, .6, vn(vP.xz * .4) + uBedWater * .6 - .3); a *= uBedWater * lace; c = mix(c, vec3(.62, .58, .48) * lit, .35); }   // troebel en ondiep
           c *= 1. - uRain * .15; float ring = uRain * smoothstep(.93, .99, vn(vP.xz * 3. + floor(t * 6.) * 7.1)); c = mix(c, vec3(.9) * lit, ring * .5);
