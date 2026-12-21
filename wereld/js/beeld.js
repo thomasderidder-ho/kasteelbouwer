@@ -9,12 +9,12 @@ import * as V from './render.js';
 import { createAudio } from './audio.js';
 import * as WX from './weer.js';
 import { maakBoot } from './boot.js';
-import { maakBouwplaatsen, maakDorpsboom, maakKramen, maakBossen } from './bouwplaats.js';
+import { maakBouwplaatsen, maakDorpsboom, maakKramen, maakBossen, maakVersiering } from './bouwplaats.js';
 import { maakIngrepen } from './ingreep.js';
 import { maakGroei } from './groei.js';
 
 const MESH = {};
-let kramen = null, bossen = null, groei = null, lopers = null, plaatsen = null, dorpsboom = null, SPEL = null, verkeerV = -1, ingrepen = null, tijdT = 0, schipB = null, KEN = null, tekenG = null;
+let kramen = null, versiering = null, versierSl = '', versierT = 0, bossen = null, groei = null, lopers = null, plaatsen = null, dorpsboom = null, SPEL = null, verkeerV = -1, ingrepen = null, tijdT = 0, schipB = null, KEN = null, tekenG = null;
 function rngVoor(seed, deel) { let a = (seed * 2654435761 + deel * 97531) >>> 0; const R = () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; R.int = (x, y) => x + Math.floor(R() * (y - x + 1)); R.pick = l => l[Math.floor(R() * l.length)]; return R; }
 export function maakWereldBeeld(opts = {}) {
 const STUB = new Map();
@@ -80,7 +80,7 @@ async function build(seed) {
   world.add(tMesh, pathMesh, wMesh, hMesh, fMesh, wkMesh); picks = [tMesh, hMesh, fMesh, wkMesh];
   TEGELCEL = V.tegelCellen(W); SNAP = momentopname();
   status('Bomen groeien, kuddes trekken de weide in…'); await tick();
-  trees = V.buildTrees(W, terr); world.add(...trees); trees.update(camera.position, true);
+  trees = V.buildTrees(W, terr); world.add(...trees); trees.update(camera, true);
   props = V.buildProps(W, terr, R, mobile); world.add(...props);
   herds = V.buildHerds(W, terr); world.add(herds.mesh);
   if (!motes) { motes = V.buildMotes(mobile ? 300 : 500); scene.add(motes); }
@@ -93,6 +93,7 @@ async function build(seed) {
   dorpsboom = maakDorpsboom({ THREE, V, W, terr, scene: world, mat: hMat });
   kramen = maakKramen({ THREE, V, W, terr, scene: world, mat: hMat });
   bossen = maakBossen({ THREE, V, W, terr, scene: world, mat: hMat });
+  versiering = maakVersiering({ THREE, V, W, terr, scene: world, mat: hMat, plaatsen, boom: () => dorpsboom?.info }); versierSl = '';
   if (W.grotten?.length) { const gm = V.buildGrotten(W, terr, hMat); world.add(gm); }
   SPEL = V.makeSpelTex(W); verkeerV = -1; spelTex();
   ingrepen = maakIngrepen({ THREE, V, wereld: { get W() { return W; }, get terr() { return terr; } }, scene: world, herbouwCellen: l => herbouwCellen(l), bomen: () => trees, geluid: () => audio, camera, props: () => props, meld: (wat, t) => groei?.meld(wat, t) });
@@ -358,7 +359,7 @@ function klemAlles() { const [a, b, c, d] = UITS.box; KLEMVLAK[0].set(new THREE.
   renderer.localClippingEnabled = true;
   world.traverse(o => { if (!o.material || o.userData.kind === 'doorsnede') return; for (const m of [].concat(o.material)) if (m.clippingPlanes !== KLEMVLAK && !m.isShaderMaterial) { m.clippingPlanes = KLEMVLAK; m.needsUpdate = true; } }); }
 const hashT = k => (Math.imul(k + 1, 2654435761) >>> 0) / 4294967296;
-function bomenOpnieuw() { for (const m of trees) world.remove(m); trees = V.buildTrees(W, terr); world.add(...trees); trees.update(camera.position, true); SHADOW_DIRTY = true; }
+function bomenOpnieuw() { for (const m of trees) world.remove(m); trees = V.buildTrees(W, terr); world.add(...trees); trees.update(camera, true); SHADOW_DIRTY = true; }
 function dichtheid(f) { if (!W.bomenVol) W.bomenVol = W.trees; const vol = W.bomenVol; W.trees = f >= .999 ? vol : vol.filter((t, k) => hashT(k) < f); W.dicht = f; bomenOpnieuw(); return W.trees.length; }
 function volBomen() { if (W.bomenVol) { W.trees = W.bomenVol; delete W.bomenVol; } }
 function afstandTot(kinds, max) { const d = new Uint8Array(W.N).fill(255); let fr = []; for (let i = 0; i < W.N; i++) if (kinds.has(W.kind[i]) && (!W.uitsnede || W.uitsnede[i])) { d[i] = 0; fr.push(i); }
@@ -502,7 +503,7 @@ function frame() {
   const gy = V.heightAt(W, terr, tg.x, tg.z).y; if (!fly) tg.y += (gy - tg.y) * Math.min(1, dt * 4);
   controls.update();
   if (lastChron < 99 && t - lastChron > 7) { $('kroniek').hidden = true; lastChron = 99; }
-  if (trees && trees.update) trees.update(camera.position);
+  if (trees && trees.update) trees.update(camera);
   if (people) { const near = camera.position.distanceTo(controls.target) < 420; people.update(near ? state.hour : -1, t, near ? state.gen : 0, { mo: V.SEASON.mo, cam: camera.position.distanceTo(controls.target) < 90 ? [controls.target.x, controls.target.z] : null, doel: [controls.target.x, controls.target.z, camera.position.distanceTo(controls.target)], dt }); if (lanterns) lanterns.update(near ? W.people : [], NIGHT); }
   const cg = V.heightAt(W, terr, camera.position.x, camera.position.z).y; if (camera.position.y < cg + 1.6) camera.position.y = cg + 1.6;
   const dist = camera.position.distanceTo(tg);
@@ -550,6 +551,7 @@ function frame() {
   if (sc.right !== s) { sc.left = -s; sc.right = s; sc.top = s; sc.bottom = -s; sc.near = 300; sc.far = 1600; sc.updateProjectionMatrix(); sun.shadow.normalBias = .02 + s * .0025; }
   // klein detail: brokken ver weg niet tekenen
   for (const m of props) { const c = m.userData.center; const d = Math.hypot(c.x - camera.position.x, c.z - camera.position.z) - 20; m.visible = d < m.userData.fadeFar && m.userData.season !== false; }
+  if (versiering?.lijst.length && (versierT -= dt) < 0) { versierT = 2; const k = versierSleutel(); if (k !== versierSl) { versierSl = k; versiering.opnieuw(); SHADOW_DIRTY = true; } }
   V.fenoStap(trees, dt);   // plantenkalender: kleuren verlopen traag, geen sprongen per dag
   herds.update(dt, t, V.SEASON.mo ?? 7);
   if (seasonal) seasonal.update(V.SEASON.mo ?? 7, t, state.hour);
@@ -634,6 +636,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && au
    Alles staat in één keten die enkel bestaat als er iets aan staat. Gloed: lichte delen (zon op witte kalk, lantaarns, vuur,
    zonlicht op het water) stralen zacht uit; berekend op halve resolutie. SMAA: een extra rand-gladder bovenop de MSAA van de
    kaart, vooral voor dunne lijnen (takken, touwen, gras). GTAO: zwaar, enkel op krachtige toestellen. */
+if (mobile) V.zetBoomDetail(.7);   // gsm: volle boomvorm minder ver
 const NABEW = { gloed: mobile ? 0 : .3, smaa: false, ao: false };
 let nabewBouw = 0;
 async function bouwNabewerking() {
@@ -718,7 +721,7 @@ function herbouwCellen(lijst = null, opt = {}) {
     if (cellen.some(i => W.kind[i] === K.PAD || isPad(oud?.kind, i) || (oud && oud.lev[i] !== W.lev[i] && W.nb[i].some(j => W.kind[j] === K.PAD)))) { MESH.p.geometry.dispose(); MESH.p.geometry = V.buildPaths(W, terr); uit.paden = true; }
     if (cellen.some(i => natW(W.kind[i]) || (oud && natW(oud.kind[i])))) { world.remove(riversRef.group); riversRef = V.buildRivers(W, terr); world.add(riversRef.group); uit.rivieren = true; }
   }
-  if (v.bomen || opt.bomen) { for (const m of trees) world.remove(m); trees = V.buildTrees(W, terr); world.add(...trees); trees.update(camera.position, true); uit.bomen = true; }
+  if (v.bomen || opt.bomen) { for (const m of trees) world.remove(m); trees = V.buildTrees(W, terr); world.add(...trees); trees.update(camera, true); uit.bomen = true; }
   SNAP = momentopname();
   if (lopers) lopers.zet(lopers.lijst);
   SHADOW_DIRTY = true; applyTime();
@@ -733,7 +736,7 @@ function herbouw(delen = ['terrein']) {
   if (D.has('huizen')) { const h = V.buildHouses(W, terr, V.zaadRng(seed * 7 + 3)); zetTegels(MESH.h, h.tegels, new Set(MESH.h.userData.tegels.keys())); }
   if (D.has('werken') || D.has('bruggen')) { const wk = V.buildWorks(W, terr, V.zaadRng(seed * 7 + 2)); zetTegels(MESH.wk, wk.tegels, new Set(MESH.wk.userData.tegels.keys())); if (wheels) world.remove(wheels.group); wheels = V.buildWheels(wk.wheels); world.add(wheels.group); }
   if (D.has('rivieren')) { world.remove(riversRef.group); riversRef = V.buildRivers(W, terr); world.add(riversRef.group); }
-  if (D.has('bomen')) { for (const m of trees) world.remove(m); trees = V.buildTrees(W, terr); world.add(...trees); trees.update(camera.position, true); }
+  if (D.has('bomen')) { for (const m of trees) world.remove(m); trees = V.buildTrees(W, terr); world.add(...trees); trees.update(camera, true); }
   if (lopers) lopers.zet(lopers.lijst);
   SNAP = momentopname();
   SHADOW_DIRTY = true; applyTime();
@@ -837,21 +840,24 @@ const dorpsboomAPI = { voorvertoning: (soort, jaren, o) => boomBeeld(soort, jare
   zet: o => { const r = dorpsboom?.zet(o); SHADOW_DIRTY = true; return r; }, groei: a => { const r = dorpsboom?.groei(a); SHADOW_DIRTY = true; return r; }, weg: () => { dorpsboom?.weg(); SHADOW_DIRTY = true; }, get info() { return dorpsboom?.info || null; } };
 // plantengroei: één stap per jaar (het spel roept het op, bv. bij de lente); daarna worden de bomen opnieuw opgebouwd
 const groeiAPI = {
-  jaar: (o = {}) => { if (!groei) return null; const r = groei.jaar(o); const t0 = performance.now(); for (const m of trees) world.remove(m); trees = V.buildTrees(W, terr); world.add(...trees); trees.update(camera.position, true); SHADOW_DIRTY = true; r.bouwMs = +(performance.now() - t0).toFixed(1); return r; },
+  jaar: (o = {}) => { if (!groei) return null; const r = groei.jaar(o); const t0 = performance.now(); for (const m of trees) world.remove(m); trees = V.buildTrees(W, terr); world.add(...trees); trees.update(camera, true); SHADOW_DIRTY = true; r.bouwMs = +(performance.now() - t0).toFixed(1); return r; },
   doodHout: () => groei?.doodHout(), dood: c => groei?.dood(c) || [], raap: t => { const h = groei?.raap(t) || 0; if (h) groeiAPI.verfris(); return h; },
     blok: a => groei?.blok(a), bescherm: (c, a) => groei?.bescherm(c, a), hakhout: (c, a) => groei?.hakhout(c, a), toestand: c => groei?.toestand(c), hout: () => groei?.hout(), get draag() { return groei?.draag; },
   plant: (c, s, n) => { const k = groei?.plant(c, s, n); if (k) groeiAPI.verfris(); return k; },
   staat: () => groei?.staat() || null, herstel: st => { const ok = groei?.herstel(st); if (ok) groeiAPI.verfris(); return !!ok; },
-  verfris: () => { for (const m of trees) world.remove(m); trees = V.buildTrees(W, terr); world.add(...trees); trees.update(camera.position, true); SHADOW_DIRTY = true; },
+  verfris: () => { for (const m of trees) world.remove(m); trees = V.buildTrees(W, terr); world.add(...trees); trees.update(camera, true); SHADOW_DIRTY = true; },
 };
 // bewaren: B.staat() → { groei, ingreep } (gewone data, JSON-baar); B.herstel(staat) zet beide meteen terug, eerst de planten, dan de ingrepen
 function wereldStaat() { return { v: 1, seed: W?.seed, groei: groei?.staat() || null, ingreep: ingrepen?.staat() || null }; }
 function wereldHerstel(st) { if (!st) return false; if (st.groei) groeiAPI.herstel(st.groei); const r = st.ingreep ? ingrepen?.herstel(st.ingreep) : true; SHADOW_DIRTY = true; return r === true ? true : r; }   // bij een fout: { ok: false, fouten: ['stapels: …'] } (de rest is wel hersteld)
+// versiering: kleur in het dorp; tekent zich opnieuw als er huizen afgewerkt worden of de dorpsboom verplaatst
+const versierSleutel = () => (plaatsen?.lijst || []).filter(p => p.fase === 'klaar').map(p => p.id + ':' + p.cel).join(',') + '|' + (dorpsboom?.info?.cel ?? '');
+const versieringAPI = { zet: (lijst, o) => { const r = versiering?.zet(lijst, o); versierSl = versierSleutel(); SHADOW_DIRTY = true; return r; }, weg: () => { versiering?.weg(); SHADOW_DIRTY = true; }, get lijst() { return versiering?.lijst || []; } };
 const kraamAPI = { zet: (id, o) => { const r = kramen?.zet(id, o); SHADOW_DIRTY = true; return r; }, weg: id => { kramen?.weg(id); SHADOW_DIRTY = true; }, alle: () => kramen?.alle() || [], info: id => kramen?.info(id) };
 // beschermd bos: de groei laat de bomen oud worden (api.groei.bos) en het bos krijgt een rand, een pad en een kapelletje
 const bosAPI = { zet: (id, cellen) => { const n = groei?.bos(cellen, true) || 0; const r = bossen?.zet(id, cellen); if (n) groeiAPI.verfris(); SHADOW_DIRTY = true; return r; },
   weg: (id, ookGroei = true) => { const c = bossen?.cellen(id); if (c && ookGroei) groei?.bos(c, false); bossen?.weg(id); SHADOW_DIRTY = true; }, alle: () => bossen?.alle() || [], info: id => bossen?.info(id) };
-const API = { get bos() { return bosAPI; }, get kraam() { return kraamAPI; }, staat: wereldStaat, herstel: wereldHerstel, get groei() { return groeiAPI; }, get W() { return W; }, hoogteOp, grondOnder, begaanbaar, celOp: (x, z) => V.heightAt(W, terr, x, z).i, get terr() { return terr; }, scene, camera, controls, renderer, V, state, get lopers() { return lopers; }, get boot() { return schipB; }, get bouwplaats() { return plaatsen; }, get ingreep() { return ingrepen; }, get dorpsboom() { return dorpsboomAPI; }, verkeer: arr => { W.verkeer = Float32Array.from(arr); W.verkeerV = (W.verkeerV || 0) + 1; spelTex(); }, puin: (id, v) => ingrepen?.puin(id, v), ruineAf: (c, v) => ingrepen?.ruineAf(c, v), ontdekt, voorvertoning,
+const API = { get versiering() { return versieringAPI; }, get bos() { return bosAPI; }, get kraam() { return kraamAPI; }, staat: wereldStaat, herstel: wereldHerstel, get groei() { return groeiAPI; }, get W() { return W; }, hoogteOp, grondOnder, begaanbaar, celOp: (x, z) => V.heightAt(W, terr, x, z).i, get terr() { return terr; }, scene, camera, controls, renderer, V, state, get lopers() { return lopers; }, get boot() { return schipB; }, get bouwplaats() { return plaatsen; }, get ingreep() { return ingrepen; }, get dorpsboom() { return dorpsboomAPI; }, verkeer: arr => { W.verkeer = Float32Array.from(arr); W.verkeerV = (W.verkeerV || 0) + 1; spelTex(); }, puin: (id, v) => ingrepen?.puin(id, v), ruineAf: (c, v) => ingrepen?.ruineAf(c, v), ontdekt, voorvertoning,
   get uitsnede() { return UITS; }, zetUitsnede: o => { opts.uitsnede = o; }, forceer: o => { for (const k in o) { if (o[k] == null) delete OVR[k]; else OVR[k] = o[k]; } return { ...OVR }; },
   beeldTechniek,
   zetJaar: yt => { state.year = false; state.yt = ((yt % 4) + 4) % 4; state.season = Math.round(state.yt) % 4; applySeason(); }, dichtheid, kapRond, groeiJaren, verkeerRond,

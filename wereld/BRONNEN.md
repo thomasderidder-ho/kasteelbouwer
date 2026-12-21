@@ -374,3 +374,7 @@ Verdorde bomen en boomskeletten tonen waar het water ontbreekt. Het is brandhout
 - Nabewerking in één keten (beeld.js `bouwNabewerking`, `B.beeldTechniek({gloed, smaa, ao})`): gloed (bloom op halve resolutie, drempel 0,8), SMAA (extra rand-gladder voor dunne lijnen), GTAO (licht in hoeken, zwaar). Standaard: gloed 0,3 op computer, uit op gsm tot er op de iPhone gemeten is.
 - De keten rekent in schermkleuren (doelen als 'XR-doel' met sRGB), omdat de eigen shaders (zee, hemel, rook) schermkleuren schrijven. Zonder die truc werd het beeld bleek; dat gold ook voor de oude GTAO-knop.
 - Proefscène: groep 'Beeldtechniek' met schuiven voor gloed, SMAA en GTAO.
+
+## Zwaarte bomen en planten, dorpsversiering (21 dec)
+- Bomen en planten: alleen wat in of nabij het beeld valt wordt getekend (ruime marge achter en naast de camera voor schaduwen); kleine planten in volle vorm tot 55 m, struiken tot 95 m, bomen tot 150 m; voorbij hun vervaagafstand niets meer. Op gsm volle vorm tot 70 % van die afstanden en struiken zonder schaduw (`V.zetBoomDetail`). Meting eiland 11 bij de start: 3,35 → 2,38 M driehoeken; een tweede zicht 3,71 → 1,89 M.
+- `B.versiering.zet(lijst, {centrum, akkers, pad, stapel})`: 'kruiken', 'bank', 'luifel', 'stof', 'vlaggetjes', 'vogelverschrikker', 'paaltjes', 'stapel' (zie bouwplaats.js `maakVersiering`). Tekent zich vanzelf opnieuw als er huizen afgewerkt worden of de dorpsboom verplaatst. Zonder akkers of pad zoekt de wereld zelf (akkercellen in W.kind, betreden paden in W.verkeer).

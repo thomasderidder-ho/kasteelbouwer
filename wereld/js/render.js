@@ -2522,6 +2522,9 @@ export function fenoStap(meshes, dt) {   // per beeld: elke kleur schuift met ee
   FENO_TIK++;
 }
 let FENO_TIK = 0;
+const DETAIL = { f: 1 };   // 1 = volle vorm tot de gewone afstand; op gsm kleiner
+export function zetBoomDetail(f) { DETAIL.f = f; }
+const LOD_D = 150;
 export function buildTrees(w, terr) {
   // twee detailniveaus per soort: dichtbij de volle vorm, veraf één bol per kruin. Wissel gebeurt ver genoeg (LOD_D) dat je het niet ziet,
   // en alleen als de camera een stuk verschoven is. Wat veraf staat, kost zo een kwart tot een tiende van de driehoeken.
@@ -2551,22 +2554,32 @@ export function buildTrees(w, terr) {
       const v = .86 + t.var * .26, gl = (u1 - .5) * .1; COL.set([v * (1 + gl), v * (.97 + t.var * .05), v * (.96 - gl * .8)], k * 3);
       IGR[k * 2] = t.gen || 0; IGR[k * 2 + 1] = 99; POS[k * 2] = t.x; POS[k * 2 + 1] = t.z;
     });
-    const mk = g => { const m = new THREE.InstancedMesh(g, mat, n); m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3); const ig = new THREE.InstancedBufferAttribute(new Float32Array(n * 2), 2); ig.setUsage(THREE.DynamicDrawUsage); g.setAttribute('igr', ig); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.castShadow = !small; m.receiveShadow = true; m.frustumCulled = false; m.userData.type = TREES[type]; m.count = 0; return m; };
+    const mk = g => { const m = new THREE.InstancedMesh(g, mat, n); m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3); const ig = new THREE.InstancedBufferAttribute(new Float32Array(n * 2), 2); ig.setUsage(THREE.DynamicDrawUsage); g.setAttribute('igr', ig); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.castShadow = !small && !(fade && DETAIL.f < 1); m.receiveShadow = true; m.frustumCulled = false; m.userData.type = TREES[type]; m.count = 0; return m; };
     const hi = mk(gHi), lo = mk(gLo);
     hi.userData.feno = lo.userData.feno = feno;
-    meshes.push(hi, lo); const S = { hi, lo, n, M16, COL, IGR, POS, small, gHi, mat, list }; sets.push(S);
+    // tot waar de volle vorm, en waar niets meer: kleine planten zie je veraf toch niet (ze vervagen vanaf fade[0])
+    const hiD = small ? 55 : fade ? 95 : LOD_D, uitD = fade ? fade[1] + 10 : 1e9;
+    meshes.push(hi, lo); const S = { hi, lo, n, M16, COL, IGR, POS, small, gHi, mat, list, hiD, uitD }; sets.push(S);
     list.forEach((t, k) => { REF.set(t, [S, k]); });
   }
-  let last = null;
-  const LOD_D = 150;
-  const update = (cam, force) => {
-    if (!force && last && Math.hypot(cam.x - last.x, cam.y - last.y, cam.z - last.z) < 8) return;
-    last = cam.clone();
-    const d2 = LOD_D * LOD_D;
+  let last = null, lastF = null;
+  const update = (camOf, force) => {
+    // camOf: de camera (dan ook alleen wat in beeld kan komen) of enkel een positie (dan alles)
+    const kam = camOf.isCamera ? camOf : null, cam = kam ? kam.position : camOf;
+    let fx = 0, fz = 0, tanH = 0;
+    if (kam) { const f = kam.getWorldDirection(new THREE.Vector3()), h = Math.hypot(f.x, f.z); if (h > .45) { fx = f.x / h; fz = f.z / h; tanH = Math.tan(kam.fov * Math.PI / 360) * kam.aspect * 1.25 + .15; } }
+    const draai = lastF && (fx * lastF[0] + fz * lastF[1] < .985 || (fx === 0) !== (lastF[0] === 0 && lastF[1] === 0));
+    if (!force && !draai && last && Math.hypot(cam.x - last.x, cam.y - last.y, cam.z - last.z) < 8) return;
+    last = cam.clone(); lastF = [fx, fz];
+    const yy = cam.y * cam.y * .15;
     for (const S of sets) {
+      const d2 = (S.hiD * DETAIL.f) ** 2, u2 = S.uitD * S.uitD;
       let a = 0, b = 0; const hm = S.hi.instanceMatrix.array, lm = S.lo.instanceMatrix.array, hc = S.hi.instanceColor.array, lc = S.lo.instanceColor.array, hg = S.hi.geometry.attributes.igr.array, lg = S.lo.geometry.attributes.igr.array;
       for (let k = 0; k < S.n; k++) {
-        const dx = S.POS[k * 2] - cam.x, dz = S.POS[k * 2 + 1] - cam.z, near = dx * dx + dz * dz + cam.y * cam.y * .15 < d2;
+        const dx = S.POS[k * 2] - cam.x, dz = S.POS[k * 2 + 1] - cam.z, r2 = dx * dx + dz * dz + yy;
+        if (r2 > u2) continue;
+        if (tanH) { const v = dx * fx + dz * fz; if (v < -35) continue; const z = Math.abs(dx * fz - dz * fx); if (z > (v + 45) * tanH + 20) continue; }   // achter of ver naast de camera: niet tekenen (ruime marge voor schaduwen)
+        const near = r2 < d2;
         if (near) { hm.set(S.M16.subarray(k * 16, k * 16 + 16), a * 16); hc.set(S.COL.subarray(k * 3, k * 3 + 3), a * 3); hg[a * 2] = S.IGR[k * 2]; hg[a * 2 + 1] = 99; a++; }
         else { lm.set(S.M16.subarray(k * 16, k * 16 + 16), b * 16); lc.set(S.COL.subarray(k * 3, k * 3 + 3), b * 3); lg[b * 2] = S.IGR[k * 2]; lg[b * 2 + 1] = 99; b++; }
       }

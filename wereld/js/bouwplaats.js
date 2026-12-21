@@ -604,3 +604,93 @@ export function maakBossen({ THREE, V, W, terr, scene, mat }) {
   function weg(id) { const b = bossen.get(id); if (!b) return; scene.remove(b.m); b.m.geometry.dispose(); bossen.delete(id); }
   return { zet, weg, alle: () => [...bossen.keys()], info: id => bossen.get(id)?.info || null, cellen: id => bossen.get(id)?.cellen || null };
 }
+
+/* ---------- versiering: het dorp krijgt kleur ----------
+   api.versiering.zet(lijst, o) tekent wat de bewoners zelf toevoegen na een volbrachte queeste of na gekochte stof.
+   lijst: woorden uit 'kruiken' (bloemen in oude kruiken bij de deuren), 'bank' (houten banken op het plein), 'luifel' (gestreepte
+   luifel voor de schuur), 'stof' (gekleurde doeken boven deuren en een waslijn), 'vlaggetjes' (snoeren tussen de huizen),
+   'vogelverschrikker' (op een akker), 'paaltjes' (gewitte paaltjes langs het pad), 'stapel' (nette stapel geraapte stenen).
+   Onbekende woorden ('bel', 'bosrand') worden overgeslagen. o (alles optioneel): { centrum: cel, akkers: [cel], pad: [cel], stapel: cel }.
+   Zonder o zoekt de wereld zelf: het plein rond de dorpsboom, de afgewerkte huizen, akkercellen en betreden paden in de buurt.
+   Elke keer opnieuw volledig getekend; dezelfde lijst geeft hetzelfde beeld (toeval per huis vast). */
+export function maakVersiering({ THREE, V, W, terr, scene, mat, plaatsen, boom }) {
+  const { Geo, PAL, M } = V, C = s => new THREE.Color(s), gy = (x, z) => V.terrainY(W, terr, x, z);
+  const KLEUR = ['#a8402f', '#d4a03a', '#3f5f8a', '#e8e0cc', '#6f8a4a', '#8a3f6a', '#c46a2e'].map(C);
+  const hh = k => ((Math.imul((k | 0) + 1, 2654435761) >>> 0) % 10000) / 10000;
+  let mesh = null, laatst = [];
+  const MAAT = { huis: [4.4, 3.6, 2.8], graanschuur: [6, 4.4, 3.2] };
+  function huizen() {   // afgewerkte woningen en schuren: midden, deur (buiten), richting naar buiten, dakhoogte
+    const L = [];
+    for (const p of plaatsen?.lijst || []) {
+      if (p.fase !== 'klaar' || p.cel == null) continue; const x = W.cx(p.cel), z = W.cz(p.cel), y = gy(x, z);
+      if (p.soort === 'hut') { const a = 3 * Math.PI / 14; L.push({ p, x, z, y, deur: [x + Math.cos(a) * 1.75, z + Math.sin(a) * 1.75], uit: a, H: 2.2, soort: 'hut' }); }
+      else if (MAAT[p.soort]) { const [, fd, H] = MAAT[p.soort], an = p.hoek || 0, ca = Math.cos(an), sa = Math.sin(an), P = (u, w2) => [x + u * ca - w2 * sa, z + u * sa + w2 * ca];
+        L.push({ p, x, z, y, deur: P(0, -fd / 2 - .35), uit: Math.atan2(-ca, sa), H, soort: p.soort, P, an, fd }); }
+    }
+    return L;
+  }
+  const doek = (g, A, B, Cc, D, col) => { g.quad(A, B, Cc, D, col, M.HOUT, [0, 99], col); g.quad(A, D, Cc, B, col.clone().multiplyScalar(.82), M.HOUT, [0, 99], col); };
+  const snoer = (g, A, B, zak, col, d = .03) => { const n = Math.max(4, Math.round(Math.hypot(B[0] - A[0], B[2] - A[2]) / .5)), pts = [];
+    for (let k = 0; k <= n; k++) { const t = k / n; pts.push([A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t - zak * 4 * t * (1 - t), A[2] + (B[2] - A[2]) * t]); }
+    for (let k = 0; k < n; k++) { const a = pts[k], b = pts[k + 1]; g.box((a[0] + b[0]) / 2, (a[2] + b[2]) / 2, Math.min(a[1], b[1]) - d / 2, Math.max(a[1], b[1]) + d / 2, Math.hypot(b[0] - a[0], b[2] - a[2]) + .02, d, Math.atan2(b[2] - a[2], b[0] - a[0]), col, M.HOUT, [0, 99]); }
+    return pts; };
+  const kruik = (g, x, z, y, s, R) => {   // een oude kruik of olieblik met bloemen (geranium, basilicum)
+    const r = .16 * s, h = .34 * s, klei = C('#b0643c').multiplyScalar(.85 + R() * .25);
+    g.prism(Array.from({ length: 8 }, (_, k) => [x + Math.cos(k * .785) * r, z + Math.sin(k * .785) * r]), y - .02, y + h, klei, M.HOUT, [0, 99], {});
+    const bl = R() < .6 ? C(['#c8283a', '#e0607a', '#f0ece0', '#d84a2a'][Math.floor(R() * 4)]) : null, gr = C('#4f6e34');
+    for (let k = 0; k < 6; k++) { const a = k * 1.05 + R(), d = R() * r * 1.1; g.box(x + Math.cos(a) * d, z + Math.sin(a) * d, y + h, y + h + .14 * s + R() * .1, .13 * s, .13 * s, a, gr.clone().multiplyScalar(.85 + R() * .3), M.HOUT, [0, 99]);
+      if (bl && k % 2 === 0) g.box(x + Math.cos(a) * d, z + Math.sin(a) * d, y + h + .14 * s, y + h + .22 * s, .09 * s, .09 * s, a, bl, M.HOUT, [0, 99]); } };
+  function zet(lijst = [], o = {}) {
+    laatst = [...(lijst || [])]; if (mesh) { scene.remove(mesh); mesh.geometry.dispose(); mesh = null; }
+    const W2 = new Set(laatst); if (!W2.size) return { aantal: 0 };
+    const g = new Geo(), H = huizen(), bi = boom?.();
+    const cen = o.centrum ?? bi?.cel ?? (H.length ? V.heightAt(W, terr, H.reduce((a, h) => a + h.x, 0) / H.length, H.reduce((a, h) => a + h.z, 0) / H.length).i : null);
+    if (cen == null) return { aantal: 0 };
+    const cx = W.cx(cen), cz = W.cz(cen); let n = 0;
+    const R0 = s => { let a = s >>> 0 || 1; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
+    if (W2.has('kruiken')) for (const h of H.filter(h => h.soort !== 'graanschuur').slice(0, 12)) { const R = R0(h.p.id * 71 + 3), zij = [-Math.sin(h.uit), Math.cos(h.uit)];
+      for (let k = 0; k < 2 + Math.floor(R() * 2); k++) { const s = (k % 2 ? 1 : -1) * (.75 + k * .28), x = h.deur[0] + zij[0] * s, z = h.deur[1] + zij[1] * s; kruik(g, x, z, gy(x, z), .8 + R() * .5, R); n++; } }
+    if (W2.has('stof')) { for (const h of H.filter(h => h.P && hh(h.p.id * 5) < .6)) { const col = KLEUR[Math.floor(hh(h.p.id * 11) * KLEUR.length)], { P, y, fd } = h;   // een effen doek boven de deur, op twee stokken
+        const A = P(-.7, -fd / 2), B = P(.7, -fd / 2), Cc = P(.7, -fd / 2 - .9), D = P(-.7, -fd / 2 - .9); doek(g, [A[0], y + 2.15, A[1]], [B[0], y + 2.15, B[1]], [Cc[0], y + 1.95, Cc[1]], [D[0], y + 1.95, D[1]], col);
+        for (const q of [Cc, D]) g.box(q[0], q[1], y + 1.6, y + 1.97, .04, .04, 0, PAL.hout, M.HOUT, [0, 99]); n++; }
+      if (H.length >= 2) { const [a, b] = [H[0], H[1]]; if (Math.hypot(a.x - b.x, a.z - b.z) < 22) { const A = [a.deur[0], a.y + 1.8, a.deur[1]], B = [b.deur[0], b.y + 1.8, b.deur[1]], pts = snoer(g, A, B, .35, C('#d8cfb8'), .02), R = R0(5);
+        for (let k = 2; k < pts.length - 2; k += 2) { const p = pts[k], col = KLEUR[Math.floor(R() * KLEUR.length)], w = .25 + R() * .2, dir = Math.atan2(B[2] - A[2], B[0] - A[0]), ux = Math.cos(dir) * w, uz = Math.sin(dir) * w, hl = .45 + R() * .35;
+          doek(g, [p[0] - ux, p[1], p[2] - uz], [p[0] + ux, p[1], p[2] + uz], [p[0] + ux, p[1] - hl, p[2] + uz], [p[0] - ux, p[1] - hl, p[2] - uz], col); } n++; } } }
+    if (W2.has('luifel')) { const h = H.find(h => h.soort === 'graanschuur') || H.find(h => h.P); if (h) { const { P, y, fd } = h, col = KLEUR[0], wit = C('#ece4d0');
+        for (let k = 0; k < 6; k++) { const v0 = -1.3 + k * .44, v1 = v0 + .44, c = k % 2 ? wit : col; const A = P(v0, -fd / 2), B = P(v1, -fd / 2), Cc = P(v1, -fd / 2 - 1.4), D = P(v0, -fd / 2 - 1.4);
+          doek(g, [A[0], y + 2.5, A[1]], [B[0], y + 2.5, B[1]], [Cc[0], y + 2.1, Cc[1]], [D[0], y + 2.1, D[1]], c); }
+        for (const u of [-1.3, 1.34]) { const q = P(u, -fd / 2 - 1.4); g.box(q[0], q[1], gy(q[0], q[1]) - .1, y + 2.12, .07, .07, 0, PAL.hout, M.HOUT, [0, 99]); } n++; } }
+    if (W2.has('vlaggetjes')) { const paren = []; for (let i = 0; i < H.length; i++) for (let j = i + 1; j < H.length; j++) { const d = Math.hypot(H[i].x - H[j].x, H[i].z - H[j].z); if (d > 5 && d < 18) paren.push([d + Math.hypot((H[i].x + H[j].x) / 2 - cx, (H[i].z + H[j].z) / 2 - cz) * .5, i, j]); }
+      paren.sort((a, b) => a[0] - b[0]); const R = R0(cen * 3 + 1);
+      for (const [, i, j] of paren.slice(0, 6)) { const a = H[i], b = H[j], A = [a.x, a.y + a.H + .1, a.z], B = [b.x, b.y + b.H + .1, b.z], pts = snoer(g, A, B, .6, C('#cfc4a8'), .02);
+        for (let k = 1; k < pts.length - 1; k++) { const p = pts[k], q = pts[k + 1] || p, col = KLEUR[(k + i) % KLEUR.length];
+          g.tri([p[0], p[1], p[2]], [q[0], q[1], q[2]], [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2 - .32, (p[2] + q[2]) / 2], col, M.HOUT, [0, 99], col); g.tri([p[0], p[1], p[2]], [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2 - .32, (p[2] + q[2]) / 2], [q[0], q[1], q[2]], col, M.HOUT, [0, 99], col); }
+        n++; }
+      if (!paren.length && bi) { const R2 = R0(9); for (let k = 0; k < 3; k++) { const a = k * 2.1, A = [bi.x + Math.cos(a) * 1, gy(bi.x, bi.z) + 3.2, bi.z + Math.sin(a) * 1], B = [bi.x + Math.cos(a) * 9, 0, bi.z + Math.sin(a) * 9]; B[1] = gy(B[0], B[2]) + 2.2;   // geen huizenparen: snoeren van de boom naar paaltjes
+          g.box(B[0], B[2], B[1] - 2.4, B[1] + .05, .08, .08, 0, PAL.hout, M.HOUT, [0, 99]); const pts = snoer(g, A, B, .5, C('#cfc4a8'), .02);
+          for (let q = 1; q < pts.length - 1; q++) { const p = pts[q], r = pts[q + 1], col = KLEUR[Math.floor(R2() * KLEUR.length)]; g.tri(p, r, [(p[0] + r[0]) / 2, (p[1] + r[1]) / 2 - .3, (p[2] + r[2]) / 2], col, M.HOUT, [0, 99], col); g.tri(p, [(p[0] + r[0]) / 2, (p[1] + r[1]) / 2 - .3, (p[2] + r[2]) / 2], r, col, M.HOUT, [0, 99], col); } n++; } } }
+    if (W2.has('bank')) { const bx = bi ? bi.x : cx, bz = bi ? bi.z : cz, rr = bi ? Math.max(2.4, (bi.kroon || 3) * .8) : 3;
+      for (let k = 0; k < 2; k++) { const a = .6 + k * 2.6 + hh(cen) * 2, x = bx + Math.cos(a) * rr, z = bz + Math.sin(a) * rr, y = gy(x, z), t = a + Math.PI / 2;   // plank op twee stenen, met de rug naar buiten
+        for (const s of [-.6, .6]) g.box(x + Math.cos(t) * s, z + Math.sin(t) * s, y - .1, y + .4, .3, .32, t, PAL.rots.clone().multiplyScalar(.9), M.DROOG, [0, 99]);
+        g.box(x, z, y + .4, y + .47, 1.7, .36, t, PAL.hout.clone().multiplyScalar(.95), M.HOUT, [0, 99]); n++; } }
+    if (W2.has('vogelverschrikker')) { let c = o.akkers?.[0] ?? -1;
+      if (c < 0) { let bv = 1e9; for (let i = 0; i < W.N; i++) if (W.kind[i] === K.AKKER) { const d = Math.hypot(W.cx(i) - cx, W.cz(i) - cz); if (d < bv && d < 120) { bv = d; c = i; } } }
+      if (c >= 0) { const x = W.cx(c) + .6, z = W.cz(c) - .4, y = gy(x, z), a = hh(c) * 3, ca = Math.cos(a), sa = Math.sin(a), hout = PAL.hout.clone().multiplyScalar(.8);
+        g.box(x, z, y - .3, y + 1.75, .07, .07, a, hout, M.HOUT, [0, 99]); g.box(x, z, y + 1.32, y + 1.39, 1.3, .06, a, hout, M.HOUT, [0, 99]);
+        g.box(x, z, y + .8, y + 1.42, .5, .22, a, KLEUR[Math.floor(hh(c * 7) * KLEUR.length)].clone().multiplyScalar(.75), M.HOUT, [0, 99]);   // hemd
+        for (const s of [-1, 1]) g.box(x + ca * s * .5, z + sa * s * .5, y + 1.12, y + 1.38, .22, .2, a, KLEUR[3].clone().multiplyScalar(.7), M.HOUT, [0, 99]);   // mouwen
+        g.box(x, z, y + 1.48, y + 1.72, .22, .22, a, C('#cdb98e'), M.HOUT, [0, 99]);   // hoofd van een zak met stro
+        g.prism(Array.from({ length: 8 }, (_, k) => [x + Math.cos(k * .785) * .3, z + Math.sin(k * .785) * .3]), y + 1.7, y + 1.74, C('#4a3e30'), M.HOUT, [0, 99], {});
+        g.prism(Array.from({ length: 8 }, (_, k) => [x + Math.cos(k * .785) * .15, z + Math.sin(k * .785) * .15]), y + 1.74, y + 1.9, C('#4a3e30'), M.HOUT, [0, 99], {}); n++; } }
+    if (W2.has('paaltjes')) { let pad = o.pad;
+      if (!pad?.length && W.verkeer) { pad = []; for (let i = 0; i < W.N; i++) if (W.verkeer[i] > .35 && Math.hypot(W.cx(i) - cx, W.cz(i) - cz) < 70) pad.push(i); }
+      for (const [k, c] of (pad || []).slice(0, 40).entries()) { if (k % 2) continue; const x = W.cx(c) + (hh(c) - .5) * 1.2 + 1.1, z = W.cz(c) + (hh(c * 3) - .5) * 1.2, y = gy(x, z);
+        g.box(x, z, y - .2, y + .55, .1, .1, hh(c) * 3, PAL.hout.clone().multiplyScalar(.85), M.HOUT, [0, 99]); g.box(x, z, y + .55, y + .7, .11, .11, hh(c) * 3, C('#efebe2'), M.PLEISTER, [0, 99]); n++; } }
+    if (W2.has('stapel')) { let c = o.stapel ?? -1; if (c < 0) { for (const j of W.nb[cen]) if (W.kind[j] !== K.HUIS && Math.abs(W.lev[j] - W.lev[cen]) <= 1) { c = W.nb[j].find(q => q !== cen && !W.nb[cen].includes(q) && W.kind[q] !== K.HUIS && W.kind[q] !== K.ZEE) ?? j; break; } }
+      if (c >= 0) { const x = W.cx(c), z = W.cz(c), y = gy(x, z), R = R0(c + 5), a = R() * 3, ca = Math.cos(a), sa = Math.sin(a), st = PAL.rots.clone().lerp(PAL.kalk, .3);   // een nette, rechte stapel: lagen in verband
+        for (let l = 0; l < 4; l++) for (let k = 0; k < 5 - l; k++) { const u = (k - (4 - l) / 2) * .42; g.box(x + ca * u, z + sa * u, y - .05 + l * .24, y + .19 + l * .24, .38 + R() * .06, .5, a + (R() - .5) * .15, st.clone().multiplyScalar(.85 + R() * .25), M.DROOG, [0, 99]); } n++; } }
+    if (n) { mesh = new THREE.Mesh(g.geometry(), mat); mesh.castShadow = mesh.receiveShadow = true; mesh.userData.kind = 'versiering'; scene.add(mesh); }
+    return { aantal: n };
+  }
+  return { zet, get lijst() { return laatst; }, opnieuw: () => zet(laatst), weg: () => zet([]) };
+}
