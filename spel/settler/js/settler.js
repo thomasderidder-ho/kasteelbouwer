@@ -496,6 +496,7 @@ function volgendeDag() {
   for (const g of gebeurt) if (g.soort === 'uitgeput') verhuisWin(g.winSoort, g.cel, g.mat === 'raapsteen' ? 'Het veld bij de raapplek is schoongeraapt. Het land is er nu beter voor een akker.' : 'De leemput is uitgeput.'); wachtWerk(s); if (G.padSync) { G.padSync = false; syncLand(); } toonTekens(); kundeNieuws(s); weerAdvies();
   { const qk = QS.kijkQueeste(s); if (qk) { melding(qk.q.klaarZin); cue('herstel', { sterkte: .6 }); G.feest = 1; B.versiering?.zet?.(s.kleur); } }
   if (!s.queeste && !G.queesteKaart && dagNr() - (G.laatstePlan ?? dagNr()) >= 10 && G.dag % 4 === 2) { const q = QS.aanbod(s); if (q) toonQueeste(q); }
+  burchtDag();
   G.dag++;
   if (G.dag >= BW.DAGEN) { eindeSeizoen(); return; }
   zetDagWeer(G.dag); hud(); bewaarSpel();
@@ -513,6 +514,36 @@ function toonRaad(keuzes) {
   const s = G.s;
   kaart(`<div class="tag">DE DORPSRAAD</div><h2>Wat wordt dit jaar onze opdracht?</h2><p>De raad kwam samen onder de dorpsboom. Kies mee. Wat bij de opdracht past, krijgt de steun van iedereen. Iets anders bouwen mag ook.</p><div class="lijst">${keuzes.map(k => `<button class="optie" data-op="${k}"><b>${QS.OPDRACHT[k]}</b><small>${esc(E.WENS[k]?.tekst || '')}</small></button>`).join('')}</div>`, 'zij');
   document.querySelectorAll('[data-op]').forEach(b => b.onclick = () => { QS.kiesOpdracht(s, b.dataset.op); sluitKaart(); melding(`De opdracht van de raad: ${QS.OPDRACHT[b.dataset.op].toLowerCase()}.`); hud(); });
+}
+/* de oude burcht: eerst een verkenning door twee bewoners, later een tweede verhaal. Het kasteel wordt op termijn een verhaallaag. */
+const BURCHT_VERHAAL = [
+  ['Boven de poort zit een stenen wapen, half afgebroken. Je ziet nog een toren en een golf.', 'In het puin vinden ze een scherf van een blauwe schaal. Zo een maakt hier niemand.'],
+  ['In de muur zijn treden uitgehakt die nergens meer naartoe leiden.', 'Achter de poort ruist water: misschien een oude regenbak, diep onder het puin.'],
+  ['Op een steen staan krassen: streepjes in groepjes van vijf. Iemand telde hier dagen.', 'Uit een spleet groeit een vijgenboom, zo oud dat zijn wortels de muur optillen.'],
+];
+function burchtCel() { const r = W.ruines?.find(x => x.soort === 'kasteel'); return r?.poort ?? W.fort?.gate ?? G.ruines.find(x => x.soort === 'kasteel')?.cel ?? -1; }
+function burchtKijk() {
+  const s = G.s, b = s.burcht, poort = burchtCel(); if (poort < 0) return;
+  if ((!b || (b.fase === 'later' && dagNr() >= b.vanaf)) && (s.stand || 0) >= 2) setTimeout(toonBurcht, 3500);
+  else if (b?.fase === 'bezocht' && (s.stand || 0) >= 3) { b.fase = 'verhaal'; const v = BURCHT_VERHAAL[SEED % BURCHT_VERHAAL.length][1];
+    setTimeout(() => kaart(`<div class="tag">DE OUDE BURCHT</div><h2>Een tweede verhaal</h2><p>${esc(v)}</p><p>De oudsten zeggen: met dertig mensen en een stapelaar die zware stenen kan verplaatsen, krijgen we de poort vrij.</p><div class="rij"><button class="knop hoofd" id="bok">Onthouden</button><button class="knop licht" id="bkijk">Toon de burcht</button></div>`, 'zij'), 3500);
+    setTimeout(() => { if ($('bok')) { $('bok').onclick = sluitKaart; $('bkijk').onclick = () => { sluitKaart(); B.naar(poort, 45); }; } }, 3600);
+    s.kroniek.push({ jaar: s.jaar, wat: 'De oudsten vertellen over de burcht: met genoeg handen krijgen we de poort vrij.' }); }
+}
+function toonBurcht() {
+  const s = G.s, poort = burchtCel(); if (!$('kaart').hidden || G.queesteKaart) { s.burcht = { fase: 'later', vanaf: dagNr() + BW.DAGEN }; return; }
+  s.burcht = { fase: 'gevraagd' };
+  kaart(`<div class="tag">DE OUDE BURCHT</div><h2>Gaan we kijken bij de burcht?</h2><p>Hoog op de rots staat een vervallen burcht. Niemand weet nog wie er woonde. Twee bewoners willen gaan kijken. Ze zijn een paar dagen weg.</p><div class="rij"><button class="knop hoofd" id="bja">Stuur er twee</button><button class="knop licht" id="blater">Later</button></div>`, 'zij');
+  $('bja').onclick = () => { s.burcht = { fase: 'onderweg', terug: dagNr() + 4 }; G.vrij = Math.max(0, G.vrij - 2); sluitKaart(); melding('Twee bewoners trekken naar de oude burcht.'); B.naar(poort, 60); };
+  $('blater').onclick = () => { s.burcht = { fase: 'later', vanaf: dagNr() + BW.DAGEN * 4 }; sluitKaart(); };
+}
+function burchtDag() {
+  const s = G.s, b = s.burcht; if (b?.fase !== 'onderweg' || dagNr() < b.terug) return;
+  const poort = burchtCel(); b.fase = 'bezocht'; ontdek(poort, 6, 12); toonOntdekt();
+  const v = BURCHT_VERHAAL[SEED % BURCHT_VERHAAL.length][0];
+  s.kroniek.push({ jaar: s.jaar, wat: 'Twee bewoners waren bij de oude burcht. ' + v });
+  kaart(`<div class="tag">DE OUDE BURCHT</div><h2>Ze zijn terug</h2><p>De poort ligt vol puin, ze konden er niet in. ${esc(v)}</p><p>Iedereen wil het verhaal horen. Misschien weten we later meer.</p><div class="rij"><button class="knop hoofd" id="bok">Mooi</button></div>`, 'zij');
+  $('bok').onclick = sluitKaart; cue('ontdekking', { sterkte: .7, cel: poort });
 }
 /* de handelaars: ruilen (hoogstens één per handelaar) en een bijzonder product verkopen */
 function toonHandel() {
@@ -564,6 +595,7 @@ function eindeSeizoen() {
   startSeizoen(); bewaarSpel(true);
   melding(`${SEIZ[s.seizoen]} begint.`);
   { const qa = QS.aanbod(s, { alleenAltijd: true }); if (qa && !G.queesteKaart) setTimeout(() => toonQueeste(qa), 2500); }
+  burchtKijk();
   { const rk = QS.raadKeuzes(s); if (rk) setTimeout(() => toonRaad(rk), 1500); else if (s.mensen >= QS.RAAD_VANAF - 3 && !s.raadGezegd) { s.raadGezegd = true; advies('raad', `Als we met ${QS.RAAD_VANAF} zijn, komt er een dorpsraad. Die kiest elke lente één opdracht voor het dorp.`, s.c); } }
   if (s.seizoen === 2 && s.wensen.length && s.mensen < QS.RAAD_VANAF) setTimeout(toonWens, 800);   // met een dorpsraad kiest de raad
 }
@@ -663,6 +695,7 @@ function lopers(hand, nieuw = []) {
   // de handelaars van het schip: een kraam aan de kade, een loopt door het dorp, een zoekt de ambachtslui op (winplaatsen)
   if (s.handel) { const wp = [...(s.win?.keys() || [])]; s.handel.lijst.forEach((h, k) => { const van = landing, naar = h.waar === 'kade' ? W.nb[landing].find(i => W.kind[i] !== K.ZEE) ?? landing : h.waar === 'dorp' ? s.c : (wp[k % Math.max(1, wp.length)] ?? s.c); const rt = route(van, naar) || [van, naar];
     lijst.push({ id: 'handel' + k, soort: 'mens', wie: wie('handelaar', 'handel' + k), route: rt, heenEnTerug: true, snelheid: .5, last: 'bagage', kleur: h.kleur }); if (k < 2) lijst.push({ id: 'handelEzel' + k, soort: 'ezel', route: rt, heenEnTerug: true, snelheid: .45, last: 'bagage' }); }); }
+  if (s.burcht?.fase === 'onderweg') { const p = burchtCel(), rt = p >= 0 && route(s.c, p); if (rt) for (let k = 0; k < 2; k++) lijst.push({ id: 'burcht' + k, soort: 'mens', wie: wie(k ? 'oudste' : 'boer', 'burcht' + k), route: rt, heenEnTerug: true, snelheid: .7 + k * .1, last: k ? undefined : 'bagage' }); }
   if (G.vertrek?.dagen > 0) { const rt = route(s.c, landing); if (rt) for (let k = 0; k < Math.min(6, G.vertrek.n); k++) lijst.push({ id: 'vertrek' + k, soort: 'mens', wie: wie(k === 2 ? 'kind' : 'boer', 'vertrek' + k), route: rt, last: k % 2 ? 'bagage' : undefined, snelheid: .8 + k * .07 }); G.vertrek.dagen--; }
   slijt(lijst); ontdekLangs(lijst);
   for (const l of lijst) { let h = 7; for (const ch of String(l.id)) h = (h * 31 + ch.charCodeAt(0)) % 1000003; l.id = h; }
@@ -843,6 +876,8 @@ function herstelSpel(o) {
   if (G.s.wensen?.length) setTimeout(() => toonWens(), 3000);
 }
 window.KS.bewaar = async () => { bewaarSpel(true); while (G.bewaarBezig) await G.bewaarBezig; };
+window.KS.burcht = () => { toonBurcht(); return G.s.burcht; }; window.KS.burchtDag = () => { burchtDag(); return G.s.burcht; };
+window.KS.raad = () => { const k = QS.raadKeuzes(G.s); if (k) toonRaad(k); return k; }; window.KS.handel = () => { toonHandel(); return G.s.handel; }; window.KS.queeste = () => { const q = QS.aanbod(G.s); if (q) toonQueeste(q); return q?.id; };
 window.KS.herstel = o => herstelSpel(o);
 window.KS.inpak = () => BV.inpakken(G.s);
 
