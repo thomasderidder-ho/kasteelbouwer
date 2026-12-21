@@ -493,8 +493,11 @@ const FOG_AP = /* glsl */`
       lit += (sc.x > 0. && sc.x < 1. && sc.y > 0. && sc.y < 1. && sc.z < 1.) ? texture(directionalShadowMap[0], vec3(sc.xy, sc.z - .0015)) : 1.; }
     lit /= 8.;
     float mu2 = dot(dir, uSunDir), g2 = .55, ph = (1. - g2*g2) / pow(1. + g2*g2 - 2.*g2*mu2, 1.5);
-    float dens = (1. - exp(-L * .006 * hf * (1. + uMist * 2.5 + uRook.w * 1.5))) * smoothstep(-.02, .12, uSunDir.y);
-    gl_FragColor.rgb = max(gl_FragColor.rgb + uSunHaze * uVolum * min(dens * ph, 3.) * .22 * (lit - .35), gl_FragColor.rgb * .75);   // de schaduw in de nevel dimt hoogstens een kwart, nooit onder nul
+    // bij regen en onweer is er geen zon voor bundels (uWet); het dimmen in de schaduw is één factor voor alle kleuren, anders gaf de
+    // ruis van de aftasting (j) per kanaal een andere afkapping: gekleurde spikkels (Thomas 21 dec, onweer op de iPhone)
+    float dens = (1. - exp(-L * .006 * hf * (1. + uMist * 2.5 + uRook.w * 1.5))) * smoothstep(-.02, .12, uSunDir.y) * (1. - clamp(uWet * 2.2, 0., 1.));
+    float kv = uVolum * min(dens * ph, 3.) * .22;
+    gl_FragColor.rgb = gl_FragColor.rgb * (1. - min(.25, kv * max(0., .35 - lit) * 1.2)) + uSunHaze * kv * max(0., lit - .35);   // de schaduw in de nevel dimt hoogstens een kwart
   }
   #endif
   // rookwaas: boven een dorp waar gestookt wordt hangt een lage, warme grijze waas (Bruegel): het stuk van de kijklijn binnen
@@ -656,6 +659,21 @@ export function patch(material, { terrain = false, fade = null, tree = false, in
   const prev = material.onBeforeCompile;
   material.onBeforeCompile = sh => { prev(sh); sh.fragmentShader = sh.fragmentShader.replace('#include <fog_fragment>', FOG_AP); };
   material.customProgramCacheKey = () => (terrain ? 't' : 'o') + (ao ? 'ao' : '') + (fade ? fade.join() : '') + (tree ? 'tr' : '') + (instGen ? 'ig' : '') + (ken ? '' : 'nk');
+  return material;
+}
+
+// nevel en grondmist ook op gewone materialen (figuren, dieren): enkel de wereldpositie en het nevelblok, geen wereldshader
+export function nevelPatch(material) {
+  const prev = material.onBeforeCompile;
+  material.onBeforeCompile = (sh, r) => { prev?.(sh, r); Object.assign(sh.uniforms, U);
+    sh.vertexShader = 'varying vec3 vWP;\n' + sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+      { vec4 wq = vec4(transformed, 1.);
+        #ifdef USE_INSTANCING
+        wq = instanceMatrix * wq;
+        #endif
+        vWP = (modelMatrix * wq).xyz; }`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + GLSL_COMMON).replace('#include <fog_fragment>', FOG_AP); };
+  material.customProgramCacheKey = () => 'nevel';
   return material;
 }
 
@@ -1269,14 +1287,18 @@ export function buildWorks(w, terr, R, alleen = null) {
     const ends = [b.a, b.b].filter(dry).map(j => top[j]);
     const at = t => [A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t];
     const side = (x, z, d) => [x - Math.sin(ang) * d, z + Math.cos(ang) * d];
+    // het dek sluit aan op het pad: aan elk landhoofd op de hoogte van de grond daar (het padlint ligt op die grond), in het midden
+    // zo hoog als het water vraagt; een te lage oever geeft een gebogen rug, zoals een ezelsbrug (Thomas 21 dec: pad en brug sluiten aan)
+    const eA = dry(b.a) ? ground(A[0], A[1]) : wetTop + .5, eB = dry(b.b) ? ground(B[0], B[1]) : wetTop + .5;
+    const dek = need => { const m = (eA + eB) / 2, h = Math.max(0, need - m); return t => eA + (eB - eA) * t + h * Math.pow(Math.sin(Math.PI * Math.min(1, Math.max(0, t))), .55); };
     const stepStones = (gr, n) => { for (let k = 1; k < n; k++) { const [x, z] = at(k / n); box(x + (R() - .5) * .3, z + (R() - .5) * .3, wetTop - .1, wetTop + .75, .7, .6, R() * 3, PAL.rots, M.ROTSTOP, gr, i); } };
     if (b.type === 'boog' || b.type === 'boog3') {
       const na = b.type === 'boog3' ? 3 : 1, yLow = wetTop - .1;
-      const yDeck = Math.max(ends.length ? Math.max(...ends) : wetTop + 2, wetTop + (na > 1 ? 3.2 : 2.6));
+      const yd = dek(wetTop + (na > 1 ? 3.2 : 2.6)), yMid = yd(.5);
       const g = [b.gen, 99], col = stone.clone().multiplyScalar(.9 + R() * .1), n = 12 * na, wd = b.route ? 2.8 : 2.2;
-      const rise = Math.max(1.2, yDeck - yLow - .6), pier = na > 1 ? .09 : 0;
+      const rise = Math.max(1.2, yMid - yLow - .6), pier = na > 1 ? .09 : 0;
       for (let k = 0; k < n; k++) {
-        const t = (k + .5) / n, [x, z] = at(t), f = (t * na) % 1;
+        const t = (k + .5) / n, [x, z] = at(t), f = (t * na) % 1, yDeck = yd(t);
         const u = Math.min(1, Math.abs(2 * f - 1) / (1 - pier * na * 2));
         const yA = u >= 1 ? yLow - .3 : yLow + rise * Math.sqrt(Math.max(0, 1 - u * u * 1.25));
         box(x, z, Math.min(yA, yDeck - .5), yDeck, L / n + .02, wd, ang, col, M.METSEL, g, i);
@@ -1284,15 +1306,15 @@ export function buildWorks(w, terr, R, alleen = null) {
       }
       // pijlers met een scherpe kop tegen de stroom
       for (let k = 1; k < na; k++) { const [x, z] = at(k / na); for (const s of [1, -1]) { const [px, pz] = side(x, z, s * (wd / 2 + .45)); box(px, pz, yLow - .3, yLow + 1.6, .9, .9, ang + Math.PI / 4, col.clone().multiplyScalar(.93), M.METSEL, g, i); } }
-      for (const t of [0, 1]) { const [x, z] = at(t); box(x, z, ground(x, z) - .4, yDeck, 1.4, wd + .3, ang, col, M.METSEL, g, i); }
+      for (const t of [0, 1]) { const [x, z] = at(t); box(x, z, ground(x, z) - .4, yd(t) + .02, 1.4, wd + .3, ang, col, M.METSEL, g, i); }
       if (!b.kloof) stepStones([b.ford, b.gen], 6 * na);                       // vóór de brug: de oude voorde (niet in een kloof)
     } else if (b.type === 'plank') {
       // houten brug op schragen: palen in de bedding, een dek van planken, een leuning
-      const g = [b.gen, 99], yDeck = Math.max(ends.length ? Math.min(...ends) + .15 : wetTop + 1.3, wetTop + 1.1), n = Math.max(2, Math.round(L / 2.6));
-      for (let k = 0; k <= n; k++) { const [x, z] = at(k / n); for (const s of [1, -1]) { const [px, pz] = side(x, z, s * .75); box(px, pz, wetTop - .4, yDeck + (k % n ? 0 : 1), .18, .18, ang, wood, M.HOUT, g, i); } }
-      for (let k = 0; k < n * 3; k++) { const [x, z] = at((k + .5) / (n * 3)); box(x, z, yDeck, yDeck + .12, L / (n * 3) - .06, 1.8, ang + (R() - .5) * .04, wood.clone().multiplyScalar(.85 + R() * .3), M.HOUT, g, i); }
-      for (const s of [1, -1]) { const [px, pz] = side(mx, mz, s * .8); box(px, pz, yDeck + .85, yDeck + .97, L, .1, ang, wood, M.HOUT, g, i); }
-      for (let k = 1; k < n; k++) { const [x, z] = at(k / n); for (const s of [1, -1]) { const [px, pz] = side(x, z, s * .8); box(px, pz, yDeck, yDeck + .9, .1, .1, ang, wood, M.HOUT, g, i); } }
+      const g = [b.gen, 99], yd = dek(wetTop + 1.1), n = Math.max(2, Math.round(L / 2.6));
+      for (let k = 0; k <= n; k++) { const [x, z] = at(k / n); for (const s of [1, -1]) { const [px, pz] = side(x, z, s * .75); box(px, pz, Math.min(wetTop, ground(px, pz)) - .4, yd(k / n) + (k % n ? 0 : 1), .18, .18, ang, wood, M.HOUT, g, i); } }
+      for (let k = 0; k < n * 3; k++) { const t = (k + .5) / (n * 3), [x, z] = at(t), y = yd(t) - .06; box(x, z, y, y + .12, L / (n * 3) - .06, 1.8, ang + (R() - .5) * .04, wood.clone().multiplyScalar(.85 + R() * .3), M.HOUT, g, i); }
+      for (let k = 0; k < n * 2; k++) for (const s of [1, -1]) { const t = (k + .5) / (n * 2), [x0, z0] = at(t), [px, pz] = side(x0, z0, s * .8); box(px, pz, yd(t) + .85, yd(t) + .97, L / (n * 2) + .02, .1, ang, wood, M.HOUT, g, i); }
+      for (let k = 1; k < n; k++) { const [x, z] = at(k / n); for (const s of [1, -1]) { const [px, pz] = side(x, z, s * .8); box(px, pz, yd(k / n), yd(k / n) + .9, .1, .1, ang, wood, M.HOUT, g, i); } }
     } else if (b.type === 'voorde') {
       // een bedding van platte stenen net onder water, en twee palen die de ondiepte aanwijzen
       const g = [b.gen, 99];
@@ -3414,12 +3436,13 @@ export function terrainY(w, terr, x, z) {
 
 /* ---------- paden als vloeiende linten: door de celmiddens, afgerond, breedte volgens gebruik ---------- */
 export function buildPaths(w, terr) {
-  const { N, nb, cx, cz } = w, geo = new Geo();
+  const { N, nb, cx, cz } = w, geo = new Geo(), xg = new Geo();   // xg: muurtjes, groen en tekens (eigen hoekpunten, geen randwaarde)
   const isP = i => w.kind[i] === K.PAD;
   const wet = i => w.kind[i] === K.RIVIER || w.kind[i] === K.BEDDING;
   const deg = i => nb[i].filter(isP).length;
   const used = new Set(), key = (a, b) => a < b ? a * N + b : b * N + a;
-  const lines = [];
+  const lines = [], top = terr.top, steil = new Set(), dorps = i => nb[i].some(j => w.kind[j] === K.HUIS || w.kind[j] === K.PLEIN || w.kind[j] === K.HOF);
+  const hR = (k, q) => { const x = Math.sin(k * 127.1 + q * 311.7) * 43758.5453; return x - Math.floor(x); };
   // ketens: start bij eindpunten en kruisingen, daarna bij overgebleven lussen
   const walkFrom = (a, b) => { const L = [a, b]; used.add(key(a, b)); let prev = a, cur = b;
     while (deg(cur) === 2) { const nx = nb[cur].find(j => isP(j) && j !== prev && !used.has(key(cur, j))); if (nx === undefined) break; used.add(key(cur, nx)); L.push(nx); prev = cur; cur = nx; }
@@ -3431,6 +3454,16 @@ export function buildPaths(w, terr) {
   for (const L of lines) {
     let pts = L.map(c => [cx(c), cz(c), c]);
     for (const [e, at] of [[L[0], 0], [L[L.length - 1], 1]]) if (deg(e) <= 1) { const j = ends(e); if (j !== undefined) { const p = [(cx(e) + cx(j)) / 2, (cz(e) + cz(j)) / 2, e]; if (at) pts.push(p); else pts.unshift(p); } }
+    // steil: geen pad recht de helling op (Thomas 21 dec). Tussen twee padcellen die meer dan ~0,9 m verschillen, slingert het pad in
+    // haarspeldbochten (2-6 benen, elk ±20 %), op een smalle bank (terras) met een droog muurtje aan de lage kant; ezels en mensen
+    // nemen vanzelf die zigzag. Eenmaal gladgestreken (Chaikin) worden de bochten zacht.
+    { const o = [pts[0]]; let kant = 1;
+      for (let k = 0; k < pts.length - 1; k++) { const a = pts[k], b = pts[k + 1], dy = Math.abs(top[a[2]] - top[b[2]]), d = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        if (dy > .9 && d > 1.5 && a[2] !== b[2]) { const m = Math.max(2, Math.min(6, Math.round(dy / .55))), nx = -(b[1] - a[1]) / d, nz = (b[0] - a[0]) / d, A = Math.min(1.7, .9 + dy * .35);
+          steil.add(a[2]); steil.add(b[2]);
+          for (let j = 1; j < m; j++) { const f = j / m; o.push([a[0] + (b[0] - a[0]) * f + nx * A * kant, a[1] + (b[1] - a[1]) * f + nz * A * kant, f < .5 ? a[2] : b[2]]); kant = -kant; } }
+        o.push(b); }
+      pts = o; }
     // Chaikin, twee keer, eindpunten vast
     for (let it = 0; it < 2; it++) { if (pts.length < 3) break; const o = [pts[0]]; for (let k = 0; k < pts.length - 1; k++) { const a = pts[k], b = pts[k + 1]; o.push([a[0] * .75 + b[0] * .25, a[1] * .75 + b[1] * .25, a[2]], [a[0] * .25 + b[0] * .75, a[1] * .25 + b[1] * .75, b[2]]); } o.push(pts[pts.length - 1]); pts = o; }
     // fijner bemonsteren (elke ~1,2 m) zodat het lint het terrein volgt
@@ -3441,7 +3474,17 @@ export function buildPaths(w, terr) {
       const wd = (w.route[c] ? 2.5 : Math.min(2.4, 1.05 + w.path[c] * .06)) * (w.paved[c] ? 1.05 : 1) * (.92 + .16 * Math.sin(k * .7 + c));
       const nx = -tz / l * wd / 2, nz = tx / l * wd / 2;
       const L2 = [S[k][0] + nx * 1.25, S[k][1] + nz * 1.25], R2 = [S[k][0] - nx * 1.25, S[k][1] - nz * 1.25];   // iets breder: de rand rafelt in de shader
-      side.push([[...L2, terrainY(w, terr, L2[0], L2[1]) + .05], [S[k][0], S[k][1], terrainY(w, terr, S[k][0], S[k][1]) + .05], [...R2, terrainY(w, terr, R2[0], R2[1]) + .05], c]);
+      const yL = terrainY(w, terr, L2[0], L2[1]), yM = terrainY(w, terr, S[k][0], S[k][1]), yR = terrainY(w, terr, R2[0], R2[1]);
+      if (steil.has(c) && !wet(c)) { // op een terras: het pad ligt dwars vlak; de lage kant krijgt een muurtje van droge steen tot op de grond
+        const yb = Math.max(yM, Math.min(yL, yR) + .1), lo = yL < yR ? L2 : R2, ylo = Math.min(yL, yR);
+        side.push([[...L2, yb + .05], [S[k][0], S[k][1], yb + .05], [...R2, yb + .05], c]);
+        if (yb - ylo > .12) { const ex = lo[0] + (lo[0] - S[k][0]) * .12, ez = lo[1] + (lo[1] - S[k][1]) * .12, sc = rockCol(w.geo[c]).lerp(PAL.pad, .25).multiplyScalar(.9 + hR(k, c) * .15);
+          xg.box(ex, ez, ylo - .25, yb + .12, 1.35, .38, Math.atan2(tz, tx), sc, M.DROOG, [Math.max(w.gen[c] || 1, 1), 99], { tag: c, baseY: ylo - .25 }); } }
+      else side.push([[...L2, yL + .05], [S[k][0], S[k][1], yM + .05], [...R2, yR + .05], c]);
+      // hier en daar wat groen langs de rand (buiten het dorp): lage kussens en struikjes die het pad inbedden
+      if (!wet(c) && !dorps(c) && hR(k, c * 3) < .22) { const sd = hR(k, c) < .5 ? 1 : -1, f = 1.25 + .35 + hR(c, k) * .6, gx = S[k][0] + nx * f * sd * 1.0, gz = S[k][1] + nz * f * sd, gy0 = terrainY(w, terr, gx, gz), r0 = .22 + hR(k + 7, c) * .3;
+        const gc = new THREE.Color(['#6b7448', '#7d7e52', '#5f6a40', '#8a8458'][Math.floor(hR(c, k + 3) * 4)]).multiplyScalar(.85 + hR(k, c + 5) * .2);
+        xg.prism(Array.from({ length: 6 }, (_, q) => [gx + Math.cos(q * 1.047 + k) * r0 * (.8 + hR(q, k) * .4), gz + Math.sin(q * 1.047 + k) * r0 * (.8 + hR(k, q) * .4)]), gy0 - .1, gy0 + r0 * (.8 + hR(c, k + 9) * .6), gc, M.LOOF, [Math.max(w.gen[c] || 1, 1), 99], { tag: c, baseY: gy0 - .1 }); }
     }
     for (let k = 0; k < side.length - 1; k++) {
       const [l0, m0, r0, c0] = side[k], [l1, m1, r1, c1] = side[k + 1];
@@ -3452,12 +3495,23 @@ export function buildPaths(w, terr) {
       const quads = [[P(l0, 1), P(m0, 0), P(m1, 0), P(l1, 1)], [P(m0, 0), P(r0, 1), P(r1, 1), P(m1, 0)]];
       for (const [A, B, Cc, D] of quads) for (const [a, b, c] of [[A, B, Cc], [A, Cc, D]]) {
         const t0 = geo.tag.length; geo.tri(a.p, b.p, c.p, col, mat, g, col, Math.min(a.p[1], b.p[1], c.p[1]) - 2, c0);
-        const ux = b.p[0] - a.p[0], uz = b.p[2] - a.p[2], vx = c.p[0] - a.p[0], vz = c.p[2] - a.p[2]; if (ux * vz - uz * vx > 0) { const P9 = geo.p, o = t0 * 9; for (let q = 0; q < 3; q++) { const tmp = P9[o + 3 + q]; P9[o + 3 + q] = P9[o + 6 + q]; P9[o + 6 + q] = tmp; } geo._e = geo._e || []; geo._e.push(a.e, c.e, b.e); } else { geo._e = geo._e || []; geo._e.push(a.e, b.e, c.e); }
+        const ux = b.p[0] - a.p[0], uz = b.p[2] - a.p[2], vx = c.p[0] - a.p[0], vz = c.p[2] - a.p[2]; if (ux * vz - uz * vx > 0) { const P9 = geo.p, o = t0 * 9; for (let q = 0; q < 3; q++) { const tmp = P9[o + 3 + q]; P9[o + 3 + q] = P9[o + 6 + q]; P9[o + 6 + q] = tmp; } geo._pe = geo._pe || []; geo._pe.push(a.e, c.e, b.e); } else { geo._pe = geo._pe || []; geo._pe.push(a.e, b.e, c.e); }
       }
     }
   }
+  // kruispunten en afslagen buiten het dorp krijgen een teken: een stenen zuil, een blok, of een steenmannetje iets hoger op de helling
+  for (let i = 0; i < N; i++) { if (!isP(i) || deg(i) < 3 || dorps(i) || wet(i)) continue;
+    let up = -1, uy = -1e9; for (const j of nb[i]) if (!isP(j) && !wet(j) && w.kind[j] !== K.ZEE && top[j] > uy) { uy = top[j]; up = j; } if (up < 0) continue;
+    const soort = hR(i, 1) < .35 ? 'zuil' : hR(i, 1) < .6 ? 'blok' : 'hoop', dx = cx(up) - cx(i), dz = cz(up) - cz(i), dl = Math.hypot(dx, dz) || 1, f = soort === 'hoop' ? 2.6 : 1.7;
+    const x = cx(i) + dx / dl * f, z = cz(i) + dz / dl * f, y = terrainY(w, terr, x, z), sc = rockCol(w.geo[i]).lerp(new THREE.Color('#cdb790'), .35), gr = [Math.max(w.gen[i] || 1, 1), 99], an = hR(i, 2) * 3;
+    if (soort === 'zuil') { xg.box(x, z, y - .3, y + 1.25, .34, .34, an, sc.clone().multiplyScalar(.95), M.DROOG, gr, { tag: i, baseY: y - .3 }); xg.box(x, z, y + 1.25, y + 1.36, .44, .44, an, sc, M.DROOG, gr, { tag: i, baseY: y - .3 }); }
+    else if (soort === 'blok') xg.box(x, z, y - .25, y + .55, .75, .5, an, sc.clone().multiplyScalar(.9), M.DROOG, gr, { tag: i, baseY: y - .25 });
+    else { let yy = y - .05; for (let q = 0; q < 5; q++) { const r = .42 - q * .07, h = .2 + hR(i, q) * .06; xg.box(x + (hR(q, i) - .5) * .08, z + (hR(i + q, 3) - .5) * .08, yy, yy + h, r * 2, r * 1.6, an + q * .7, sc.clone().multiplyScalar(.85 + hR(q, i + 1) * .2), M.DROOG, gr, { tag: i, baseY: y - .1 }); yy += h; } } }
+    { const nP = geo.p.length / 3; geo._pe = geo._pe || []; while (geo._pe.length < nP) geo._pe.push(0);
+    for (const k of ['p', 'c', 'm', 'g', 'a', 'b', 'tag', 'sm']) { const A = geo[k], B = xg[k]; for (let q = 0; q < B.length; q++) A.push(B[q]); }
+    for (let q = 0; q < xg.p.length / 3; q++) geo._pe.push(0); }
   const g = geo.geometry(), nV = g.attributes.position.count, c2 = new Float32Array(nV * 3), bl = new Float32Array(nV * 2), ao = new Float32Array(nV).fill(.9);
-  for (let v = 0; v < nV; v++) { c2[v * 3] = geo._e ? geo._e[v] : 0; bl[v * 2] = -1; }
+  for (let v = 0; v < nV; v++) { c2[v * 3] = geo._pe ? geo._pe[v] : 0; bl[v * 2] = -1; }
   g.setAttribute('col2', new THREE.Float32BufferAttribute(c2, 3)); g.setAttribute('bl', new THREE.Float32BufferAttribute(bl, 2)); g.setAttribute('ao', new THREE.Float32BufferAttribute(ao, 1));
   return g;
 }

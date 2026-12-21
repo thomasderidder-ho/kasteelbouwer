@@ -947,6 +947,11 @@ export function generateWorld(seed = 1, over = {}) {
         if (!tegen) continue; const sc = (verder(x) + verder(y)) * 20 + Math.min(w.path[x], w.path[y]) * 2 - Math.abs(Math.sqrt(d) - 7) * .3; if (sc > bS) { bS = sc; bd = d; a = x; b = y; } }
       if (bd < 0) for (const x of dry) for (const y of dry) { const d = (cx(x) - cx(y)) ** 2 + (cz(x) - cz(y)) ** 2; if (d > bd) { bd = d; a = x; b = y; } }
       if (a === b) { const c0 = cells[0]; b = nb[c0].find(j => j !== a && (cx(j) - cx(c0)) * (cx(a) - cx(c0)) + (cz(j) - cz(c0)) * (cz(a) - cz(c0)) < -4) ?? a; }
+      // een brug of voorde verbindt twee wegen: loopt het pad maar aan één oever tot het water (water halen, vee drenken), dan
+      // komt er geen oversteek naar nergens (Thomas 21 dec: elke aangelegde weg sluit aan, aan beide kanten)
+      if (a === b || !w.path[a] || !w.path[b] || !verder(a) || !verder(b)) continue;
+      // de landhoofden en hun aansluiting worden pad, ook op rots of in de struiken, zodat het lint tot op de brug loopt
+      for (const e of [a, b]) for (const j of [e, ...nb[e].filter(k => !wetC(k) && !dS.has(k) && w.path[k] >= 1)]) if (w.kind[j] === K.NAT || w.kind[j] === K.ROTS || w.kind[j] === K.WEIDE || w.kind[j] === K.STRAND) { w.kind[j] = K.PAD; w.path[j] = Math.max(2, w.path[j]); }
       const river = cells.some(c => w.kind[c] === K.RIVIER), use = Math.max(...cells.map(c => w.path[c])), route = cells.some(c => w.route[c]);
       const g0 = Math.max(1, ...cells.map(c => w.gen[c] || 1)), vel = Math.max(...cells.map(c => w.vel[c] || 0)), span = Math.sqrt(bd);
       const main = cells.reduce((x, y) => w.acc[y] > w.acc[x] ? y : x, cells[0]);

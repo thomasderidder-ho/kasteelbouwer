@@ -15,6 +15,7 @@
               groet: 0..1 (zwaaien en knikken), kijk: hoek waarheen het hoofd draait }
    F.figuurVan(index) → de beschrijving van de figuur die als index-de getekend werd (voor aanklikken: F.romp is de klikbare mesh). */
 import * as THREE from 'three';
+import { nevelPatch } from './render.js';
 
 /* ---------- vormen: kleine geometrieën met hun draaipunt in de oorsprong; vertexkleur = schaduw/accent, instancekleur = stof ---------- */
 const C = c => new THREE.Color(c);
@@ -265,7 +266,7 @@ function werkHouding(h, soort, t, f, s, p = {}) {
 
 /* ---------- het systeem: alle delen als instanced meshes ---------- */
 export function maakFiguren({ max = 400, mat } = {}) {
-  mat = mat || new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+  mat = mat || nevelPatch(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));   // ook mensen verdwijnen in de mist
   const group = new THREE.Group(), M = {};
   const aantal = { dij: 2, scheen: 2, bovenarm: 2, onderarm: 2 };
   for (const [k, f] of Object.entries(VORM)) {
