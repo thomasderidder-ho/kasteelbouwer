@@ -367,3 +367,4 @@ Verdorde bomen en boomskeletten tonen waar het water ontbreekt. Het is brandhout
 - Binnen één soort begint niet elke boom tegelijk: een ruisveld over het eiland verschuift het moment een beetje.
 - De maand komt uit de lopende jaartijd (`state.yt`), dus het beeld verandert traag mee, ook binnen een seizoen. De proefscène-schuiven (bloesem, herfstkleur, kaal) gaan voor.
 - Bron: algemene kennis van mediterrane fenologie, geen veldmetingen; de data zijn bij benadering.
+- Geen sprongen (Thomas 21 dec): `B.zetTijd({yt})` met een kleine stap (< 0,35 seizoen, bv. één speldag) laat de jaartijd traag naar de nieuwe waarde schuiven (tijdconstante ~1,5 s); de soortkleuren schuiven daarbovenop nog eens traag (~6 s). Een grote sprong of `meteen: true` zet meteen. Het spel geeft per dag `yt = seizoen - 0,5 + (dag + 0,5) / 12` (dag 0-11), zodat het midden van het seizoen het volle seizoensbeeld is.

@@ -550,10 +550,14 @@ function frame() {
   if (sc.right !== s) { sc.left = -s; sc.right = s; sc.top = s; sc.bottom = -s; sc.near = 300; sc.far = 1600; sc.updateProjectionMatrix(); sun.shadow.normalBias = .02 + s * .0025; }
   // klein detail: brokken ver weg niet tekenen
   for (const m of props) { const c = m.userData.center; const d = Math.hypot(c.x - camera.position.x, c.z - camera.position.z) - 20; m.visible = d < m.userData.fadeFar && m.userData.season !== false; }
+  V.fenoStap(trees, dt);   // plantenkalender: kleuren verlopen traag, geen sprongen per dag
   herds.update(dt, t, V.SEASON.mo ?? 7);
   if (seasonal) seasonal.update(V.SEASON.mo ?? 7, t, state.hour);
   if (glow) glow.material.uniforms.uHour.value = state.hour;
   // het jaar loopt: drie minuten voor een heel jaar
+  if (state.ytDoel != null && !state.year) { const d = ((state.ytDoel - state.yt) % 4 + 6) % 4 - 2;   // de jaartijd schuift traag naar de nieuwe dag
+    if (Math.abs(d) < .002) { state.yt = state.ytDoel; state.ytDoel = null; } else state.yt = ((state.yt + d * (1 - Math.exp(-Math.min(dt, .2) / 1.5))) % 4 + 4) % 4;
+    state.season = Math.round(state.yt) % 4; seasonT -= dt; if (seasonT <= 0 || state.ytDoel == null) { seasonT = .25; applySeason(); } }
   if (state.year) { state.yt = (state.yt + dt / 45) % 4; state.season = Math.round(state.yt) % 4; seasonT -= dt; if (seasonT <= 0) { seasonT = .25; applySeason(); } }
   if (LS && WD && !EXTERN && dagVanJaar() !== WD.d) weerNaarDag(dagVanJaar());
   if (wheels) wheels.update(dt);
@@ -720,7 +724,12 @@ function kiesCel(x, y) {   // x, y in pixels binnen het canvas
   camera.updateMatrixWorld(); ray.setFromCamera(m, camera); const hit = ray.intersectObjects(picks, true)[0]; if (!hit) return -1;
   return V.heightAt(W, terr, hit.point.x, hit.point.z).i;
 }
-function zetTijd(o = {}) { if (o.uur != null) state.hour = o.uur; if (o.yt != null) state.yt = o.yt; if (o.seizoen != null) { state.season = o.seizoen; if (o.yt == null) state.yt = o.seizoen; } if (o.seizoen != null || o.yt != null) applySeason(); else applyTime(); }
+function zetTijd(o = {}) { if (o.uur != null) state.hour = o.uur;
+  if (o.yt != null && o.seizoen == null) { const yt = ((o.yt % 4) + 4) % 4, d = ((yt - (state.yt ?? yt)) % 4 + 6) % 4 - 2;
+    // kleine stap (een dag): traag laten verlopen in opFrame, zodat kleuren niet verspringen; grote sprong: meteen
+    if (!o.meteen && state.yt != null && Math.abs(d) < .35) { state.ytDoel = yt; if (o.uur != null) applyTime(); return; }
+    state.ytDoel = null; state.yt = yt; state.season = Math.round(yt) % 4; applySeason(); if (o.uur != null) applyTime(); return; }
+  if (o.yt != null) { state.yt = o.yt; state.ytDoel = null; } if (o.seizoen != null) { state.season = o.seizoen; if (o.yt == null) state.yt = o.seizoen; } if (o.seizoen != null || o.yt != null) applySeason(); else applyTime(); }
 function zetWeer(dag, S) { EXTERN = true; if (S) LS = S; if (!WD) return; WD.dag = dag; weerTex(); weerKaart(); }
 // wat de bewoners kennen: 0 onbekend (nevel), 1 gezien, 2 goed gekend; null zet de laag uit.
 // tekens: [{ cel, soort: 'water'|'steen'|'hout'|'klei' }] kleine merktekens op goed gekende plekken

@@ -2512,8 +2512,16 @@ export function fenologie(meshes, m, g, ovr) {
   const memo = {};
   for (const me of meshes) { const u = me.userData.feno; if (!u) continue; const s = me.userData.type;
     const v = memo[s] || (memo[s] = fenoWaarden(s, FENO_NU.m, FENO_NU.g));
-    u.uBloomL.value = ovr?.bloeiL ?? v.bloeiL; u.uBloomZ.value = ovr?.bloeiL ?? v.bloeiZ; u.uFall.value = ovr?.herfst ?? v.val; u.uBare.value = ovr?.kaal ?? v.kaal; u.uJong.value = v.jong; }
+    const doel = { uBloomL: ovr?.bloeiL ?? v.bloeiL, uBloomZ: ovr?.bloeiL ?? v.bloeiZ, uFall: ovr?.herfst ?? v.val, uBare: ovr?.kaal ?? v.kaal, uJong: v.jong };
+    // geen sprongen: de waarden schuiven traag naar hun doel (fenoStap); alleen de eerste keer en bij proefschuiven meteen
+    const meteen = ovr || !u._doel; u._doel = doel; if (meteen) for (const k in doel) u[k].value = doel[k]; }
 }
+export function fenoStap(meshes, dt) {   // per beeld: elke kleur schuift met een tijdconstante van ~6 s naar haar doel (een speldag duurt ~4 s)
+  if (!meshes) return; const f = 1 - Math.exp(-Math.min(dt, .2) / 6);
+  for (const me of meshes) { const u = me.userData.feno; if (!u?._doel || u._tik === FENO_TIK) continue; u._tik = FENO_TIK; for (const k in u._doel) u[k].value += (u._doel[k] - u[k].value) * f; }
+  FENO_TIK++;
+}
+let FENO_TIK = 0;
 export function buildTrees(w, terr) {
   // twee detailniveaus per soort: dichtbij de volle vorm, veraf één bol per kruin. Wissel gebeurt ver genoeg (LOD_D) dat je het niet ziet,
   // en alleen als de camera een stuk verschoven is. Wat veraf staat, kost zo een kwart tot een tiende van de driehoeken.
