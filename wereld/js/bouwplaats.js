@@ -3,6 +3,7 @@
    ontstaan. De voortgang (0..1) zegt hoe ver het werk is; de regels tekenen wat er op dat moment staat.
      api.bouwplaats.zet([{ id, soort, cellen | lijn, cel, hoek, voortgang, fase, materiaal, wacht, werkers }])
        soort: hut, huis, tuinmuur, veldmuur, omheining, put, terras, graanschuur, stortbak, kalkoven, stadsmuur, toren, kade, trap, zigzag, windmolen, smidse
+         uitkijk: publiek terras met vergezicht (cellen, hoek = richting van het uitzicht, wit 0 = natuursteen)
          watermolen/molen: molen 'ezel' (standaard: ezelmolen met kuip, stenen, boom en luifel) | 'water' (molenhuis; het rad tekent de wereld aan de rivier)
          smidse: half open, esse met gloed (vuur: false dooft ze). Rituelen: eerste steen met buren (begin van 'bouwen' of ritueel: 'eerste steen'), krans op het dak bij het afwerken (blijft bij 'klaar' met krans: true); ritueel: false zet ze uit
          huis (klaar): wit, upgrades, groei, karakter: zie 'het huis groeit' verderop; windmolen: hoek = waar de wieken naar kijken (standaard de wind), zeilen 0/1
@@ -523,6 +524,18 @@ export function maakBouwplaatsen({ THREE, V, W, terr, scene, mat }) {
         const n = Math.round(6 + gr * 40); for (let k = 0; k < n; k++) { const u = (hh(p.id * 41 + k * 3) - .5) * Lp * Math.min(1, .3 + gr), w2 = (hh(p.id * 43 + k * 7) - .5) * Bp, [x, z] = P(u - Lp * (1 - Math.min(1, .3 + gr)) / 2, w2), r = .32 + hh(k * 5) * .25;
           g.prism(Array.from({ length: 6 }, (_, q) => [x + Math.cos(q * 1.047 + k) * r, z + Math.sin(q * 1.047 + k) * r]), y + Hp + .2, y + Hp + .38 + hh(k) * .15, blad.clone().multiplyScalar(.8 + hh(k * 9) * .35), M.LOOF, [0, 99], {}); } }
       if (v > 0 && v < 1) werk.push([...P(0, -Bp / 2 - 1), an + Math.PI / 2, v < .4 ? 'graven' : 'hakken']);
+    } else if (S === 'uitkijk') {
+      // publiek terras met vergezicht: geplaveid op de cellen, een lage gewitte borstwering aan de kant van het uitzicht (p.hoek),
+      // twee banken met de rug naar het dorp en een schaduwboom. Voortgang: vloer (0-.5), borstwering (.5-.85), banken en boom (.85-1)
+      const cel = (p.cellen && p.cellen.length ? p.cellen : [p.cel]).filter(c => c != null), y = Math.max(...cel.map(c => gy(W.cx(c), W.cz(c)))), an = p.hoek || 0;
+      const fv = Math.min(1, v / .5), fw = Math.max(0, Math.min(1, (v - .5) / .35)), fb = Math.max(0, (v - .85) / .15), plv = KL.steen.clone().lerp(C('#d8ccb4'), .3);
+      cel.forEach((c, k) => { if (k / cel.length >= fv) return; const x = W.cx(c), z = W.cz(c); g.prism(Array.from({ length: 6 }, (_, q) => [x + Math.cos((30 + 60 * q) * Math.PI / 180) * 1.76, z + Math.sin((30 + 60 * q) * Math.PI / 180) * 1.76]), gy(x, z) - .6, y + .12, plv.clone().multiplyScalar(.92 + R() * .1), M.PLAVEI, [0, 99], {}); });
+      const rr = Math.max(3.2, Math.sqrt(cel.length) * 2.1), na = 9, kalk = KL.kalk.clone().multiplyScalar(.95);
+      for (let q = 0; q < Math.ceil(fw * na); q++) { const a0 = an - 1.1 + 2.2 * q / na, a1 = an - 1.1 + 2.2 * (q + 1) / na, A = [mx + Math.cos(a0) * rr, mz + Math.sin(a0) * rr], Bp = [mx + Math.cos(a1) * rr, mz + Math.sin(a1) * rr];
+        muurStuk(g, A[0], A[1], Bp[0], Bp[1], 1, .85, .5, p.wit === 0 ? KL.raap : kalk, true, R, p.wit === 0 ? M.DROOG : M.PLEISTER, .2); }
+      if (fb > 0) { for (const s2 of [-1, 1]) { const a = an + s2 * .45, bx = mx + Math.cos(a) * (rr - 1.1), bz = mz + Math.sin(a) * (rr - 1.1); g.box(bx, bz, y + .45, y + .55, 1.8, .45, a + Math.PI / 2, KL.hout, M.HOUT, [0, 99]); for (const e of [-.7, .7]) g.box(bx + Math.cos(a + Math.PI / 2) * e, bz + Math.sin(a + Math.PI / 2) * e, y + .1, y + .45, .12, .35, a, KL.hout.clone().multiplyScalar(.8), M.HOUT, [0, 99]); }
+        const tx = mx - Math.cos(an) * 1.6, tz = mz - Math.sin(an) * 1.6; balk(g, [tx, y, tz], [tx + .2, y + 2.2, tz], .22, KL.hout.clone().multiplyScalar(.75)); kruin(g, tx + .2, tz, y + 1.9, 2.1 * Math.min(1, fb + .3), C('#6f7a52'), R, 9); }
+      if (v > 0 && v < 1) for (let k = 0; k < 2; k++) werk.push([mx + Math.cos(an + k * 2) * 2, mz + Math.sin(an + k * 2) * 2, an, v < .5 ? 'hakken' : 'metselen']);
     } else if ((S === 'watermolen' || S === 'molen') && p.molen !== 'water') {
       // ezelmolen (de molen van het dorp tot het waterrad ontdekt is): een ronde stenen kuip met de ligger- en loopsteen, een staak door
       // het midden en een lange boom waaraan de ezel in een kring loopt; een luifel op vier palen. Voortgang: kring en kuip (0-.4),
