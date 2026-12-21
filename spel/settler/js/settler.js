@@ -1375,6 +1375,28 @@ $('geluid').onclick = async () => { G.geluidAan = !G.geluidAan; try { await B.ge
 /* ---------- testhaken ---------- */
 window.KS.kies = () => { if (G.fase === 'aankomst') { sluitKaart(); uitladen(); } return TOP; };
 window.KS.verken = c => stuurVerkenners(c ?? TOP[0]);
+// testhaak: snel n jaar doorspelen zonder te wachten (voor beeldtests van dorpen van 10-20 jaar). Een eenvoudige speler volgt de wensen, zoals 'braaf' in eco/speel.mjs.
+window.KS.speelJaren = async (n = 10, opt = {}) => {
+  if (!G.s || G.fase !== 'spel') return 'eerst stichten (fase spel)';
+  const WP = { wonen: 'hut', water: 'put', voorraad: 'graanschuur', samen: 'plein', warmte: 'houthakker' }, doel = G.s.jaar + n, extra = opt.extra || ['akker', 'tuin', 'weide'];
+  const dichtst = soort => { let b = -1; for (let i = 0; i < W.N; i++) if (G.s.dist[i] <= 26 && !geldig(soort, i) && (b < 0 || G.s.reis.d[i] < G.s.reis.d[b])) b = i; return b; };
+  const zet = soort => { const P = BW.PLAN[soort]; if (!P || (P.ambacht && !G.s.ambacht[P.ambacht] && !P.altijd)) return; const c = dichtst(soort); if (c >= 0) BW.plan(G.s, soort, [c], { toch: true }); };
+  let veilig = 0; const SNEL0 = SNEL; G.snelTest = true;
+  while (G.s.jaar < doel && veilig++ < n * 80) {
+    sluitKaart(); G.wensKaart = null; G.queesteKaart = null;
+    if (G.ritme === 'voorbereiden') {
+      const s = G.s;
+      for (const w of s.wensen.slice(0, 2)) { let soort = WP[w]; if (soort === 'hut' && s.mensen > 18) soort = 'huis'; if (soort) zet(soort); }
+      if (s.huizen * s.p.huis.plaats < s.mensen + 2) zet(s.mensen > 18 ? 'huis' : 'hut');
+      if ((veilig & 3) === 0) zet(extra[veilig % extra.length]);
+      beginSeizoen();
+    }
+    volgendeDag();
+    if (veilig % 6 === 0) await new Promise(r => setTimeout(r, 0));
+  }
+  SNEL = SNEL0; G.snelTest = false; sluitKaart(); syncLand(); hud();
+  return { jaar: G.s.jaar, mensen: Math.round(G.s.mensen), huizen: G.s.huizen, projecten: G.s.projecten.length };
+};
 window.KS.loop = sec => { for (let t = 0; t < sec; t += .1) verkennerStap(.1); return G.verkenners.map(v => [Math.round(v.pos), v.pad.length, v.terug]); };
 window.KS.vaar = () => startVaart();
 window.KS.tik = n => { for (let k = 0; k < n; k++) dagTik(); return { fase: G.fase, dag: G.kampDag, ontdekt: G.ontdekt.reduce((a, v) => a + (v > 0), 0), plekken: G.plekken.length }; };
