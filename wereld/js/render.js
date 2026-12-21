@@ -1659,6 +1659,8 @@ export function buildWorks(w, terr, R, alleen = null) {
   // een hoeksteen waar de muur knikt en twee hogere posten waar ze ophoudt (een doorgang naar pad of erf).
   const ANG6 = Array.from({ length: 6 }, (_, k) => (30 + 60 * k) * Math.PI / 180);
   const edges = [], ends = new Map(), pk = (x, z) => Math.round(x * 4) + ',' + Math.round(z * 4);
+  // een kleine moestuin (1-3 cellen) krijgt geen volle veldmuur maar een lage rij stenen (rand), zonder deklaag of posten
+  const veldMaat = new Map(); for (let i = 0; i < w.N; i++) if (w.field[i] >= 0) veldMaat.set(w.field[i], (veldMaat.get(w.field[i]) || 0) + 1);
   for (let i = 0; i < w.N; i++) {
     const k = w.kind[i]; if (k !== K.AKKER && k !== K.BOOMGAARD && k !== K.TUIN && !(k === K.WEIDE && w.field[i] >= 0)) continue;
     for (let m = 0; m < 6; m++) {
@@ -1670,7 +1672,7 @@ export function buildWorks(w, terr, R, alleen = null) {
       const [Ax, Az] = cornerXZ(cx(i) + RAD * Math.cos(ANG6[ka]), cz(i) + RAD * Math.sin(ANG6[ka])), [Bx, Bz] = cornerXZ(cx(i) + RAD * Math.cos(ANG6[kb]), cz(i) + RAD * Math.sin(ANG6[kb]));
       // iets naar binnen in het perceel: de muur staat op het perceel, niet half over de rand
       const L = Math.hypot(Bx - Ax, Bz - Az) || 1e-6, nx = -(Bz - Az) / L, nz = (Bx - Ax) / L, sg = ((cx(i) - Ax) * nx + (cz(i) - Az) * nz) > 0 ? .18 : -.18;
-      const e = { i, ax: Ax + nx * sg, az: Az + nz * sg, bx: Bx + nx * sg, bz: Bz + nz * sg, ya: terr.corner[i * 6 + ka], yb: terr.corner[i * 6 + kb], ka: pk(Ax, Az), kb: pk(Bx, Bz) };
+      const e = { i, ax: Ax + nx * sg, az: Az + nz * sg, bx: Bx + nx * sg, bz: Bz + nz * sg, ya: terr.corner[i * 6 + ka], yb: terr.corner[i * 6 + kb], ka: pk(Ax, Az), kb: pk(Bx, Bz), laag: k === K.TUIN && (veldMaat.get(w.field[i]) || 0) <= 3 };
       edges.push(e);
       for (const q of [e.ka, e.kb]) { const l = ends.get(q) || []; l.push(e); ends.set(q, l); }
     }
@@ -1683,14 +1685,17 @@ export function buildWorks(w, terr, R, alleen = null) {
     const dx = e.bx - e.ax, dz = e.bz - e.az, L = Math.hypot(dx, dz) || 1e-6, ux = dx / L, uz = dz / L, nx = -uz, nz = ux;
     const ext = .1, ax = e.ax - ux * ext, az = e.az - uz * ext, bx = e.bx + ux * ext, bz = e.bz + uz * ext;
     // hoogte per hoek uit de plek zelf: twee muurstukken die een hoek delen, krijgen daar dezelfde kruin
-    const hA = H0 + (((e.ka.length * 31 + e.ka.charCodeAt(1) * 17) % 13) / 13 - .5) * .12, hB = H0 + (((e.kb.length * 31 + e.kb.charCodeAt(1) * 17) % 13) / 13 - .5) * .12;
+    let hA = H0 + (((e.ka.length * 31 + e.ka.charCodeAt(1) * 17) % 13) / 13 - .5) * .12;
+    let hB = H0 + (((e.kb.length * 31 + e.kb.charCodeAt(1) * 17) % 13) / 13 - .5) * .12;
     const yA = e.ya, yB = e.yb, base = Math.min(yA, yB) - .25;
+    if (e.laag) { hA *= .42; hB *= .42; }
     const P = (x, z, y, o) => [x + nx * o, y, z + nz * o];
     geo.ref = [(ax + bx) / 2, (yA + yB) / 2 + .3, (az + bz) / 2];
     for (const s of [1, -1]) geo.quad(P(ax, az, yA - .25, BW * s), P(bx, bz, yB - .25, BW * s), P(bx, bz, yB + hB, TW * s), P(ax, az, yA + hA, TW * s), col, M.DROOG, g, col, base, i);
     geo.quad(P(ax, az, yA + hA, -TW), P(bx, bz, yB + hB, -TW), P(bx, bz, yB + hB, TW), P(ax, az, yA + hA, TW), cap, M.DROOG, g, cap, base, i);
     geo.ref = null;
     // deklaag: rechtop gezette platte stenen, dicht tegen elkaar
+    if (e.laag) continue;
     const n = Math.max(2, Math.round(L / .38));
     for (let q = 0; q < n; q++) { const t = (q + .5) / n, x = e.ax + dx * t, z = e.az + dz * t, y = yA + (yB - yA) * t + hA + (hB - hA) * t, hh = .09 + ((q * 13 + i) % 5) * .012;
       geo.box(x, z, y - .02, y + hh, L / n * .96, TW * 2 + .04 - ((q * 7 + i) % 3) * .03, Math.atan2(dz, dx), cap, M.DROOG, g, { tag: i, baseY: base }); }
@@ -1698,6 +1703,7 @@ export function buildWorks(w, terr, R, alleen = null) {
   // knopen: hoeksteen waar muren samenkomen, posten waar een muur ophoudt
   for (const [q, l] of ends) {
     if (!geo.at(l[0].i, l[0].i * 16 + 11)) continue;
+    if (l.every(e => e.laag)) continue;   // een lage tuinrand heeft geen posten of hoekstenen
     const e = l[0], atA = e.ka === q, x = atA ? e.ax : e.bx, z = atA ? e.az : e.bz, y = atA ? e.ya : e.yb, col = wallCol(e.i).multiplyScalar(.95), g = [w.gen[e.i], 99];
     const a = Math.atan2(e.bz - e.az, e.bx - e.ax);
     if (l.length === 1) { geo.box(x, z, y - .25, y + H0 + .38, .62, .62, a, col, M.DROOG, g, { tag: e.i, baseY: y - .25 }); geo.box(x, z, y + H0 + .38, y + H0 + .5, .7, .7, a, col.clone().multiplyScalar(1.08), M.DROOG, g, { tag: e.i, baseY: y - .25 }); }
