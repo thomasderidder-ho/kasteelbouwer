@@ -1194,7 +1194,7 @@ window.KS.hexD = hexD; window.KS.reisKamp = reisKamp; window.KS.LAND = LAND; win
    daarom tellen we wat op de grafische kaart staat (geometrie en texturen, geschat in MB) en de beelden per seconde. ---------- */
 function startMeter() {
   if ($('meter')) { $('meter').hidden = !$('meter').hidden; return; }
-  const el = document.createElement('div'); el.id = 'meter'; el.style.cssText = 'position:fixed;left:8px;bottom:84px;z-index:50;font:11px/1.35 ui-monospace,monospace;background:rgba(0,0,0,.62);color:#fff;padding:6px 8px;border-radius:8px;pointer-events:none;white-space:pre';
+  const el = document.createElement('div'); el.id = 'meter'; el.style.cssText = 'position:fixed;left:8px;top:calc(env(safe-area-inset-top) + 92px);z-index:4;font:10px/1.3 ui-monospace,monospace;background:rgba(0,0,0,.62);color:#fff;padding:6px 8px;border-radius:8px;pointer-events:none;white-space:pre';
   document.body.appendChild(el);
   let n = 0, t0 = performance.now(), fps = 0, gpu = 0, piek = { fps: 99, gpu: 0, heap: 0 }, tel = 0;
   const schat = () => { const gezien = new Set(); let b = 0; B.scene.traverse(o => { const g = o.geometry; if (g && !gezien.has(g)) { gezien.add(g); for (const a of Object.values(g.attributes || {})) b += a.array?.byteLength || 0; if (g.index) b += g.index.array.byteLength; }
