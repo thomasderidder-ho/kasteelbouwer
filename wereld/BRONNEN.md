@@ -385,3 +385,7 @@ Verdorde bomen en boomskeletten tonen waar het water ontbreekt. Het is brandhout
 - Waterval: tussen de strepen doorschijnend, de gordijnen dunnen uit naar de randen.
 - Mist: wolkige textuur in plaats van een ronde vlek; vlakken vallen zacht weg als je er schuin op kijkt of er dichtbij bent (geen strepen of muren meer).
 - Kost: alleen extra rekenwerk in de bestaande shaders, geen extra tekenopdrachten.
+
+## Geheugen (21 dec)
+- Het terrein houdt na het opladen naar de grafische kaart geen kopie meer in het werkgeheugen (ook positie, normaal en index weg). Aanwijzen gebeurt via `grondRaak` (stappen langs de kijkstraal tot onder `terrainY`, dan halveren); huizen, fort en werken blijven via driehoeken aanwijsbaar. Natuur-eiland 11 na opruimen: 137 → 118 MB werkgeheugen.
+- `renderer.info` telt nu over de hele nabewerkingsketen (voorheen enkel de laatste stap: 1 opdracht, 0 driehoeken).

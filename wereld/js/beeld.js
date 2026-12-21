@@ -61,7 +61,7 @@ async function build(seed) {
   status(`Zestien generaties bouwen ${W.houses.length} huizen in ${W.villages.length} dorpen…`); await tick();
   terr = V.buildTerrain(W, V.zaadRng(seed * 7 + 1));
   const tMat = V.patch(new THREE.MeshLambertMaterial({ vertexColors: true }), { terrain: true, ao: true });
-  const tMesh = MESH.t = tegelGroep(tMat, 'cell'); zetTegels(tMesh, terr.tegels);
+  const tMesh = MESH.t = tegelGroep(tMat, 'cell', true); zetTegels(tMesh, terr.tegels);
   const pMat = V.patch(new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }), { terrain: true, ao: true });
   const pathMesh = MESH.p = new THREE.Mesh(V.buildPaths(W, terr), pMat); pathMesh.receiveShadow = true; pathMesh.userData.pick = 'cell';
   const wMat = new THREE.MeshPhongMaterial({ color: 0x9fb8b0, specular: 0xfff2dc, shininess: 70, transparent: true, opacity: .82 });
@@ -77,7 +77,7 @@ async function build(seed) {
   wheels = V.buildWheels(works.wheels); world.add(wheels.group);
   const wkMesh = MESH.wk = tegelGroep(hMat, 'cell'); zetTegels(wkMesh, works.tegels);
   window.__hside = s => { hMat.side = s; hMat.needsUpdate = true; };
-  world.add(tMesh, pathMesh, wMesh, hMesh, fMesh, wkMesh); picks = [tMesh, hMesh, fMesh, wkMesh];
+  world.add(tMesh, pathMesh, wMesh, hMesh, fMesh, wkMesh); picks = [hMesh, fMesh, wkMesh];   // het terrein zelf: grondRaak
   TEGELCEL = V.tegelCellen(W); SNAP = momentopname();
   status('Bomen groeien, kuddes trekken de weide in…'); await tick();
   trees = V.buildTrees(W, terr); world.add(...trees); trees.update(camera, true);
@@ -253,9 +253,10 @@ renderer.domElement.addEventListener('pointerup', e => {
   if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6 || performance.now() - down[2] > 450 || !W) return;
   const m = new THREE.Vector2(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
   ray.setFromCamera(m, camera);
-  const hit = ray.intersectObjects(picks, true)[0]; if (!hit) return;
-  const tag = hit.object.geometry.userData.tag?.[hit.faceIndex];
+  const gr = grondRaak(ray.ray), h0 = ray.intersectObjects(picks, true)[0], hit = h0 && (!gr || h0.distance < gr.afstand) ? h0 : null; if (!hit && !gr) return;
+  const tag = hit ? hit.object.geometry.userData.tag?.[hit.faceIndex] : gr.cel;
   let info;
+  if (!hit) info = describe(W, gr.cel); else
   if (hit.object.userData.pick === 'person') info = describePerson(W, people.personAt(hit.instanceId));
   else if (hit.object.userData.pick === 'house') info = describe(W, W.houses[tag].rooms[0].cell, true);
   else if (hit.object.userData.pick === 'fort') info = describe(W, W.fort.top);
@@ -609,7 +610,7 @@ function frame() {
   if (++prCheck > 120) { prCheck = 0; const pr = renderer.getPixelRatio(), max = Math.min(devicePixelRatio, mobile ? 1.5 : 2);
     if (ftAvg > 1 / 42 && pr > 1) { renderer.setPixelRatio(Math.max(1, pr - .25)); resize(); } else if (ftAvg < 1 / 56 && pr < max) { renderer.setPixelRatio(Math.min(max, pr + .25)); resize(); } }
   forceer();
-  if (composer) composer.render(); else renderer.render(scene, camera);
+  if (composer) { renderer.info.autoReset = false; renderer.info.reset(); composer.render(); } else { renderer.info.autoReset = true; renderer.render(scene, camera); }   // tellers over de hele keten, niet enkel de laatste stap
 }
 let frameN = 0, ftAvg = 1 / 60, prCheck = 0; const lastSh = { x: 0, z: 0, d: 0, h: -1, g: -1 };
 requestAnimationFrame(frame);
@@ -676,14 +677,16 @@ $('ssao')?.addEventListener('click', () => {
    zonder lijst zoekt ze zelf wat er veranderde sinds de vorige keer (soort, niveau, perceel, huizen, werken, bomen).
    herbouw(['velden']) doet hetzelfde; herbouw(['terrein']) tekent alles opnieuw. */
 // na het opladen naar de grafische kaart is enkel 'position' en 'normal' nog nodig (aanwijzen met de muis); de rest mag uit het geheugen
-function vrijNaUpload(g) { for (const [k, a] of Object.entries(g.attributes)) if (k !== 'position' && k !== 'normal') a.onUpload(function () { this.array = null; }); return g; }
-function tegelGroep(mat, pick) { const g = new THREE.Group(); g.userData = { mat, pick, tegels: new Map() }; return g; }
+function vrijNaUpload(g, alles) {   // alles: ook positie, normaal en index (het terrein: aanwijzen gaat via grondRaak, niet via de driehoeken)
+  if (alles) { g.computeBoundingSphere(); g.computeBoundingBox(); if (g.index) g.index.onUpload(function () { this.array = null; }); g.userData.tag = null; }
+  for (const [k, a] of Object.entries(g.attributes)) if (alles || (k !== 'position' && k !== 'normal')) a.onUpload(function () { this.array = null; }); return g; }
+function tegelGroep(mat, pick, vrij) { const g = new THREE.Group(); g.userData = { mat, pick, vrij, tegels: new Map() }; return g; }
 function zetTegels(groep, kaart, alleen = null) {
   const T = groep.userData.tegels;
   for (const [t, m] of T) if (!alleen || alleen.has(t)) { if (!kaart.has(t)) { groep.remove(m); m.geometry.dispose(); T.delete(t); } }
   for (const [t, g] of kaart) {
     const oud = T.get(t);
-    vrijNaUpload(g);
+    vrijNaUpload(g, groep.userData.vrij);
     if (oud) { oud.geometry.dispose(); oud.geometry = g; continue; }
     const m = new THREE.Mesh(g, groep.userData.mat); m.castShadow = m.receiveShadow = true; m.userData.pick = groep.userData.pick; m.userData.tegel = t;
     groep.add(m); T.set(t, m);
@@ -744,8 +747,16 @@ function herbouw(delen = ['terrein']) {
 const celXYZ = i => [W.cx(i), terr.top[i], W.cz(i)];
 function kiesCel(x, y) {   // x, y in pixels binnen het canvas
   const r = renderer.domElement.getBoundingClientRect(), m = new THREE.Vector2((x / r.width) * 2 - 1, -(y / r.height) * 2 + 1);
-  camera.updateMatrixWorld(); ray.setFromCamera(m, camera); const hit = ray.intersectObjects(picks, true)[0]; if (!hit) return -1;
-  return V.heightAt(W, terr, hit.point.x, hit.point.z).i;
+  camera.updateMatrixWorld(); ray.setFromCamera(m, camera); const gr = grondRaak(ray.ray), h0 = ray.intersectObjects(picks, true)[0];
+  if (h0 && (!gr || h0.distance < gr.afstand)) return V.heightAt(W, terr, h0.point.x, h0.point.z).i;
+  return gr ? gr.cel : -1;
+}
+// waar raakt een straal het terrein? stappen langs de straal tot onder de grond, dan halveren; zee telt als vlak op zeeniveau
+function grondRaak(r) {
+  const o = r.origin, d = r.direction, onder = t => { const x = o.x + d.x * t, z = o.z + d.z * t; return o.y + d.y * t - Math.max(V.terrainY(W, terr, x, z), V.SEA_Y ?? -1e9); };
+  let a = 0, st = 1.5, t = st; if (onder(0) < 0) return null;
+  for (let k = 0; k < 4000 && t < 5000; k++, t += st) { if (onder(t) < 0) { let b = t; for (let q = 0; q < 14; q++) { const m = (a + b) / 2; if (onder(m) < 0) b = m; else a = m; } const x = o.x + d.x * b, z = o.z + d.z * b; if (x < -50 || z < -50 || x > W.W * CELL + 50 || z > W.H * CELL + 50) return null; return { afstand: b, punt: [x, o.y + d.y * b, z], cel: V.heightAt(W, terr, x, z).i }; } a = t; st = Math.min(12, 1.5 + t * .01); }
+  return null;
 }
 function zetTijd(o = {}) { if (o.uur != null) state.hour = o.uur;
   if (o.yt != null && o.seizoen == null) { const yt = ((o.yt % 4) + 4) % 4, d = ((yt - (state.yt ?? yt)) % 4 + 6) % 4 - 2;
