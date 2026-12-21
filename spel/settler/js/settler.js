@@ -733,7 +733,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 function herstelSpel(o) {
   G.herstelt = true;
   // eerst de wereld (bomen, groeves, effeningen, ruïnes, verkeer, groei): die zet ze zelf terug, zonder animatie
-  const wereldTerug = !!(o.wereld && B.herstel); if (wereldTerug) B.herstel(o.wereld);
+  const wereldTerug = !!(o.wereld && B.herstel); if (wereldTerug) { const r = B.herstel(o.wereld); if (r !== true) console.warn('wereld herstel', JSON.stringify(r)); G.herstelProps = B.ingreep?.staat?.()?.props?.length; }
   const s = G.s = BV.uitpakken(W, R, o.s), g = o.g;
   G.dorp = { id: 0, well: s.c, houses: [], founded: 1, name: o.dorp || DORPNAMEN[SEED % DORPNAMEN.length] }; W.villages.push(G.dorp); W.kind[s.c] = K.PLEIN;
   G.ontdekt.set(g.ontdekt); G.vondsten = new Set(g.vondsten); G.kenStraal = g.kenStraal; G.hutNodig = g.hutNodig;
