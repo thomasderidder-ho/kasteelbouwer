@@ -26,7 +26,7 @@ export const U = {
   uGen: { value: 16 }, uTime: { value: 0 }, uDetail: { value: 1 }, uSnow: { value: 999 }, uWet: { value: 0 },
   uGrass: { value: C('#CDBB8A') }, uBloomL: { value: 0 }, uBloomZ: { value: 0 }, uFall: { value: 0 }, uBare: { value: 0 }, uJong: { value: 0 },
   uWind: { value: 1 }, uCrop: { value: C('#9aa86a') }, uCropCover: { value: .6 },
-  uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uSkyTop: { value: C('#93adc5') }, uSunHaze: { value: C('#ffe2b8') }, uAP: { value: 1 / 1500 }, uMist: { value: 0 }, uMistTop: { value: 6 }, uMistBank: { value: 0 }, uMistMap: { value: null }, uMistCol: { value: C('#dcd8d0') }, uBounce: { value: C('#000000') }, uAOStr: { value: 1 }, uCloud: { value: 0 },
+  uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uSkyTop: { value: C('#93adc5') }, uSunHaze: { value: C('#ffe2b8') }, uAP: { value: 1 / 1500 }, uMist: { value: 0 }, uMistTop: { value: 6 }, uMistBank: { value: 0 }, uMistMap: { value: null }, uMistCol: { value: C('#dcd8d0') }, uBounce: { value: C('#000000') }, uAOStr: { value: 1 }, uDiepte: { value: 1 }, uCloud: { value: 0 },
   uFlowers: { value: 0 }, uBloeiA: { value: new THREE.Vector4() }, uBloeiKl: { value: new THREE.Color(1, 1, 1) }, uBloeiDek: { value: 0 }, uBloeiB: { value: new THREE.Vector4() }, uGreenUp: { value: 0 }, uLeaf: { value: new THREE.Vector3(1, 1, 1) }, uFlowMul: { value: 1 }, uBedWater: { value: 0 }, uRain: { value: 0 },
   // het weer op het land (weer.js): R sneeuw, G overstroomd water, B verse modder, A groen (bodemvocht + slib); per cel, één texel per cel
   uWeer: { value: null }, uWeerMap: { value: new THREE.Vector2(1, 1) }, uWeerOn: { value: 0 }, uFrost: { value: 0 }, uStorm: { value: 0 },
@@ -81,9 +81,9 @@ export function makeWeerTex(w) {
   return t;
 }
 const GLSL_COMMON = /* glsl */`
-varying vec3 vWP; varying vec3 vWN; varying float vMat; varying vec2 vGR; varying vec3 vAlt; varying float vBase; varying float vAO;
+varying vec3 vWP; varying vec3 vWN; varying float vMat; varying vec2 vGR; varying vec3 vAlt; varying float vBase; varying float vAO; varying vec3 vIp;
 uniform float uGen, uTime, uDetail, uSnow, uWet, uBloomL, uBloomZ, uFall, uBare, uJong, uFadeNear, uFadeFar, uWind;
-uniform vec3 uGrass, uCrop, uSunDir, uSkyTop, uSunHaze, uBounce, uLeaf; uniform float uCropCover, uAP, uAOStr, uCloud, uFlowers, uGreenUp; uniform vec4 uBloeiA, uBloeiB; uniform vec3 uBloeiKl; uniform float uBloeiDek;
+uniform vec3 uGrass, uCrop, uSunDir, uSkyTop, uSunHaze, uBounce, uLeaf; uniform float uCropCover, uAP, uAOStr, uDiepte, uCloud, uFlowers, uGreenUp; uniform vec4 uBloeiA, uBloeiB; uniform vec3 uBloeiKl; uniform float uBloeiDek;
 // bodembloei: 8 soorten (zie BODEM in render.js); kleur, hoogste bedekking, korrel (m) en hoe sterk ze veraf kleurt
 const vec3 BK[8] = vec3[8](vec3(.78,.10,.12), vec3(.95,.80,.18), vec3(.86,.18,.08), vec3(.42,.36,.72), vec3(.94,.93,.8), vec3(.86,.55,.70), vec3(.94,.93,.88), vec3(.72,.55,.80));
 const float BMAX[8] = float[8](.7, 1., .8, .7, .9, .55, .2, .15);
@@ -521,6 +521,11 @@ export function patch(material, { terrain = false, fade = null, tree = false, in
           #ifdef USE_INSTANCING
           on = mat3(instanceMatrix) * on;
           #endif
+          vec4 ip4 = vec4(0., 0., 0., 1.);
+          #ifdef USE_INSTANCING
+          ip4 = instanceMatrix * ip4;
+          #endif
+          vIp = (modelMatrix * ip4).xyz;
           vWN = normalize(mat3(modelMatrix) * on); vMat = mat; vAlt = alt; vBase = baseY; vAO = ${ao ? 'ao' : '1.'};
           vGR = ${instGen ? 'igr' : 'gr'}; ${terrain ? 'vCol2 = col2; vBl = bl;' : ''} }`);
     sh.fragmentShader = sh.fragmentShader
@@ -555,6 +560,14 @@ export function patch(material, { terrain = false, fade = null, tree = false, in
           // occlusie: ingebakken per hoekpunt, plus de donkere voet van elke wand (de hoek met de grond)
           float occ = vAO;
           if (m < 29.5 && abs(vWN.y) < .55) occ *= mix(.6, 1., smoothstep(0., 1.5, vWP.y - vBase));
+          // diepte zonder GTAO: wat de hemel minder ziet, krijgt minder licht. Gebouwen: wanden lichten op naar boven toe, onderkanten
+          // (dakoversteek, balken, bogen) liggen in de schaduw. Bomen: de onderkant en de binnenkant van de kruin zijn donkerder dan de buitenhuid
+          if (uDiepte > 0.) { vec3 nn = normalize(vWN);
+            ${terrain ? '' : 'if (m < 29.5) { if (abs(nn.y) < .55) occ *= mix(1., mix(.7, 1., smoothstep(0., 3.6, vWP.y - vBase)), uDiepte); if (nn.y < -.25) occ *= 1. - .42 * uDiepte * min(1., -nn.y * 1.6); }'}
+            ${tree ? `if ((m > 29.5 && m < 30.5) || (m > 31.5 && m < 33.5) || (m > 34.5 && m < 35.5)) { vec2 rd = vWP.xz - vIp.xz; float rl = length(rd); vec2 rn = rl > .01 ? rd / rl : vec2(0.);
+              float buiten = smoothstep(-.5, .55, dot(nn.xz, rn)) * min(1., rl * .8 + .2);
+              occ *= mix(1., (.58 + .42 * smoothstep(-.65, .7, nn.y)) * (.74 + .26 * buiten), uDiepte); }
+            if (m > 30.5 && m < 31.5) occ *= mix(1., .72, uDiepte);` : ''} }
           occ = mix(1., occ, uAOStr); gOcc = occ;
           diffuseColor.rgb = m < 29.5 ? surf(base, m, vWP, normalize(vWN), vBase) : base * (m > 35.5 && m < 36.5 ? (.66 + .5*smoothstep(.25, .75, vn(vWP.xz*11. + vWP.y*9.)*.55 + vn(vWP.xz*27. - vWP.y*23.)*.45)) * (.8 + .25*smoothstep(-.2, .8, vWN.y)) : (m > 29.5 && m < 30.5) || (m > 34.5 && m < 35.5) ? .8 + .28*smoothstep(.2, .8, vn(vWP.xz*2.3 + vWP.y*1.7)*.6 + vn(vWP.xz*6.5 - vWP.y*4.1)*.4) + .08*max(vWN.y, 0.) : m > 30.5 && m < 31.5 ? .82 + .3*vn(vec2((vWP.x + vWP.z)*7., vWP.y*1.3)) : 1.);   // blad: klompjes licht en schaduw; schors: lengtegroeven
           ${terrain ? 'diffuseColor.rgb = spelLaag(diffuseColor.rgb, vWP, normalize(vWN), m); diffuseColor.rgb = droogLaag(diffuseColor.rgb, vWP, normalize(vWN), m); diffuseColor.rgb = erosieLaag(diffuseColor.rgb, vWP, normalize(vWN), m);' : ''}
@@ -941,7 +954,7 @@ function vulAO(w, d, cellen) {
       for (const j of nx) { const dd = Math.hypot(cx(j) - xi, cz(j) - zi), e = (hoogteMetBouw(w, d, j) - top[i]) / dd; occ += Math.max(0, Math.min(1, e * 1.1)) * wt; n += wt; }
       ring = nx;
     }
-    d.ao[i] = (1 - .62 * occ / Math.max(1, n)) * (1 - d.canopy[i] * .06);
+    d.ao[i] = (1 - .62 * occ / Math.max(1, n)) * (1 - d.canopy[i] * .2);   // onder bladerdak: duidelijk donkerder grond
     seen[i] = -1;   // vrijgeven: de volgende ronde voor dezelfde cel begint schoon
   }
   seen.fill(-1);

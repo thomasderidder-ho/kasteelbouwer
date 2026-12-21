@@ -54,6 +54,7 @@ const GROEPEN = [
     { id: 'ouder', label: 'Extra verwering van muren', min: 0, max: 10, step: .1, waarde: 0, vast: true, fmt: v => `+${(+v).toFixed(1)} gen.`, zet: v => B.forceer({ ouder: +v }) },
   ] },
   { naam: 'Beeldtechniek', open: false, uitleg: 'Lichtbundels: zonlicht dat door kruinen en langs kliffen in de nevel valt (vraagt rekenwerk, op de gsm standaard uit). Doorschijnend blad: tegen de zon in licht het blad op. Gloed: lichte delen stralen zacht uit. Randen extra gladden: ook dunne takken en touwen zonder trapjes. Licht in hoeken: zwaar, enkel voor krachtige toestellen.', sch: [
+    { id: 'diepte', label: 'Diepte (hoeken, kruinen, koele schaduw)', min: 0, max: 2, step: .01, waarde: 1, vast: true, fmt: pct, zet: v => B.beeldTechniek({ diepte: +v }) },
     { id: 'bundels', label: 'Lichtbundels in de nevel', min: 0, max: 1.5, step: .01, waarde: .6, vast: true, fmt: pct, zet: v => B.beeldTechniek({ bundels: +v }) },
     { id: 'blad', label: 'Doorschijnend blad tegen de zon', min: 0, max: 1.5, step: .01, waarde: .4, vast: true, fmt: pct, zet: v => B.beeldTechniek({ blad: +v }) },
     { id: 'gloed', label: 'Gloed (bloom)', min: 0, max: 1, step: .01, waarde: .3, vast: true, fmt: pct, zet: v => B.beeldTechniek({ gloed: +v }) },

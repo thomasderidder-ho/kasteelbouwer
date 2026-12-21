@@ -416,3 +416,11 @@ Thomas: de bloemen leken 'Perzische verspetters'. Oorzaak: overal stippen in vie
 - GTAO weg uit de proefscène: de pass kent de eigen shaders niet (uitsnede via discard, wind, vervaging) en gaf zwarte vlakken en delen buiten de uitsnede; zwaar op gsm.
 - Uitsnede: `clipShadows` op de klemvlakken, zodat wat buiten de maquette valt geen schaduw meer werpt (gaf strepen en vlekken op de snede).
 - Flikkeren: Geo.box/prism krijgen per stuk een kleine willekeurige marge (6-30 mm), zodat samenvallende vlakken van gebouwen niet meer om de voorrang vechten (exacte overlappingen in huistegels 431 → 121). Het schaduwvlak groeit in sprongen van 25 % i.p.v. vloeiend met de zoom, zodat schaduwranden niet kruipen.
+
+## Diepte zonder GTAO (21 dec middag)
+Schuif 'Diepte' (uDiepte, standaard 1, B.beeldTechniek({diepte})). Alles per hoekpunt of per pixel zonder extra beeldstap, dus ook op gsm:
+- Licht: hemellicht in de schaduw koeler (naar #9fb7d8) en een derde zwakker, zon 16 % sterker: warm licht tegenover koele schaduw.
+- Gebouwen: wanden van 70 % aan de voet naar vol licht op 3,6 m; onderkanten (oversteek, balken) tot 42 % donkerder.
+- Bomen: onderkant en binnenkant van de kruin donkerder (normaal t.o.v. de as van de boom), stam donkerder.
+- Grond onder bladerdak ingebakken 20 % donkerder (was 6 %).
+Echte raytracing of GTAO kan niet betrouwbaar op iPhone in de browser.

@@ -145,6 +145,7 @@ const KEYS = [ // elevatie in graden → kleuren
 ];
 const tmpA = new THREE.Color(), tmpB = new THREE.Color();
 const lerpC = (a, b, t) => tmpA.set(a).lerp(tmpB.set(b), t).clone();
+const KOEL = new THREE.Color('#9fb7d8');
 let MIST = 0, BANK = 0, TOPY = 40, SHADOW_DIRTY = true, NIGHT = 0, MOON = { ph: 0, up: false, lit: 0 };
 function applyTime() {
   // de zon volgt het seizoen: hoog en lang in de zomer, laag en kort in de winter
@@ -158,6 +159,8 @@ function applyTime() {
   sun.userData.dir = dir.normalize(); sun.position.copy(sun.target.position).addScaledVector(sun.userData.dir, 900); SHADOW_DIRTY = true;   // de zon is verschoven: de schaduwkaart moet in hetzelfde beeld mee, anders flikkert het
   sun.color.copy(L('sc')).lerp(new THREE.Color(['#fff6e4', '#fff0cc', '#ffe6c8', '#e6eef8'][state.season]), .35 * (1 - night)); sun.intensity = N('si') * [1, 1.08, .95, .88][state.season]; sunBase = sun.intensity; sun.intensity = sunBase * dimmer();   // regen en wolken meteen meerekenen, anders licht het eiland even op
   hemi.color.copy(L('hs')); hemi.groundColor.copy(L('hg')).lerp(new THREE.Color(['#7d8a5a', '#a08a62', '#8a7a5a', '#6f7d5e'][state.season]), .3); hemi.intensity = N('hi'); hemiBase = hemi.intensity;
+  { // diepte: het hemellicht in de schaduw koeler en zwakker, de zon iets sterker; warm licht tegenover koele schaduw geeft reliëf
+    const dp = V.U.uDiepte.value * (1 - night); if (dp > 0) { hemi.color.lerp(KOEL, .35 * dp); hemiBase = hemi.intensity *= 1 - .33 * dp; sunBase *= 1 + .16 * dp; sun.intensity = sunBase * dimmer(); } }
   const fog = L('fog').lerp(new THREE.Color(SD.fog), .45 * (1 - night)); scene.fog.color.copy(fog);
   V.U.uSunDir.value.copy(dir); V.U.uBounce.value.copy(L('sc')).multiplyScalar(N('si') * .09).multiply(new THREE.Color('#d8bf98')); BOUNCE0.copy(V.U.uBounce.value); V.U.uSkyTop.value.copy(L('top')).lerp(L('hor'), .25); V.U.uSunHaze.value.copy(L('sc'));
   sky.material.uniforms.uTop.value.copy(L('top')); sky.material.uniforms.uHor.value.copy(L('hor')); sky.material.uniforms.uSun.value.copy(dir); sky.material.uniforms.uSunCol.value.copy(L('sc')); sky.material.uniforms.uNight.value = night;
@@ -696,7 +699,7 @@ async function bouwNabewerking() {
   composer?.dispose?.(); composer = c;
 }
 function beeldTechniek(o = {}) {   // { gloed 0..1, smaa, ao, bundels 0..1, blad 0..1 }: alleen sterktes wijzigen vraagt geen nieuwe keten
-  if (o.bundels != null) V.U.uVolum.value = +o.bundels; if (o.blad != null) V.U.uTrans.value = +o.blad; o = { ...o }; delete o.bundels; delete o.blad; if (!Object.keys(o).length) return { ...NABEW, bundels: V.U.uVolum.value, blad: V.U.uTrans.value };
+  if (o.diepte != null) { V.U.uDiepte.value = +o.diepte; applyTime(); } if (o.bundels != null) V.U.uVolum.value = +o.bundels; if (o.blad != null) V.U.uTrans.value = +o.blad; o = { ...o }; delete o.bundels; delete o.blad; delete o.diepte; if (!Object.keys(o).length) return { ...NABEW, bundels: V.U.uVolum.value, blad: V.U.uTrans.value, diepte: V.U.uDiepte.value };
   const oud = { ...NABEW }; Object.assign(NABEW, o);
   if (composer?.gloed && oud.gloed > 0 && NABEW.gloed > 0 && oud.smaa === NABEW.smaa && oud.ao === NABEW.ao) { composer.gloed.strength = NABEW.gloed * .55; return { ...NABEW }; }
   bouwNabewerking(); return { ...NABEW };
