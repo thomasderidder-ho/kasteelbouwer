@@ -617,7 +617,7 @@ export function generateWorld(seed = 1, over = {}) {
     const lev = h.rooms.length ? w.lev[h.core] + (w.lev[cell] > w.lev[h.core] ? 1 : w.lev[cell] < w.lev[h.core] ? -1 : 0) : w.lev[cell];
     const lowest = Math.min(lev, ...nb[cell].map(j => w.lev[j]));
     flatten(cell, lev); w.kind[cell] = K.HUIS; w.owner[cell] = h.id; w.gen[cell] = g;
-    h.rooms.push({ cell, gen: g, lev, under: lev - lowest >= 1 ? 1 : 0, w: R.range(3.3, 4.3), d: R.range(3.2, 4.1), floors: 1, upGen: 0, vault: h.roof === 1 });
+    h.rooms.push({ cell, gen: g, lev, under: lev - lowest >= 1 ? 1 : 0, w: R.range(3.6, 4.6), d: R.range(3.4, 4.4), floors: 1, upGen: 0, vault: h.roof === 1 });
   };
   const neighbourRule = (h) => {
     // R3.5: buren verschillen in minstens 2 van: kroonhoogte, diepte, daktype, deurzijde, pleisterkleur

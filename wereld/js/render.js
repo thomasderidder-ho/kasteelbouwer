@@ -213,7 +213,8 @@ vec3 surf(vec3 base, float m, vec3 p, vec3 n, float baseY){
   }
   if (vert && m >= 9.5 && m < 21.5) {
     vec2 t = normalize(vec2(-n.z, n.x) + 1e-5); float u = dot(p.xz, t), v = p.y;
-    if (m < 10.5) { // rotswand: lagen en spleten
+    if (m < 10.5) { // rotswand: lagen en spleten; u loopt door over de vlakken heen (geen zuilen met elk een eigen patroon)
+      u = p.x * .73 + p.z * .68 + vn(p.xz * .21) * 3.;
       float f = 1. - smoothstep(.05, .4, fw);
       float st = vn(vec2(u*.35, v*2.2)); float cr = smoothstep(.64, .72, vn(vec2(u*1.3, v*.5)));
       c *= mix(1., (.86 + .24*st) * (1. - .2*cr), f);
@@ -314,7 +315,8 @@ vec3 surf(vec3 base, float m, vec3 p, vec3 n, float baseY){
     else if (m > 21.5 && m < 22.5) { c = mix(c, uGrass*.95, .45 + .3*vn(p.xz*.5)); c *= mix(1., .85 + .3*vn(p.xz*3.), f); }
     else if (m > 17.5 && m < 18.5) { c *= mix(1., .9 + .12*vn(p.xz*4.) - .1*smoothstep(.7, .73, vn(p.xz*2.)), f); }
     if (m > 12.5 && m < 19.5) c *= mix(1., .84 + .2*vn(p.xz*2.7), f*gAge);
-    if (m < 2.5) { float st = smoothstep(.86, .62, n.y + .06*(vn(p.xz*.7) - .5)); c = mix(c, vec3(.74, .68, .58) * (.85 + .25*vn(p.xz*2.1 + p.y)), st * .85); }
+    if (m < 2.5) { float st = smoothstep(.95, .35, n.y + .12*(vn(p.xz*.5) - .5));   // steil: kale steen in de kleur van de eigen rots, wat lichter; zacht verloop, geen harde grens
+      c = mix(c, mix(c * 1.3 + vec3(.03), vec3(.74, .68, .58), .3) * (.88 + .2*vn(p.xz*2.1 + p.y)), st * .7); }
     if (n.z < -.3 && m < 3.) { float l = smoothstep(.7, .8, vn(p.xz*2.6)) * f; c = mix(c, vec3(.82, .66, .32), l*.35); }
     // sneeuw op vlakke delen boven de sneeuwgrens
     float sn = smoothstep(uSnow, uSnow + 6., p.y + 4.*vn(p.xz*.2)) * smoothstep(.55, .85, n.y);
@@ -402,20 +404,26 @@ vec3 droogLaag(vec3 c, vec3 p, vec3 n, float m){
 // afspoeling over de jaren: waar een helling kaal ligt (gekapt, begraasd, betreden, geploegd) spoelt de regen de grond weg.
 // Eerst fijne geultjes die de helling af lopen, dan bloot rood-bruine grond en steen ertussen; aan de voet een lichte waaier van
 // afgezette grond. Begroeiing en terrassen houden de grond vast; waar het land weer dichtgroeit, verdwijnen de sporen langzaam.
+vec2 erosOp(vec2 q){ vec2 ts = vec2(textureSize(uEros, 0)); float rowf = q.y / uWeerMap.y * ts.y, colf = q.x / uWeerMap.x * ts.x - .5 * mod(floor(rowf + .5), 2.);
+  return texture2D(uEros, (vec2(colf, rowf) + .5) / ts).rg; }
 vec3 erosieLaag(vec3 c, vec3 p, vec3 n, float m){
   if (uErosOn < .5) return c;
-  if (!(m < 9.5 || (m > 21.5 && m < 23.5) || (m > 24.5 && m < 26.5))) return c;
-  vec2 ts = vec2(textureSize(uEros, 0)); float rowf = p.z / uWeerMap.y * ts.y, colf = p.x / uWeerMap.x * ts.x - .5 * mod(floor(rowf + .5), 2.);
-  vec2 e = texture2D(uEros, (vec2(colf, rowf) + .5) / ts).rg;
+  // enkel op grond (gras, maquis, aarde, velden), niet op kale rots: daar valt niets af te spoelen
+  if (!((m < 1.5) || (m > 2.5 && m < 9.5) || (m > 21.5 && m < 23.5) || (m > 24.5 && m < 26.5))) return c;
+  // zacht bemonsterd: vijf tikken rond het punt met wat ruis, zodat de afspoeling niet de zeshoeken en rijen van het raster toont
+  vec2 j = (vec2(vn(p.xz * .3), vn(p.zx * .3 + 5.)) - .5) * 3.;
+  vec2 e = (erosOp(p.xz + j) * 2. + erosOp(p.xz + j + vec2(2.2, 0.)) + erosOp(p.xz + j - vec2(2.2, 0.)) + erosOp(p.xz + j + vec2(0., 2.2)) + erosOp(p.xz + j - vec2(0., 2.2))) / 6.;
   if (e.r + e.g < .01 || n.y < .45) return c;   // niet op wanden en de snede van de maquette
   float hel = smoothstep(.02, .14, 1. - n.y);
   vec2 neer = normalize(n.xz + 1e-5), dw = vec2(-neer.y, neer.x);
   float u = dot(p.xz, dw), v = dot(p.xz, neer), wr = vn(vec2(u, v) * .25) * 2.4;
   float lijn = abs(vn(vec2(u * .7 + wr, v * .08)) - .5), geul = 1. - smoothstep(.03, .07 + .12 * e.r, lijn);
   float rs = e.r * hel;
-  c = mix(c, vec3(.48, .33, .19) * (.85 + .3 * vn(p.xz * 3.1)), smoothstep(0., .6, rs) * .8 * smoothstep(.25, .6, vn(p.xz * .35 + 11.) * .7 + e.r * .5));   // kale grond
-  c = mix(c, vec3(.35, .13, .07) * .7, geul * smoothstep(.08, .45, rs) * .85);                                                 // geultjes (terra rossa)
-  c = mix(c, vec3(.54, .42, .26) * (.9 + .2 * vn(p.xz * .8)), e.g * .6 * smoothstep(.85, .97, n.y));                          // afgezette grond aan de voet
+  // kleuren uit de eigen grond: kaal wordt de bodem iets lichter en warmer (de humus is weg), de geultjes iets donkerder; niet zwart of roestrood
+  vec3 kaal = mix(c, vec3(dot(c, vec3(.33))) * vec3(1.15, 1., .82) + vec3(.03, .02, 0.), .7) * (.9 + .2 * vn(p.xz * 3.1));
+  c = mix(c, kaal, smoothstep(0., .6, rs) * .65 * smoothstep(.25, .6, vn(p.xz * .35 + 11.) * .7 + e.r * .5));
+  c = mix(c, c * vec3(.8, .74, .68), geul * smoothstep(.08, .45, rs) * .6);
+  c = mix(c, mix(c, vec3(.54, .42, .26), .5) * (.9 + .2 * vn(p.xz * .8)), e.g * .45 * smoothstep(.85, .97, n.y));   // afgezette grond aan de voet
   return c;
 }
 vec3 spelLaag(vec3 c, vec3 p, vec3 n, float m){
@@ -573,7 +581,7 @@ export function patch(material, { terrain = false, fade = null, tree = false, in
           ${terrain ? `if (vBl.x < -.5) { float e = abs(vCol2.r); if (e > .7 + .3 * vn(vWP.xz * 1.4)) discard; }
             else if (vBl.y != 0.) { float sB = abs(vBl.y) * 2.;
             vec2 q = vWP.xz * .5 + vec2(vn(vWP.xz * .23), vn(vWP.zx * .23 + 7.)) * 1.6;
-            float nB = vn(q) * .62 + vn(vWP.xz * 1.7) * .26 + vn(vWP.xz * 5.1) * .12, thr = .5 * smoothstep(.3, 1., sB);
+            float nB = vn(q) * .62 + vn(vWP.xz * 1.7) * .26 + vn(vWP.xz * 5.1) * .12, thr = .5 * smoothstep(.05, 1., sB);
             if (vBl.y > 0. ? nB < thr : nB > 1. - thr) { base = vCol2; m = vBl.x; } }` : ''}
           ${terrain ? 'if (uGen < vGR.x - .5 + bayer(gl_FragCoord.xy)) base = vAlt;' : ''}
           ${terrain ? 'if (uGen < vGR.x - .5 + bayer(gl_FragCoord.xy)) m = (vWN.y > .55) ? 1. : 12.;' : ''}
@@ -647,7 +655,7 @@ export class Geo {
     p.push(A[0], A[1], A[2], B[0], B[1], B[2], Cc[0], Cc[1], Cc[2]);
     const r = col.r, gg = col.g, bb = col.b, ar = alt.r, ag = alt.g, ab = alt.b, g0 = gr[0], g1 = gr[1];
     c.push(r, gg, bb, r, gg, bb, r, gg, bb); m.push(mat, mat, mat); g.push(g0, g1, g0, g1, g0, g1); a.push(ar, ag, ab, ar, ag, ab, ar, ag, ab); b.push(baseY, baseY, baseY);
-    this.tag.push(tag); this.sm.push(this.smooth ? 1 : 0);
+    this.tag.push(tag); this.sm.push(this.smooth === 2 ? 2 : this.smooth ? 1 : 0);
   }
   quad(A, B, Cc, D, col, mat, gr, alt, baseY, tag) { this.tri(A, B, Cc, col, mat, gr, alt, baseY, tag); this.tri(A, Cc, D, col, mat, gr, alt, baseY, tag); }
   // doos: middelpunt x,z, van y0 tot y1, maten sx (langs hoek) en sz, draaiing ang
@@ -690,10 +698,15 @@ export class Geo {
     g.setAttribute('gr', new THREE.Float32BufferAttribute(this.g, 2));
     g.setAttribute('baseY', new THREE.Float32BufferAttribute(this.b, 1));
     g.computeVertexNormals();
-    if (this.sm.some(v => v)) { // zachte normalen voor natuurlijke hellingen
+    if (this.sm.some(v => v === 2)) { // rotswanden: normalen gemiddeld over de gedeelde hoekpunten van buurwanden (enkel wanden onderling)
+      const nrm = g.attributes.normal.array, P = this.p, acc = new Map(), key = k => Math.round(P[k] * 20) + ',' + Math.round(P[k + 1] * 20) + ',' + Math.round(P[k + 2] * 20);
+      for (let t = 0; t < this.sm.length; t++) if (this.sm[t] === 2) for (let v = 0; v < 3; v++) { const k = (t * 3 + v) * 3, kk = key(k); let a = acc.get(kk); if (!a) acc.set(kk, a = [0, 0, 0]); a[0] += nrm[k]; a[1] += nrm[k + 1]; a[2] += nrm[k + 2]; }
+      for (let t = 0; t < this.sm.length; t++) if (this.sm[t] === 2) for (let v = 0; v < 3; v++) { const k = (t * 3 + v) * 3, a = acc.get(key(k)), l = Math.hypot(a[0], a[1], a[2]) || 1; nrm[k] = a[0] / l; nrm[k + 1] = a[1] / l; nrm[k + 2] = a[2] / l; }
+    }
+    if (this.sm.some(v => v === 1)) { // zachte normalen voor natuurlijke hellingen
       const nrm = g.attributes.normal.array, P = this.p, acc = new Map(), key = k => Math.round(P[k] * 20) * 1048576 + Math.round(P[k + 2] * 20);
-      for (let t = 0; t < this.sm.length; t++) if (this.sm[t]) for (let v = 0; v < 3; v++) { const k = (t * 3 + v) * 3, kk = key(k); let a = acc.get(kk); if (!a) acc.set(kk, a = [0, 0, 0]); a[0] += nrm[k]; a[1] += nrm[k + 1]; a[2] += nrm[k + 2]; }
-      for (let t = 0; t < this.sm.length; t++) if (this.sm[t]) for (let v = 0; v < 3; v++) { const k = (t * 3 + v) * 3, a = acc.get(key(k)), l = Math.hypot(a[0], a[1], a[2]) || 1; nrm[k] = a[0] / l; nrm[k + 1] = a[1] / l; nrm[k + 2] = a[2] / l; }
+      for (let t = 0; t < this.sm.length; t++) if (this.sm[t] === 1) for (let v = 0; v < 3; v++) { const k = (t * 3 + v) * 3, kk = key(k); let a = acc.get(kk); if (!a) acc.set(kk, a = [0, 0, 0]); a[0] += nrm[k]; a[1] += nrm[k + 1]; a[2] += nrm[k + 2]; }
+      for (let t = 0; t < this.sm.length; t++) if (this.sm[t] === 1) for (let v = 0; v < 3; v++) { const k = (t * 3 + v) * 3, a = acc.get(key(k)), l = Math.hypot(a[0], a[1], a[2]) || 1; nrm[k] = a[0] / l; nrm[k + 1] = a[1] / l; nrm[k + 2] = a[2] / l; }
     }
     g.computeBoundingSphere();
     g.userData.tag = Int32Array.from(this.tag);
@@ -843,7 +856,7 @@ export function cellTop(w, i) {
 function dirIndex(w, i, j) { const a = Math.atan2(w.cz(j) - w.cz(i), w.cx(j) - w.cx(i)); return ((Math.round(a / (Math.PI / 3)) % 6) + 6) % 6; }
 
 // de kleur van de rots volgt de laag die aan de oppervlakte komt
-export const rockCol = g => g === 1 ? PAL.basalt.clone().lerp(PAL.rots, .2) : g === 3 ? PAL.zandsteen.clone() : g === 2 ? PAL.mergel.clone() : PAL.rots.clone();
+export const rockCol = g => g === 1 ? PAL.basalt.clone().lerp(PAL.rots, .38).lerp(PAL.aarde, .08) : g === 3 ? PAL.zandsteen.clone() : g === 2 ? PAL.mergel.clone() : PAL.rots.clone();
 const SCHAT_KLEUR = { marmer: '#F1EFE9', ijzer: '#9A4A2E', oker: '#C8873A', zwavel: '#D9C24A', koper: '#5E9A86', obsidiaan: '#2E2C31', puimsteen: '#DCD6CA', klei: '#B9764E', 'lood en zilver': '#8A8D95' };
 function topStyle(w, i, R) {
   const st = topStyle0(w, i, R);
@@ -942,19 +955,52 @@ function joinsD(w, d, i, j) {
   if (w.kind[i] === K.STRAND && w.kind[j] === K.ZEE) return true;   // het strand duikt onder water
   if (!natuurlijk(w, j)) return dd < .7;
   const cliffy = (w.band[i] && w.kind[i] === K.ROTS) || (w.band[j] && w.kind[j] === K.ROTS);
-  return dd < (cliffy ? 1.9 : 9);
+  // midden in een steile rotshelling (hogere én lagere buur) wordt de sprong een steile schuine wand: anders lagen er rijen
+  // gelijke treden met vlakke richels, wat als terrassen met zaagtand las. Een losse klif tussen vlakker land blijft een wand.
+  return dd < (cliffy && !(midHelling(w, d, i) && midHelling(w, d, j)) ? 2.6 : 9);
+}
+function midHelling(w, d, i) {
+  const top = d.top; let hi = false, lo = false;
+  for (let m = 0; m < 6; m++) { const j = d.dirN[i * 6 + m]; if (j < 0 || !natuurlijk(w, j)) continue; const dh = top[j] - top[i]; if (dh > 1.9) hi = true; else if (dh < -1.9) lo = true; }
+  return hi && lo;
+}
+// gladde hoogte voor wilde hellingen (gras, maquis, rots): het gemiddelde met de aansluitende buren. Op een steile helling liggen de
+// cellen in rijen met grote sprongen; met de ruwe hoogtes gaf het hoekgemiddelde een zaagtand langs elke rij, met deze niet meer.
+const HELLING = new Set([K.NAT, K.ROTS]);
+function glad(w, d, i) {
+  const top = d.top; if (!HELLING.has(w.kind[i]) || !natuurlijk(w, i)) return top[i];
+  let s = top[i] * 2, n = 2; for (let m = 0; m < 6; m++) { const j = d.dirN[i * 6 + m]; if (j < 0 || !HELLING.has(w.kind[j]) || !natuurlijk(w, j) || !joinsD(w, d, i, j)) continue; s += top[j]; n++; }
+  return s / n;
+}
+// op een steile wilde helling volstaat één ring niet: de rijen gelijke hoogte bleven als golving zichtbaar (lichte en donkere
+// tanden in de steenkleur). Daar middelen we nog een ring verder; elders blijft het bij glad().
+const _lm = new THREE.Color();
+function laagMix(w, x, z, y) { const c = new THREE.Color(0, 0, 0); for (const dy of [-2.4, -1.2, 0, 1.2, 2.4]) { _lm.copy(rockCol(w.layerAt(x, z, y + dy).type)); c.r += _lm.r / 5; c.g += _lm.g / 5; c.b += _lm.b / 5; } return c; }
+function steil(w, d, i) { const top = d.top; for (let m = 0; m < 6; m++) { const j = d.dirN[i * 6 + m]; if (j >= 0 && Math.abs(top[j] - top[i]) > 2.2 && natuurlijk(w, j)) return true; } return false; }
+function glad2(w, d, i) {
+  const g = glad(w, d, i); if (!HELLING.has(w.kind[i]) || !natuurlijk(w, i) || !steil(w, d, i)) return g;
+  let s = g * 2, n = 2; for (let m = 0; m < 6; m++) { const j = d.dirN[i * 6 + m]; if (j < 0 || !HELLING.has(w.kind[j]) || !natuurlijk(w, j) || !joinsD(w, d, i, j)) continue; s += glad(w, d, j); n++; }
+  return s / n;
 }
 function vulHoek(w, d, cellen) {
   const { top, corner, dirN, cy } = d;
   for (const i of cellen) {
-    const nat = natuurlijk(w, i);
+    const nat = natuurlijk(w, i), gi = nat ? glad2(w, d, i) : top[i];
     for (let k = 0; k < 6; k++) {
       if (!nat) { corner[i * 6 + k] = top[i]; continue; }
-      let s = top[i], n = 1;
-      for (const m of [k, (k + 1) % 6]) { const j = dirN[i * 6 + m]; if (j < 0) continue; if (joinsD(w, d, i, j)) { s += top[j]; n++; } }
+      let s = gi, n = 1; const P = [[w.cx(i), w.cz(i), gi]];
+      for (const m of [k, (k + 1) % 6]) { const j = dirN[i * 6 + m]; if (j < 0) continue; if (joinsD(w, d, i, j)) { const g = glad2(w, d, j); s += g; n++; P.push([w.cx(j), w.cz(j), g]); } }
       corner[i * 6 + k] = s / n;
+      // het hoekpunt ligt niet op het zwaartepunt van de drie cellen (de hoeken zijn verschoven): op een steile helling gaf het
+      // gemiddelde dan een knik per vlak, een zaagtand langs elke rij. Daar nemen we de hoogte op het vlak door de drie middens.
+      if (n === 3 && Math.max(Math.abs(P[1][2] - gi), Math.abs(P[2][2] - gi)) > .3) {
+        const [cxk, czk] = CXZ(P[0][0], P[0][1], k), ux = P[1][0] - P[0][0], uz = P[1][1] - P[0][1], uh = P[1][2] - gi, vx = P[2][0] - P[0][0], vz = P[2][1] - P[0][1], vh = P[2][2] - gi;
+        const det = ux * vz - uz * vx;
+        if (Math.abs(det) > 1e-6) { const qx = cxk - P[0][0], qz = czk - P[0][1], a = (qx * vz - qz * vx) / det, b = (ux * qz - uz * qx) / det;
+          if (a > -.5 && b > -.5 && a + b < 1.5) corner[i * 6 + k] = gi + a * uh + b * vh; }
+      }
     }
-    cy[i] = nat ? (corner[i * 6] + corner[i * 6 + 1] + corner[i * 6 + 2] + corner[i * 6 + 3] + corner[i * 6 + 4] + corner[i * 6 + 5]) / 6 * .8 + top[i] * .2 : top[i];
+    cy[i] = nat ? (corner[i * 6] + corner[i * 6 + 1] + corner[i * 6 + 2] + corner[i * 6 + 3] + corner[i * 6 + 4] + corner[i * 6 + 5]) / 6 * .8 + gi * .2 : top[i];
   }
 }
 function vulStijl(w, d, cellen) {
@@ -984,10 +1030,16 @@ function vulAO(w, d, cellen) {
   for (const i of cellen) {
     let ring = [i], occ = 0, n = 0; seen[i] = i;
     const xi = cx(i), zi = cz(i);
+    // op een wilde helling telt de helling zelf niet als beschutting: enkel wat boven het vlak van de helling uitsteekt (dalwand, huis, rotskop).
+    // Anders werd een gelijkmatige steile helling donker, met een zaagtand langs elke rij cellen.
+    let gx = 0, gz = 0;
+    if (HELLING.has(w.kind[i]) && natuurlijk(w, i)) { let sxx = 0, szz = 0, sxz = 0, sxh = 0, szh = 0;
+      for (const j of nb[i]) { if (!HELLING.has(w.kind[j]) || !natuurlijk(w, j)) continue; const ux = cx(j) - xi, uz = cz(j) - zi, dh = top[j] - top[i]; sxx += ux * ux; szz += uz * uz; sxz += ux * uz; sxh += ux * dh; szh += uz * dh; }
+      const det = sxx * szz - sxz * sxz; if (Math.abs(det) > 1e-6) { gx = (sxh * szz - szh * sxz) / det; gz = (szh * sxx - sxh * sxz) / det; } }
     for (let r = 1; r <= 3; r++) {
       const nx = []; for (const c of ring) for (const j of nb[c]) if (seen[j] !== i) { seen[j] = i; nx.push(j); }
       const wt = r === 1 ? 1.2 : 1;
-      for (const j of nx) { const dd = Math.hypot(cx(j) - xi, cz(j) - zi), e = (hoogteMetBouw(w, d, j) - top[i]) / dd; occ += Math.max(0, Math.min(1, e * 1.1)) * wt; n += wt; }
+      for (const j of nx) { const dd = Math.hypot(cx(j) - xi, cz(j) - zi), e = (hoogteMetBouw(w, d, j) - top[i] - gx * (cx(j) - xi) - gz * (cz(j) - zi)) / dd; occ += Math.max(0, Math.min(1, e * 1.1)) * wt; n += wt; }
       ring = nx;
     }
     d.ao[i] = (1 - .62 * occ / Math.max(1, n)) * (1 - d.canopy[i] * .2);   // onder bladerdak: duidelijk donkerder grond
@@ -1029,6 +1081,13 @@ export function terreinTegel(w, d, cellen) {
     for (let k = 0; k < 6; k++) {
       const k2 = (k + 1) % 6, [ax, az] = CXZ(x, z, k), [bx, bz] = CXZ(x, z, k2);
       geo.tri(Cn, [bx, corner[i * 6 + k2], bz], [ax, corner[i * 6 + k], az], col, mat, gr, alt, bY, tag);
+      // kale rots: de kleur volgt per hoekpunt de gesteentelaag op die hoogte, zodat de lagen als zachte banden langs de hoogtelijn
+      // lopen en niet per cel (dat gaf zeshoekige vlekken en tanden tussen de rijen van een steile helling)
+      if (mat === M.ROTSTOP && w.layerAt && w.kind[i] === K.ROTS) { const cc = geo.c, ca = geo.a, n0 = cc.length - 9, P = geo.p, eig = new THREE.Color(col.r, col.g, col.b);
+        // gemiddeld over een paar meter hoogte: met één staal per hoekpunt sprong de laaggrens tussen de hoekpunten van rij naar
+        // rij heen en weer en las ze als een zaagtand van lichte en donkere tanden
+        for (let q = 0; q < 3; q++) { const o = n0 + q * 3, lc = laagMix(w, P[o], P[o + 2], P[o + 1] - .4).lerp(eig, .5);
+          cc[o] = ca[o] = lc.r; cc[o + 1] = ca[o + 1] = lc.g; cc[o + 2] = ca[o + 2] = lc.b; } }
     }
     geo.smoothNext(false);
   };
@@ -1059,8 +1118,10 @@ export function terreinTegel(w, d, cellen) {
       const baseY = Math.min(hiA, hiB, hjA, hjB);
       const P1 = [Ax, hiA, Az], P2 = [Bx, hiB, Bz], P3 = [Bx, hjB, Bz], P4 = [Ax, hjA, Az];
       const t1 = faceToward(P1, P2, P3, dx, dz), t2 = faceToward(P1, P3, P4, dx, dz);
+      if (wm === M.ROTSWAND) geo.smoothNext(2);
       geo.tri(...t1, wc, wm, [gen, 99], wm === M.DROOG || wm === M.GROEF ? alt : wc, baseY, hc);
       geo.tri(...t2, wc, wm, [gen, 99], wm === M.DROOG || wm === M.GROEF ? alt : wc, baseY, hc);
+      geo.smoothNext(false);
       if (wm === M.ROTSWAND && w.layerAt) {
         // de gesteentelagen liggen horizontaal: elke hoek krijgt de kleur van de laag op zijn eigen hoogte, zodat buurvlakken
         // op dezelfde hoogte dezelfde kleur hebben en de lagen als banden doorlopen; het contrast tussen de lagen gaat wat omlaag
@@ -1081,7 +1142,7 @@ export function terreinTegel(w, d, cellen) {
     const flatOK = (i, j) => !natuurlijk(w, i) && !natuurlijk(w, j) && Math.abs(top[i] - top[j]) < .05;
     for (const [i, ts] of topStart) for (let k = 0; k < 6; k++) {
       const j = dirN[i * 6 + (k + 1) % 6], t = ts + k; if (j < 0) continue;
-      const ok = (natuurlijk(w, i) && natuurlijk(w, j) && joinsD(w, d, i, j) && joinsD(w, d, j, i)) || flatOK(i, j); if (!ok) continue;
+      const ok = ((natuurlijk(w, i) && natuurlijk(w, j) && joinsD(w, d, i, j) && joinsD(w, d, j, i)) || flatOK(i, j)) && !(w.kind[i] === K.ROTS && w.kind[j] === K.ROTS && d.mat[i] === M.ROTSTOP && d.mat[j] === M.ROTSTOP); if (!ok) continue;
       const sg = j > i ? .5 : -.5;
       for (let v = 0; v < 3; v++) { const q = t * 3 + v; c2[q * 3] = d.col[j * 3]; c2[q * 3 + 1] = d.col[j * 3 + 1]; c2[q * 3 + 2] = d.col[j * 3 + 2]; bl[q * 2] = d.mat[j]; bl[q * 2 + 1] = v === 0 ? 0 : sg; }
     }
@@ -2096,18 +2157,18 @@ export function buildHouses(w, terr, R, alleen = null) {
     for (const r of h.rooms) {
       const x = cx(r.cell), z = cz(r.cell), y0 = groundY(r.lev), gr = [r.gen, until];
       let low = y0; for (const j of nb[r.cell]) low = Math.min(low, terr.top[j]);
-      const fw = r.w, fd = r.d, hgt = 2.75 + R() * .35;
+      const fw = r.w, fd = r.d, hgt = 3.05 + R() * .45, rh = h.geo === 1 && !h.white ? .12 : .32;   // gepleisterd of gekalkt: zachte hoeken; ruwe basalt iets scherper
       // plint en onderbouw (stal) op de helling
       // sokkel: het huis staat op een voet die in de grond zakt, iets breder en donkerder dan de muur (geen zwevende doos)
-      geo.box(x, z, Math.min(low, y0) - .35, y0 + (low < y0 - .1 ? .35 : .28), fw + .16, fd + .16, ang, wallCol.clone().multiplyScalar(h.white ? .8 : .86), h.geo === 1 ? M.BASALT : M.METSEL, gr, { baseY: Math.min(low, y0) - .35, tag, shade: .9 });
+      rblok(geo, x, z, Math.min(low, y0) - .35, y0 + (low < y0 - .1 ? .35 : .28), fw + .16, fd + .16, ang, wallCol.clone().multiplyScalar(h.white ? .86 : .88), h.geo === 1 ? M.BASALT : M.METSEL, gr, { baseY: Math.min(low, y0) - .35, tag }, rh + .08);
       const top = y0 + hgt;
-      geo.box(x, z, y0, top, fw, fd, ang, wallCol, wallMat, gr, { baseY: Math.min(low, y0), tag, shade: .93, topCol: roofCol, topMat: M.LEEMDAK });
+      rblok(geo, x, z, y0, top, fw, fd, ang, wallCol, wallMat, gr, { baseY: Math.min(low, y0), tag, topCol: roofCol, topMat: M.LEEMDAK }, rh);
       let roofY = top;
       if (r.floors === 2) {
         const g2 = [r.upGen || r.gen, until], uw = fw * (.7 + R() * .3), ud = fd * (.75 + R() * .25), ox = (fw - uw) / 2 * (R() < .5 ? -1 : 1);
         const ux = x + Math.cos(ang) * ox, uz = z + Math.sin(ang) * ox;
-        geo.box(ux, uz, top, top + 2.6, uw, ud, ang, wallCol.clone().multiplyScalar(.98), wallMat, g2, { baseY: y0, tag, shade: .93, topCol: roofCol, topMat: M.LEEMDAK });
-        roofDetail(geo, ux, uz, top + 2.6, uw, ud, ang, h, roofCol, wallCol, g2, R, tag, lights, jars);
+        rblok(geo, ux, uz, top, top + 2.8, uw, ud, ang, wallCol.clone().multiplyScalar(.98), wallMat, g2, { baseY: y0, tag, topCol: roofCol, topMat: M.LEEMDAK }, rh);
+        roofDetail(geo, ux, uz, top + 2.8, uw, ud, ang, h, roofCol, wallCol, g2, R, tag, lights, jars);
         openings(geo, ux, uz, top, uw, ud, ang, g2, R, tag, lights, 1, -1);
       }
       roofDetail(geo, x, z, roofY, fw, fd, ang, h, roofCol, wallCol, gr, R, tag, lights, jars);
@@ -2128,13 +2189,13 @@ export function buildHouses(w, terr, R, alleen = null) {
     // buitentrap
     if (h.stair) {
       const x = cx(c0.cell), z = cz(c0.cell), y0 = groundY(c0.lev), side = (c0.d / 2 + .45);
-      for (let s = 0; s < 8; s++) { const t = (s - 3.5) / 8 * c0.w * .9, yy = y0 + (s + 1) * .34; geo.box(x + Math.cos(ang) * t - Math.sin(ang) * side, z + Math.sin(ang) * t + Math.cos(ang) * side, y0, yy, c0.w * .9 / 8 + .02, .8, ang, wallCol.clone().multiplyScalar(.9), M.METSEL, [h.stair, until], { baseY: y0, tag }); }
+      for (let s = 0; s < 8; s++) { const t = (s - 3.5) / 8 * c0.w * .9, yy = y0 + (s + 1) * .41; geo.box(x + Math.cos(ang) * t - Math.sin(ang) * side, z + Math.sin(ang) * t + Math.cos(ang) * side, y0, yy, c0.w * .9 / 8 + .02, .8, ang, wallCol.clone().multiplyScalar(.9), M.METSEL, [h.stair, until], { baseY: y0, tag }); }
     }
     // dakkamer met ladder
     if (h.roofRoom) {
-      const x = cx(c0.cell), z = cz(c0.cell), y = groundY(c0.lev) + 2.9 + (c0.floors === 2 ? 2.6 : 0), g = [h.roofRoom, until];
+      const x = cx(c0.cell), z = cz(c0.cell), y = groundY(c0.lev) + 3.3 + (c0.floors === 2 ? 2.8 : 0), g = [h.roofRoom, until];
       const ox = c0.w * .22, rx = x + Math.cos(ang) * ox, rz = z + Math.sin(ang) * ox;
-      geo.box(rx, rz, y, y + 2.2, 2.1, 2.2, ang, wallCol.clone().multiplyScalar(.97), wallMat, g, { baseY: y, tag, topCol: roofCol, topMat: M.LEEMDAK });
+      rblok(geo, rx, rz, y, y + 2.3, 2.3, 2.4, ang, wallCol.clone().multiplyScalar(.97), wallMat, g, { baseY: y, tag, topCol: roofCol, topMat: M.LEEMDAK }, .35);
       geo.box(rx - Math.sin(ang) * 1.12, rz + Math.cos(ang) * 1.12, y, y + 1.7, .8, .06, ang, PAL.gat, M.GAT, g, { tag });
       lights.push({ x: rx - Math.sin(ang) * 1.2, y: y + 1, z: rz + Math.cos(ang) * 1.2, gen: h.roofRoom, until });
     }
@@ -2170,6 +2231,28 @@ function merlons(geo, x, z, y, sx, sz, ang, col, gr, tag) {
     for (let k = 0; k < n; k += 2) { const t = (k + .5) / n, lx = lx0 + (lx1 - lx0) * t, lz = lz0 + (lz1 - lz0) * t; geo.box(x + lx * c - lz * s, z + lx * s + lz * c, y, y + .8, .55, .55, ang, col, M.METSEL, gr, { baseY: y - 3, tag }); }
   }
 }
+// afgeronde vormen (vernaculair rond de Middellandse Zee): gepleisterde en gekalkte huizen hebben zachte hoeken en randen,
+// de pleister loopt rond over de hoek en de borstwering is een afgeronde band, geen scherpe doos
+function rondHoek(fw, fd, r, n = 3) { r = Math.max(.02, Math.min(r, fw / 2 - .05, fd / 2 - .05)); const pts = [];
+  for (const [ux, uz, q] of [[fw / 2 - r, fd / 2 - r, 0], [-(fw / 2 - r), fd / 2 - r, 1], [-(fw / 2 - r), -(fd / 2 - r), 2], [fw / 2 - r, -(fd / 2 - r), 3]])
+    for (let k = 0; k <= n; k++) { const a = (q + k / n) * Math.PI / 2; pts.push([ux + Math.cos(a) * r, uz + Math.sin(a) * r]); }
+  return pts; }
+function rblok(geo, x, z, y0, y1, fw, fd, ang, col, mat, gr, opt = {}, r = .3) { const c = Math.cos(ang), s = Math.sin(ang);
+  geo.prism(rondHoek(fw, fd, r).map(([u, v]) => [x + u * c - v * s, z + u * s + v * c]), y0, y1, col, mat, gr, opt); }
+// afgeronde borstwering: buitenwand, bolle bovenkant, binnenwand
+function rrand(geo, x, z, y, h, fw, fd, t, ang, col, mat, gr, tag, r = .3) {
+  const c = Math.cos(ang), s = Math.sin(ang), T = ([u, v]) => [x + u * c - v * s, z + u * s + v * c];
+  const O = rondHoek(fw, fd, r).map(T), I = rondHoek(fw - 2 * t, fd - 2 * t, Math.max(.04, r - t)).map(T), n = O.length, oud = geo.ref;
+  const vlak = (A, B, Cc, D, dir) => { const ux = B[0] - A[0], uy = B[1] - A[1], uz = B[2] - A[2], vx = Cc[0] - A[0], vy = Cc[1] - A[1], vz = Cc[2] - A[2];
+    const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; if (nx * dir[0] + ny * dir[1] + nz * dir[2] >= 0) geo.quad(A, B, Cc, D, col, mat, gr, col, y, tag); else geo.quad(A, D, Cc, B, col, mat, gr, col, y, tag); };
+  geo.ref = null;
+  for (let k = 0; k < n; k++) { const k2 = (k + 1) % n, o1 = O[k], o2 = O[k2], i1 = I[k], i2 = I[k2];
+    const mo = [(o1[0] + o2[0]) / 2 - x, 0, (o1[1] + o2[1]) / 2 - z], mi = [x - (i1[0] + i2[0]) / 2, 0, z - (i1[1] + i2[1]) / 2];
+    vlak([o1[0], y, o1[1]], [o2[0], y, o2[1]], [o2[0], y + h, o2[1]], [o1[0], y + h, o1[1]], mo);
+    vlak([i1[0], y, i1[1]], [i2[0], y, i2[1]], [i2[0], y + h - .04, i2[1]], [i1[0], y + h - .04, i1[1]], mi);
+    vlak([o1[0], y + h, o1[1]], [o2[0], y + h, o2[1]], [i2[0], y + h - .04, i2[1]], [i1[0], y + h - .04, i1[1]], [0, 1, 0]); }
+  geo.ref = oud;
+}
 function roofDetail(geo, x, z, y, fw, fd, ang, h, roofCol, wallCol, gr, R, tag, lights, jars) {
   if (h.ruin && gr[1] === h.ruin && false) return;
   if (h.roof === 1) { // tongewelf: een lage ronde rug over de korte overspanning, met een rand rondom
@@ -2182,9 +2265,7 @@ function roofDetail(geo, x, z, y, fw, fd, ang, h, roofCol, wallCol, gr, R, tag, 
     geo.ref = null;
     geo.box(x, z, y, y + .16, fw + .06, fd + .06, ang, roofCol.clone().multiplyScalar(.96), M.LEEMDAK, gr, { baseY: y, tag });
   } else if (h.roof === 2 || h.white) { // borstwering
-    const t = .22; const c = Math.cos(ang), s = Math.sin(ang);
-    for (const [lx, lz, sx, sz] of [[0, -fd / 2 + t / 2, fw, t], [0, fd / 2 - t / 2, fw, t], [-fw / 2 + t / 2, 0, t, fd], [fw / 2 - t / 2, 0, t, fd]])
-      geo.box(x + lx * c - lz * s, z + lx * s + lz * c, y, y + .42, sx, sz, ang, wallCol, h.white ? M.KALKWIT : M.METSEL, gr, { baseY: y, tag });
+    rrand(geo, x, z, y - .02, .46, fw, fd, .22, ang, wallCol, h.white ? M.KALKWIT : M.METSEL, gr, tag, h.geo === 1 && !h.white ? .12 : .32);
   } else { // plat leemdak met afgeronde rand
     geo.box(x, z, y, y + .14, fw - .25, fd - .25, ang, roofCol, M.LEEMDAK, gr, { baseY: y, tag });
   }
@@ -2200,8 +2281,11 @@ function roofDetail(geo, x, z, y, fw, fd, ang, h, roofCol, wallCol, gr, R, tag, 
     else geo.box(px, pz, y + .1, y + .4, .7, .3, R(), PAL.rots, M.METSEL, gr, { tag });
   }
 }
+// verbleekte verf (zon en zout): geen donkere vlakken in de gevel; de nis is schaduw in een dikke muur, geen zwart gat
+const VERF = ['#7f9fb2', '#8ca6ab', '#8d9c74', '#ad7658', '#a68f6f', '#9a8a70'].map(C), NIS = C('#6b5a48'), LIJST = C('#e6dfd0');
 function openings(geo, x, z, y0, fw, fd, ang, gr, R, tag, lights, upper, doorSide) {
-  const c = Math.cos(ang), s = Math.sin(ang);
+  const c = Math.cos(ang), s = Math.sin(ang), hk = ((Math.imul((tag | 0) + 7, 2654435761) >>> 0) % 1000) / 1000;
+  const verf = VERF[Math.floor(hk * VERF.length)].clone().multiplyScalar(.92 + hk * .12), open = hk > .62;   // één kleur per huis, zoals de deuren en luiken in een dorp
   const sides = [[0, -fd / 2, fw, 0], [fw / 2, 0, fd, Math.PI / 2], [0, fd / 2, fw, Math.PI], [-fw / 2, 0, fd, -Math.PI / 2]];
   // zijde-indeling: 0 = -z lokaal (noord), 1 = +x, 2 = +z, 3 = -x; deurzijde volgt de richting naar de deurcel
   const map = [1, 2, 3, 0];
@@ -2209,16 +2293,29 @@ function openings(geo, x, z, y0, fw, fd, ang, gr, R, tag, lights, upper, doorSid
     const isDoor = doorSide >= 0 && map[doorSide] === k;
     const nx = lx * 1.0, nz = lz * 1.0, out = .03;
     const px = x + (nx + Math.sign(nx) * out) * c - (nz + Math.sign(nz) * out) * s, pz = z + (nx + Math.sign(nx) * out) * s + (nz + Math.sign(nz) * out) * c;
+    // naar buiten (weg van het midden van het huis) en langs de gevel
+    const ox = Math.cos(ang + a - Math.PI / 2), oz = Math.sin(ang + a - Math.PI / 2), tx = Math.cos(ang + a), tz = Math.sin(ang + a);
+    const uit = (q, d) => [q[0] + ox * d, q[1] + oz * d];
     if (isDoor && !upper) {
-      geo.box(px, pz, y0, y0 + 1.85, .95, .08, ang + a, PAL.gat, M.GAT, gr, { tag });
-      geo.box(px, pz, y0 + 1.85, y0 + 2.05, 1.3, .12, ang + a, PAL.hout, M.HOUT, gr, { tag });
+      // deur: een omlijsting in kalk, een houten latei, en een deurblad in de kleur van het huis; soms staat ze open (een donkere, warme nis)
+      geo.box(px, pz, y0, y0 + 2.12, 1.32, .05, ang + a, LIJST, M.KALKWIT, gr, { tag, baseY: y0 - (upper ? 3 : 0) });
+      const [dx, dz] = uit([px, pz], .02);
+      if (open) geo.box(dx, dz, y0, y0 + 1.95, 1.0, .06, ang + a, NIS, M.GAT, gr, { tag, baseY: y0 - (upper ? 3 : 0) });
+      else { geo.box(dx, dz, y0, y0 + 1.95, 1.0, .07, ang + a, verf, M.HOUT, gr, { tag, baseY: y0 - (upper ? 3 : 0) }); geo.box(dx + ox * .03, dz + oz * .03, y0 + .05, y0 + 1.9, .05, .04, ang + a, verf.clone().multiplyScalar(.78), M.HOUT, gr, { tag, baseY: y0 - (upper ? 3 : 0) }); }
+      geo.box(dx + ox * .02, dz + oz * .02, y0 + 1.95, y0 + 2.12, 1.4, .1, ang + a, PAL.hout.clone().lerp(PAL.rots, .25), M.HOUT, gr, { tag, baseY: y0 - (upper ? 3 : 0) });
       lights.push({ x: px, y: y0 + 1, z: pz, gen: gr[0], until: gr[1], door: 1 });
     } else if (R() < (upper ? .6 : .38)) {
-      const t = (R() - .5) * (len - 1.4), wx = px + Math.cos(ang + a) * t, wz = pz + Math.sin(ang + a) * t, wy = y0 + (upper ? 1 : 1.75);
-      geo.box(wx, wz, wy, wy + .62, .46, .08, ang + a, PAL.gat, M.GAT, gr, { tag });
-      if (R() < .55) lights.push({ x: wx, y: wy + .3, z: wz, gen: gr[0], until: gr[1] });
+      // raam: klein en diep, met een kalken omlijsting en luiken die openstaan of dicht zijn
+      const t = (R() - .5) * (len - 1.6), wx = px + tx * t, wz = pz + tz * t, wy = y0 + (upper ? 1.05 : 1.6), dicht = R() < .25, luik = R() < .7;
+      geo.box(wx, wz, wy - .1, wy + .74, .7, .05, ang + a, LIJST, M.KALKWIT, gr, { tag, baseY: y0 - (upper ? 3 : 0) });
+      const [vx, vz] = uit([wx, wz], .02);
+      if (dicht) geo.box(vx, vz, wy, wy + .64, .5, .07, ang + a, verf, M.HOUT, gr, { tag, baseY: y0 - (upper ? 3 : 0) });
+      else { geo.box(vx, vz, wy, wy + .64, .5, .06, ang + a, NIS, M.GAT, gr, { tag, baseY: y0 - (upper ? 3 : 0) });
+        if (luik) for (const sg of [-1, 1]) { const [lx, lz] = uit([wx + tx * sg * .52, wz + tz * sg * .52], .05); geo.box(lx, lz, wy, wy + .64, .25, .04, ang + a, verf, M.HOUT, gr, { tag, baseY: y0 - (upper ? 3 : 0) }); } }
+      if (!dicht && R() < .55) lights.push({ x: wx, y: wy + .3, z: wz, gen: gr[0], until: gr[1] });
     }
-    if (!upper && R() < .4) for (let q = 0; q < 2; q++) { const t = (q - .5) * .7, wx = px + Math.cos(ang + a) * t, wz = pz + Math.sin(ang + a) * t; geo.box(wx, wz, y0 + 2.45, y0 + 2.62, .17, .08, ang + a, PAL.gat, M.GAT, gr, { tag }); }
+    // balkkoppen: de dakbalken steken een handbreed uit de gevel (hout, geen gaten)
+    if (!upper && R() < .3) for (let q = 0; q < 3; q++) { const t = (q - 1) * .9, [bx, bz] = uit([px + tx * t, pz + tz * t], .07); geo.box(bx, bz, y0 + 2.78, y0 + 2.92, .13, .16, ang + a, PAL.hout.clone().lerp(PAL.kalk, .3), M.HOUT, gr, { tag, baseY: y0 - (upper ? 3 : 0) }); }
   });
 }
 function ruin(geo, x, z, y0, fw, fd, ang, col, mat, gr, R, tag) {
