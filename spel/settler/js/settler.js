@@ -15,6 +15,7 @@ import * as HD from './eco/handel.js';
 import * as WP from './eco/werkplaats.js';
 import * as KL from './eco/kalender.js';
 import * as GA from './eco/gaard.js';
+import * as GZ from './eco/gezinnen.js';
 import * as HA from './eco/handen.js';
 import { maakOpslag } from './opslag.js';
 import { verrijk } from './eco/plekken.js';
@@ -42,7 +43,7 @@ const werf = maakWerf(B, { steen: kar.rots || '#cfc5b0', steenDonker: kar.rotsDo
 /* ---------- toestand van het spel ---------- */
 const G = { fase: 'aankomst', s: null, dorp: null, dag: 0, loopt: false, t: 0, vrij: 0, dagen: null, Svis: WR.landState(W), klim: WR.klimaat(W),
   plekken: [], kies: -1, zicht: new Set(), wegZicht: new Set(), ruines: [], feest: 0, plaatsen: null, eigenHuizen: 0, meldingen: [], gezien: 0, schip: null };
-window.KS = { G, B, W, R, E, BW, SP };
+window.KS = { G, B, W, R, E, BW, SP, gezin: c => gezinKaart(c) };
 const OPSLAG = maakOpslag('eiland-' + SEED);
 const BOMEN0 = W.trees.slice();   // de bomen bij het begin: wat er bij het bewaren ontbreekt, is geveld, uitgetrokken of geruimd
 
@@ -643,7 +644,7 @@ function verwerk(gebeurt) {
     if (g.soort === 'ambacht') { const wk = WP.WERK_VAN[g.amb]; advies('amb' + g.amb, `Er komt een ${BW.AMBACHT[g.amb].naam.toLowerCase()} wonen. Die kan ${BW.AMBACHT[g.amb].geeft}.${wk ? ` Richt een ${WP.WERK[wk].naam.toLowerCase()} in, ${WP.WERK[wk].waar}: kies het bij Plannen.` : ''}`, s.c); }
     else if (g.soort === 'werk') melding(g.zin);
     else if (g.soort === 'arbeiders') setTimeout(toonArbeiders, 4000);
-    else if (g.soort === 'herdekt') tekenWerven(s);
+    else if (g.soort === 'herdekt' || g.soort === 'aanbouw') tekenWerven(s);
     else if (g.soort === 'ontdekking') { advies('ont' + g.id, g.zin, s.c, 3000); cue('herstel', { sterkte: .6 }); }
     else if (g.soort === 'ploeg') { melding(g.zin); if (g.vraag) setTimeout(toonPloeg, 2500); }
     else if (g.soort === 'kroniek') { if (/met het schip komen/i.test(g.wat)) continue; melding(g.wat); cue(g.aard, { sterkte: .6 }); }
@@ -751,7 +752,7 @@ function tekenWerven(s) {
     if (pr.soort === 'hut' && materiaal.takken != null) materiaal.riet = materiaal.takken;
     const lijn = BW.KU.PLAN_LIJN[pr.soort], o = { id: pr.id, soort: pr.soort, kunde: +BW.KU.kunde(s, lijn).toFixed(2), richting: s.kunde?.keuze?.[lijn] || null, fase: pr.fase, voortgang: pr.fase === 'klaar' ? 1 : f, materiaal, wacht: pr.wacht ? MAT_BP[pr.wacht.mat] || pr.wacht.mat : null };
     if (LIJN.has(pr.soort)) o.cellen = pr.cellen; else { o.cel = pr.werf; o.hoek = (pr.id * 1.3) % (Math.PI / 3); if (pr.cellen.length > 1) o.cellen = pr.cellen; }
-    if (BW.PLAN[pr.soort].stadia) o.stadium = BW.stadium(pr); if (pr.ruine != null) o.ruine = pr.ruine; if (pr.soort === 'huis' || pr.soort === 'hut') { o.zone = SP.zone(s, pr.werf); if (pr.soort === 'huis') { o.erf = SP.erf(s, pr); o.lagenMax = SP.lagenMax(s, pr.werf); o.lagen = Math.min(o.lagenMax, pr.lagen || 1); } } if (pr.buren?.length) o.buren = pr.buren; if (pr.molen) o.molen = pr.molen; if (pr.dakvorm) { o.dakvorm = pr.dakvorm; o.dak = pr.dak; o.gewelf = pr.dakvorm === 'gewelf'; }
+    if (BW.PLAN[pr.soort].stadia) o.stadium = BW.stadium(pr); if (pr.ruine != null) o.ruine = pr.ruine; if (pr.soort === 'huis' || pr.soort === 'hut') { o.zone = SP.zone(s, pr.werf); { const gz = GZ.vanHuis(s, pr); if (gz) o.huishouden = gz; } if (pr.soort === 'huis') { o.kamers = pr.kamers || 2; if (pr.aanbouw?.length) o.aanbouw = pr.aanbouw.map(a => ({ soort: a.soort, jaar: a.jaar })); o.erf = SP.erf(s, pr); o.lagenMax = SP.lagenMax(s, pr.werf); o.lagen = Math.min(o.lagenMax, pr.lagen || 1); } } if (pr.buren?.length) o.buren = pr.buren; if (pr.molen) o.molen = pr.molen; if (pr.dakvorm) { o.dakvorm = pr.dakvorm; o.dak = pr.dak; o.gewelf = pr.dakvorm === 'gewelf'; }
     if (pr.soort === 'hut') { o.bouw = 'houtskelet'; o.dak = 'riet'; }
     if (pr.soort === 'uitkijk') { o.hoek = SP.uitzicht(s, pr.werf).hoek; o.wit = (s.gebouwen.kalkoven || (s.voorraad.kalk || 0) >= 2) && pr.id % 3 ? 1 : 0; if (!o.cellen) o.cellen = pr.cellen; }   // borstwering gewit als er kalk is (niet elk terras)   // hout en leem met een rieten dak
     lijst.push(o); }
@@ -1028,8 +1029,16 @@ cv.addEventListener('pointerup', e => { if (G.plaatsen && veeg) { e.stopImmediat
 // in de kiesfase: tik op het land om een plek te bekijken
 let neer = null;
 cv.addEventListener('pointerdown', e => { neer = [e.clientX, e.clientY, performance.now()]; });
-cv.addEventListener('pointerup', e => { if (!neer || G.plaatsen) return; const kort = Math.hypot(e.clientX - neer[0], e.clientY - neer[1]) < 6 && performance.now() - neer[2] < 400; neer = null; if (!kort) return; const c = celOnder(e); const tk = G.fase === 'spel' && c >= 0 && G.tekens.find(t => hexD(t.cel, c) <= 2); if (tk && !G.kiesDoel) { kaart(`<h2>${tk.titel}</h2><p>${tk.tekst}</p><div class="rij"><button class="knop licht" id="tok">Sluiten</button></div>`, 'zij'); $('tok').onclick = sluitKaart; return; } const gr = GROTTEN.find(g => g.gevonden && c >= 0 && (hexD(g.cel, c) <= 1 || hexD(g.voor, c) <= 1)); if (gr && !G.kiesDoel) { toonGrot(gr); return; } const ru = G.ruines.find(r => r.gevonden && c >= 0 && hexD(r.cel, c) <= 1); if (ru && !G.kiesDoel) { kaart(`<h2>Oude ruïnes</h2><p>${ru.verhaal}</p>${G.s ? `<p>${G.s.dist[ru.cel] < 40 ? 'De bewoners halen hier stenen om mee te bouwen.' : 'Het is ver van het dorp.'}</p>` : ''}<div class="rij"><button class="knop licht" id="rok">Sluiten</button></div>`, 'zij'); $('rok').onclick = sluitKaart; return; } if (G.kiesDoel === 'verkenners') { if (c >= 0) stuurVerkenners(c); } else if (G.fase === 'kamp') kiesPlek(c); });
+cv.addEventListener('pointerup', e => { if (!neer || G.plaatsen) return; const kort = Math.hypot(e.clientX - neer[0], e.clientY - neer[1]) < 6 && performance.now() - neer[2] < 400; neer = null; if (!kort) return; const c = celOnder(e); const tk = G.fase === 'spel' && c >= 0 && G.tekens.find(t => hexD(t.cel, c) <= 2); if (tk && !G.kiesDoel) { kaart(`<h2>${tk.titel}</h2><p>${tk.tekst}</p><div class="rij"><button class="knop licht" id="tok">Sluiten</button></div>`, 'zij'); $('tok').onclick = sluitKaart; return; } if (G.fase === 'spel' && c >= 0 && !G.kiesDoel && gezinKaart(c)) return; const gr = GROTTEN.find(g => g.gevonden && c >= 0 && (hexD(g.cel, c) <= 1 || hexD(g.voor, c) <= 1)); if (gr && !G.kiesDoel) { toonGrot(gr); return; } const ru = G.ruines.find(r => r.gevonden && c >= 0 && hexD(r.cel, c) <= 1); if (ru && !G.kiesDoel) { kaart(`<h2>Oude ruïnes</h2><p>${ru.verhaal}</p>${G.s ? `<p>${G.s.dist[ru.cel] < 40 ? 'De bewoners halen hier stenen om mee te bouwen.' : 'Het is ver van het dorp.'}</p>` : ''}<div class="rij"><button class="knop licht" id="rok">Sluiten</button></div>`, 'zij'); $('rok').onclick = sluitKaart; return; } if (G.kiesDoel === 'verkenners') { if (c >= 0) stuurVerkenners(c); } else if (G.fase === 'kamp') kiesPlek(c); });
 
+/* wie woont hier? een tik op een afgewerkt huis of een hut toont het gezin en wat het aan zijn huis bouwde */
+const BEROEPNAAM = { herder: 'herder', visser: 'visser' };
+function gezinKaart(c) { const s = G.s, pr = s.projecten.find(p => (p.soort === 'huis' || p.soort === 'hut') && p.fase === 'klaar' && (p.werf === c || p.cellen.includes(c))); if (!pr) return false;
+  const g = (s.gezinnen || []).find(x => x.huis === pr.id); if (!g) return false;
+  const tel = (n, een, meer) => n ? `${n} ${n === 1 ? een : meer}` : '', wie = [tel(g.volw, 'volwassene', 'volwassenen'), tel(g.kind, 'kind', 'kinderen'), tel(g.oud, 'grootouder', 'grootouders')].filter(Boolean).join(', ');
+  const a = pr.aanbouw || [], vgl = GZ.volgende(s, g, pr, SP.lagenMax(s, pr.werf));
+  kaart(`<div class="tag">${pr.soort === 'hut' ? 'EEN HUT' : 'EEN HUIS'}</div><h2>De familie ${esc(g.naam)}</h2><p>${esc(wie)}.${g.beroep ? ` Hier woont de ${esc(BEROEPNAAM[g.beroep] || g.beroep)}.` : ' Ze werken op het land.'} ${g.karakter.tuin > .6 ? 'Ze houden van hun tuin.' : ''} ${g.karakter.netjes > .6 ? 'Alles staat netjes op zijn plaats.' : g.karakter.netjes < .3 ? 'Het erf is een beetje rommelig.' : ''}</p>${pr.soort === 'huis' ? `<p>${pr.kamers || 2} kamers.${a.length ? ' Ze bouwden zelf: ' + a.map(x => esc(x.soort)).join(', ') + '.' : ''}${vgl ? ` Ze willen nog ${esc(vgl.wat)}${vgl.waarom === 'kinderen' ? ' voor de kinderen' : vgl.waarom === 'grootouders' ? ' voor de grootouders' : ''}.` : ''}</p>` : '<p>Ze dromen van een stenen huis.</p>'}<div class="rij"><button class="knop licht" id="tok">Sluiten</button></div>`, 'zij');
+  $('tok').onclick = sluitKaart; return true; }
 const WINVOOR = { raapsteen: 'raapplaats', hout: 'houthakker', takken: 'houthakker', leem: 'leemput' };
 function duur(seiz) { const d = Math.max(1, Math.round(seiz * BW.DAGEN)), z = KL.DAGEN6; return d < z ? `ongeveer ${d} ${d === 1 ? 'dag' : 'dagen'}` : `ongeveer ${Math.round(d / z * 2) / 2} seizoen${d >= z * 1.5 ? 'en' : ''}`; }
 /* boomgaard: welke soort? de ondergrond van de getekende vlakken bepaalt hoe goed elke soort aanslaat */

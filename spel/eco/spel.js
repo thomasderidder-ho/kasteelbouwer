@@ -11,6 +11,7 @@ import * as H from './handel.js';
 import * as WP from './werkplaats.js';
 import * as KL from './kalender.js';
 import * as HA from './handen.js';
+import * as GZ from './gezinnen.js';
 import * as E from './eco.js';
 import * as BW from './bouw.js';
 import { bewoners } from './bots.js';
@@ -110,7 +111,7 @@ export function zesdeOvergang(s, k) {
   if (k === 4) H.weg(s);
   if (k === 3) { const a = HA.aanbodArbeiders(s); if (a) { s.arbeidersAanbod = a; gebeurt.push({ soort: 'arbeiders', ...a }); } }
   if (k === 4) s.arbeidersAanbod = null;
-  if (k === 0) { const o = ontdekking(s); if (o) gebeurt.push(o); if (herdek(s)) gebeurt.push({ soort: 'herdekt' }); }
+  if (k === 0) { const o = ontdekking(s); if (o) gebeurt.push(o); if (herdek(s)) gebeurt.push({ soort: 'herdekt' }); const g = GZ.jaar(s, lagenMax); if (g.length) gebeurt.push({ soort: 'aanbouw', lijst: g }); }
   if (k === 5) { gebeurt.push({ soort: 'oogst' }); HA.feest(s); }   // het einde van de Oogsttijd: feest
   for (const x of s.kroniek.slice(k0)) if (!gebeurt.some(g => g.zin === x.wat)) gebeurt.push({ soort: 'kroniek', wat: x.wat, aard: soortVan(x.wat) });
   return gebeurt;
@@ -124,6 +125,7 @@ export function seizoenEinde(s, opt = {}) {
   if (s.seizoen === 2) s.wensen = E.wensen(s);
   for (const k of s.kroniek.slice(k0)) gebeurt.push({ soort: 'kroniek', wat: k.wat, aard: soortVan(k.wat) });
   { const bg = E.boomGunst(s); if (z === 3 && bg.eten > 0) s.voorraad.graan = (s.voorraad.graan || 0) + bg.eten * s.mensen; if (z === 0 && bg.munten > 0) s.munten = (s.munten || 0) + bg.munten; }
+  GZ.bij(s);
   const bij = Math.round(s.mensen) - Math.round(mensen0); if (bij > 0) gebeurt.push({ soort: 'groei', n: bij });
   return { gebeurt, vorig: z };
 }
