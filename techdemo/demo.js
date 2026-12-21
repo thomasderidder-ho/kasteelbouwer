@@ -369,9 +369,8 @@ function lichtKleur() {
   const g = basis.gezet;
   if (!hemi.color.equals(g.hc) || hemi.intensity !== g.hi) { basis.hc.copy(hemi.color); basis.hi = hemi.intensity; }
   if (!zon.color.equals(g.zc)) basis.zc.copy(zon.color);
-  // bij regen (bewolkt) geen zonlicht meer, dus geen schaduw: het licht komt van de hele hemel. De wereld dimt de zon nu maar tot 40 %.
-  const rg = Math.min(1, B.V.U.uRain.value * 1.4); zon.intensity *= (1 - rg * .95) / (1 - Math.min(1, B.V.U.uRain.value) * .6);
-  hemi.color.copy(basis.hc).lerp(KOEL, .45 * schaduwKleur); hemi.intensity = basis.hi * (1 + .35 * schaduwKleur) * (1 + .7 * rg); zon.color.copy(basis.zc).lerp(WARM, .25 * schaduwKleur);
+  // regen: de wereld dooft de zon zelf (beeld.js dimmer), dus hier niets extra
+  hemi.color.copy(basis.hc).lerp(KOEL, .45 * schaduwKleur); hemi.intensity = basis.hi * (1 + .35 * schaduwKleur); zon.color.copy(basis.zc).lerp(WARM, .25 * schaduwKleur);
   g.hc.copy(hemi.color); g.hi = hemi.intensity; g.zc.copy(zon.color);
 }
 
