@@ -236,7 +236,7 @@ export function maakBouwplaatsen({ THREE, V, W, terr, scene, mat }) {
       if (v > 0 && v < 1) for (let k = 0; k < Math.min(2, p.werkers ?? 2); k++) werk.push([mx + (k ? -1.7 : 1.7), mz + .3, k ? 0 : Math.PI, v < .3 ? 'graven' : 'metselen']);
     } else {
       // gebouwen: huis, graanschuur, stortbak, kalkoven, toren
-      const T = { huis: [4.4, 3.6, 2.8], graanschuur: [6, 4.4, 3.2], stortbak: [4, 3, 1.3], toren: [3.2, 3.2, 7], kalkoven: [3.2, 3.2, 2.6] }[S] || [4, 3.4, 2.6];
+      const T = { huis: [5.8, 4.7, 2.8], graanschuur: [6, 4.4, 3.2], stortbak: [4, 3, 1.3], toren: [3.2, 3.2, 7], kalkoven: [3.2, 3.2, 2.6] }[S] || [4, 3.4, 2.6];
       const [fw, fd, H] = T, an = p.hoek || 0, ca = Math.cos(an), sa = Math.sin(an), y = gy(mx, mz), P = (u, w2) => [mx + u * ca - w2 * sa, mz + u * sa + w2 * ca];
       const hoeken = [P(-fw / 2, -fd / 2), P(fw / 2, -fd / 2), P(fw / 2, fd / 2), P(-fw / 2, fd / 2)];
       if (uitzet) { for (const [x, z] of hoeken) paal(g, x, z, .6, .07); for (let k = 0; k < 4; k++) touw(g, hoeken[k], hoeken[(k + 1) % 4], .45); }
@@ -618,7 +618,7 @@ export function maakVersiering({ THREE, V, W, terr, scene, mat, plaatsen, boom }
   const KLEUR = ['#a8402f', '#d4a03a', '#3f5f8a', '#e8e0cc', '#6f8a4a', '#8a3f6a', '#c46a2e'].map(C);
   const hh = k => ((Math.imul((k | 0) + 1, 2654435761) >>> 0) % 10000) / 10000;
   let mesh = null, laatst = [];
-  const MAAT = { huis: [4.4, 3.6, 2.8], graanschuur: [6, 4.4, 3.2] };
+  const MAAT = { huis: [5.8, 4.7, 2.8], graanschuur: [6, 4.4, 3.2] };
   function huizen() {   // afgewerkte woningen en schuren: midden, deur (buiten), richting naar buiten, dakhoogte
     const L = [];
     for (const p of plaatsen?.lijst || []) {
