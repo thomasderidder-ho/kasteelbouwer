@@ -38,7 +38,14 @@ export const U = {
   uDroog: { value: 0 }, uOuder: { value: 0 },
   // uitsnede (proefscène): alleen wat binnen x0..x1, z0..z1 ligt wordt getekend
   uKlem: { value: new THREE.Vector4(-1e9, 1e9, -1e9, 1e9) }, uKlemOn: { value: 0 },
+  uEros: { value: null }, uErosOn: { value: 0 },   // afspoeling per cel: R = geulen op de helling, G = afgezette grond aan de voet (zie erosieLaag)
 };
+export function makeErosTex(w) {
+  const t = new THREE.DataTexture(new Uint8Array(w.W * w.H * 4), w.W, w.H, THREE.RGBAFormat, THREE.UnsignedByteType); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true;
+  if (U.uEros.value) U.uEros.value.dispose(); U.uEros.value = t; U.uErosOn.value = 0;
+  if (!U.uWeer.value) U.uWeerMap.value.set(w.W * CELL, w.H * CELL * Math.sqrt(3) / 2);
+  return t;
+}
 export function makeSpelTex(w) {
   const data = new Uint8Array(w.W * w.H * 4);
   const t = new THREE.DataTexture(data, w.W, w.H, THREE.RGBAFormat, THREE.UnsignedByteType); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true;
@@ -83,7 +90,7 @@ const int BVOLG[8] = int[8](1, 4, 2, 0, 3, 5, 7, 6); const int BBRAAK[3] = int[3
 const float BHGRAS[8] = float[8](1., 1., 1., 1., 1., .15, .4, 1.); const float BHPHRY[8] = float[8](.6, .35, .3, .7, .4, 1., 1., 1.);
 uniform sampler2D uWeer; uniform vec2 uWeerMap; uniform float uWeerOn, uFrost;
 uniform sampler2D uKen; uniform float uKenOn, uKenKleur;
-uniform sampler2D uSpel; uniform float uSpelOn, uDroog, uOuder, uKlemOn; uniform vec4 uKlem;
+uniform sampler2D uEros; uniform float uErosOn; uniform sampler2D uSpel; uniform float uSpelOn, uDroog, uOuder, uKlemOn; uniform vec4 uKlem;
 uniform float uMist, uMistTop, uMistBank; uniform vec3 uMistCol; uniform sampler2D uMistMap;
 float gAge = 1.; float gOcc = 1.;
 float h21(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p+45.32); return fract(p.x*p.y); }
@@ -370,6 +377,25 @@ vec3 droogLaag(vec3 c, vec3 p, vec3 n, float m){
   return c;
 }
 // het spel op de grond: vertrapt gras (verkeer) en het natte groen rond een bron; alleen op de bodem
+// afspoeling over de jaren: waar een helling kaal ligt (gekapt, begraasd, betreden, geploegd) spoelt de regen de grond weg.
+// Eerst fijne geultjes die de helling af lopen, dan bloot rood-bruine grond en steen ertussen; aan de voet een lichte waaier van
+// afgezette grond. Begroeiing en terrassen houden de grond vast; waar het land weer dichtgroeit, verdwijnen de sporen langzaam.
+vec3 erosieLaag(vec3 c, vec3 p, vec3 n, float m){
+  if (uErosOn < .5) return c;
+  if (!(m < 9.5 || (m > 21.5 && m < 23.5))) return c;
+  vec2 ts = vec2(textureSize(uEros, 0)); float rowf = p.z / uWeerMap.y * ts.y, colf = p.x / uWeerMap.x * ts.x - .5 * mod(floor(rowf + .5), 2.);
+  vec2 e = texture2D(uEros, (vec2(colf, rowf) + .5) / ts).rg;
+  if (e.r + e.g < .01 || n.y < .45) return c;   // niet op wanden en de snede van de maquette
+  float hel = smoothstep(.02, .14, 1. - n.y);
+  vec2 neer = normalize(n.xz + 1e-5), dw = vec2(-neer.y, neer.x);
+  float u = dot(p.xz, dw), v = dot(p.xz, neer), wr = vn(vec2(u, v) * .25) * 2.4;
+  float lijn = abs(vn(vec2(u * .7 + wr, v * .08)) - .5), geul = 1. - smoothstep(.03, .07 + .12 * e.r, lijn);
+  float rs = e.r * hel;
+  c = mix(c, vec3(.48, .33, .19) * (.85 + .3 * vn(p.xz * 3.1)), smoothstep(0., .6, rs) * .8 * smoothstep(.25, .6, vn(p.xz * .35 + 11.) * .7 + e.r * .5));   // kale grond
+  c = mix(c, vec3(.35, .13, .07) * .7, geul * smoothstep(.08, .45, rs) * .85);                                                 // geultjes (terra rossa)
+  c = mix(c, vec3(.54, .42, .26) * (.9 + .2 * vn(p.xz * .8)), e.g * .6 * smoothstep(.85, .97, n.y));                          // afgezette grond aan de voet
+  return c;
+}
 vec3 spelLaag(vec3 c, vec3 p, vec3 n, float m){
   if (uSpelOn < .5) return c;
   bool bodem = m < 2.5, wand = m > 9.5 && m < 10.5 || m > 20.5 && m < 21.5;
@@ -510,7 +536,7 @@ export function patch(material, { terrain = false, fade = null, tree = false, in
           if (m < 29.5 && abs(vWN.y) < .55) occ *= mix(.6, 1., smoothstep(0., 1.5, vWP.y - vBase));
           occ = mix(1., occ, uAOStr); gOcc = occ;
           diffuseColor.rgb = m < 29.5 ? surf(base, m, vWP, normalize(vWN), vBase) : base * (m > 35.5 && m < 36.5 ? (.66 + .5*smoothstep(.25, .75, vn(vWP.xz*11. + vWP.y*9.)*.55 + vn(vWP.xz*27. - vWP.y*23.)*.45)) * (.8 + .25*smoothstep(-.2, .8, vWN.y)) : (m > 29.5 && m < 30.5) || (m > 34.5 && m < 35.5) ? .8 + .28*smoothstep(.2, .8, vn(vWP.xz*2.3 + vWP.y*1.7)*.6 + vn(vWP.xz*6.5 - vWP.y*4.1)*.4) + .08*max(vWN.y, 0.) : m > 30.5 && m < 31.5 ? .82 + .3*vn(vec2((vWP.x + vWP.z)*7., vWP.y*1.3)) : 1.);   // blad: klompjes licht en schaduw; schors: lengtegroeven
-          ${terrain ? 'diffuseColor.rgb = spelLaag(diffuseColor.rgb, vWP, normalize(vWN), m); diffuseColor.rgb = droogLaag(diffuseColor.rgb, vWP, normalize(vWN), m);' : ''}
+          ${terrain ? 'diffuseColor.rgb = spelLaag(diffuseColor.rgb, vWP, normalize(vWN), m); diffuseColor.rgb = droogLaag(diffuseColor.rgb, vWP, normalize(vWN), m); diffuseColor.rgb = erosieLaag(diffuseColor.rgb, vWP, normalize(vWN), m);' : ''}
           diffuseColor.rgb = weerLaag(diffuseColor.rgb, vWP, normalize(vWN), m, ${terrain ? '1.' : '0.'}, 0.);
           diffuseColor.rgb *= occ;
           ${ken ? 'diffuseColor.rgb = kenLaag(diffuseColor.rgb, vWP);' : ''}

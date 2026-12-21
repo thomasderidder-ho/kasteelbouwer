@@ -95,7 +95,7 @@ async function build(seed) {
   bossen = maakBossen({ THREE, V, W, terr, scene: world, mat: hMat });
   versiering = maakVersiering({ THREE, V, W, terr, scene: world, mat: hMat, plaatsen, boom: () => dorpsboom?.info }); versierSl = '';
   if (W.grotten?.length) { const gm = V.buildGrotten(W, terr, hMat); world.add(gm); }
-  SPEL = V.makeSpelTex(W); verkeerV = -1; spelTex();
+  SPEL = V.makeSpelTex(W); verkeerV = -1; spelTex(); EROS = V.makeErosTex(W); JR = 0; JTS = null; W.erosie = null; W.afzet = null;
   ingrepen = maakIngrepen({ THREE, V, wereld: { get W() { return W; }, get terr() { return terr; } }, scene: world, herbouwCellen: l => herbouwCellen(l), bomen: () => trees, geluid: () => audio, camera, props: () => props, meld: (wat, t) => groei?.meld(wat, t) });
   groei = maakGroei(W);
   ingrepen.ruinesTekenen(); if (W.propsWeg?.size) ingrepen.propsWeg([...W.propsWeg]);   // gras en steentjes die al weg waren, blijven weg
@@ -317,7 +317,7 @@ function save() { hot?.snapshot?.(() => ({ ...state })); }
 
 
 /* ---------- het weer (weer.js): een dag per twaalfde seizoen, het land reageert ---------- */
-let KL = null, LS = null, WD = null, VERLOOP = null, EXTERN = false;
+let KL = null, LS = null, WD = null, VERLOOP = null, EXTERN = false, EROS = null, JR = 0, JTS = null;
 const dimmer = () => 1 - Math.max(RAIN * .6, VERLOOP ? VERLOOP.wolk * .42 : 0);
 // de spellaag op de grond: R verkeer (W.verkeer, vertrapt gras), G nat rond levende bronnen en hun beek, B vers werk (W.vers, ingreep.jaar)
 /* ---------- uitsnede (proefscène): een representatief stuk eiland, als een maquette met doorsnede ----------
@@ -349,7 +349,7 @@ function kiesUitsnede(W, o) {
 function forceer() { const o = OVR, U = V.U; if (!o || !W) return;
   const zet = (k, u) => { if (o[k] != null) U[u].value = o[k]; };
   zet('droog', 'uDroog'); zet('nat', 'uWet'); zet('groen', 'uGreenUp'); zet('bloemen', 'uFlowers'); zet('herfst', 'uFall'); zet('kaal', 'uBare'); zet('gewas', 'uCropCover');
-  zet('wolk', 'uCloud'); zet('wind', 'uWind'); zet('ao', 'uAOStr'); zet('ouder', 'uOuder'); zet('beken', 'uZomerDroog'); zet('bloeiL', 'uBloomL');
+  zet('wolk', 'uCloud'); zet('wind', 'uWind'); zet('ao', 'uAOStr'); U.uOuder.value = (o.ouder ?? 0) + JR / 25;   /* de jaren van tijd.naar verweren de muren mee */ zet('beken', 'uZomerDroog'); zet('bloeiL', 'uBloomL');
   if (trees && (o.herfst != null || o.kaal != null || o.bloeiL != null)) V.fenologie(trees, null, null, o);   // de proefschuiven gaan voor op de plantenkalender
   if (o.sneeuw != null) U.uSnow.value = o.sneeuw > .01 ? TOPY * (1.05 - o.sneeuw) : 999;
   if (o.zon != null) sun.intensity *= o.zon; if (o.hemel != null) hemi.intensity *= o.hemel;
@@ -372,6 +372,35 @@ function kapRond(straal = 6) { volBomen(); const d = afstandTot(new Set([K.HUIS,
   W.trees = W.trees.filter(t => !weg.has(t)); if (W.dicht != null && W.dicht < .999) dichtheid(W.dicht); else bomenOpnieuw(); return weg.size; }
 function groeiJaren(n = 1, o = {}) { if (!groei) return null; volBomen(); const t0 = performance.now(); let r = null; for (let k = 0; k < n; k++) r = groei.jaar(o);
   if (W.dicht != null && W.dicht < .999) dichtheid(W.dicht); else bomenOpnieuw(); return { ...r, ms: +(performance.now() - t0).toFixed(0), bomen: W.trees.length }; }
+/* ---------- de lange termijn: jaren laten verstrijken (proefscène; het spel kan het ook gebruiken) ----------
+   tijd.verder(o)   één jaar: het jaartype (nat, normaal, droog, droogte) komt uit het weer van het eiland en verschilt van jaar tot jaar;
+                    de planten groeien naar dat jaar (groei.jaar), kale hellingen spoelen af (erosie), vers werk verweert (ingreep.jaar)
+   tijd.naar(j, o)  tot jaar j (enkel vooruit; terug kan alleen door het eiland opnieuw te bouwen). o.begrazing: Float32Array N 0..1
+   tijd.jaar, tijd.type(j) → 'nat' | 'normaal' | 'droog' | 'droogte'. Het weer van elke dag volgt het jaar (weerJaar). */
+function jaarTypeVan(j) { if (!KL) return 'normaal'; if (!JTS) JTS = [WX.jaarType(KL, W.seed, -1)]; while (JTS.length <= j + 1) JTS.push(WX.jaarType(KL, W.seed, JTS.length - 1, JTS[JTS.length - 1])); return JTS[j + 1]; }
+function erosieJaar(regen, graas) {
+  const N = W.N; if (!W.erosie) { W.erosie = new Float32Array(N); W.afzet = new Float32Array(N); }
+  const E = W.erosie, A = W.afzet, dek = new Float32Array(N);
+  for (const t of W.trees) { if (t.dood === 2) continue; const i = V.heightAt(W, terr, t.x, t.z).i; if (i >= 0) dek[i] += (KLEIN.has(t.type) ? .12 : .45) * Math.min(1.4, t.s) * (t.dood ? .4 : 1); }
+  const rf = Math.pow(regen, 1.6);
+  for (let i = 0; i < N; i++) {
+    const k = W.kind[i]; if (k === K.ZEE || k === K.ROTS || k === K.HUIS || k === K.HOF || k === K.PLEIN || k === K.RIVIER || k === K.BEDDING || k === K.STRAND) continue;
+    let st = 0, laag = -1, lv = W.lev[i]; for (const j of W.nb[i]) { const d = W.lev[i] - W.lev[j]; if (d > st) st = d; if (W.lev[j] < lv) { lv = W.lev[j]; laag = j; } }
+    const kruid = k === K.AKKER ? (W.crop[i] === 1 ? .35 : .05) : k === K.PAD ? 0 : k === K.TERRAS ? .9 : k === K.NAT && W.zone[i] > .82 ? .3 : .72;   // gras, kruiden en phryganakussens houden de grond ook vast
+    const druk = Math.min(1, (graas ? graas[i] : 0) + (W.graze?.[i] ? .3 : 0) + (W.verkeer ? W.verkeer[i] * .7 : 0) + (W.vers ? W.vers[i] * .6 : 0));
+    const kaal = Math.max(0, 1 - Math.min(1, dek[i]) * .85 - kruid * (1 - druk * .7));
+    const kk = Math.max(0, (kaal - .35) / .65), r = .06 * rf * Math.min(1, st / 2) * (.01 + kk * kk) * (1 + druk) * (k === K.TERRAS ? .1 : 1);   // pas echt kaal land spoelt af
+    E[i] = Math.max(0, Math.min(1, E[i] + r - (kaal < .35 ? .012 : 0)));
+    if (laag >= 0 && r > 0) A[laag] = Math.min(1, A[laag] + r * .8); A[i] = Math.max(0, A[i] - .006);
+  }
+  erosTex();
+}
+function erosTex() { if (!EROS || !W.erosie) return; const d = EROS.image.data; for (let i = 0; i < W.N; i++) { d[i * 4] = Math.round(Math.min(1, W.erosie[i] * 1.6) * 255); d[i * 4 + 1] = Math.round(Math.min(1, W.afzet[i] * 1.6) * 255); } EROS.needsUpdate = true; V.U.uErosOn.value = 1; }
+function weerJaar(j) { if (!WD || EXTERN) return; const doel = dagVanJaar(); WD.jaar = doel === 0 ? j - 1 : j; WD.jt = jaarTypeVan(WD.jaar); WD.d = (doel + 47) % 48; WD.dagen = null; weerNaarDag(doel); }
+function jaarVerder(o = {}) { JR++; const jt = jaarTypeVan(JR), regen = WX.JAARTYPE.regen[jt] ?? 1; groei?.jaar({ regen, begrazing: o.begrazing }); if (W.uitsnede) W.trees = W.trees.filter(t => { const c = V.heightAt(W, terr, t.x, t.z).i; return c >= 0 && W.uitsnede[c]; });   /* proefscène: wat buiten de uitsnede opschiet, niet meenemen */ erosieJaar(regen, o.begrazing); ingrepen?.jaar(JR); return { jaar: JR, type: jt, regen }; }
+function naarJaar(j, o = {}) { if (j <= JR) return { jaar: JR, terug: j < JR }; const t0 = performance.now(); volBomen(); let r; while (JR < j) r = jaarVerder(o);
+  if (W.dicht != null && W.dicht < .999) dichtheid(W.dicht); else bomenOpnieuw(); applySeason(); weerJaar(JR); return { ...r, ms: Math.round(performance.now() - t0), bomen: W.trees.length }; }
+const tijdAPI = { get jaar() { return JR; }, type: j => jaarTypeVan(j ?? JR), verder: o => naarJaar(JR + 1, o), naar: naarJaar };
 // vertrapt gras rond de bewoning: sterkte 0..1, het sterkst op paden en pleinen, uitlopend over 4 cellen
 function verkeerRond(sterk) { const d = afstandTot(new Set([K.HUIS, K.HOF, K.PLEIN, K.PAD, K.DORS]), 4), a = new Float32Array(W.N);
   for (let i = 0; i < W.N; i++) if (d[i] <= 4) { const k = W.kind[i]; a[i] = Math.min(1, sterk * (k === K.PAD || k === K.PLEIN ? 1.1 : 1 - d[i] / 4.5)); }
@@ -880,7 +909,7 @@ const bosAPI = { zet: (id, cellen) => { const n = groei?.bos(cellen, true) || 0;
   weg: (id, ookGroei = true) => { const c = bossen?.cellen(id); if (c && ookGroei) groei?.bos(c, false); bossen?.weg(id); SHADOW_DIRTY = true; }, alle: () => bossen?.alle() || [], info: id => bossen?.info(id) };
 const API = { get versiering() { return versieringAPI; }, get bos() { return bosAPI; }, get kraam() { return kraamAPI; }, staat: wereldStaat, herstel: wereldHerstel, get groei() { return groeiAPI; }, get W() { return W; }, hoogteOp, grondOnder, begaanbaar, celOp: (x, z) => V.heightAt(W, terr, x, z).i, get terr() { return terr; }, scene, camera, controls, renderer, V, state, get lopers() { return lopers; }, get boot() { return schipB; }, get bouwplaats() { return plaatsen; }, get ingreep() { return ingrepen; }, get dorpsboom() { return dorpsboomAPI; }, verkeer: arr => { W.verkeer = Float32Array.from(arr); W.verkeerV = (W.verkeerV || 0) + 1; spelTex(); }, puin: (id, v) => ingrepen?.puin(id, v), ruineAf: (c, v) => ingrepen?.ruineAf(c, v), ontdekt, voorvertoning,
   get uitsnede() { return UITS; }, zetUitsnede: o => { opts.uitsnede = o; }, forceer: o => { for (const k in o) { if (o[k] == null) delete OVR[k]; else OVR[k] = o[k]; } return { ...OVR }; },
-  beeldTechniek,
+  beeldTechniek, get tijd() { return tijdAPI; },
   nevelKleur: v => { if (v != null) V.U.uKenKleur.value = Math.max(0, Math.min(1, +v)); return V.U.uKenKleur.value; },   // kleur in de nevel van het onbekende land: 0 grijswit, .5 standaard, 1 bijna volle kleur
   zetJaar: yt => { state.year = false; state.yt = ((yt % 4) + 4) % 4; state.season = Math.round(state.yt) % 4; applySeason(); }, dichtheid, kapRond, groeiJaren, verkeerRond,
   K, herbouw, herbouwCellen, celXYZ, kiesCel, zetTijd, zetWeer, naar, geluid, muziek: () => window.__muziek, get audio() { return audio; }, stilstand: aan => { state.stilstand = !!aan; }, bouw: s => { state.seed = s; return build(s); }, klaar: null };
