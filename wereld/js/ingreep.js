@@ -21,7 +21,7 @@
      api.ingreep.jaar(j)  trage verwering: zie onderaan ('trage verwering'). */
 import { K, T, LEVEL } from './world.js';
 import { figuur, maakFiguren } from './figuur.js';
-export function maakIngrepen({ THREE, V, wereld, scene, herbouwCellen, bomen, geluid, camera, props = () => [] }) {
+export function maakIngrepen({ THREE, V, wereld, scene, herbouwCellen, bomen, geluid, camera, props = () => [], meld = () => {} }) {
   const C = s => new THREE.Color(s), { M, PAL } = V;
   const groep = new THREE.Group(); groep.name = 'ingrepen'; scene.add(groep);
   const W = () => wereld.W, terr = () => wereld.terr;
@@ -31,7 +31,7 @@ export function maakIngrepen({ THREE, V, wereld, scene, herbouwCellen, bomen, ge
   const gy = (x, z) => V.terrainY(W(), terr(), x, z);
   const hh = k => ((Math.imul((k | 0) + 1, 2654435761) >>> 0) % 10000) / 10000;
   const mat = V.patch(new THREE.MeshLambertMaterial({ vertexColors: true }), {});
-  const KLEIN = new Set(['struik', 'kussen', 'wijnrank', 'tijm', 'asfodel', 'kapper', 'brem', 'riet', 'mastiek'].map(n => T[n]));
+  const KLEIN = new Set(['struik', 'kussen', 'wijnrank', 'tijm', 'asfodel', 'kapper', 'brem', 'riet', 'mastiek', 'ferula', 'mirte', 'wegedoorn'].map(n => T[n]));
   const klank = (naam, x, z, v = .6) => { const a = geluid(); if (!a || !a.werk) return; const d = Math.hypot(camera.position.x - x, camera.position.y - gy(x, z), camera.position.z - z); a.werk(naam, v * Math.min(1, 30 / (d + 10))); };
 
   /* ---------- deeltjes: blad, schors en stof ---------- */
@@ -87,7 +87,7 @@ export function maakIngrepen({ THREE, V, wereld, scene, herbouwCellen, bomen, ge
     sg2.prism(Array.from({ length: 7 }, (_, k) => [Math.cos(k / 7 * 6.283) * r0, Math.sin(k / 7 * 6.283) * r0]), -.2, .32, C('#5e4632'), M.HOUT, [0, 99], { topCol: C('#d8c296') });
     const stronk = new THREE.Mesh(sg2.geometry(), mat); stronk.position.copy(pos); stronk.castShadow = true; groep.add(stronk);
     stronken.push({ m: stronk, jaar0: JAAR }); vers(w.cx ? V.heightAt(w, terr(), pos.x, pos.z).i : -1, .5);
-    T.verberg(t); const i = w.trees.indexOf(t); if (i >= 0) w.trees.splice(i, 1);
+    T.verberg(t); const i = w.trees.indexOf(t); if (i >= 0) w.trees.splice(i, 1); meld('vel', t);
     // waar de kruin neerkomt: de grond iets verder in de valrichting kan hoger of lager liggen
     const dx = Math.cos(dir), dz = Math.sin(dir), yv = gy(pos.x + dx * L * .7, pos.z + dz * L * .7);
     const eind = Math.max(1.25, Math.min(1.85, Math.PI / 2 + Math.atan2(pos.y - yv, L * .7)));
@@ -121,7 +121,7 @@ export function maakIngrepen({ THREE, V, wereld, scene, herbouwCellen, bomen, ge
       get hulp() { return hulpVoor(o); },
       helpers(n) { o.helpers = n; },
       weg() { if (o.log) { groep.remove(o.log); o.log.traverse(m => m.geometry?.dispose()); o.log = null; } else if (o.fase === 'ligt') { groep.remove(voet); boom.geometry.dispose(); } o.fase = 'stronk'; return true; },
-      stronkWeg() { h.weg(); groep.remove(stronk); stronk.geometry.dispose(); const sk = stronken.findIndex(x => x.m === stronk); if (sk >= 0) stronken.splice(sk, 1); o.fase = 'weg'; const k = vallend.indexOf(o); if (k >= 0) vallend.splice(k, 1); return true; } };
+      stronkWeg() { meld('rooi', t); h.weg(); groep.remove(stronk); stronk.geometry.dispose(); const sk = stronken.findIndex(x => x.m === stronk); if (sk >= 0) stronken.splice(sk, 1); o.fase = 'weg'; const k = vallend.indexOf(o); if (k >= 0) vallend.splice(k, 1); return true; } };
     return h;
   }
   function bomenUpdate(dt) {
@@ -174,7 +174,7 @@ export function maakIngrepen({ THREE, V, wereld, scene, herbouwCellen, bomen, ge
     for (let k = 0; k < 5; k++) { const a = k * 1.3 + .4; wg.box(Math.cos(a) * rk * .7, Math.sin(a) * rk * .7, -rk * 1.3, -rk * .3, .035, .035, a, C('#7a5e44'), M.HOUT, [0, 99]); }
     const kluit = new THREE.Mesh(wg.geometry(), mat); kluit.castShadow = true;
     const draai = new THREE.Group(); draai.add(plant, kluit); const voet = new THREE.Group(); voet.position.copy(pos); voet.add(draai); groep.add(voet);
-    T.verberg(t); const i = w.trees.indexOf(t); if (i >= 0) w.trees.splice(i, 1);
+    T.verberg(t); const i = w.trees.indexOf(t); if (i >= 0) w.trees.splice(i, 1); meld('trek', t);
     const a = opt.richting ?? hh(t.x * 3 + t.z * 7) * 6.28, groot = Math.min(2.5, H * Rb * 2 + .4);
     voet.rotation.y = -a;   // lokaal +x wijst naar de trekker
     let klaar; const pr = new Promise(r => { klaar = r; });

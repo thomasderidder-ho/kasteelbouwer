@@ -240,3 +240,17 @@ Alleen in natuur-modus (`generateWorld(seed, { natuur: true })`, in de browser `
   - `api.ingreep.ruim(cellen, { naar, helpers, stronken })` → `{ klaar, gedaan, planten }`: alles op die cellen (struiken door twee mensen, bomen vellen-zagen-dragen, daarna gras en bloemen weg).
   - `api.ingreep.propsWeg(cellen)`: alleen gras, bloemen en steentjes weg.
 - Geluid: `audio.werk('zaag')`, `audio.werk('ruk')`.
+
+## Gekantelde lagen, karst, struikgewas en plantengroei (21 dec, versie 1797836949-641f)
+
+- **Gekantelde aardlagen** (cuesta): elk eiland ligt op een pakket lagen dat naar één kant helt. `w.karakter.kantel = { dir, kam, sterk, breed, kloven }`: `dir` = richting waarin de lagen zakken (rad, x oost, z zuid), `kam` = waar de kam ligt (−.8 … −.55: dicht bij de steile kant), `sterk` (.7-1) hoe sterk de kanteling het reliëf bepaalt, `breed` breedte van de kam, `kloven` diepte van de kloven. De zachte kant (rugzijde) glooit naar zandstranden; de kopzijde breekt af in kliffen, beken snijden er kloven in met vallen. Gesteentelagen (`layerAt`) hellen mee, dus de banden in de kliffen lopen schuin door. De beschrijving van het eiland zegt waar het glooit en waar het afbreekt.
+- `w.kloof` (Uint8Array, 1 = kloofcel), `w.kustD` (afstand tot zee in cellen, 1-6, anders 0), `w.veg` (0 niets, 1 phrygana, 2 garrigue, 3 matorral/maquis), `w.karst` (2 = grillige kustrots op kalk, 1 = losse karstblokken).
+- **Struikgewas** per klasse: phrygana (lage doornkussens, tijm, asfodel, ferula) op droge, schrale, begraasde grond; garrigue (kermeseik, rozemarijn, cistus, wegedoorn) op kalk; matorral (steenlinde, mirte, mastiek, johannesbrood, wilde olijf) op diepere grond en in vochtige dalen. Aan de kust worden struiken door zout en wind laag en breed geschoren. Nieuwe TREES (achteraan toegevoegd): `ferula`, `wegedoorn`, `steenlinde`, `mirte`.
+- **Kustkarst als groeve**: `resourceMap(w).karst` (0..2) en hogere `steenKwaliteit` daar. Spelkant: hakken met `api.ingreep.hak` + `propsWeg(cellen)` voor de losse blokken.
+- **Hout**: resourceMap telt nu ook steenlinde (.4), wegedoorn (.2), johannesbrood (.5) en olijf (.4) mee.
+- **Plantengroei** (js/groei.js, `api.groei`): elke soort heeft een hoogtebereik, vochtnood, zouttolerantie, uitloop na kappen, smakelijkheid voor geiten, groeisnelheid, eindgrootte, levensduur. Elke cel heeft een draagkracht uit klimaat, vocht, bodem, rots, kust en karst: groei stopt daar (niet eindeloos). Opvolging: kaal → phrygana → garrigue → matorral → bos, alleen waar draagkracht het toelaat.
+  - `api.groei.jaar({ regen, begrazing })` één keer per jaar (lente): groei, zaailingen, sterfte door droogte/ouderdom/vraat, uitlopen van stronken; herbouwt de bomen (~0,25 s).
+  - `blok(Uint8Array N)`: cellen waar niets mag opschieten (akkers, tuinen, huizen, paden).
+  - `bescherm(cellen, aan)`: omheind tegen geiten. `hakhout(cellen, aan)`: hakhoutbeheer, gekapte loofbomen lopen sneller en meerstammig uit. `plant(cel, soort, n)`: aanplant.
+  - `toestand(cel)` → `{ opbouw, draag, stadium, soorten }`, `hout()` → staand hout per cel, `draag` = draagkracht.
+  - Ingrepen melden zelf (`vel` → stronk kan uitlopen, `trek`/`rooi` → niet). Dennen en cipressen lopen niet uit; eik, olijf, johannesbrood, mastiek, steenlinde wel.

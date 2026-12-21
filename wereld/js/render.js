@@ -2227,6 +2227,10 @@ export const TREE_SHAPES = {
   [T.aleppoden]: () => shape([{ cyl: 1, rt: .75, seg: 5, s: [.18, 5.2, .18], t: [.2, 2.6, 0], rot: -.16, c: '#7a6656', m: M.STAM }, { ico: 1, s: [1.5, .7, 1.4], t: [.9, 5.3, 0], c: '#7d8c5f' }, { ico: 1, s: [1.1, .6, 1.1], t: [.1, 4.5, .6], c: '#76855a' }, { ico: 1, s: [.9, .5, .9], t: [1.4, 4.4, -.6], c: '#83916a' }]),
   [T.kapper]: () => shape([{ ico: 1, s: [.75, .3, .6], t: [0, .2, 0], c: '#6f8a5a' }, ...[0, 1, 2].map(k => ({ ico: 1, s: [.11, .08, .11], t: [Math.cos(k * 2.1) * .5, .45, Math.sin(k * 2.1) * .4], c: '#F1DDE6', m: M.BLOEI_Z }))]),
   [T.jeneverbes]: () => shape([trunk(.6, .12), { ico: 1, det: 1, s: [.9, 1.7, .9], t: [0, 1.9, 0], c: '#5c6a50' }]),
+  [T.ferula]: () => shape([{ ico: 1, s: [.45, .22, .45], t: [0, .18, 0], c: '#8fa456' }, { cyl: 1, seg: 3, s: [.05, 2.4, .05], t: [0, 1.2, 0], c: '#9aa060', m: M.STAM }, { ico: 1, s: [.35, .1, .35], t: [0, 2.4, 0], c: '#d9b83a', m: M.BLOEI_L }]),
+  [T.wegedoorn]: () => shape([{ ico: 1, s: [.8, .75, .8], t: [0, .75, 0], c: '#3f5232' }, { ico: 1, s: [.5, .45, .5], t: [.4, .55, .25], c: '#44582f' }]),
+  [T.steenlinde]: () => shape([trunk(.8, .1, '#6a6258'), { ico: 1, s: [1.1, .95, 1.05], t: [0, 1.6, 0], c: '#4a5a3a' }, { ico: 1, s: [.7, .6, .7], t: [.55, 1.3, .3], c: '#506041' }]),
+  [T.mirte]: () => shape([{ ico: 1, s: [.75, .7, .75], t: [0, .65, 0], c: '#4f6338' }, { ico: 1, s: [.45, .42, .45], t: [.45, .5, -.2], c: '#55693c' }]),
 };
 /* ---------- bomen die groeien zoals hun soort: stam(men), gesplitste takken, kruin uit klompen; drie varianten per soort ----------
    variant 0 is de oude boom (meer stammen, krommer, breder), 1 en 2 gewone exemplaren. Elke boom kiest zijn variant uit zijn plek. */
@@ -2257,6 +2261,11 @@ const SOORT = {
   mastiek: { vorm: 'struik', n: [3, 5], kl: [.6, .95], plat: .7, blad: ['#55623f', '#5b6845', '#506039'] },
   oleander: { vorm: 'struik', n: [3, 5], kl: [.5, .7], plat: 1.1, hoog: .9, bloei: ['#E3B2B5', M.BLOEI_Z, 6], blad: ['#5f6e4a', '#5a6946'] },
   granaat: { vorm: 'struik', n: [3, 4], kl: [.55, .75], plat: 1, hoog: 1.1, stammetjes: 1, bloei: ['#C8553F', M.BLOEI_Z, 5, .18], blad: ['#6e7d4c', '#687746'] },
+  // matorral en garrigue: reuzenvenkel (Ferula communis), wegedoorn (Rhamnus alaternus), steenlinde (Phillyrea latifolia), mirte (Myrtus communis)
+  ferula: { vorm: 'ferula', blad: ['#8fa456', '#97ab5c', '#86994f'] },
+  wegedoorn: { vorm: 'tak', st: [2, 3], st0: [3, 4], h: [.35, .6], r: .06, krom: .5, tk: [2, 3], tL: [.35, .6], hk: [.4, .9], kl: [.38, .52], plat: .9, sub: 2, top: .5, bark: ['#5a4a3e'], blad: ['#3f5232', '#44582f', '#3b4c30'] },
+  steenlinde: { vorm: 'tak', st: [1, 3], st0: [2, 4], h: [.6, 1.1], r: .09, krom: .4, tk: [3, 4], tL: [.6, 1], hk: [.5, 1], kl: [.55, .75], plat: .85, sub: 2, top: .75, bark: ['#6a6258', '#5e574e'], blad: ['#4a5a3a', '#506041', '#46553a'] },
+  mirte: { vorm: 'struik', n: [4, 6], kl: [.38, .5], plat: 1.1, hoog: .75, stammetjes: 1, bloei: ['#f4efe4', M.BLOEI_L, 7, .07], blad: ['#4f6338', '#55693c', '#4a5c35'] },
   kussen: { vorm: 'kussen', blad: ['#A4A07E', '#9c9876', '#aaa684'], bloei: '#E9C9CF' },
   tijm: { vorm: 'mat', blad: ['#8b8c6c', '#83846a', '#92937a'], bloei: '#9B7FB4' },
   asfodel: { vorm: 'asfodel', blad: ['#7d8a5a', '#768352'] },
@@ -2301,6 +2310,11 @@ function groeiBoom(soort, v) {
     P.push(tak([0, 0, 0], [rr(-.1, .1), H + 2, rr(-.1, .1)], S.r * (oud ? 1.3 : 1), bark, 0));
     for (let k = 0; k < nl; k++) { const f = k / Math.max(1, nl - 1), y = H * .6 + f * (H * .5 + 1.4), rk = (3.6 - f * 2.2) * rr(.85, 1.1) * (oud ? 1.15 : 1), a = R() * 6.28, o = rr(.2, .9) * (1 - f * .5);
       P.push({ cyl: 1, rt: rr(.85, .95), seg: 7, s: [rk, rr(.4, .6), rk * rr(.8, .95)], t: [Math.cos(a) * o, y, Math.sin(a) * o], c: pick(S.blad), m, klomp: 1 }); }
+  } else if (S.vorm === 'ferula') {   // reuzenvenkel: een pol fijn, veerachtig blad en (vanaf een paar jaar) een stengel van 2-3 m met gele schermen
+    for (let k = 0; k < 7; k++) { const a = k / 7 * 6.28 + rr(-.3, .3), d = rr(.12, .35); P.push({ ico: 1, s: [.26, .14, .26], t: [Math.cos(a) * d, .16, Math.sin(a) * d], c: pick(S.blad), m }); }
+    if (v !== 2) { const h = rr(2, 2.8), top = [rr(-.1, .1), h, rr(-.1, .1)]; P.push({ ...tak([0, 0, 0], top, .05, '#9aa060', 0), seg: 4, rt: .5 });
+      for (let k = 0; k < 5; k++) { const a = k * 1.26 + rr(-.2, .2), d = k ? rr(.2, .38) : 0, y = h - (k ? rr(.15, .5) : -.05); P.push({ ...tak([top[0] * y / h, y - .3, top[2] * y / h], [top[0] + Math.cos(a) * d, y, top[2] + Math.sin(a) * d], .015, '#9aa060'), seg: 3 });
+        P.push({ ico: 1, s: [.2, .05, .2], t: [top[0] + Math.cos(a) * d, y + .03, top[2] + Math.sin(a) * d], c: '#d9b83a', m: M.BLOEI_L }); } }
   } else if (S.vorm === 'kussen') {   // doornig kussen: dicht opeen, plat bol, bloempjes erop
     const n = 5 + Math.floor(R() * 3) + (oud ? 2 : 0), r = .55 * (oud ? 1.2 : 1);
     for (let k = 0; k < n; k++) { const a = k / n * 6.28 + rr(-.3, .3), d = k ? r * rr(.35, .6) : 0, rk = r * (k ? rr(.45, .6) : .7);
@@ -2355,13 +2369,14 @@ export function buildTrees(w, terr) {
   // en alleen als de camera een stuk verschoven is. Wat veraf staat, kost zo een kwart tot een tiende van de driehoeken.
   const groups = new Map();
   // variant: oude of uitzonderlijk grote bomen groeien als variant 0 (knoestig, meer stammen), de rest kiest 1 of 2 uit zijn plek
-  const variant = t => { if (!SOORT[TREES[t.type]]) return 1; if (t.old || t.s > 1.32) return 0; const h = Math.sin(t.x * 7.13 + t.z * 3.71) * 9631.7; return 1 + ((h - Math.floor(h)) < .5 ? 0 : 1); };
+  const EEN = new Set([T.kussen, T.tijm, T.asfodel, T.kapper, T.wijnrank, T.ferula, T.struik, T.brem, T.mirte, T.wegedoorn, T.mastiek, T.riet]);   // kleine soorten: één vorm (het verschil zit in maat, stand en kleur)
+  const variant = t => { if (!SOORT[TREES[t.type]] || EEN.has(t.type)) return 1; if (t.old || t.hak || t.s > 1.32) return 0; const h = Math.sin(t.x * 7.13 + t.z * 3.71) * 9631.7; return 1 + ((h - Math.floor(h)) < .5 ? 0 : 1); };
   for (const t of w.trees) { const key = t.type * 8 + variant(t); if (!groups.has(key)) groups.set(key, []); groups.get(key).push(t); }
   const meshes = [], sets = [], REF = new Map();
   for (const [key, list] of groups) {
-    const type = key >> 3, parts = boomVorm(type, key & 7) || TREE_SHAPES[type]().userData.parts, small = [T.kussen, T.wijnrank, T.struik, T.tijm, T.asfodel, T.kapper].includes(type);
+    const type = key >> 3, parts = boomVorm(type, key & 7) || TREE_SHAPES[type]().userData.parts, small = [T.kussen, T.wijnrank, T.struik, T.tijm, T.asfodel, T.kapper, T.ferula].includes(type);
     const gHi = shape(parts), gLo = small ? shapeLo(TREE_SHAPES[type]().userData.parts) : shapeLo(parts);   // kleine planten veraf: de eenvoudige oude vorm (ze vervagen daar toch)
-    const fade = [T.kussen, T.wijnrank, T.tijm, T.asfodel].includes(type) ? [140, 260] : [T.struik, T.brem, T.kapper, T.riet, T.mastiek].includes(type) ? [260, 420] : null;
+    const fade = [T.kussen, T.wijnrank, T.tijm, T.asfodel].includes(type) ? [140, 260] : [T.struik, T.brem, T.kapper, T.riet, T.mastiek, T.mirte, T.wegedoorn, T.ferula].includes(type) ? [260, 420] : null;
     const mat = patch(new THREE.MeshLambertMaterial({ vertexColors: true }), { tree: true, instGen: true, fade });
     const n = list.length, M16 = new Float32Array(n * 16), COL = new Float32Array(n * 3), IGR = new Float32Array(n * 2), POS = new Float32Array(n * 2);
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
@@ -2371,7 +2386,7 @@ export function buildTrees(w, terr) {
       const sc = t.s * (t.old ? 1.2 : 1);
       // elk exemplaar eigen verhoudingen (breder of slanker, hoger of gedrongen) en een eigen tint groen
       const hA = Math.sin(t.x * 12.9898 + t.z * 78.233) * 43758.5453, u1 = hA - Math.floor(hA), hB = Math.sin(t.x * 39.346 + t.z * 11.135) * 24634.6345, u2 = hB - Math.floor(hB);
-      const br = .86 + u1 * .28, ho = (.88 + u2 * .26) * (t.browse ? 1.1 : 1);
+      const br = (.86 + u1 * .28) * (t.wind ? 1.25 : 1), ho = (.88 + u2 * .26) * (t.browse ? 1.1 : 1) * (t.wind ? .58 : 1);   // aan de kust drukken wind en zout het struikgewas plat tot plooien
       m4.compose(new THREE.Vector3(t.x, y, t.z), q, new THREE.Vector3(sc * br, sc * ho, sc * (br * .9 + u2 * .2))); m4.toArray(M16, k * 16);
       const v = .86 + t.var * .26, gl = (u1 - .5) * .1; COL.set([v * (1 + gl), v * (.97 + t.var * .05), v * (.96 - gl * .8)], k * 3);
       IGR[k * 2] = t.gen || 0; IGR[k * 2 + 1] = 99; POS[k * 2] = t.x; POS[k * 2 + 1] = t.z;
@@ -2412,14 +2427,17 @@ export function buildProps(w, terr, R, mobile) {
   const kinds = {
     gras: { geo: () => { const g = new Geo(); for (let k = 0; k < 7; k++) { const a = k * 2.39 + .3, r = .035 + (k % 3) * .012, d = .04 + (k % 4) * .035, tx = Math.cos(a) * d, tz = Math.sin(a) * d, h = .26 + ((k * 5) % 7) * .045, uit = .35 + (k % 3) * .25, wc = C('#ffffff').multiplyScalar(.82 + (k % 4) * .07);   // zeven halmen: elk eigen lengte, breedte en hoe ver hij overhelt; de korte zijn donkerder (onderin de pol)
       g.tri([tx - Math.sin(a) * r, 0, tz + Math.cos(a) * r], [tx + Math.sin(a) * r, 0, tz - Math.cos(a) * r], [tx + Math.cos(a) * h * uit, h, tz + Math.sin(a) * h * uit], wc, M.GRAS); } return g.geometry(); }, fade: [26, 62], double: 1 },
-    steen: { geo: () => shape([{ oct: 1, s: [.55, .3, .45], t: [0, .08, 0], c: '#ffffff', m: M.LOOF }]), fade: [45, 110] },   // acht vlakken met bolle normalen: op deze maat niet te onderscheiden van twintig
+    steen: { geo: () => shape([{ oct: 1, s: [.55, .3, .45], t: [0, .08, 0], c: '#ffffff', m: M.LOOF }]), fade: [45, 110] },
+    // karst: uitgevreten kalk, een tros scherpe pieken op een gekloofde voet (hoekig: harde normalen)
+    karst: { geo: () => shape([{ oct: 1, hard: 1, s: [.9, .35, .75], t: [0, .1, 0], c: '#ffffff', m: M.LOOF }, { cyl: 1, rt: .12, seg: 5, s: [.32, 1.1, .28], t: [.15, .5, .05], rot: .18, c: '#f2f0ea', m: M.LOOF },
+      { cyl: 1, rt: .1, seg: 4, s: [.26, .8, .3], t: [-.35, .38, .2], rot: -.3, c: '#e6e3da', m: M.LOOF }, { cyl: 1, rt: .15, seg: 4, s: [.22, .6, .2], t: [.3, .28, -.38], rot: .4, c: '#ffffff', m: M.LOOF }, { oct: 1, hard: 1, s: [.3, .45, .25], t: [-.1, .42, -.3], c: '#ebe8e0', m: M.LOOF }]), fade: [160, 320] },   // acht vlakken met bolle normalen: op deze maat niet te onderscheiden van twintig
     bloem: { geo: () => { const g = new Geo(), wc = C('#ffffff'), hart = C('#e8c45a'), groen = C('#7d8a5a');   // stengel, twee blaadjes, vijf kroonblaadjes rond een geel hart
       g.tri([-.012, 0, 0], [.012, 0, 0], [0, .34, .01], groen, M.LOOF); g.tri([0, 0, -.012], [0, 0, .012], [.01, .34, 0], groen, M.LOOF);
       g.tri([0, .06, 0], [.1, .12, .03], [.02, .14, 0], groen, M.LOOF); g.tri([0, .1, 0], [-.09, .17, -.04], [-.01, .18, 0], groen, M.LOOF);
       for (let k = 0; k < 5; k++) { const a = k / 5 * 6.283, b2 = a + .55, c2 = a - .55; g.tri([0, .34, 0], [Math.cos(c2) * .07, .35, Math.sin(c2) * .07], [Math.cos(a) * .1, .37, Math.sin(a) * .1], wc, M.LOOF); g.tri([0, .34, 0], [Math.cos(a) * .1, .37, Math.sin(a) * .1], [Math.cos(b2) * .07, .35, Math.sin(b2) * .07], wc, M.LOOF); }
       g.tri([-.02, .375, -.02], [.02, .375, -.02], [0, .39, .025], hart, M.LOOF); return g.geometry(); }, fade: [18, 40], double: 1 },
   };
-  const per = { gras: [], steen: [], bloem: [] };
+  const per = { gras: [], steen: [], bloem: [], karst: [] };
   const dens = mobile ? .6 : 1;
   // rond de dorpen zijn de losse stenen al lang opgeraapt: ze zitten in de veldmuren en de huizen
   const vd = new Int16Array(w.N).fill(99); { let fr = []; for (const v of w.villages) if (!v.ruin) { vd[v.well] = 0; fr.push(v.well); }
@@ -2431,12 +2449,14 @@ export function buildProps(w, terr, R, mobile) {
     if (k === K.NAT || k === K.WEIDE || k === K.PAD) put('gras', k === K.PAD ? 2 : w.zone[i] > .7 ? 2 : 5, k === K.WEIDE ? '#a3a874' : w.zone[i] < .3 ? '#cdbb8a' : '#a4a07e', .7, 1.4);
     if (k === K.TERRAS) put('gras', 3, '#d2bc7d', .8, 1.2);
     if (k === K.ROTS || k === K.BEDDING || k === K.GRACHT || k === K.STRAND || w.cliff[i]) put('steen', k === K.BEDDING ? 7 : 4, k === K.BEDDING ? '#c9bfae' : w.geo[i] === 1 ? '#7a736b' : '#c4b59c', .4, 1.6);
+    if (w.karst && w.karst[i]) put('karst', w.karst[i] === 2 ? 3 : 1, w.geo[i] === 3 ? '#b89c80' : '#a9a397', .7, w.karst[i] === 2 ? 2.2 : 1.4);   // grijs verweerd, niet het verse wit
     if ((k === K.NAT || k === K.WEIDE) && w.zone[i] < .6) put('bloem', 2, R.pick(['#E9C9CF', '#f1ece2', '#B9A3C4', '#d98a7e', '#efe3b0']), .8, 1.3);
   }
   for (const name in per) {
     const list = per[name], base = kinds[name].geo();
     const chunks = new Map();
-    for (const p of list) { const ci = Math.floor((p.cell % w.W) / CH) + Math.floor((p.cell / w.W | 0) / CH) * cw; if (!chunks.has(ci)) chunks.set(ci, []); chunks.get(ci).push(p); }
+    const CK = name === 'karst' ? 24 : CH, cwk = Math.ceil(w.W / CK);   // karst is ver zichtbaar: grote brokken, weinig tekenbeurten
+    for (const p of list) { const ci = Math.floor((p.cell % w.W) / CK) + Math.floor((p.cell / w.W | 0) / CK) * cwk; if (!chunks.has(ci)) chunks.set(ci, []); chunks.get(ci).push(p); }
     const mat = patch(new THREE.MeshLambertMaterial({ vertexColors: true, side: kinds[name].double ? THREE.DoubleSide : THREE.FrontSide }), { fade: kinds[name].fade, instGen: true, tree: name === 'gras' });
     if (name === 'bloem') mat.userData.bloom = 1;
     for (const [, ps] of chunks) {

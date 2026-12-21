@@ -15,7 +15,7 @@ export const PARAMS = {
 export const K = { NAT: 0, ROTS: 1, RIVIER: 2, BEDDING: 3, ZEE: 4, STRAND: 5, TERRAS: 6, HUIS: 7, HOF: 8, PAD: 9, PLEIN: 10, FORT: 11, GRACHT: 12, DORS: 13, WEIDE: 14, AKKER: 15, BOOMGAARD: 16, GROEVE: 17, WERF: 18, TUIN: 19, ZOUT: 20 };
 export const FLAT = new Set([K.RIVIER, K.ZEE, K.TERRAS, K.HUIS, K.HOF, K.PLEIN, K.FORT, K.DORS, K.GROEVE, K.WERF]);
 export const GEO = ['kalk', 'basalt', 'leem'];
-export const TREES = ['olijf', 'vijg', 'cipres', 'den', 'parasolden', 'ceder', 'taxus', 'eik', 'johannesbrood', 'esdoorn', 'plataan', 'populier', 'oleander', 'tamarisk', 'struik', 'kussen', 'wijnrank', 'jeneverbes', 'amandel', 'granaat', 'brem', 'tijm', 'asfodel', 'riet', 'mastiek', 'steeneik', 'aleppoden', 'kapper'];
+export const TREES = ['olijf', 'vijg', 'cipres', 'den', 'parasolden', 'ceder', 'taxus', 'eik', 'johannesbrood', 'esdoorn', 'plataan', 'populier', 'oleander', 'tamarisk', 'struik', 'kussen', 'wijnrank', 'jeneverbes', 'amandel', 'granaat', 'brem', 'tijm', 'asfodel', 'riet', 'mastiek', 'steeneik', 'aleppoden', 'kapper', 'ferula', 'wegedoorn', 'steenlinde', 'mirte'];
 export const T = Object.fromEntries(TREES.map((n, i) => [n, i]));
 
 export function rng(seed) {
@@ -70,12 +70,19 @@ export function eilandKarakter(seed) {
     meer: regen > 1.2 || (regen > 1 && r() < .3),
     grootte: span(.76, 1.05), rek: span(.8, 1.25), dalen: span(-.02, .14), midden: [span(-.08, .08), span(-.06, .06)],
   };
+  // gekantelde aardlagen: het hele eiland is een schuin opgeheven blok. Naar één kant (de rugzijde) helt het zacht, evenwijdig aan de lagen,
+  // tot een glooiende kust met stranden; aan de andere kant breken de lagen af in een steile wand (de kopzijde) met kliffen en kloven.
+  // dir: richting waarin de lagen zakken (in kaartcoördinaten, 0 = oost, π/2 = zuid); kam: waar de top ligt (-1 = kust aan de kopzijde);
+  // sterk: hoe uitgesproken (0 = de oude koepel); breed: hoe snel de kopzijde afbreekt.
+  k.kantel = { dir: r() * Math.PI * 2, kam: span(-.8, -.55), sterk: span(.7, 1), breed: span(.1, .22), kloven: span(.6, 1.2) };
+  k.kustHard = k.kustHard * .5 - .1;   // kliffen of stranden hangen nu vooral af van de kant van het eiland
   // bodemschatten volgen het gesteente
   const S = { kalk: ['marmer', 'kalk', 'klei'], zandsteen: ['ijzer', 'oker', 'klei'], vulkanisch: ['puimsteen', 'zwavel', 'obsidiaan', 'koper'], gemengd: ['klei', 'kalk', 'lood en zilver'] }[gesteente];
   k.schatten = S.filter(() => r() < .7); if (!k.schatten.length) k.schatten = [S[0]];
   k.beschrijving = [
     `Een ${regen < .72 ? 'droog' : regen > 1.18 ? 'nat' : ''} eiland van ${GESTEENTE[gesteente].naam}`.replace('Een  ', 'Een '),
-    kliffen ? 'met kliffen en kleine baaien' : 'met glooiende kusten en open stranden',
+    (() => { const ri = d => ['oosten', 'zuidoosten', 'zuiden', 'zuidwesten', 'westen', 'noordwesten', 'noorden', 'noordoosten'][((Math.round(d / (Math.PI / 4)) % 8) + 8) % 8];   // z naar onder = zuid
+      return `het glooit zacht naar het ${ri(k.kantel.dir)} en breekt in het ${ri(k.kantel.dir + Math.PI)} af in kliffen en kloven`; })(),
     grillig > 1 ? 'grillig van vorm' : grillig < .6 ? 'gedrongen en rond' : '',
     k.bos > 1.1 ? 'veel bos' : k.bos < .55 ? 'weinig hout' : '',
     k.meer ? 'een meer in de bergen' : regen < .72 ? 'amper water' : '',
@@ -121,7 +128,10 @@ export function generateWorld(seed = 1, over = {}) {
   /* N1 en terrein: een eiland, bergrug in het midden, zee rondom, ruggen en kliffen */
   const XM = W * CELL, ZM = H * SQ3 / 2 * CELL;
   // de lagen: een pakket van kalksteen, mergel en zandsteen, licht hellend en zacht geplooid; basalt alleen als oude lavastroom bovenop
-  const STRAT = { T: KR.laagDikte, dx: KR.helling[0], dz: KR.helling[1] }, SEQ = GESTEENTE[KR.gesteente].seq, HARD = { 0: 1, 1: .9, 2: .12, 3: .65 };
+  const KT = KR.kantel || { dir: 0, kam: -.6, sterk: 0, breed: .2, kloven: 0 }, kU = Math.cos(KT.dir), kV = Math.sin(KT.dir);
+  // de lagen hellen zoals de rugzijde: op die kant loopt het land evenwijdig aan één harde laag (een laagvlak), aan de kopzijde snijdt het ze af
+  const dipM = 62 * KR.relief * KT.sterk / (1 - KT.kam) * 2 / (Math.min(XM, ZM) * .95 * KR.grootte);
+  const STRAT = { T: KR.laagDikte, dx: KR.helling[0] * .4 + dipM * kU, dz: KR.helling[1] * .4 + dipM * kV }, SEQ = GESTEENTE[KR.gesteente].seq, HARD = { 0: 1, 1: .9, 2: .12, 3: .65 };
   const layerAt = (x, z, h) => {
     const s = h + x * STRAT.dx + z * STRAT.dz + nB.fbm(x / 420 + 9, z / 420 - 3, 2) * 16, Lf = s / STRAT.T, L = Math.floor(Lf);
     let type = SEQ[((L % SEQ.length) + SEQ.length) % SEQ.length];
@@ -135,19 +145,28 @@ export function generateWorld(seed = 1, over = {}) {
     // de kustlijn: grote lobben (schiereilanden, diepe baaien) en kleinere kapen
     const shape = 1 + nA.fbm(Math.cos(ang) * 1.1 + 7, Math.sin(ang) * 1.1 - 4, 3) * .75 * KR.grillig + nC.fbm(Math.cos(ang) * 3.2 - 9, Math.sin(ang) * 3.2 + 2, 2) * .32 * KR.grillig + nB.fbm(x / 110 - 20, z / 110 + 11, 3) * .26 * (.5 + .5 * KR.grillig);
     // (de tweede term houdt het eiland weg van de rand van de kaart)
-    const nz = Math.max(Math.hypot((u - KR.midden[0]) * 1.02 * KR.rek, (v - KR.midden[1]) * 1.08 / KR.rek) / Math.max(.45, shape * KR.grootte), .6 + (Math.max(Math.abs(u), Math.abs(v)) - .72) * 2.2), north = Math.pow(Math.max(0, 1 - nz), 1.15);
-    let h = (8 - KR.glooiing * 4) + north * 62 * KR.relief;
+    const nz = Math.max(Math.hypot((u - KR.midden[0]) * 1.02 * KR.rek, (v - KR.midden[1]) * 1.08 / KR.rek) / Math.max(.45, shape * KR.grootte), .6 + (Math.max(Math.abs(u), Math.abs(v)) - .72) * 2.2), north0 = Math.pow(Math.max(0, 1 - nz), 1.15);
+    // kanteling: a = plaats langs de hellingsrichting (-1 kopzijde .. +1 rugzijde, zelfde maat als nz)
+    const a = ((u - KR.midden[0]) * kU * KR.rek + (v - KR.midden[1]) * kV / KR.rek) / Math.max(.45, shape * KR.grootte);
+    const kop = Math.min(1, Math.max(0, (KT.kam - a) / KT.breed)), rugE = Math.max(0, 1 - (a - KT.kam) / (1.02 - KT.kam));
+    const eK = a < KT.kam ? 1 - kop * kop * (3 - 2 * kop) : rugE;   // aan de kopzijde een steile val, aan de rugzijde een vlak dat zacht zakt
+    const rugKant = Math.min(1, Math.max(0, (a - KT.kam) / .5));   // 0 aan de kam en de kopzijde, 1 op de rug
+    const north = north0 * (1 - KT.sterk) + KT.sterk * eK * Math.min(1, Math.max(0, (1 - nz) / .1 + .15)) * (.75 + .25 * Math.min(1, north0 * 3));
+    let h = (8 - KR.glooiing * 4) * (1 - KT.sterk * rugKant * Math.min(1, Math.max(0, (nz - .55) / .3)) * .75) + north * 62 * KR.relief;   // op de rug loopt het land zacht uit in zee
     const rug = (nA.ridge(x / 210, z / 210) - .35) * 58 * (0.35 + north), golf = nB.fbm(x / 90, z / 90, 4) * 16, fijn = nC.fbm(x / 34, z / 34, 3) * 4;
     // ruime valleien: op een deel van het eiland (grote vlekken, ~een derde van het land) zakken de ruggen en het fijne reliëf weg
     // tot een brede, zacht glooiende kom; het hart van het gebergte en de kustkapen blijven grillig
     const dal = smoothDal(nC.fbm(x / 300 + 50, z / 300 - 20, 2) + KR.dalen) * (1 - smoothDal((north - .55) * 3)) * (1 - smoothDal((nz - .78) * 6));
-    h += rug * (1 - dal * .85) + golf * (1 - dal * .6) + fijn * (1 - dal * .7) - dal * north * 18 * KR.relief;
+    const glad = 1 - KT.sterk * rugKant * .55;   // de rug is een laagvlak: minder ruggen en bulten, wel de dalen die de beken erin snijden
+    h += (rug * (1 - dal * .85) + golf * (1 - dal * .6)) * glad + fijn * (1 - dal * .7) - dal * north * 18 * KR.relief;
     // kust: harde rots (kapen) houdt stand en breekt af als klif; zachte grond slijt weg tot baaien met strand
     const cn = nB.fbm(x / 120, z / 120 + 3, 2) * .5;
-    const hard = Math.min(1, Math.max(0, nA.fbm(x / 150 + 31, z / 150 - 7, 2) * 2.6 + .15 + KR.kustHard));   // kliffen of glooiende stranden
+    const hard = Math.min(1, Math.max(0, nA.fbm(x / 150 + 31, z / 150 - 7, 2) * 2.6 + .15 + KR.kustHard - KT.sterk * (a > 0 ? a * 2.2 : a * 1.1)));   // kopzijde: kliffen; rugzijde: glooiende stranden
     const cS = Math.min(1, Math.max(0, (nz - .78) / .18 + cn + nC.fbm(x / 75 + 5, z / 75 + 1.5, 2) * .9));   // baaien en landtongen
     const cH = Math.min(1, Math.max(0, (nz - .9) / .045 + cn * .4));
     const coast = cS + (cH - cS) * hard * hard * (3 - 2 * hard);
+    // rugzijde: het laagvlak duikt zacht onder de zee; het land loopt in een flauwe helling uit naar het strand
+    if (rugKant > 0) { const strandH = 1.2 + Math.max(0, .9 - nz) * 55; h -= (h - Math.min(h, strandH)) * rugKant * KT.sterk * (1 - hard); }
     h += hard * Math.max(0, Math.min(1, (nz - .7) / .1)) * (1 - coast) * 7;   // het kaapplateau
     h -= coast * coast * (h + 6);
     // brandingspilaren: losgeslagen rotsen voor een klif
@@ -186,6 +205,11 @@ export function generateWorld(seed = 1, over = {}) {
   // insnijden: dalen en kloofjes
   // insnijden: in harde rots een smalle kloof, in zachte lagen een ondiepe, brede vallei (zie verder: dalbodem)
   for (let i = 0; i < N; i++) if (w.acc[i] > 25 && w.hm[i] > 0.5) { const hd = HARD[layerAt(cx(i), cz(i), w.hm[i]).type]; w.hm[i] -= Math.min(2 + 2.5 * hd, (.55 + .75 * hd) * Math.log2(w.acc[i] / 25)); }
+  // kloven aan de kopzijde: korte, steile beken zagen diepe, smalle kerven in de wand (hoe steiler het verval, hoe dieper)
+  w.kloof = new Uint8Array(N);
+  if (KT.sterk > 0) for (let i = 0; i < N; i++) { if (w.acc[i] < 12 || w.hm[i] < 2) continue; const u = (cx(i) / XM - .5) * 2, v = (cz(i) / ZM - .53) * 2, a = (u - KR.midden[0]) * kU * KR.rek + (v - KR.midden[1]) * kV / KR.rek;
+    if (a > KT.kam * KR.grootte + .15) continue; const dn = w.down[i]; if (dn < 0) continue; const val = filled[i] - filled[dn];
+    if (val < .8) continue; const diep = Math.min(9, KT.kloven * Math.log2(w.acc[i] / 6) * Math.min(2.2, val / 1.5)); w.hm[i] -= diep; if (diep > 2.5) w.kloof[i] = 1; }
   // vloeiend maken rond de insnijding (een keer)
   { const t = Float32Array.from(w.hm); for (let i = 0; i < N; i++) if (w.acc[i] > 25) { let s = t[i] * 2, n = 2; for (const j of nb[i]) { s += Math.min(t[j], t[i] + 2.5); n++; } w.hm[i] = Math.min(t[i], s / n + .4); } }
   for (let i = 0; i < N; i++) w.lev[i] = Math.floor(w.hm[i] / LEVEL);
@@ -1328,6 +1352,19 @@ function plant(w, R, noise) {
   const { N, nb, cx, cz } = w, trees = w.trees;
   const add = (type, x, z, s, gen = 0, o = {}) => trees.push({ type, x, z, s, gen, rot: R() * 6.28, var: R(), lean: (R() - .5) * .15, browse: 0, ...o });
   const J = () => (R() - .5) * 2.2, BOS = w.karakter ? w.karakter.bos : 1;   // bosrijk of kaal eiland
+  // afstand tot de zee over land (zoutnevel en wind tot ~3 cellen), en per cel het soort struikgewas:
+  // 1 phrygana: laag, doornig en kussenvormig, op schrale, droge, zoute of zwaar begraasde grond;
+  // 2 garrigue: open en halfhoog op kalk en zon: tijm, brem, reuzenvenkel, steenlinde als struik;
+  // 3 matorral: dicht en hoog waar meer vocht is: mastiek, mirte, wegedoorn, steenlinde, wilde olijf, johannesbrood.
+  const kustD = new Uint8Array(N).fill(99); { const q = []; for (let i = 0; i < N; i++) if (w.kind[i] === K.ZEE) { kustD[i] = 0; q.push(i); } for (let k = 0; k < q.length; k++) { const i = q[k]; if (kustD[i] >= 6) continue; for (const j of nb[i]) if (kustD[j] > kustD[i] + 1) { kustD[j] = kustD[i] + 1; q.push(j); } } }
+  w.kustD = kustD; w.veg = new Uint8Array(N);
+  // karst aan de kust: waar kalksteen aan zee ligt, vreten zoutnevel en regen de rots uit tot scherpe pieken en geulen (karren),
+  // met struikgewas in de spleten. 2 = kale karrenvelden op de rots, 1 = losse uitgevreten blokken in het struikgewas erachter.
+  // Voor de bewoners een groeve zonder dekgrond: breuksteen ligt er voor het rapen en hakken.
+  w.karst = new Uint8Array(N);
+  for (let i = 0; i < N; i++) if (w.geo0[i] === 0 && kustD[i] >= 1 && kustD[i] <= 2 && (w.kind[i] === K.ROTS || (w.kind[i] === K.NAT && w.hm[i] > 2.5)) && !w.busy[i]) w.karst[i] = w.kind[i] === K.ROTS ? 2 : 1;
+  for (let i = 0; i < N; i++) if (!w.karst[i] && w.geo0[i] === 0 && kustD[i] === 3 && w.kind[i] === K.NAT && nb[i].some(j => w.karst[j] === 2)) w.karst[i] = 1;
+  const WILD = { 1: [T.kussen, T.kussen, T.kussen, T.tijm, T.asfodel], 2: [T.tijm, T.tijm, T.brem, T.steenlinde, T.kussen, T.ferula, T.mirte, T.asfodel], 3: [T.mastiek, T.mastiek, T.mirte, T.wegedoorn, T.steenlinde, T.olijf, T.jeneverbes, T.struik] };
   for (let i = 0; i < N; i++) {
     if (w.busy[i]) continue;
     const k = w.kind[i], z = w.zone[i] - Math.max(0, w.aspectN[i]) * .05, m = w.moist[i], x0 = cx(i), z0 = cz(i);
@@ -1366,8 +1403,9 @@ function plant(w, R, noise) {
     if (k === K.PAD && R() < .85) continue;
     if (w.maquis && w.maquis[i] > 0 && (k === K.NAT || k === K.ROTS)) {   // maquis: dicht, laag, ondoordringbaar; in de open plekken enkel kruiden
       const d = w.maquis[i], n = d < .3 ? (R() < .5 ? 1 : 0) : 3 + Math.round(d * 3);
-      for (let q = 0; q < n; q++) { const t = d < .3 ? (R() < .5 ? T.tijm : T.kussen) : R.pick([T.mastiek, T.mastiek, T.mastiek, T.kussen, T.kussen, T.jeneverbes, T.struik, T.brem]);
-        add(t, x0 + J() * 1.15, z0 + J() * 1.15, (t === T.kussen ? R.range(1.3, 1.9) : R.range(1, 1.5)) * (.8 + d * .3)); }
+      for (let q = 0; q < n; q++) { const t = d < .3 ? (R() < .5 ? T.tijm : T.kussen) : R.pick([T.mastiek, T.mastiek, T.mirte, T.wegedoorn, T.steenlinde, T.kussen, T.jeneverbes, T.struik, T.brem]);
+        add(t, x0 + J() * 1.15, z0 + J() * 1.15, (t === T.kussen ? R.range(1.3, 1.9) : R.range(1, 1.5)) * (.8 + d * .3), 0, { wind: kustD[i] <= 2 ? 1 : 0 }); }
+      w.veg[i] = 3;
       if (d >= .45 && R() < .05) add(R() < .5 ? T.steeneik : T.aleppoden, x0 + J(), z0 + J(), R.range(.8, 1.1));
       continue; }
     const rock = (k === K.ROTS ? .35 : 1) * BOS, graze = w.graze[i] ? .35 : 1;
@@ -1376,10 +1414,14 @@ function plant(w, R, noise) {
     if (w.graze[i] && z < .45 && R() < .35) add(T.asfodel, x0 + J(), z0 + J(), R.range(.8, 1.2));                 // asfodel: geiten laten hem staan, dus waar te veel begraasd wordt
     if (k === K.ROTS && w.cliff[i] && z < .5 && R() < .06) add(T.kapper, x0 + J() * .5, z0 + J() * .5, R.range(.7, 1.1));   // kapper in de rotsspleet
     if (z < .14 && (w.shore ? true : false) && R() < .1 * rock) add(R() < .6 ? T.mastiek : T.aleppoden, x0 + J(), z0 + J(), R.range(.8, 1.2));   // kustmaquis
-    if (z >= .1 && z < .45 && south && dryS && R() < (.08 + clump * .1) * graze) add(R() < .55 ? T.tijm : T.brem, x0 + J(), z0 + J(), R.range(.7, 1.2));   // garrigue op de zonkant
-    if (z >= .1 && z < .4 && !south && R() < .04) add(T.brem, x0 + J(), z0 + J(), R.range(.8, 1.2));
     let p = 0, type = T.struik;
     const north = w.aspectN[i] > .15;
+    { const zout = kustD[i] <= 2, vt = z > .78 || zout || (w.graze[i] && m < .5) || (k === K.ROTS && m < .5) || (dryS && south && z > .25) ? 1 : m > .55 || (north && m > .42) ? 3 : 2;
+      w.veg[i] = vt;
+      const dicht = [0, .09, .13, .2][vt] * (.55 + clump * .6) * graze * Math.min(1.2, .5 + BOS * .5) * (k === K.ROTS ? .6 : 1);
+      for (let q = 0; q < 3; q++) if (R() < dicht) { let t = R.pick(WILD[vt]); if (vt === 3 && z < .22 && R() < .15) t = T.johannesbrood;
+        const sz = vt === 1 ? R.range(.7, 1.3) : vt === 2 ? R.range(.7, 1.15) : R.range(.85, 1.3);
+        add(t, x0 + J(), z0 + J(), t === T.olijf || t === T.johannesbrood ? sz * .65 : sz, 0, { wind: zout ? 1 : 0, wild: t === T.olijf ? 1 : 0, browse: w.graze[i] }); } }
     if (z < .1) { if (R() < .4) { type = R() < .3 ? T.johannesbrood : R() < .6 ? T.olijf : T.parasolden; p = .05; } else { type = T.kussen; p = .35; } }
     else if (z < .3) { type = R.pick([T.kussen, T.kussen, T.struik, T.jeneverbes, T.johannesbrood, T.eik]); p = .14 + clump * .16; }
     else if (z < .55) { type = R() < .55 ? (z < .38 && !north && R() < .45 ? T.aleppoden : T.den) : R() < .5 ? (north || m > .35 ? T.steeneik : T.eik) : R() < .5 ? (z < .4 ? T.mastiek : T.struik) : T.kussen; p = .09 + clump * .2; }
@@ -1387,7 +1429,6 @@ function plant(w, R, noise) {
     else { type = T.kussen; p = .2; }
     if (m > .55 && z > .35 && north && R() < .08) type = T.taxus;
     if (R() < p * rock * graze) add(type, x0 + J(), z0 + J(), R.range(.7, 1.3) * (type === T.ceder && R() < .2 ? 1.6 : 1), 0, { browse: w.graze[i] });
-    if (R() < p * .7 * rock) add(z < .5 && R() < .6 ? T.kussen : T.struik, x0 + J(), z0 + J(), R.range(.5, .9));
   }
   // bij huizen: vijg bij het huis, cipressen als windscherm aan de westkant van het dorp (O6)
   for (const h of w.houses) {
@@ -1654,7 +1695,7 @@ export function worldAdapter(w) {
 export const STEEN = { 0: { naam: 'kalksteen', bouw: 1, kalk: 1 }, 1: { naam: 'basalt', bouw: .8, kalk: 0 }, 2: { naam: 'mergel', bouw: .25, kalk: .4 }, 3: { naam: 'zandsteen', bouw: .85, kalk: 0 } };
 export function resourceMap(w) {
   const { N, nb } = w, wood = new Float32Array(N), cnt = new Uint16Array(N);
-  const WOOD = { den: 1, aleppoden: 1, parasolden: .8, ceder: 1, eik: .9, steeneik: .8, plataan: .7, populier: .6, cipres: .5, esdoorn: .7, jeneverbes: .3, taxus: .5 };
+  const WOOD = { den: 1, aleppoden: 1, parasolden: .8, ceder: 1, eik: .9, steeneik: .8, plataan: .7, populier: .6, cipres: .5, esdoorn: .7, jeneverbes: .3, taxus: .5, steenlinde: .4, wegedoorn: .2, johannesbrood: .5, olijf: .4 };
   for (const t of w.trees) { const nm = TREES[t.type], v = WOOD[nm]; if (!v) continue; const i = cellAt(w, t.x, t.z); if (i >= 0) { wood[i] += v * t.s; cnt[i]++; } }
   const slope = i => { let m = 0; for (const j of nb[i]) m = Math.max(m, Math.abs(w.lev[j] - w.lev[i])); return m; };
   const out = { N, W: w.W, H: w.H, steen: new Uint8Array(N), steenKwaliteit: new Float32Array(N), kalk: new Float32Array(N), klei: new Float32Array(N), hout: new Float32Array(N),
@@ -1683,6 +1724,8 @@ export function resourceMap(w) {
   for (let i = 0; i < N; i++) out.rivier[i] = w.kind[i] === K.RIVIER ? 1 : 0;
   out.bronnen = (w.springs || []).map(c => ({ cel: c, zeker: bronZekerheid(w, c), droog: (w.drySprings || []).includes(c) }));
   out.landingen = landingsplaatsen(w);
+  out.karst = w.karst ? Uint8Array.from(w.karst) : new Uint8Array(N);   // karst aan de kust: breuksteen zonder dekgrond (2 kaal, 1 tussen struikgewas)
+  if (w.karst) for (let i = 0; i < N; i++) if (w.karst[i]) out.steenKwaliteit[i] = Math.max(out.steenKwaliteit[i], w.karst[i] === 2 ? .85 : .65);
   // bodemschatten: aders en lagen die bij het gesteente van dit eiland horen (w.karakter.schatten)
   out.schat = new Uint8Array(N); out.schatSoort = ['geen']; out.schatten = [];
   const OK = { marmer: i => w.geo[i] === 0 && w.zone[i] > .25, kalk: i => w.geo[i] === 0, klei: i => w.geo[i] === 2 || w.kind[i] === K.BEDDING, ijzer: i => w.geo[i] === 3, oker: i => w.geo[i] === 3,

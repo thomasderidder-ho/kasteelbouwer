@@ -11,9 +11,10 @@ import * as WX from './weer.js';
 import { maakBoot } from './boot.js';
 import { maakBouwplaatsen, maakDorpsboom } from './bouwplaats.js';
 import { maakIngrepen } from './ingreep.js';
+import { maakGroei } from './groei.js';
 
 const MESH = {};
-let lopers = null, plaatsen = null, dorpsboom = null, SPEL = null, verkeerV = -1, ingrepen = null, tijdT = 0, schipB = null, KEN = null, tekenG = null;
+let groei = null, lopers = null, plaatsen = null, dorpsboom = null, SPEL = null, verkeerV = -1, ingrepen = null, tijdT = 0, schipB = null, KEN = null, tekenG = null;
 function rngVoor(seed, deel) { let a = (seed * 2654435761 + deel * 97531) >>> 0; const R = () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; R.int = (x, y) => x + Math.floor(R() * (y - x + 1)); R.pick = l => l[Math.floor(R() * l.length)]; return R; }
 export function maakWereldBeeld(opts = {}) {
 const STUB = new Map();
@@ -85,7 +86,8 @@ async function build(seed) {
   plaatsen = maakBouwplaatsen({ THREE, V, W, terr, scene: world, mat: hMat });
   dorpsboom = maakDorpsboom({ THREE, V, W, terr, scene: world, mat: hMat });
   SPEL = V.makeSpelTex(W); verkeerV = -1; spelTex();
-  ingrepen = maakIngrepen({ THREE, V, wereld: { get W() { return W; }, get terr() { return terr; } }, scene: world, herbouwCellen: l => herbouwCellen(l), bomen: () => trees, geluid: () => audio, camera, props: () => props });
+  ingrepen = maakIngrepen({ THREE, V, wereld: { get W() { return W; }, get terr() { return terr; } }, scene: world, herbouwCellen: l => herbouwCellen(l), bomen: () => trees, geluid: () => audio, camera, props: () => props, meld: (wat, t) => groei?.meld(wat, t) });
+  groei = maakGroei(W);
   ingrepen.ruinesTekenen();
   V.makeMistTex(W, terr.top); TOPY = 10; for (let i = 0; i < W.N; i++) if (terr.top[i] > TOPY) TOPY = terr.top[i];
   KEN = V.makeKenTex(W); V.U.uKenOn.value = 0; if (tekenG) { tekenG.removeFromParent(); tekenG = null; }
@@ -693,7 +695,7 @@ function voorvertoning(o) {
 }
 function naar(cel, afstand = 60, instant = false) { const p = new THREE.Vector3(...celXYZ(cel)), yaw = Math.atan2(camera.position.z - controls.target.z, camera.position.x - controls.target.x), to = p.clone().add(new THREE.Vector3(Math.cos(yaw) * .7 * afstand, .7 * afstand, Math.sin(yaw) * .7 * afstand)); if (instant) { controls.target.copy(p); camera.position.copy(to); controls.update(); } else fly = { t: 0, dur: 2, p0: camera.position.clone(), t0: controls.target.clone(), p1: to, t1: p }; }
 // plaatsen en routes voor het spel: echte terreinhoogte, laagste grond onder een voetafdruk, en of een cel te voet begaanbaar is
-const KLEIN = new Set([T.kussen, T.wijnrank, T.struik, T.tijm, T.asfodel, T.kapper, T.brem, T.riet, T.oleander, T.mastiek].filter(x => x !== undefined));
+const KLEIN = new Set([T.kussen, T.wijnrank, T.struik, T.tijm, T.asfodel, T.kapper, T.brem, T.riet, T.oleander, T.mastiek, T.ferula, T.mirte, T.wegedoorn].filter(x => x !== undefined));
 let boomCel = null, boomN = -1;
 function bomenPerCel() { if (boomCel && boomN === W.trees.length) return boomCel; boomCel = new Uint8Array(W.N); boomN = W.trees.length;
   for (const t of W.trees) { if (t.weg || KLEIN.has(t.type)) continue; const i = V.heightAt(W, terr, t.x, t.z).i; if (boomCel[i] < 255) boomCel[i]++; } return boomCel; }
@@ -701,7 +703,14 @@ const hoogteOp = (x, z) => V.terrainY(W, terr, x, z);
 const grondOnder = cellen => { let lo = Infinity; for (const c of [].concat(cellen)) { lo = Math.min(lo, terr.cy ? terr.cy[c] : terr.top[c]); if (terr.corner) for (let k = 0; k < 6; k++) lo = Math.min(lo, terr.corner[c * 6 + k]); } return lo; };
 const begaanbaar = (c, opt = {}) => { const k = W.kind[c]; if (k === K.ZEE || k === K.GRACHT || k === K.HUIS || k === K.FORT) return false; if (k === K.RIVIER && !opt.water) return false; if (W.wall && W.wall[c] && !opt.muur) return false; return bomenPerCel()[c] < (opt.bomen ?? 2); };
 const dorpsboomAPI = { zet: o => { const r = dorpsboom?.zet(o); SHADOW_DIRTY = true; return r; }, groei: a => { const r = dorpsboom?.groei(a); SHADOW_DIRTY = true; return r; }, weg: () => { dorpsboom?.weg(); SHADOW_DIRTY = true; }, get info() { return dorpsboom?.info || null; } };
-const API = { get W() { return W; }, hoogteOp, grondOnder, begaanbaar, celOp: (x, z) => V.heightAt(W, terr, x, z).i, get terr() { return terr; }, scene, camera, controls, renderer, V, state, get lopers() { return lopers; }, get boot() { return schipB; }, get bouwplaats() { return plaatsen; }, get ingreep() { return ingrepen; }, get dorpsboom() { return dorpsboomAPI; }, verkeer: arr => { W.verkeer = Float32Array.from(arr); W.verkeerV = (W.verkeerV || 0) + 1; spelTex(); }, puin: (id, v) => ingrepen?.puin(id, v), ruineAf: (c, v) => ingrepen?.ruineAf(c, v), ontdekt, voorvertoning,
+// plantengroei: één stap per jaar (het spel roept het op, bv. bij de lente); daarna worden de bomen opnieuw opgebouwd
+const groeiAPI = {
+  jaar: (o = {}) => { if (!groei) return null; const r = groei.jaar(o); const t0 = performance.now(); for (const m of trees) world.remove(m); trees = V.buildTrees(W, terr); world.add(...trees); trees.update(camera.position, true); SHADOW_DIRTY = true; r.bouwMs = +(performance.now() - t0).toFixed(1); return r; },
+  blok: a => groei?.blok(a), bescherm: (c, a) => groei?.bescherm(c, a), hakhout: (c, a) => groei?.hakhout(c, a), toestand: c => groei?.toestand(c), hout: () => groei?.hout(), get draag() { return groei?.draag; },
+  plant: (c, s, n) => { const k = groei?.plant(c, s, n); if (k) groeiAPI.verfris(); return k; },
+  verfris: () => { for (const m of trees) world.remove(m); trees = V.buildTrees(W, terr); world.add(...trees); trees.update(camera.position, true); SHADOW_DIRTY = true; },
+};
+const API = { get groei() { return groeiAPI; }, get W() { return W; }, hoogteOp, grondOnder, begaanbaar, celOp: (x, z) => V.heightAt(W, terr, x, z).i, get terr() { return terr; }, scene, camera, controls, renderer, V, state, get lopers() { return lopers; }, get boot() { return schipB; }, get bouwplaats() { return plaatsen; }, get ingreep() { return ingrepen; }, get dorpsboom() { return dorpsboomAPI; }, verkeer: arr => { W.verkeer = Float32Array.from(arr); W.verkeerV = (W.verkeerV || 0) + 1; spelTex(); }, puin: (id, v) => ingrepen?.puin(id, v), ruineAf: (c, v) => ingrepen?.ruineAf(c, v), ontdekt, voorvertoning,
   K, herbouw, herbouwCellen, celXYZ, kiesCel, zetTijd, zetWeer, naar, geluid, muziek: () => window.__muziek, get audio() { return audio; }, stilstand: aan => { state.stilstand = !!aan; }, bouw: s => { state.seed = s; return build(s); }, klaar: null };
 window.__beeld = API;
 API.klaar = new Promise(res => { const c = () => window.__ready && W ? res(API) : setTimeout(c, 50); c(); });
