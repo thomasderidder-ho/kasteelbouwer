@@ -47,6 +47,12 @@ const GROEPEN = [
     { id: 'hoogK', label: 'Aandeel huizen met een verdieping (waar het mag)', min: 0, max: 1, step: .05, waarde: .35, fmt: pct },
     { id: 'pleinHoog', label: 'Hoger aan het plein', min: 0, max: 1, step: 1, waarde: 1, fmt: aanuit },
   ] },
+  { naam: 'Bewoners', open: true, uitleg: 'Elk huis heeft een huishouden (gezin, generaties, beroep, karakter). De vorm volgt daaruit: een koppel begint met één leefkamer, een gezin met twee, een boer met een leefkamer en een stal onder één dak. Met de jaren groeien de huizen: eerst wat nodig is (kamers voor kinderen en grootouders), dan het beroep (oven, atelier, smidse, stal), dan wensen (pergola, tuinmuur).', sch: [
+    { id: 'bewoners', prim: 1, label: 'Huizen volgen hun bewoners', min: 0, max: 1, step: 1, waarde: 1, fmt: aanuit },
+    { id: 'jaren', prim: 1, label: 'Jaren dat het dorp bestaat', min: 0, max: 40, step: 1, waarde: 12, fmt: v => `${v} jaar` },
+    { id: 'boeren', prim: 1, label: 'Boeren en herders', min: 0, max: 1, step: .05, waarde: .35, fmt: pct },
+    { id: 'ambacht', label: 'Ambachtslui (de rest: dagloners)', min: 0, max: 1, step: .05, waarde: .45, fmt: pct },
+  ] },
   { naam: 'Huizen', open: false, sch: [
     { id: 'wit', label: 'Gewit', min: 0, max: 1, step: .05, waarde: .5, fmt: pct },
     { id: 'zadel', label: 'Zadeldaken', min: 0, max: 1, step: .05, waarde: .3, fmt: pct },
@@ -152,8 +158,12 @@ function groei(nieuwBeeld) {
     { const mag = bZone === 'kern' ? P('lagenK') : P('lagenR'), kans = P('hoogK') * (P('pleinHoog') && dP[c] <= 2 ? 1.8 : P('pleinHoog') ? .6 : 1);
       h.lagenMax = mag; h.lagen = 1; if (mag >= 2 && R() < kans) { h.upgrades = ['verdieping']; h.lagen = 2; } }
     huizen.push(h); centra.set(c, h); bezet[c] = 1; for (const j of nb[c]) bezet[j] = 1;
+    if (P('bewoners')) huishouden(h, k, R);
     if (bZone === 'rand') { const ring = new Set(nb[c]); for (let d = 0; d < Math.max(1, Math.floor(P('randafst') / 2) - 1); d++) for (const j of [...ring]) for (const q2 of nb[j]) ring.add(q2); h.erf = []; for (const j of ring) if (!bezet[j]) { bezet[j] = 2; erfV[j] = 1; if (d3(j, c) < 2.2 && inU[j] && !L0weg(j)) h.erf.push(j); } }
   }
+  // aanbouw op het erf: een vrije cel naast het huis (rand: het erf; kern: een open cel in de tweede ring), anders klein tegen de gevel
+  if (P('bewoners')) for (const h of huizen) { if (!h.aanbouw) continue; const vrij = [...(h.erf || []), ...ring2(h.cel).filter(j => !bezet[j] && inU[j] && !plein.has(j) && W.kindNat[j] !== K.ZEE)]; let q = 0;
+    for (const a of h.aanbouw) { if (a.soort === 'verdieping') { a.cel = null; continue; } const j = vrij[q++]; if (j != null) { a.cel = j; if (!h.erf || !h.erf.includes(j)) bezet[j] = 2; } else { a.cel = nb[h.cel][(q * 2) % 6]; a.klein = true; } } }
   // de rand schuift op: wie nu binnen de kernstraal staat of genoeg buren heeft, hoort bij de kern (zijn erf mag verdichten)
   { const kR = huizen.length >= 6 ? Math.min(P('km'), P('ka') + Math.sqrt(huizen.length) * P('kb')) : 0;
     for (const h of huizen) { const bur = huizen.filter(o => o !== h && d3(o.cel, h.cel) < 2.4); if (h.zone === 'rand' && (dP[h.cel] <= kR || bur.length >= P('drempel'))) { h.zone = 'kern'; h.opgeschoven = true; }
@@ -192,6 +202,24 @@ function groei(nieuwBeeld) {
   document.getElementById('stand').textContent = `${huizen.length} van ${nHuizen} woningen geplaatst: ${nK} in de kern (waarvan ${nO} oud randhuis dat nu kern is), ${huizen.length - nK} aan de rand. Kernstraal nu ${(huizen.length >= 6 ? Math.min(P('km'), P('ka') + Math.sqrt(huizen.length) * P('kb')) : 0).toFixed(1)} cellen buiten het plein. ${nG} aansluitingen tussen huizen. Plein ${plein.size} cellen met ${(() => { const t = toegangen(new Set()); return t >= 99 ? 'een volledig vrije rand' : t + ' toegang' + (t === 1 ? '' : 'en'); })()}. ${huizen.filter(h => h.upgrades?.includes('verdieping') || h.groei >= 3).length} huizen met twee lagen. ${terr.length} publieke terrassen${terr.length < P('terrassen') ? ' (niet meer plekken met genoeg uitzicht)' : ''}.`;
   if (huizen.length < nHuizen) melding(`Er passen maar ${huizen.length} woningen met deze regels in de uitsnede`);
   window.__dorp = { huizen, plein: [...plein], terr, boom };
+}
+/* het huishouden van een huis (zoals het spel: eco/gezinnen.js): het gezin, de generaties, het beroep, het karakter; met de jaren
+   groeit het (kinderen, grootouders, een jong paar) en bouwt het aan: eerst noodzaak, dan beroep, dan wens; hoogstens één stap per jaar,
+   af en toe twee */
+const WERK = { boer: 'stal', herder: 'stal', pottenbakker: 'oven', bakker: 'oven', wever: 'weefkamer', smid: 'smidse', visser: 'netten', imker: 'bijenhoek', timmerman: 'atelier', mandenmaker: 'atelier', schrijver: 'schrijfkamer' };
+function huishouden(h, k, R) {
+  const jr = P('jaren') * (.25 + R() * .75), boer = R() < P('boeren'), amb = !boer && R() < P('ambacht') / Math.max(.05, 1 - P('boeren'));
+  const beroep = boer ? (R() < .7 ? 'boer' : 'herder') : amb ? ['pottenbakker', 'wever', 'smid', 'bakker', 'visser', 'imker', 'timmerman', 'mandenmaker'][Math.floor(R() * 8)] : 'dagloner';
+  const kind = jr < 2 && R() < .5 ? 0 : Math.min(6, Math.floor(R() * (1 + jr / 4))), oud = jr > 10 && R() < .4 ? (R() < .5 ? 1 : 2) : 0, volw = 2 + (jr > 14 && R() < .3 ? 1 : 0);
+  h.huishouden = { naam: 'gezin ' + (k + 1), volw, kind, oud, beroep, karakter: { tuin: R(), netjes: R(), vee: boer ? .6 + R() * .4 : R() * .5 }, sinds: Math.round(jr) };
+  const koppel = !kind && !oud && volw <= 2, nodig = koppel ? 1 : Math.min(4, 2 + (kind >= 2 ? 1 : 0) + (oud ? 1 : 0) + (volw >= 3 ? 1 : 0));
+  let stappen = Math.floor(jr / 3) + (R() < .2 ? 1 : 0); const ab = []; let n = koppel ? 1 : 2;
+  while (stappen-- > 0) { if (n < nodig) { if (n >= 3 && (h.lagenMax ?? 1) >= 2 && R() < .5) ab.push({ soort: 'verdieping', jaar: 0 }); n++; continue; }
+    const w = WERK[beroep]; if (w && !ab.some(a => a.soort === w)) { ab.push({ soort: w, jaar: 0 }); continue; }
+    if (h.huishouden.karakter.tuin > .45 && !ab.some(a => a.soort === 'pergola')) { ab.push({ soort: 'pergola', jaar: 0 }); continue; }
+    if (h.huishouden.karakter.tuin > .7 && h.zone === 'rand' && !ab.some(a => a.soort === 'tuinmuur')) { ab.push({ soort: 'tuinmuur', jaar: 0 }); continue; } break; }
+  h.kamers = n; h.aanbouw = ab; if (ab.some(a => a.soort === 'verdieping')) { h.upgrades = [...(h.upgrades || []), 'verdieping']; h.lagen = 2; } else if (h.upgrades) { h.upgrades = h.upgrades.filter(u => u !== 'verdieping'); h.lagen = 1; }
+  h.groei = 0;
 }
 B.klaar.then(() => { groei(true); document.getElementById('load').hidden = true; });
 document.getElementById('toggle').addEventListener('click', e => { paneel.hidden = !paneel.hidden; e.currentTarget.setAttribute('aria-expanded', String(!paneel.hidden)); });
