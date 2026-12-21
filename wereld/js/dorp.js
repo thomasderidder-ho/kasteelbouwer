@@ -1,0 +1,175 @@
+/* Kasteelbouwer – proefdorp: een dorp dat groeit volgens schuifbare regels voor kern en rand (Thomas 21 dec: "test model van
+   dorpskern en rand, met regelparameters die ik kan schuiven"). De regels volgen die van het spel (SP.zone, SP.kernStraal,
+   plekFout): kernstraal = rand van het plein + a + √woningen × b (max + m), pas vanaf 6 woningen; een cel hoort ook bij de kern als
+   genoeg buren bebouwd zijn. In de kern sluiten huizen aan (gedeelde muren), aan de rand staan ze vrij met een erf.
+   Een huis neemt zijn cel en de 6 buurcellen in (5,8 × 4,7 m op cellen van 3 m): 'aansluiten' = twee huizen op 2 cellen afstand. */
+import { maakWereldBeeld } from './beeld.js';
+import { spelLaag, applySpelLaag, K } from './world.js';
+
+const q = new URLSearchParams(location.search);
+let seed = +(q.get('seed') || 11);
+const nr = d => v => (+v).toFixed(d), aanuit = v => +v ? 'aan' : 'uit', pct = v => Math.round(v * 100) + ' %';
+const GROEPEN = [
+  { naam: 'Groei', open: true, uitleg: 'Het dorp wordt huis per huis opgebouwd, het oudste eerst. Hetzelfde zaad geeft hetzelfde dorp.', sch: [
+    { id: 'huizen', label: 'Aantal woningen', min: 3, max: 70, step: 1, waarde: 28, fmt: nr(0) },
+    { id: 'zaad', label: 'Toeval (zaad)', min: 1, max: 30, step: 1, waarde: 1, fmt: nr(0) },
+  ] },
+  { naam: 'Plein en dorpsboom', open: true, sch: [
+    { id: 'plein', label: 'Grootte van het plein (cellen van 3 m)', min: 6, max: 70, step: 1, waarde: 34, fmt: v => `${v} cellen · ±${Math.round(v * 7.8)} m²` },
+    { id: 'boomvrij', label: 'Open ruimte rond de dorpsboom', min: 0, max: 3, step: 1, waarde: 1, fmt: v => +v ? `${v} cel${+v > 1 ? 'len' : ''} rondom` : 'geen' },
+    { id: 'gaanderij', label: 'Gaanderij aan het plein', min: 0, max: 2, step: 1, waarde: 1, fmt: v => ['geen', 'één', 'twee'][+v] },
+  ] },
+  { naam: 'Kern', open: true, uitleg: 'Kernstraal = de rand van het plein + a + √woningen × b, hoogstens + m cellen; pas vanaf 6 woningen. Wie in de kern bouwt, mag aansluiten op de buren (gedeelde muur, 20 % minder steen en werk per zijde).', sch: [
+    { id: 'ka', label: 'a: vaste breedte van de kern', min: 0, max: 4, step: .1, waarde: .5, fmt: v => nr(1)(v) + ' cel' },
+    { id: 'kb', label: 'b: groei met het aantal woningen', min: 0, max: 1.5, step: .05, waarde: .55, fmt: nr(2) },
+    { id: 'km', label: 'm: grootste kernstraal buiten het plein', min: 1, max: 12, step: 1, waarde: 7, fmt: v => `+${v} cellen` },
+    { id: 'drempel', label: 'Ook kern bij zoveel bebouwde buren', min: 1, max: 6, step: 1, waarde: 3, fmt: v => `≥ ${v} van 6` },
+    { id: 'aansluiten', label: 'Aansluiten in de kern', min: 0, max: 1, step: 1, waarde: 1, fmt: aanuit },
+    { id: 'uitlijnen', label: 'Rijen uitlijnen (zelfde richting als de buur)', min: 0, max: 1, step: 1, waarde: 1, fmt: aanuit },
+    { id: 'doorgang', label: 'Vrije cellen rond een huis (doorgang)', min: 0, max: 10, step: 1, waarde: 4, fmt: v => `≥ ${v} van 12` },
+    { id: 'naarplein', label: 'Gevel naar het plein', min: 0, max: 1, step: 1, waarde: 1, fmt: aanuit },
+  ] },
+  { naam: 'Rand', open: true, sch: [
+    { id: 'randvrij', label: 'Extra vrije ring rond een randhuis', min: 0, max: 3, step: 1, waarde: 1, fmt: v => +v ? `${v} cel${+v > 1 ? 'len' : ''}` : 'geen' },
+    { id: 'erf', label: 'Diepte van het erf (tuin voor het huis)', min: 2, max: 12, step: .5, waarde: 6.5, fmt: v => nr(1)(v) + ' m' },
+    { id: 'spreid', label: 'Hoe ver de rand uitzwermt', min: 0, max: 3, step: .1, waarde: 1.2, fmt: nr(1) },
+  ] },
+  { naam: 'Publieke terrassen', open: true, uitleg: 'Een geplaveid terras met borstwering op een plek waar het land wegvalt: een vergezicht voor iedereen.', sch: [
+    { id: 'terrassen', label: 'Aantal terrassen', min: 0, max: 4, step: 1, waarde: 2, fmt: nr(0) },
+    { id: 'zicht', label: 'Minimale hoogteval voor het uitzicht', min: 1, max: 15, step: .5, waarde: 4, fmt: v => nr(1)(v) + ' m' },
+  ] },
+  { naam: 'Huizen', open: false, sch: [
+    { id: 'wit', label: 'Gewit', min: 0, max: 1, step: .05, waarde: .5, fmt: pct },
+    { id: 'zadel', label: 'Zadeldaken', min: 0, max: 1, step: .05, waarde: .3, fmt: pct },
+    { id: 'gewelf', label: 'Tongewelven', min: 0, max: 1, step: .05, waarde: .15, fmt: pct },
+    { id: 'groei', label: 'Generaties (aanbouw, verdieping)', min: 0, max: 4, step: 1, waarde: 1, fmt: nr(0) },
+  ] },
+];
+const SCH = {}; for (const g of GROEPEN) for (const s of g.sch) SCH[s.id] = s;
+const P = id => +SCH[id].el.inp.value;
+
+/* ---------- paneel ---------- */
+const paneel = document.getElementById('paneel');
+function knop(t, f) { const b = document.createElement('button'); b.textContent = t; b.addEventListener('click', f); return b; }
+for (const g of GROEPEN) {
+  const d = document.createElement('details'); d.open = g.open; const sm = document.createElement('summary'); sm.textContent = g.naam; d.append(sm);
+  if (g.uitleg) { const p = document.createElement('p'); p.className = 'uitleg'; p.textContent = g.uitleg; d.append(p); }
+  for (const s of g.sch) {
+    const w = document.createElement('div'); w.className = 'sl vast';
+    const lb = document.createElement('label'); lb.textContent = s.label; lb.htmlFor = 'in-' + s.id;
+    const out = document.createElement('output'), inp = document.createElement('input'); Object.assign(inp, { type: 'range', id: 'in-' + s.id, min: s.min, max: s.max, step: s.step, value: s.waarde });
+    const au = document.createElement('button'); au.className = 'auto'; au.textContent = '↺'; au.title = 'Terug naar de beginwaarde'; au.setAttribute('aria-label', au.title);
+    s.el = { w, out, inp };
+    inp.addEventListener('input', () => { out.textContent = s.fmt(+inp.value); });
+    inp.addEventListener('change', () => groei());
+    au.addEventListener('click', () => { inp.value = s.waarde; out.textContent = s.fmt(s.waarde); groei(); });
+    w.append(lb, out, au, inp); d.append(w); out.textContent = s.fmt(s.waarde);
+  }
+  paneel.append(d);
+}
+{ const r = document.createElement('div'); r.className = 'rij'; r.style.marginTop = '10px';
+  r.append(knop('Ander eiland', async () => { seed++; await B.bouw(seed); groei(true); }), knop('Kopieer regels', kopieer), knop('Bovenaanzicht', () => kijk(1.25)), knop('Schuin', () => kijk(.55)));
+  paneel.append(r);
+  const p = document.createElement('p'); p.className = 'uitleg'; p.id = 'stand'; paneel.append(p); }
+function kopieer() { const o = { seed }; for (const s of Object.values(SCH)) o[s.id] = P(s.id); const t = JSON.stringify(o); navigator.clipboard?.writeText(t).then(() => melding('Regels gekopieerd'), () => melding(t, 12000)); }
+let mT = 0; function melding(t, ms = 3500) { const m = document.getElementById('melding'); m.textContent = t; m.hidden = false; clearTimeout(mT); mT = setTimeout(() => { m.hidden = true; }, ms); }
+
+/* ---------- de wereld ---------- */
+const B = maakWereldBeeld({ seed, natuur: true, uitsnede: { soort: 'bouwgrond', breed: 52, diep: 46 }, lopers: 60 });
+let midden = null;
+function kijk(pitch) { if (!midden) return; window.__view(midden[0], midden[1], 95, pitch, 1.1); }
+const rng = s => { let a = s >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
+
+function groei(nieuwBeeld) {
+  const W = B.W, N = W.N, nb = W.nb, R = rng(P('zaad') * 7919 + seed), inU = W.uitsnede, cx = W.cx, cz = W.cz, d3 = (a, b) => Math.hypot(cx(a) - cx(b), cz(a) - cz(b)) / 3;
+  if (!W.kindNat) W.kindNat = Uint8Array.from(W.kind);
+  const bouwbaar = i => i >= 0 && inU[i] && (W.kindNat[i] === K.NAT || W.kindNat[i] === K.WEIDE) && Math.max(...nb[i].map(j => Math.abs(W.lev[j] - W.lev[i]))) <= 1 && !W.cliff?.[i];
+  // 1. de dorpsboom: de vlakste bouwbare cel dicht bij het midden van de uitsnede; het plein groeit er organisch omheen
+  const c0 = B.uitsnede.cel; let boom = -1, bs = 1e9;
+  for (let i = 0; i < N; i++) { if (!bouwbaar(i) || d3(i, c0) > 9) continue; const s = d3(i, c0) * .3 + nb[i].filter(j => !bouwbaar(j)).length * 2 + R() * .2; if (s < bs) { bs = s; boom = i; } }
+  if (boom < 0) { melding('Geen bouwgrond in deze uitsnede: probeer een ander eiland'); return; }
+  const plein = new Set(B.dorpsboom.plein(boom, P('plein')).filter(c => inU[c]));
+  // de afstand tot het plein (in cellen, over het land)
+  const dP = new Float32Array(N).fill(99); { let fr = [...plein]; for (const c of fr) dP[c] = 0; for (let d = 1; d < 30 && fr.length; d++) { const nf = []; for (const c of fr) for (const j of nb[c]) if (dP[j] > d && inU[j]) { dP[j] = d; nf.push(j); } fr = nf; } }
+  const pleinR = Math.sqrt(plein.size / 3.4);   // ruwe straal van het plein in cellen
+  // 2. de woningen, één voor één
+  const bezet = new Int32Array(N).fill(0), erfV = new Uint8Array(N), huizen = [], wit = P('wit');   // bezet: 1 = huis + voet, 2 = erf
+  const vrijRond = new Set(); { let fr = [boom]; vrijRond.add(boom); for (let d = 0; d < P('boomvrij'); d++) { const nf = []; for (const c of fr) for (const j of nb[c]) if (!vrijRond.has(j)) { vrijRond.add(j); nf.push(j); } fr = nf; } }
+  const ring2 = c => { const r1 = new Set([c, ...nb[c]]), out = new Set(); for (const j of nb[c]) for (const k of nb[j]) if (!r1.has(k)) out.add(k); return [...out]; };
+  const centra = new Map();   // cel → huis
+  const burenVan = c => huizen.filter(h => d3(h.cel, c) < 2.4);
+  const nHuizen = P('huizen'), L0weg = j => plein.has(j);
+  for (let k = 0; k < nHuizen; k++) {
+    const kernR = k >= 6 ? Math.min(P('km'), P('ka') + Math.sqrt(k) * P('kb')) : 0;
+    let best = -1, bS = 1e9, bZone = 'rand';
+    for (let c = 0; c < N; c++) {
+      if (dP[c] < 1 || dP[c] > kernR + 6 + P('spreid') * 4 || !bouwbaar(c) || bezet[c] === 1) continue;
+      const r1 = nb[c]; if (centra.has(c) || r1.some(j => centra.has(j) || plein.has(j) || !inU[j] || vrijRond.has(j))) continue;
+      const bur = burenVan(c), nB = Math.min(6, bur.length);
+      const kern = (k >= 6 && dP[c] <= kernR) || (nB >= P('drempel') && dP[c] <= kernR + 3);
+      if (!kern && bezet[c]) continue;   // in de kern mag men op een oud erf bouwen (de rand schuift op), aan de rand niet
+      const sluit = kern && P('aansluiten');
+      if (!sluit && r1.some(j => bezet[j] === 1)) continue;   // wie niet aansluit, deelt geen voetcel
+      // wie niet aansluit, houdt afstand: geen ander huis binnen 2 + extra ring; erven blijven vrij van andere huizen
+      if (!sluit && huizen.some(h => d3(h.cel, c) < 2.6 + (kern ? 0 : P('randvrij')))) continue;
+      if (!kern && (erfV[c] || r1.some(j => erfV[j]))) continue;
+      if (sluit) { const vrij = ring2(c).filter(j => !bezet[j] || bezet[j] === 2).length; if (vrij < P('doorgang')) continue; }
+      const s = kern ? dP[c] - nB * .8 + R() * .7 : dP[c] * (1.5 - Math.min(1.2, P('spreid') * .4)) + 3 + R() * (1 + P('spreid'));
+      if (s < bS) { bS = s; best = c; bZone = kern ? 'kern' : 'rand'; }
+    }
+    if (best < 0) break;
+    const c = best, bur = burenVan(c);
+    // richting: de voorgevel naar het plein (het dichtstbijzijnde pleinvak), of mee met de buur in de rij
+    let pc = boom, pd = 1e9; for (const j of plein) { const d = d3(j, c); if (d < pd) { pd = d; pc = j; } }
+    const dx = cx(pc) - cx(c), dz = cz(pc) - cz(c); let an = P('naarplein') ? Math.atan2(dx, -dz) : R() * 6.283;
+    if (bZone === 'kern' && P('uitlijnen') && bur.length) { const b0 = bur[0].hoek; let bA = an, bd = 9; for (let m = 0; m < 4; m++) { const a = b0 + m * Math.PI / 2, dd = Math.abs(Math.atan2(Math.sin(a - an), Math.cos(a - an))); if (dd < bd) { bd = dd; bA = a; } } an = bA; }
+    const id = 2000 + k, r = R(), dak = r < P('gewelf') ? { dakvorm: 'gewelf' } : r < P('gewelf') + P('zadel') ? { dakvorm: 'zadel', dak: R() < .6 ? 'pannen' : 'riet' } : { dakvorm: 'plat', dak: 'aarde' };
+    const h = { id, soort: 'huis', cel: c, cellen: [c], hoek: an, fase: 'klaar', zone: bZone, buren: bZone === 'kern' && P('aansluiten') ? bur.map(b => b.id) : [], wit: R() < wit ? .55 + R() * .45 : R() * .2, kunde: .7, groei: Math.min(P('groei'), Math.floor(R() * (P('groei') + 1))), erfDiep: P('erf'), ...dak };
+    huizen.push(h); centra.set(c, h); bezet[c] = 1; for (const j of nb[c]) bezet[j] = 1;
+    if (bZone === 'rand') { const ring = new Set(nb[c]); for (let d = 0; d < P('randvrij') + 1; d++) for (const j of [...ring]) for (const q2 of nb[j]) ring.add(q2); h.erf = []; for (const j of ring) if (!bezet[j]) { bezet[j] = 2; erfV[j] = 1; if (d3(j, c) < 2.2 && inU[j] && !L0weg(j)) h.erf.push(j); } }
+  }
+  // de rand schuift op: wie nu binnen de kernstraal staat of genoeg buren heeft, hoort bij de kern (zijn erf mag verdichten)
+  { const kR = huizen.length >= 6 ? Math.min(P('km'), P('ka') + Math.sqrt(huizen.length) * P('kb')) : 0;
+    for (const h of huizen) { const bur = huizen.filter(o => o !== h && d3(o.cel, h.cel) < 2.4); if (h.zone === 'rand' && (dP[h.cel] <= kR || bur.length >= P('drempel'))) { h.zone = 'kern'; h.opgeschoven = true; }
+      if (h.zone === 'kern' && P('aansluiten')) h.buren = bur.map(o => o.id); } }
+  // 3. paden: van de voordeur naar het plein
+  const L = spelLaag(W); for (const c of plein) L.weg[c] = 2;
+  for (const h of huizen) { let c = h.cel; const fx = Math.sin(h.hoek), fz = -Math.cos(h.hoek); let x = cx(c) + fx * 6, z = cz(c) + fz * 6; c = B.celOp(x, z);
+    for (let s = 0; s < 14 && c >= 0 && !plein.has(c); s++) { if (bezet[c] !== 1) L.weg[c] = Math.max(L.weg[c], 1); let nx = -1, nd = 99; for (const j of nb[c]) if (inU[j] && bezet[j] !== 1 && dP[j] < nd) { nd = dP[j]; nx = j; } if (nx < 0) break; c = nx; } }
+  // 4. publieke terrassen met vergezicht: aan de buitenkant van het dorp, waar het land het diepst wegvalt
+  const terr = [], maxD = Math.max(3, ...huizen.map(h => dP[h.cel]));
+  if (P('terrassen') > 0) { const kand = [];
+    for (let c = 0; c < N; c++) { if (!inU[c] || bezet[c] === 1 || plein.has(c) || dP[c] < 2 || dP[c] > maxD + 3 || W.kindNat[c] === K.ZEE || W.kindNat[c] === K.RIVIER) continue;
+      let lo = W.lev[c], loC = c; const seen = new Set([c]); let fr = [c]; for (let d = 0; d < 6; d++) { const nf = []; for (const a of fr) for (const j of nb[a]) if (!seen.has(j)) { seen.add(j); nf.push(j); if (W.lev[j] < lo) { lo = W.lev[j]; loC = j; } } fr = nf; }
+      const val = (W.lev[c] - lo) * 1.2; if (val >= P('zicht')) kand.push({ c, val: val + dP[c] * .2, laag: loC }); }
+    kand.sort((a, b) => b.val - a.val);
+    for (const t of kand) { if (terr.length >= P('terrassen')) break; if (terr.some(o => d3(o.c, t.c) < 7)) continue; terr.push(t); } }
+  const extra = [];
+  terr.forEach((t, k) => { const cel = [t.c, ...nb[t.c].filter(j => bezet[j] !== 1 && !plein.has(j) && Math.abs(W.lev[j] - W.lev[t.c]) <= 1)]; for (const j of cel) L.gebruik[j] = 8;
+    // borstwering aan de kant van het uitzicht
+    const a = Math.atan2(cz(t.laag) - cz(t.c), cx(t.laag) - cx(t.c)), x0 = cx(t.c) + Math.cos(a) * 4.2, z0 = cz(t.c) + Math.sin(a) * 4.2, ox = -Math.sin(a) * 4, oz = Math.cos(a) * 4;
+    extra.push({ id: 3000 + k, soort: 'tuinmuur', lijn: [[x0 - ox, z0 - oz], [x0, z0], [x0 + ox, z0 + oz]], fase: 'klaar', kunde: .8 }); });
+  // 5. gaanderij aan de pleinrand, voor het kernhuis dat het dichtst bij het plein staat
+  const kernH = huizen.filter(h => h.zone === 'kern').sort((a, b) => dP[a.cel] - dP[b.cel]);
+  for (let k = 0; k < Math.min(P('gaanderij'), kernH.length); k++) { const h = kernH[k * 3] || kernH[k]; if (!h) break; const fx = Math.sin(h.hoek), fz = -Math.cos(h.hoek), x = cx(h.cel) + fx * 4.2, z = cz(h.cel) + fz * 4.2, ux = Math.cos(h.hoek) * 4.6, uz = Math.sin(h.hoek) * 4.6;
+    extra.push({ id: 3100 + k, soort: 'gaanderij', lijn: [[x - ux, z - uz], [x + ux, z + uz]], cel: h.cel, plein: boom, fase: 'klaar', wit: h.wit > .5 ? 1 : 0 }); }
+  applySpelLaag(W, L);
+  // bomen: weg van huizen, plein, paden en terrassen; op de erven blijft een deel staan (een boom op het erf)
+  if (!W.bomen0) W.bomen0 = W.trees.slice();
+  W.trees = W.bomen0.filter((t, k) => { const c = B.celOp(t.x, t.z); if (c < 0) return true; if (bezet[c] === 1 || plein.has(c) || L.weg[c] || L.gebruik[c]) return false; if (erfV[c]) return ((k * 2654435761) >>> 0) % 3 === 0; return true; });
+  B.herbouwCellen(); B.groei?.verfris?.();
+  B.bouwplaats.zet([...huizen, ...extra]);
+  B.dorpsboom.zet({ cel: boom, geplant: 0, leeftijd: 35 });
+  B.versiering?.zet(['bank', 'kruiken'], { centrum: boom });
+  midden = [cx(boom), cz(boom)]; if (nieuwBeeld) kijk(.6);
+  const nK = huizen.filter(h => h.zone === 'kern').length, nO = huizen.filter(h => h.opgeschoven).length, nG = huizen.reduce((s, h) => s + h.buren.length, 0);
+  document.getElementById('stand').textContent = `${huizen.length} van ${nHuizen} woningen geplaatst: ${nK} in de kern (waarvan ${nO} oud randhuis dat nu kern is), ${huizen.length - nK} aan de rand. Kernstraal nu ${(huizen.length >= 6 ? Math.min(P('km'), P('ka') + Math.sqrt(huizen.length) * P('kb')) : 0).toFixed(1)} cellen buiten het plein. ${nG} aansluitingen tussen huizen. Plein ${plein.size} cellen. ${terr.length} publieke terrassen${terr.length < P('terrassen') ? ' (niet meer plekken met genoeg uitzicht)' : ''}.`;
+  if (huizen.length < nHuizen) melding(`Er passen maar ${huizen.length} woningen met deze regels in de uitsnede`);
+  window.__dorp = { huizen, plein: [...plein], terr, boom };
+}
+B.klaar.then(() => { groei(true); document.getElementById('load').hidden = true; });
+document.getElementById('toggle').addEventListener('click', e => { paneel.hidden = !paneel.hidden; e.currentTarget.setAttribute('aria-expanded', String(!paneel.hidden)); });
+let fps = 60, lt = performance.now(), n = 0;
+(function lus() { requestAnimationFrame(lus); n++; const t = performance.now(); if (t - lt > 500) { fps = n * 1000 / (t - lt); n = 0; lt = t; if (!B.W || !window.__ready) return;
+  const i = B.renderer.info.render; document.getElementById('hud').textContent = `${Math.round(fps)} beelden/s · ${(i.triangles / 1e6).toFixed(2)} M driehoeken · ${i.calls} tekenopdrachten`; } })();
+window.__proefdorp = { B, SCH, groei };

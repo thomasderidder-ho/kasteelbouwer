@@ -734,14 +734,20 @@ export function maakBouwplaatsen({ THREE, V, W, terr, scene, mat }) {
       if (wit > .5) laagOp(g, [P(u0, w0), P(u1, w0), P(u1, w1), P(u0, w1)], y, 0, 0, 1, .3, h2 - .1, kalk, R, slordig ? .4 : 0); }
     // erfmuurtje met een boom (generatie 2): een laag muurtje rond het voorerf, met een opening voor de deur
     // rand: altijd een ruim erf met tuinmuur (Thomas: voldoende grote tuinen); kern: geen voorerf, de gevel staat aan straat of plein
-    if ((groei >= 2 && c.zone !== 'kern') || c.zone === 'rand') { const w0 = -fd / 2 - (c.zone === 'rand' ? 6.5 : 5), u0 = -fw / 2 - (groei >= 1 ? 2.9 : 1.2), u1 = fw / 2 + 1.4, h2 = slordig ? .9 : 1.05, col = wit > .7 && !slordig ? kalk.clone().multiplyScalar(.97) : wcol;
+    if ((groei >= 2 && c.zone !== 'kern') || c.zone === 'rand') { const w0 = -fd / 2 - (c.zone === 'rand' ? (p.erfDiep ?? 6.5) : 5), u0 = -fw / 2 - (groei >= 1 ? 2.9 : 1.2), u1 = fw / 2 + 1.4, h2 = slordig ? .9 : 1.05, col = wit > .7 && !slordig ? kalk.clone().multiplyScalar(.97) : wcol;
       const seg = [[[u0, -fd / 2 + .2], [u0, w0]], [[u0, w0], [-.9, w0]], [[.9, w0], [u1, w0]], [[u1, w0], [u1, -fd / 2 + .2]]];
       for (const [A, B] of seg) { const a = P(...A), b = P(...B); muurStuk(g, a[0], a[1], b[0], b[1], slordig ? .85 + R() * .15 : 1, h2, .45, col, !slordig, R, M.DROOG, slordig ? .6 : .25); }
       const [tx, tz] = P(u1 - 1.3, w0 + 1.4), ty = gy(tx, tz), boomS = ['vijg', 'citroen', 'granaat'][Math.floor(hh(p.id * 17) * 3)];
       balk(g, [tx, ty - .1, tz], [tx + .2, ty + 1.5, tz + .1], .18, KL.hout.clone().multiplyScalar(.8));
       kruin(g, tx + .2, tz + .1, ty + 1.2, boomS === 'vijg' ? 1.6 : 1.1, C(boomS === 'vijg' ? '#76825a' : boomS === 'citroen' ? '#5c6e48' : '#6b7650'), R, 8);
       if (boomS !== 'vijg') for (let k = 0; k < 7; k++) { const a = R() * 6.28, d = R() * .9; g.box(tx + .2 + Math.cos(a) * d, tz + .1 + Math.sin(a) * d, ty + 1.5 + R() * .9, ty + 1.62 + R() * .9, .12, .12, a, C(boomS === 'citroen' ? '#e2c23a' : '#a8322a'), M.HOUT, [0, 99]); } }
-    // bovenverdieping met buitentrap (generatie 3 of upgrade), loggia (generatie 4)
+    // erf van het spel (p.erf = vrije buurcellen): een moestuin in bedden, een fruitboom, hier en daar een kruik; nooit op elke cel
+    if (Array.isArray(p.erf)) p.erf.slice(0, 6).forEach((ec, k) => { const ex = W.cx(ec), ez = W.cz(ec), ey = gy(ex, ez), t = (p.id * 3 + k) % 4, a = an + (k % 2) * .2;
+      if (t === 0) { const boomS = ['vijg', 'citroen', 'granaat', 'olijf'][Math.floor(hh(p.id * 7 + k) * 4)]; balk(g, [ex, ey - .1, ez], [ex + .15, ey + 1.4, ez + .1], .16, KL.hout.clone().multiplyScalar(.8)); kruin(g, ex + .15, ez + .1, ey + 1.1, boomS === 'vijg' ? 1.5 : 1.1, C(boomS === 'olijf' ? '#7d8466' : boomS === 'vijg' ? '#76825a' : '#5f7048'), R, 7); }
+      else if (t === 1) { for (let b = -1; b <= 1; b++) { const ox = -Math.sin(a) * b * .8, oz = Math.cos(a) * b * .8; g.box(ex + ox, ez + oz, ey - .05, ey + .14, 2.2, .55, a, C('#6e4f36'), M.AKKER, [0, 99]);
+          for (let q = 0; q < 4; q++) { const u = (q - 1.5) * .5, px = ex + ox + Math.cos(a) * u, pz = ez + oz + Math.sin(a) * u; g.box(px, pz, ey + .14, ey + .34 + hh(q + b + k) * .15, .26, .26, R() * 3, C(['#5f7a3c', '#7a8a44', '#4f6a3a'][q % 3]), M.LOOF, [0, 99]); } } }
+      else if (t === 2 && !slordig) kruikJe(g, ex, ez, ey, 1.4, R); });
+        // bovenverdieping met buitentrap (generatie 3 of upgrade), loggia (generatie 4)
     let bovenTop = 0;
     if (ups.has('verdieping')) { const u0 = 0, u1 = fw / 2, w0 = -fd / 2, w1 = fd / 2, yb = dakY + .2, h2 = 2.5, Hk = [P(u0, w0), P(u1, w0), P(u1, w1), P(u0, w1)], loggia = groei >= 4;
       for (let k = 0; k < 4; k++) { const a = Hk[k], b = Hk[(k + 1) % 4]; if (loggia && k === 0) continue;
@@ -820,7 +826,7 @@ export function maakBouwplaatsen({ THREE, V, W, terr, scene, mat }) {
     return [...set]; }
 
   /* ---------- bijhouden ---------- */
-  function sleutel(p) { return [p.soort, p.fase, Math.round((p.voortgang || 0) * 80), Object.entries(p.materiaal || {}).map(([k, f]) => k + Math.round(f * 12)).join(','), (p.cellen || []).join('.'), (p.lijn || []).flat().map(x => x.toFixed(1)).join('.'), p.cel, p.hoek, p.werkers, Math.round((p.kunde ?? .6) * 10), p.richting || '', p.metKind || 0, p.wit ?? '', (p.upgrades || []).join(','), p.groei || 0, p.karakter || '', p.zeilen ?? '', p.krans ? 1 : 0, p.ritueel ?? '', p.vuur ?? '', p.dak || '', p.dakvorm || '', p.dekking || '', p.dakKleur || '', p.gewelf ? 1 : 0, p.bouw || '', p.stadium || '', p.ruine ?? '', p.wit ?? '', p.plein ?? ''].join('|'); }
+  function sleutel(p) { return [p.soort, p.fase, Math.round((p.voortgang || 0) * 80), Object.entries(p.materiaal || {}).map(([k, f]) => k + Math.round(f * 12)).join(','), (p.cellen || []).join('.'), (p.lijn || []).flat().map(x => x.toFixed(1)).join('.'), p.cel, p.hoek, p.werkers, Math.round((p.kunde ?? .6) * 10), p.richting || '', p.metKind || 0, p.wit ?? '', (p.upgrades || []).join(','), p.groei || 0, p.karakter || '', p.zeilen ?? '', p.krans ? 1 : 0, p.ritueel ?? '', p.vuur ?? '', p.dak || '', p.dakvorm || '', p.dekking || '', p.dakKleur || '', p.gewelf ? 1 : 0, p.bouw || '', p.stadium || '', p.ruine ?? '', p.wit ?? '', p.plein ?? '', p.erfDiep ?? '', Array.isArray(p.erf) ? p.erf.join('.') : ''].join('|'); }
   function zet(nieuw) {
     lijst = nieuw.slice(); const ids = new Set(nieuw.map(p => p.id)); VOET = voetVan(nieuw);
     for (const [id, o] of per) if (!ids.has(id)) { groep.remove(o.mesh); if (o.gloed) groep.remove(o.gloed); o.mesh.geometry.dispose(); per.delete(id); }

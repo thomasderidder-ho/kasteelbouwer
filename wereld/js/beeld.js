@@ -348,6 +348,7 @@ function kiesUitsnede(W, o) {
     if (s === 'kust') return (k === K.STRAND ? 2.5 : 0) + (k === K.ZEE ? .35 : 0) + (k === K.HUIS ? .6 : 0) + (W.karst?.[i] ? .8 : 0);
     if (s === 'kliffen') return (W.kloof?.[i] ? 3 : 0) + (W.cliff?.[i] ? 1.2 : 0) + (k === K.ZEE ? .25 : 0) + (W.fall?.[i] ? 4 : 0);
     if (s === 'rivier') return (k === K.RIVIER ? 2 : 0) + (k === K.AKKER ? .6 : 0) + (k === K.HUIS ? .5 : 0) + (k === K.ZEE ? -.6 : 0) + (W.fall?.[i] ? 2 : 0);
+    if (s === 'bouwgrond') { if (k !== K.NAT && k !== K.WEIDE) return k === K.ZEE ? -.4 : -.2; const d = Math.max(...W.nb[i].map(j => Math.abs(W.lev[j] - W.lev[i]))); return d === 0 ? 1.4 : d === 1 ? .7 : 0; }   // proefdorp: ruim, zacht glooiend land
     if (s === 'bos') return (W.maquis?.[i] || 0) * 2 + (k === K.ZEE ? -1 : 0) + (k === K.NAT ? .2 : 0);
     return 0; };
   const s = o.soort || 'dorp', P = new Float32Array((CW + 1) * (CH + 1));   // somtabel: elk venster in één keer opgeteld
