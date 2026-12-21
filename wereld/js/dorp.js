@@ -32,7 +32,7 @@ const GROEPEN = [
     { id: 'naarplein', label: 'Gevel naar het plein', min: 0, max: 1, step: 1, waarde: 1, fmt: aanuit },
   ] },
   { naam: 'Rand', open: true, sch: [
-    { id: 'randafst', label: 'Afstand tussen randhuizen', min: 3, max: 10, step: 1, waarde: 6, fmt: v => `${v} cellen · ±${v * 3} m` },
+    { id: 'randafst', label: 'Afstand tussen randhuizen', min: 2, max: 10, step: 1, waarde: 6, fmt: v => `${v} cellen · ±${v * 3} m` },
     { id: 'erf', label: 'Diepte van het erf (tuin voor het huis)', min: 2, max: 12, step: .5, waarde: 6.5, fmt: v => nr(1)(v) + ' m' },
     { id: 'spreid', label: 'Hoe ver de rand uitzwermt', min: 0, max: 3, step: .1, waarde: 1.2, fmt: nr(1) },
   ] },
