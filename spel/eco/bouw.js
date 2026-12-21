@@ -1,0 +1,203 @@
+/* Kasteelbouwer – bouwen in de tijd (settlerlaag). Pure data, draait in node en in de browser.
+   Plannen gaat meteen; bouwen niet. Een project doorloopt: uitzetten → aanvoer → bouwen → klaar.
+   Elke speldag (12 per seizoen) verdelen de vrije handen zich over dragen en bouwen. Wat er gebeurt, komt als
+   handelingen terug ({wie, van, naar, last} en {wie, cel, laag}), zodat de weergave het kan tonen.
+   Materialen komen van echte plekken: raapsteen uit weide en akker, groevesteen, hout uit het bos, takken uit de maquis,
+   zand van strand of bedding, leem uit de kleiput, kalk uit de kalkoven. Wie dichterbij haalt, bouwt sneller. */
+
+import * as E from './eco.js';
+import * as KU from './kunde.js';
+export { KU };
+
+export const DAGEN = 12;
+
+/* ---------- ambachten: wat het dorp kan, groeit in treden ---------- */
+// vraagt(s): wanneer het ambacht kan ontstaan (iemand begint ermee of komt met het schip). geeft: wat het toevoegt.
+export const AMBACHT = {
+  stapelaar:    { trede: 1, naam: 'Stapelaar', vraagt: () => true, geeft: 'droge muren van raapsteen' },
+  vlechter:     { trede: 1, naam: 'Vlechter', vraagt: () => true, geeft: 'omheiningen en korven van takken en riet' },
+  groevewerker: { trede: 2, naam: 'Groevewerker', vraagt: s => s.mensen >= 18 && heeft(s, 'groeve'), geeft: 'blokken uit de groeve' },
+  steenkapper:  { trede: 2, naam: 'Steenkapper', vraagt: s => s.mensen >= 24 && heeft(s, 'groeve'), geeft: 'rechte hoeken, bogen, trappen' },
+  kalkbrander:  { trede: 2, naam: 'Kalkbrander', vraagt: s => s.gebouwen.kalkoven, geeft: 'kalk voor mortel en witsel' },
+  metselaar:    { trede: 2, naam: 'Metselaar', vraagt: s => s.ambacht.kalkbrander && s.mensen >= 26, geeft: 'muren met mortel: hoger, dichter' },
+  pleisteraar:  { trede: 2, naam: 'Pleisteraar', vraagt: s => s.ambacht.metselaar, geeft: 'witte, gladde muren; stortbakken die niet lekken' },
+  timmerman:    { trede: 2, naam: 'Timmerman', vraagt: s => s.mensen >= 20 && s.profiel.hout > 10, geeft: 'balken, poorten, daken met spanten, bruggen' },
+  pottenbakker: { trede: 2, naam: 'Pottenbakker', vraagt: s => s.gebouwen.oven, geeft: 'potten, kruiken, dakpannen' },
+  smid:         { trede: 3, naam: 'Smid', vraagt: s => s.mensen >= 40 && s.voorraad.ijzer > 0, geeft: 'gereedschap: elk ambacht werkt sneller' },
+  waterbouwer:  { trede: 3, naam: 'Waterbouwer', vraagt: s => s.ambacht.metselaar && s.gebouwen.kanaal, geeft: 'kanalen met verval, noria, fontein' },
+  beeldhouwer:  { trede: 4, naam: 'Beeldhouwer', vraagt: s => s.ambacht.steenkapper && s.mensen >= 70 && (s.welzijn?.totaal ?? 0) > .75, geeft: 'beelden en versierde poorten' },
+  houtsnijder:  { trede: 4, naam: 'Houtsnijder', vraagt: s => s.ambacht.timmerman && s.mensen >= 60 && (s.welzijn?.totaal ?? 0) > .75, geeft: 'gesneden deuren en balken' },
+  schrijver:    { trede: 4, naam: 'Schrijver', vraagt: s => s.gebouwen.kapel && s.mensen >= 80, geeft: 'het dorpsboek: de kroniek wordt rijker' },
+};
+const heeft = (s, use) => { for (const u of s.cellen.values()) if (u === use) return true; return false; };
+
+/* ---------- materialen en waar ze liggen ---------- */
+// per materiaal: welke cellen leveren het, en hoeveel arbeid kost één eenheid ophalen (per cel reisafstand)
+/* winplaatsen: waar de bewoners materiaal halen. Eerst ontdekken, dan inrichten (een plan), dan pas gebruiken. */
+const win = (s, i, m) => !!s.win?.get(i)?.includes(m);
+export const BEREIK = 84; // meter: zo ver dragen de bewoners van een winplaats naar een bouwplaats
+export const WIN = {
+  houthakker: { geeft: ['hout', 'takken'], kan: (s, i) => s.r.hout[i] > .3 || (s.r.dekking?.[i] ?? 0) > .45 },
+  raapplaats: { geeft: ['raapsteen'], kan: (s, i) => (s.r.steen[i] > 0 && s.r.grond[i] > .1) || s.w.kind[i] === 1 || s.w.kind[i] === 3 },
+  leemput:    { geeft: ['leem'], kan: (s, i) => s.r.klei[i] > .3 || (s.r.grond[i] > .5 && s.r.water[i] > .4) },
+};
+export const MAT = {
+  raapsteen: { naam: 'raapsteen', bron: (s, i) => s.ruines?.has(i) || win(s, i, 'raapsteen'), basis: .03, plek: 'plek om stenen te rapen' },
+  steen:     { naam: 'groevesteen', bron: (s, i) => s.cellen.get(i) === 'groeve', basis: .045, ambacht: 'groevewerker' },
+  hout:      { naam: 'hout', bron: (s, i) => win(s, i, 'hout'), basis: .04, plek: 'houthakkersplek' },
+  takken:    { naam: 'takken', bron: (s, i) => win(s, i, 'takken'), basis: .015, plek: 'houthakkersplek' },
+  zand:      { naam: 'zand', bron: (s, i) => s.w.kind[i] === 5 || s.w.kind[i] === 3, basis: .02 },
+  leem:      { naam: 'leem', bron: (s, i) => win(s, i, 'leem'), basis: .025, plek: 'leemput' },
+  kalk:      { naam: 'kalk', voorraad: true },
+};
+
+/* ---------- wat je kunt plannen ---------- */
+// per soort: materialen per cel van het ontwerp (vorm en schaal kies je zelf), arbeid per cel, lagen, en wat het in eco.js wordt
+export const PLAN = {
+  omheining: { naam: 'Omheining', per: { takken: .8 }, arbeid: .05, lagen: 3, wens: 'rust', ambacht: 'vlechter' },
+  veldmuur:  { naam: 'Veldmuur', per: { raapsteen: 1.2 }, arbeid: .08, lagen: 4, wens: 'voorraad', ambacht: 'stapelaar' },
+  terras:    { naam: 'Terras', per: { raapsteen: 1.5 }, arbeid: .3, lagen: 4, wens: 'voorraad', ambacht: 'stapelaar', eco: 'terras' },
+  put:       { naam: 'Put', vast: { raapsteen: 6 }, arbeid: 1.2, lagen: 8, wens: 'water', eco: 'put' },
+  stortbak:  { naam: 'Stortbak', vast: { raapsteen: 5, kalk: 2 }, arbeid: 1, lagen: 8, wens: 'water', eco: 'stortbak', beter: 'pleisteraar' },
+  graanschuur: { naam: 'Graanschuur', ploeg: 5, vast: { raapsteen: 8, hout: 3 }, arbeid: 1.5, lagen: 10, wens: 'voorraad', eco: 'graanschuur', beter: 'timmerman' },
+  houthakker: { naam: 'Houthakkersplek', vast: {}, arbeid: .08, lagen: 2, altijd: true, win: 'houthakker' },
+  raapplaats: { naam: 'Stenen rapen', vast: {}, arbeid: .06, lagen: 2, altijd: true, win: 'raapplaats' },
+  leemput:    { naam: 'Leemput', vast: {}, arbeid: .1, lagen: 2, altijd: true, win: 'leemput' },
+  akker:     { naam: 'Akker', per: {}, arbeid: .12, lagen: 3, wens: 'voorraad', gebruik: 'akker', altijd: true, land: true },
+  tuin:      { naam: 'Moestuin', per: { raapsteen: .4 }, arbeid: .15, lagen: 3, wens: 'voorraad', gebruik: 'tuin', altijd: true, land: true },
+  weide:     { naam: 'Weide', per: { takken: .4 }, arbeid: .06, lagen: 3, wens: 'voorraad', gebruik: 'weide', altijd: true, land: true },
+  plein:     { naam: 'Dorpsplein', vast: { raapsteen: 5, hout: 1 }, arbeid: .5, lagen: 4, wens: 'samen', mem: 'plein', ambacht: 'stapelaar' },
+  hut:       { naam: 'Hut', vast: { takken: 3, leem: 2, hout: 1 }, arbeid: .2, lagen: 3, wens: 'wonen' },
+  huis:      { naam: 'Huis', vast: { raapsteen: 4, leem: 3, hout: 2 }, arbeid: .5, lagen: 6, wens: 'wonen' },
+  weg:       { naam: 'Kalderimi', per: { raapsteen: .6 }, arbeid: .12, lagen: 2, wens: 'verbonden', ambacht: 'stapelaar' },
+  kalkoven:  { naam: 'Kalkoven', vast: { raapsteen: 5 }, arbeid: 1, lagen: 6, wens: 'werk', eco: 'kalkoven' },
+  kapel:     { naam: 'Kapel', ploeg: 6, vast: { steen: 6, kalk: 2, hout: 2 }, arbeid: 2, lagen: 12, wens: 'samen', eco: 'kapel', ambacht: 'metselaar' },
+};
+
+/* ---------- het dorp krijgt een bouwlaag ---------- */
+export function bouwLaag(s) {
+  s.ambacht = s.ambacht || { stapelaar: 1, vlechter: 1 };
+  s.projecten = s.projecten || [];
+  s.handelingen = [];
+  s.dag = 0;
+  return s;
+}
+
+/* plannen: gaat meteen. cellen = de vorm die de speler veegde; werf = waar het materiaal komt (standaard de eerste cel) */
+export function plan(s, soort, cellen, opt = {}) {
+  const P = PLAN[soort]; if (!P) return { ok: false, waarom: 'onbekend' };
+  if (!cellen?.length || cellen.some(c => !(c >= 0))) return { ok: false, waarom: 'Kies eerst een plek.' };
+  if (P.ambacht && !s.ambacht[P.ambacht]) return { ok: false, waarom: `Daar is een ${AMBACHT[P.ambacht].naam.toLowerCase()} voor nodig.` };
+  const n = cellen.length, nodig = {};
+  for (const [m, a] of Object.entries(P.per || {})) nodig[m] = +(a * n).toFixed(2);
+  for (const [m, a] of Object.entries(P.vast || {})) nodig[m] = (nodig[m] || 0) + a;
+  const arbeid = P.arbeid * (P.per ? n : 1) * (s.ambacht[P.beter] ? .8 : 1);
+  // steunen de bewoners het? een gevraagd plan wel; anders hangt het af van het vertrouwen
+  const st = E.steun(s, P.eco || soort), gevraagd = (s.wensen || []).includes(P.wens);
+  if (!gevraagd && st.waarde < st.nodig && !opt.toch && !P.altijd) return { ok: false, waarom: 'De bewoners zien het nut nog niet.', steun: st };
+  s.volgId = Math.max(s.volgId || 0, ...s.projecten.map(p => p.id)) + 1;
+  const pr = { id: s.volgId, soort, naam: P.naam, cellen: [...cellen], werf: opt.werf ?? cellen[0], fase: 'uitzetten',
+    nodig, aanwezig: Object.fromEntries(Object.keys(nodig).map(m => [m, 0])), arbeid, gedaan: 0, lagen: P.lagen, laag: 0, gevraagd, gestart: { jaar: s.jaar, seizoen: s.seizoen } };
+  if (P.vast && !opt.proef) for (const c of cellen) if (s.cellen.has(c)) E.laat(s, c); // het dorp groeit over zijn velden
+  pr.bronnen = zoekBronnen(s, pr);
+  s.projecten.push(pr);
+  return { ok: true, project: pr, raming: raming(s, pr) };
+}
+
+/* voor elk materiaal de dichtstbijzijnde bron (in reiskosten vanaf het dorp: velden en werf liggen dichtbij het centrum) */
+function zoekBronnen(s, pr) {
+  const o = {};
+  for (const m of Object.keys(pr.nodig)) {
+    const M = MAT[m]; if (M.voorraad) { o[m] = { cel: s.c, d: 0 }; continue; }
+    let best = -1, bd = Infinity;
+    const wx = s.w.cx(pr.werf), wz = s.w.cz(pr.werf), ver = !!M.plek;   // een winplaats bedient alleen bouwplaatsen binnen haar bereik
+    // stenen uit een ruïne zijn al gekapt: daarom liever die (afstand × 0,6)
+    for (let i = 0; i < s.r.N; i++) { if (!(s.reis.d[i] < 120) || !M.bron(s, i)) continue; const a = Math.hypot(s.w.cx(i) - wx, s.w.cz(i) - wz); if (ver && a > BEREIK) continue; const d = ver ? a / 3 * (s.ruines?.has(i) ? .6 : 1) : s.reis.d[i]; if (d < bd) { bd = d; best = i; } }
+    o[m] = best >= 0 ? { cel: best, d: bd } : null;
+  }
+  return o;
+}
+// arbeid om één eenheid te halen: basis × (1 + afstand/10); een ezel draagt het dubbele
+const haalKost = (s, m, d) => MAT[m].basis * (1 + d / 10) / (s.ezels ? 1.8 : 1) * KU.factor(s, KU.MAT_LIJN[m]);   // wie het vaak doet, doet het vlotter
+export function raming(s, pr) {
+  let haal = 0, ontbreekt = [];
+  for (const [m, a] of Object.entries(pr.nodig)) { const b = pr.bronnen[m]; if (!b || (MAT[m].voorraad && (s.voorraad[m] || 0) < a && !(m === 'kalk' && s.gebouwen.kalkoven))) { ontbreekt.push(m); continue; } if (!MAT[m].voorraad) haal += a * haalKost(s, m, b.d); }
+  const totaal = haal + pr.arbeid, vrij = Math.max(.2, Math.min(E.vrijeArbeid(s), PLAN[pr.soort].ploeg ?? 4));
+  return { haal: +haal.toFixed(2), bouw: +pr.arbeid.toFixed(2), seizoenen: +(totaal / vrij).toFixed(1), ontbreekt };
+}
+
+/* ---------- één speldag ---------- */
+// vrij = vrije arbeid van dit seizoen (mensseizoenen). Per dag 1/12 daarvan, verdeeld over de lopende projecten in volgorde.
+export function dag(s, vrijSeizoen) {
+  s.handelingen = [];
+  let budget = Math.max(0, vrijSeizoen) / DAGEN, gebruikt = 0;
+  for (const pr of s.projecten) {
+    if (pr.fase === 'klaar' || budget <= 1e-6) continue;
+    // een bouwploeg heeft een grootte: meer handen dan er plaats is op de werf helpen niet (dragers tellen mee)
+    const rest = budget; budget = Math.min(budget, (PLAN[pr.soort].ploeg ?? 4) / DAGEN); const terug = rest - budget;
+    if (pr.fase === 'uitzetten') { pr.fase = 'aanvoer'; s.handelingen.push({ wie: 'uitzetter', project: pr.id, cellen: pr.cellen }); budget = budget - .01 + terug; gebruikt += .01; continue; }
+    // een winplaats die er pas bij kwam, telt meteen
+    if (Object.values(pr.bronnen).some(v => !v)) { const nb = zoekBronnen(s, pr); for (const m in nb) if (!pr.bronnen[m]) pr.bronnen[m] = nb[m]; }
+    // eerst dragen wat nog ontbreekt
+    for (const [m, a] of Object.entries(pr.nodig)) {
+      const tekort = a - pr.aanwezig[m]; if (tekort <= 1e-6 || budget <= 1e-6) continue;
+      const b = pr.bronnen[m]; if (!b) continue;
+      if (MAT[m].voorraad) { const v = Math.min(tekort, s.voorraad[m] || 0); if (v > 0) { s.voorraad[m] -= v; pr.aanwezig[m] += v; s.handelingen.push({ wie: 'drager', project: pr.id, van: s.c, naar: pr.werf, last: m }); } continue; }
+      const k = haalKost(s, m, b.d), n = Math.min(tekort, budget / k);
+      pr.aanwezig[m] += n; budget -= n * k; gebruikt += n * k; KU.xp(s, KU.MAT_LIJN[m], n * 1.5);
+      const dragers = Math.max(1, Math.round(n * 2));
+      for (let x = 0; x < Math.min(dragers, 6); x++) s.handelingen.push({ wie: s.ezels ? 'ezel' : 'drager', project: pr.id, van: b.cel, naar: pr.werf, last: m });
+    }
+    // wat ontbreekt er en waarom? (voor de weergave: de bouwplaats zegt waarop ze wacht)
+    pr.wacht = null;
+    for (const [m, a] of Object.entries(pr.nodig)) if (pr.aanwezig[m] < a - 1e-6) {
+      if (!pr.bronnen[m]) pr.wacht = { mat: m, waarom: MAT[m].plek ? ([...(s.win?.values() || [])].some(g => g.includes(m)) ? `De ${MAT[m].plek} ligt te ver: richt er een dichterbij in.` : `Wacht op ${MAT[m].naam}: richt een ${MAT[m].plek} in.`) : `Er is geen ${MAT[m].naam} in de buurt.` };
+      else if (MAT[m].voorraad && !(s.voorraad[m] > 0)) pr.wacht = { mat: m, waarom: m === 'kalk' ? (s.gebouwen.kalkoven ? 'Wacht op kalk uit de oven.' : 'Er is kalk nodig: bouw een kalkoven of koop kalk bij de handelaar.') : `Wacht op ${MAT[m].naam}.` };
+    }
+    // dan bouwen, zover het materiaal reikt
+    const klaarMat = Math.min(...Object.entries(pr.nodig).map(([m, a]) => a ? pr.aanwezig[m] / a : 1));
+    pr.fase = klaarMat > .05 ? 'bouwen' : 'aanvoer';
+    const mag = pr.arbeid * klaarMat - pr.gedaan;
+    if (mag > 1e-6 && budget > 1e-6) { const kf = KU.factor(s, KU.PLAN_LIJN[pr.soort], pr.soort), w = Math.min(mag * kf, budget); pr.gedaan += w / kf; budget -= w; gebruikt += w; KU.xp(s, KU.PLAN_LIJN[pr.soort], w * 8); pr.laag = Math.floor(pr.lagen * pr.gedaan / pr.arbeid); s.handelingen.push({ wie: 'bouwer', project: pr.id, cel: pr.werf, laag: pr.laag, n: Math.max(1, Math.round(w * 30)) }); }
+    if (pr.gedaan >= pr.arbeid - 1e-6 && klaarMat >= 1 - 1e-6) klaar(s, pr);
+    budget += terug;
+  }
+  s.extra = (s.extra || 0) + gebruikt;
+  s.dag = (s.dag + 1) % DAGEN;
+  return s.handelingen;
+}
+
+function klaar(s, pr) {
+  pr.fase = 'klaar'; pr.laag = pr.lagen; pr.af = { jaar: s.jaar, seizoen: s.seizoen };
+  const P = PLAN[pr.soort];
+  if (P.mem) (s.mem ||= {})[P.mem] = true;
+  if (P.win) (s.win ||= new Map()).set(pr.werf, WIN[P.win].geeft);
+  if (P.gebruik) { let n = 0; for (const c of pr.cellen) n += E.gebruik(s, c, P.gebruik) ? 1 : 0; pr.aangelegd = n; }
+  if (P.eco === 'terras') for (const c of pr.cellen) s.terras.add(c);
+  else if (P.eco) { s.gebouwen[P.eco] = (s.gebouwen[P.eco] || 0) + 1; if (P.eco === 'stortbak') s.stortbakken++; }
+  if (pr.soort === 'huis' || pr.soort === 'hut') s.huizen++;
+  if (!P.land && !P.win) E.naProject(s, P.eco || pr.soort);
+  if (!P.land && !P.win) s.kroniek.push({ jaar: s.jaar, wat: `${P.naam} afgewerkt${pr.gevraagd ? ', zoals de bewoners vroegen' : ''}` });
+  s.handelingen.push({ wie: 'feest', project: pr.id, cel: pr.werf });
+}
+
+/* ---------- een seizoen met bouwen: 12 dagen, dan het gewone seizoen van eco.js ---------- */
+export function seizoen(s) {
+  const vrij = Math.max(0, E.vrijeArbeid(s));
+  const alle = [];
+  for (let d = 0; d < DAGEN; d++) alle.push(dag(s, vrij));
+  nieuweAmbachten(s); KU.seizoen(s);
+  E.seizoen(s);
+  return alle;
+}
+
+/* ambachten ontstaan vanzelf als het dorp eraan toe is; hoogstens één per jaar, in de lente (met het schip) */
+export function nieuweAmbachten(s) {
+  if (s.seizoen !== 2) return null;
+  for (const [k, A] of Object.entries(AMBACHT)) {
+    if (s.ambacht[k] || !A.vraagt(s)) continue;
+    s.ambacht[k] = 1; s.kroniek.push({ jaar: s.jaar, wat: `Een ${A.naam.toLowerCase()} vestigt zich: ${A.geeft}` });
+    return k;
+  }
+  return null;
+}

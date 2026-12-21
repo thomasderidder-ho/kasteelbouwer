@@ -1,0 +1,735 @@
+{
+ "veer": [
+  {
+   "soort": "rivier",
+   "bot": "naief",
+   "voor": 16,
+   "dal": 12,
+   "verlies": 0.25,
+   "herstel": 0,
+   "welzijn": 0.68
+  },
+  {
+   "soort": "rivier",
+   "bot": "naief",
+   "voor": 7,
+   "dal": 5,
+   "verlies": 0.29,
+   "herstel": 0,
+   "welzijn": 0.67
+  },
+  {
+   "soort": "rivier",
+   "bot": "zorgvuldig",
+   "voor": 42,
+   "dal": 44,
+   "verlies": -0.05,
+   "herstel": 0,
+   "welzijn": 0.72
+  },
+  {
+   "soort": "rivier",
+   "bot": "zorgvuldig",
+   "voor": 42,
+   "dal": 44,
+   "verlies": -0.05,
+   "herstel": 0,
+   "welzijn": 0.72
+  },
+  {
+   "soort": "rivier",
+   "bot": "visie",
+   "voor": 57,
+   "dal": 61,
+   "verlies": -0.07,
+   "herstel": 0,
+   "welzijn": 0.91
+  },
+  {
+   "soort": "rivier",
+   "bot": "visie",
+   "voor": 56,
+   "dal": 60,
+   "verlies": -0.07,
+   "herstel": 0,
+   "welzijn": 0.91
+  },
+  {
+   "soort": "bron",
+   "bot": "naief",
+   "voor": 13,
+   "dal": 11,
+   "verlies": 0.15,
+   "herstel": 0,
+   "welzijn": 0.6
+  },
+  {
+   "soort": "bron",
+   "bot": "naief",
+   "voor": 6,
+   "dal": 5,
+   "verlies": 0.17,
+   "herstel": 0,
+   "welzijn": 0.6
+  },
+  {
+   "soort": "bron",
+   "bot": "zorgvuldig",
+   "voor": 37,
+   "dal": 38,
+   "verlies": -0.03,
+   "herstel": 0,
+   "welzijn": 0.67
+  },
+  {
+   "soort": "bron",
+   "bot": "zorgvuldig",
+   "voor": 37,
+   "dal": 38,
+   "verlies": -0.03,
+   "herstel": 0,
+   "welzijn": 0.67
+  },
+  {
+   "soort": "bron",
+   "bot": "visie",
+   "voor": 46,
+   "dal": 49,
+   "verlies": -0.07,
+   "herstel": 0,
+   "welzijn": 0.87
+  },
+  {
+   "soort": "bron",
+   "bot": "visie",
+   "voor": 46,
+   "dal": 49,
+   "verlies": -0.07,
+   "herstel": 0,
+   "welzijn": 0.87
+  },
+  {
+   "soort": "bedding",
+   "bot": "naief",
+   "voor": 14,
+   "dal": 12,
+   "verlies": 0.14,
+   "herstel": null,
+   "welzijn": 0.52
+  },
+  {
+   "soort": "bedding",
+   "bot": "naief",
+   "voor": 5,
+   "dal": 4,
+   "verlies": 0.2,
+   "herstel": 0,
+   "welzijn": 0.53
+  },
+  {
+   "soort": "bedding",
+   "bot": "zorgvuldig",
+   "voor": 31,
+   "dal": 33,
+   "verlies": -0.06,
+   "herstel": 0,
+   "welzijn": 0.69
+  },
+  {
+   "soort": "bedding",
+   "bot": "zorgvuldig",
+   "voor": 28,
+   "dal": 29,
+   "verlies": -0.04,
+   "herstel": 0,
+   "welzijn": 0.69
+  },
+  {
+   "soort": "bedding",
+   "bot": "visie",
+   "voor": 43,
+   "dal": 45,
+   "verlies": -0.05,
+   "herstel": 0,
+   "welzijn": 0.79
+  },
+  {
+   "soort": "bedding",
+   "bot": "visie",
+   "voor": 37,
+   "dal": 39,
+   "verlies": -0.05,
+   "herstel": 0,
+   "welzijn": 0.8
+  },
+  {
+   "soort": "kust",
+   "bot": "naief",
+   "voor": 5,
+   "dal": 5,
+   "verlies": 0,
+   "herstel": 0,
+   "welzijn": 0.56
+  },
+  {
+   "soort": "kust",
+   "bot": "naief",
+   "voor": 3,
+   "dal": 3,
+   "verlies": 0,
+   "herstel": 0,
+   "welzijn": 0.56
+  },
+  {
+   "soort": "kust",
+   "bot": "zorgvuldig",
+   "voor": 29,
+   "dal": 30,
+   "verlies": -0.03,
+   "herstel": 0,
+   "welzijn": 0.72
+  },
+  {
+   "soort": "kust",
+   "bot": "zorgvuldig",
+   "voor": 30,
+   "dal": 31,
+   "verlies": -0.03,
+   "herstel": 0,
+   "welzijn": 0.71
+  },
+  {
+   "soort": "kust",
+   "bot": "visie",
+   "voor": 31,
+   "dal": 33,
+   "verlies": -0.06,
+   "herstel": 0,
+   "welzijn": 0.85
+  },
+  {
+   "soort": "kust",
+   "bot": "visie",
+   "voor": 32,
+   "dal": 34,
+   "verlies": -0.06,
+   "herstel": 0,
+   "welzijn": 0.84
+  },
+  {
+   "soort": "droog",
+   "bot": "naief",
+   "voor": 5,
+   "dal": 4,
+   "verlies": 0.2,
+   "herstel": 0,
+   "welzijn": 0.55
+  },
+  {
+   "soort": "droog",
+   "bot": "naief",
+   "voor": 3,
+   "dal": 3,
+   "verlies": 0,
+   "herstel": 0,
+   "welzijn": 0.55
+  },
+  {
+   "soort": "droog",
+   "bot": "zorgvuldig",
+   "voor": 28,
+   "dal": 29,
+   "verlies": -0.04,
+   "herstel": 0,
+   "welzijn": 0.7
+  },
+  {
+   "soort": "droog",
+   "bot": "zorgvuldig",
+   "voor": 28,
+   "dal": 29,
+   "verlies": -0.04,
+   "herstel": 0,
+   "welzijn": 0.7
+  },
+  {
+   "soort": "droog",
+   "bot": "visie",
+   "voor": 28,
+   "dal": 29,
+   "verlies": -0.04,
+   "herstel": 0,
+   "welzijn": 0.71
+  },
+  {
+   "soort": "droog",
+   "bot": "visie",
+   "voor": 28,
+   "dal": 29,
+   "verlies": -0.04,
+   "herstel": 0,
+   "welzijn": 0.71
+  },
+  {
+   "soort": "rivier",
+   "bot": "naief",
+   "voor": 16,
+   "dal": 16,
+   "verlies": 0,
+   "herstel": 0,
+   "welzijn": 0.7
+  },
+  {
+   "soort": "rivier",
+   "bot": "naief",
+   "voor": 15,
+   "dal": 15,
+   "verlies": 0,
+   "herstel": 0,
+   "welzijn": 0.69
+  },
+  {
+   "soort": "rivier",
+   "bot": "zorgvuldig",
+   "voor": 42,
+   "dal": 44,
+   "verlies": -0.05,
+   "herstel": 0,
+   "welzijn": 0.74
+  },
+  {
+   "soort": "rivier",
+   "bot": "zorgvuldig",
+   "voor": 42,
+   "dal": 44,
+   "verlies": -0.05,
+   "herstel": 0,
+   "welzijn": 0.73
+  },
+  {
+   "soort": "rivier",
+   "bot": "visie",
+   "voor": 51,
+   "dal": 55,
+   "verlies": -0.08,
+   "herstel": 0,
+   "welzijn": 0.87
+  },
+  {
+   "soort": "rivier",
+   "bot": "visie",
+   "voor": 54,
+   "dal": 58,
+   "verlies": -0.07,
+   "herstel": 0,
+   "welzijn": 0.87
+  },
+  {
+   "soort": "bron",
+   "bot": "naief",
+   "voor": 9,
+   "dal": 8,
+   "verlies": 0.11,
+   "herstel": 0,
+   "welzijn": 0.61
+  },
+  {
+   "soort": "bron",
+   "bot": "naief",
+   "voor": 10,
+   "dal": 8,
+   "verlies": 0.2,
+   "herstel": 0,
+   "welzijn": 0.6
+  },
+  {
+   "soort": "bron",
+   "bot": "zorgvuldig",
+   "voor": 38,
+   "dal": 40,
+   "verlies": -0.05,
+   "herstel": 0,
+   "welzijn": 0.68
+  },
+  {
+   "soort": "bron",
+   "bot": "zorgvuldig",
+   "voor": 38,
+   "dal": 40,
+   "verlies": -0.05,
+   "herstel": 0,
+   "welzijn": 0.68
+  },
+  {
+   "soort": "bron",
+   "bot": "visie",
+   "voor": 52,
+   "dal": 56,
+   "verlies": -0.08,
+   "herstel": 0,
+   "welzijn": 0.78
+  },
+  {
+   "soort": "bron",
+   "bot": "visie",
+   "voor": 52,
+   "dal": 56,
+   "verlies": -0.08,
+   "herstel": 0,
+   "welzijn": 0.78
+  },
+  {
+   "soort": "bedding",
+   "bot": "naief",
+   "voor": 15,
+   "dal": 15,
+   "verlies": 0,
+   "herstel": 0,
+   "welzijn": 0.68
+  },
+  {
+   "soort": "bedding",
+   "bot": "naief",
+   "voor": 16,
+   "dal": 16,
+   "verlies": 0,
+   "herstel": 0,
+   "welzijn": 0.68
+  },
+  {
+   "soort": "bedding",
+   "bot": "zorgvuldig",
+   "voor": 41,
+   "dal": 43,
+   "verlies": -0.05,
+   "herstel": 0,
+   "welzijn": 0.72
+  },
+  {
+   "soort": "bedding",
+   "bot": "zorgvuldig",
+   "voor": 41,
+   "dal": 43,
+   "verlies": -0.05,
+   "herstel": 0,
+   "welzijn": 0.72
+  },
+  {
+   "soort": "bedding",
+   "bot": "visie",
+   "voor": 59,
+   "dal": 64,
+   "verlies": -0.08,
+   "herstel": 0,
+   "welzijn": 0.88
+  },
+  {
+   "soort": "bedding",
+   "bot": "visie",
+   "voor": 62,
+   "dal": 67,
+   "verlies": -0.08,
+   "herstel": 0,
+   "welzijn": 0.91
+  },
+  {
+   "soort": "kust",
+   "bot": "naief",
+   "voor": 10,
+   "dal": 8,
+   "verlies": 0.2,
+   "herstel": 0,
+   "welzijn": 0.66
+  },
+  {
+   "soort": "kust",
+   "bot": "naief",
+   "voor": 12,
+   "dal": 9,
+   "verlies": 0.25,
+   "herstel": 0,
+   "welzijn": 0.65
+  },
+  {
+   "soort": "kust",
+   "bot": "zorgvuldig",
+   "voor": 42,
+   "dal": 44,
+   "verlies": -0.05,
+   "herstel": 0,
+   "welzijn": 0.69
+  },
+  {
+   "soort": "kust",
+   "bot": "zorgvuldig",
+   "voor": 42,
+   "dal": 44,
+   "verlies": -0.05,
+   "herstel": 0,
+   "welzijn": 0.69
+  },
+  {
+   "soort": "kust",
+   "bot": "visie",
+   "voor": 66,
+   "dal": 71,
+   "verlies": -0.08,
+   "herstel": 0,
+   "welzijn": 0.85
+  },
+  {
+   "soort": "kust",
+   "bot": "visie",
+   "voor": 66,
+   "dal": 71,
+   "verlies": -0.08,
+   "herstel": 0,
+   "welzijn": 0.86
+  },
+  {
+   "soort": "droog",
+   "bot": "naief",
+   "voor": 13,
+   "dal": 11,
+   "verlies": 0.15,
+   "herstel": 0,
+   "welzijn": 0.68
+  },
+  {
+   "soort": "droog",
+   "bot": "naief",
+   "voor": 13,
+   "dal": 11,
+   "verlies": 0.15,
+   "herstel": 0,
+   "welzijn": 0.67
+  },
+  {
+   "soort": "droog",
+   "bot": "zorgvuldig",
+   "voor": 42,
+   "dal": 44,
+   "verlies": -0.05,
+   "herstel": 0,
+   "welzijn": 0.73
+  },
+  {
+   "soort": "droog",
+   "bot": "zorgvuldig",
+   "voor": 42,
+   "dal": 44,
+   "verlies": -0.05,
+   "herstel": 0,
+   "welzijn": 0.73
+  },
+  {
+   "soort": "droog",
+   "bot": "visie",
+   "voor": 55,
+   "dal": 60,
+   "verlies": -0.09,
+   "herstel": 0,
+   "welzijn": 0.85
+  },
+  {
+   "soort": "droog",
+   "bot": "visie",
+   "voor": 53,
+   "dal": 57,
+   "verlies": -0.08,
+   "herstel": 0,
+   "welzijn": 0.86
+  }
+ ],
+ "regio": [
+  {
+   "wereld": 1,
+   "bot": "zorgvuldig",
+   "dorpen": 4,
+   "mensen": [
+    99,
+    42,
+    29,
+    18
+   ],
+   "welzijn": [
+    "0.73",
+    "0.86",
+    "0.83",
+    "0.85"
+   ],
+   "hulp": 3,
+   "kroniek": [
+    "31: Tien mensen trekken weg uit dorp 1 en stichten dorp 2",
+    "40: Tien mensen trekken weg uit dorp 1 en stichten dorp 3",
+    "49: Tien mensen trekken weg uit dorp 1 en stichten dorp 4",
+    "49: Dorp 2 helpt dorp 1 met 15 zakken graan",
+    "57: Dorp 2 helpt dorp 1 met 19 zakken graan",
+    "57: Dorp 3 helpt dorp 1 met 0 zakken graan"
+   ]
+  },
+  {
+   "wereld": 1,
+   "bot": "zorgvuldig",
+   "dorpen": 4,
+   "mensen": [
+    101,
+    42,
+    29,
+    18
+   ],
+   "welzijn": [
+    "0.73",
+    "0.87",
+    "0.83",
+    "0.85"
+   ],
+   "hulp": 0,
+   "kroniek": [
+    "31: Tien mensen trekken weg uit dorp 1 en stichten dorp 2",
+    "40: Tien mensen trekken weg uit dorp 1 en stichten dorp 3",
+    "49: Tien mensen trekken weg uit dorp 1 en stichten dorp 4"
+   ]
+  },
+  {
+   "wereld": 1,
+   "bot": "visie",
+   "dorpen": 4,
+   "mensen": [
+    259,
+    110,
+    51,
+    28
+   ],
+   "welzijn": [
+    "0.87",
+    "0.95",
+    "0.95",
+    "0.89"
+   ],
+   "hulp": 0,
+   "kroniek": [
+    "25: Tien mensen trekken weg uit dorp 1 en stichten dorp 2",
+    "34: Tien mensen trekken weg uit dorp 1 en stichten dorp 3",
+    "43: Tien mensen trekken weg uit dorp 1 en stichten dorp 4"
+   ]
+  },
+  {
+   "wereld": 1,
+   "bot": "visie",
+   "dorpen": 4,
+   "mensen": [
+    263,
+    118,
+    56,
+    29
+   ],
+   "welzijn": [
+    "0.87",
+    "0.94",
+    "0.95",
+    "0.89"
+   ],
+   "hulp": 0,
+   "kroniek": [
+    "24: Tien mensen trekken weg uit dorp 1 en stichten dorp 2",
+    "33: Tien mensen trekken weg uit dorp 1 en stichten dorp 3",
+    "42: Tien mensen trekken weg uit dorp 1 en stichten dorp 4"
+   ]
+  },
+  {
+   "wereld": 2,
+   "bot": "zorgvuldig",
+   "dorpen": 4,
+   "mensen": [
+    103,
+    45,
+    28,
+    18
+   ],
+   "welzijn": [
+    "0.74",
+    "0.86",
+    "0.83",
+    "0.82"
+   ],
+   "hulp": 2,
+   "kroniek": [
+    "31: Tien mensen trekken weg uit dorp 1 en stichten dorp 2",
+    "40: Tien mensen trekken weg uit dorp 1 en stichten dorp 3",
+    "49: Tien mensen trekken weg uit dorp 1 en stichten dorp 4",
+    "56: Dorp 2 helpt dorp 1 met 21 zakken graan",
+    "60: Dorp 3 helpt dorp 1 met 24 zakken graan"
+   ]
+  },
+  {
+   "wereld": 2,
+   "bot": "zorgvuldig",
+   "dorpen": 4,
+   "mensen": [
+    106,
+    45,
+    28,
+    18
+   ],
+   "welzijn": [
+    "0.78",
+    "0.85",
+    "0.83",
+    "0.82"
+   ],
+   "hulp": 0,
+   "kroniek": [
+    "31: Tien mensen trekken weg uit dorp 1 en stichten dorp 2",
+    "40: Tien mensen trekken weg uit dorp 1 en stichten dorp 3",
+    "49: Tien mensen trekken weg uit dorp 1 en stichten dorp 4"
+   ]
+  },
+  {
+   "wereld": 2,
+   "bot": "visie",
+   "dorpen": 4,
+   "mensen": [
+    261,
+    57,
+    30,
+    16
+   ],
+   "welzijn": [
+    "0.87",
+    "0.96",
+    "0.88",
+    "0.86"
+   ],
+   "hulp": 0,
+   "kroniek": [
+    "33: Tien mensen trekken weg uit dorp 1 en stichten dorp 2",
+    "42: Tien mensen trekken weg uit dorp 1 en stichten dorp 3",
+    "51: Tien mensen trekken weg uit dorp 1 en stichten dorp 4"
+   ]
+  },
+  {
+   "wereld": 2,
+   "bot": "visie",
+   "dorpen": 4,
+   "mensen": [
+    258,
+    52,
+    28,
+    15
+   ],
+   "welzijn": [
+    "0.87",
+    "0.96",
+    "0.87",
+    "0.83"
+   ],
+   "hulp": 0,
+   "kroniek": [
+    "34: Tien mensen trekken weg uit dorp 1 en stichten dorp 2",
+    "43: Tien mensen trekken weg uit dorp 1 en stichten dorp 3",
+    "52: Tien mensen trekken weg uit dorp 1 en stichten dorp 4"
+   ]
+  }
+ ]
+}

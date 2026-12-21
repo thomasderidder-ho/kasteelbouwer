@@ -1,0 +1,14 @@
+import puppeteer from 'puppeteer-core';
+const b = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const p = await b.newPage(); await p.setViewport({ width: 1180, height: 800 });
+p.on('pageerror', e => console.log('pageerror', e.message));
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const lvl = process.argv[2] || 'o02';
+await p.goto(`http://localhost:8125/?level=${lvl}&klok=stap&stil`, { waitUntil: 'load' }); await sleep(2500);
+await p.evaluate(() => KB.solve());
+const r = p.evaluate(() => KB.test()); for (let k = 0; k < 40; k++) await p.evaluate(() => KB.step(30)); await r;
+await p.evaluate(() => document.querySelector('.kaart button:last-child')?.click());
+await p.evaluate(() => { const h = KB.leven.mem.huizen[0], [x, z] = KB.view.cellXZ(h); Object.assign(KB.view.cam, { tx: x, tz: z, dist: 26, el: .5, az: KB.view.cam.az + 2.4 }); KB.step(150); });
+await p.screenshot({ path: `/tmp/z-${lvl}.png` });
+await p.evaluate(() => { KB.view.cam.az += 2.2; KB.step(2); }); await p.screenshot({ path: `/tmp/z2-${lvl}.png` });
+await b.close();

@@ -1,0 +1,33 @@
+/* De bouwplaats voor de stijlproeven: een half gebouwde burcht aan de rivier, in de schemer. */
+export const SITE = {
+  id: 'proef', title: 'De burcht aan de Schelde', kind: 'klaus', season: 'herfst', weather: 'mist', seed: 7,
+  map: [
+    'TTTTTTTT^^^^TTTTTTTT',
+    'TTT....^^^^^^...TTTT',
+    'TT......^^^^......TT',
+    'T..................T',
+    'T.........H.......ET',
+    '~~.......V..H.....TT',
+    'T~~...............TT',
+    'TT~~....H.........TT',
+    'TTT~~.............rT',
+    'T...~~~..........rrT',
+    'T..p..~~~......rr..T',
+    'Tp....r.~~~~.rr....T',
+    'TTrrrrrrrrr~rrrrrrrW',
+    'TTTTTTTTTTT~~~TTTTTT',
+  ],
+  inv: { muur: 20, lang: 12, hoek: 6, toren: 4, poort: 2, steunbeer: 2, gracht: 10, brug: 2, fakkel: 6, fundering: 2 },
+  goals: [{ t: 'indringers' }, { t: 'evacuatie' }, { t: 'zicht' }, { t: 'nacht' }],
+  build: [
+    ['toren', 5, 3], ['lang', 7, 3, 0], ['lang', 10, 3, 0], ['muur', 12, 3], ['lang', 14, 3, 0], ['toren', 16, 3],
+    ['lang', 5, 5, 1], ['muur', 5, 7], ['toren', 5, 8],
+    ['lang', 16, 5, 1], ['muur', 16, 7], ['muur', 16, 8],
+    ['muur', 7, 9], ['muur', 8, 9], ['muur', 9, 9], ['poort', 10, 9, 0], ['muur', 11, 9], ['lang', 13, 9, 0], ['muur', 15, 9],
+    ['toren', 16, 9],
+    ['muur', 14, 9], ['lang', 7, 3, 0], ['muur', 12, 3],
+    ['steunbeer', 13, 2],
+    ['fakkel', 9, 9], ['fakkel', 11, 9], ['fakkel', 12, 3],
+    ['gracht', 10, 10], ['brug', 10, 10, 1], ['brug', 11, 12, 0],
+  ],
+};

@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="nl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Kasteelbouwer: aankomst</title>
+<style>
+:root{--glas:rgba(250,247,240,.78);--glas-rand:rgba(255,255,255,.6);--inkt:#1d2328;--zacht:#5b6268;--accent:#0a6763;--accent2:#e2a65e;--donker:rgba(18,22,26,.72);--r:18px;
+--voedsel:#e0a43a;--water:#3a8fb7;--wonen:#d0694a;--rust:#5aa469;--samen:#9a6cc4;--verbonden:#d9b83a}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#1b1f22;font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--inkt);-webkit-tap-highlight-color:transparent}
+canvas#cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.glas{background:var(--glas);backdrop-filter:blur(14px) saturate(1.2);-webkit-backdrop-filter:blur(14px) saturate(1.2);border:1px solid var(--glas-rand);border-radius:var(--r);box-shadow:0 8px 30px rgba(10,14,18,.18)}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+.knop{white-space:nowrap;min-height:48px;padding:0 20px;border-radius:14px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.knop.hoofd{background:var(--accent);color:#fff}
+.knop.licht{background:rgba(255,255,255,.7);border:1px solid rgba(0,0,0,.08)}
+.knop:disabled{opacity:.45;cursor:default}
+#laden{position:fixed;inset:0;display:grid;place-items:center;color:#e9e4da;font-size:18px;background:#1b1f22;z-index:50;transition:opacity .8s}
+#top{position:fixed;left:16px;top:16px;display:flex;gap:10px;align-items:center;padding:10px 16px;z-index:5}
+#top h1{margin:0;font-size:20px;letter-spacing:.01em}
+#top .sub{color:var(--zacht);font-size:14px}
+#weer{font-size:14px;color:var(--accent);font-weight:600}
+#ring{position:fixed;right:16px;top:16px;width:76px;height:76px;padding:6px;z-index:5;border-radius:50%}
+#rechts{position:fixed;right:16px;top:104px;display:flex;flex-direction:column;gap:8px;z-index:5}
+.rond{width:48px;height:48px;border-radius:50%;display:grid;place-items:center}
+#dock{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);display:flex;gap:10px;align-items:center;padding:8px;z-index:5;max-width:calc(100% - 24px)}
+#dagen{display:flex;gap:4px;align-items:center;padding:0 8px}
+#dagen i{width:9px;height:9px;border-radius:50%;background:rgba(0,0,0,.15)}
+#dagen i.af{background:var(--accent)} #dagen i.nu{background:var(--inkt);transform:scale(1.3)}
+.kaart{position:fixed;z-index:10;padding:20px 22px;width:min(400px,calc(100% - 32px))}
+.kaart h2{margin:0 0 6px;font-size:22px}
+.kaart p{margin:0 0 10px}
+.kaart .rij{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.kaart ul{margin:6px 0 4px;padding-left:20px} .kaart li{margin:3px 0}
+#midden{left:50%;top:50%;transform:translate(-50%,-50%)}
+#zij{right:16px;top:104px}
+.label{position:fixed;z-index:4;transform:translate(-50%,-100%);pointer-events:none;padding:6px 10px;border-radius:12px;font-size:13px;white-space:nowrap;color:#fff;background:var(--donker)}
+.label b{display:block;font-size:14px}
+.label .balk{height:5px;border-radius:3px;background:rgba(255,255,255,.25);margin-top:4px;overflow:hidden}
+.label .balk span{display:block;height:100%;background:var(--accent2)}
+.label .wacht{color:#ffd9a0;white-space:normal;max-width:220px}
+.plek{position:fixed;z-index:4;transform:translate(-50%,-100%);width:40px;height:40px;border-radius:50%;background:var(--accent);color:#fff;font-weight:700;display:grid;place-items:center;border:3px solid #fff;box-shadow:0 4px 14px rgba(0,0,0,.3);cursor:pointer}
+#advies{position:fixed;left:50%;top:16px;transform:translateX(-50%);z-index:6;max-width:min(560px,calc(100% - 420px));display:flex;gap:10px;align-items:center;padding:8px 14px 8px 8px;font-size:14px;cursor:pointer;transition:opacity .5s}
+#advies.weg{opacity:0;pointer-events:none}
+#advies .gezicht{flex:none;width:30px;height:30px;border-radius:50%;background:#c98a5a;color:#fff;display:grid;place-items:center;font-weight:700}
+@media (max-width:900px){#advies{top:auto;bottom:160px;max-width:calc(100% - 32px)}}
+svg.kunde{display:block;margin:4px auto 8px;max-width:520px}svg.kunde .kl{font:600 13px system-ui;fill:#3b2f2a}svg.kunde .tn{font:10px system-ui;fill:#3b2f2a;text-anchor:middle}svg.kunde .nr.op{fill:#2f6f62}svg.kunde .tk{font:600 10px system-ui;text-anchor:middle;fill:#3b2f2a}svg.kunde .nr{font:700 13px system-ui;text-anchor:middle;fill:#fff}
+svg.kunde .kn{fill:#2f6f62;stroke:#fffaf0;stroke-width:2}svg.kunde .kn.open{fill:#fffaf0;stroke:#2f6f62;stroke-dasharray:3 3}svg.kunde .kn.dicht{fill:#cfc5b0}svg.kunde .kn.kies{fill:#e9c46a;stroke:#2f6f62;stroke-dasharray:none;cursor:pointer}
+svg.kunde .ln{stroke:#2f6f62;stroke-width:3}svg.kunde .ln.open{stroke:#2f6f62;stroke-width:2;stroke-dasharray:3 4;opacity:.6}svg.kunde .ring{fill:none;stroke:#e9c46a;stroke-width:4;stroke-linecap:round}
+#boek{position:fixed;z-index:12;left:50%;top:50%;transform:translate(-50%,-50%);width:min(920px,calc(100% - 24px));height:min(700px,calc(100% - 24px));display:flex;flex-direction:column;padding:16px 18px;border-radius:22px}
+#boek[hidden]{display:none}
+#boek .bkop{display:flex;justify-content:space-between;align-items:center}#boek h2{margin:0;font-size:22px}
+#boek .btabs{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 8px}#boek .btab{border:0;border-radius:999px;padding:8px 14px;font:600 14px system-ui;background:rgba(255,255,255,.55);color:#3b2f2a;cursor:pointer}#boek .btab.aan{background:#2f6f62;color:#fff}
+#boek .binhoud{overflow:auto;flex:1;padding-right:4px}#boek .klein{font-size:13px;opacity:.8;margin:2px 0 10px}
+#boek .bkaarten{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+#boek .bkaart{display:flex;flex-direction:column;gap:4px;align-items:flex-start;text-align:left;border:0;border-radius:14px;padding:10px;background:rgba(255,255,255,.6);font:13px system-ui;color:#3b2f2a;cursor:pointer}
+#boek .bkaart.breed{grid-column:span 2;flex-direction:row;cursor:default}#boek .bkaart.breed .recept{border:0;padding:0}
+#boek .bkaart.dicht{opacity:.55}#boek .bkaart.gekozen{outline:3px solid #2f6f62}
+#boek .bkaart b{font-size:15px}#boek .bkaart small{font-size:12px;line-height:1.3}
+#boek svg.ill{width:100%;max-width:120px;height:auto;display:block;border-radius:12px}#boek .bkaart.breed svg.ill{width:84px;flex:none}
+#boek .ok,#boek .nog{font:700 10px system-ui;letter-spacing:.06em;text-transform:uppercase;padding:2px 7px;border-radius:999px;background:#2f6f62;color:#fff}#boek .nog{background:#cfc5b0;color:#3b2f2a}
+#boek .bmats{display:flex;gap:4px;flex-wrap:wrap}#boek .bmats i{display:flex;align-items:center;gap:3px;font-style:normal}#boek .bmats svg{width:20px;height:20px}#boek .bmats em{font-style:normal;font-size:11px}
+#boek .bdetail{display:flex;gap:16px;background:rgba(255,255,255,.7);border-radius:16px;padding:14px;margin-bottom:12px}#boek .bdetail svg.ill{width:150px;max-width:none;flex:none}#boek .bdetail h3{margin:0 0 4px}#boek .bdetail p{margin:6px 0;font-size:14px}
+#boek .keten{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.6);border-radius:14px;padding:10px;margin-bottom:8px}#boek .kstap{display:flex;flex-direction:row;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px;min-width:90px;max-width:130px}#boek .kstap svg{width:54px;height:54px}#boek .kstap.meer{flex-direction:row;flex-wrap:wrap;flex:1;justify-content:flex-start}#boek .kstap.meer svg{width:40px;height:40px}#boek .kstap small{font-size:11px;text-align:center;flex-basis:100%}#boek .pijl{font-size:22px;opacity:.6}
+@media (max-width:600px){#boek .bkaart.breed{grid-column:span 1;flex-direction:column}#boek .bdetail{flex-direction:column}#boek .keten{flex-wrap:wrap}}
+#melding{position:fixed;left:16px;bottom:96px;z-index:6;max-width:min(380px,calc(100% - 32px));padding:12px 16px;font-size:15px;transition:opacity .5s,transform .5s}
+#melding.weg{opacity:0;transform:translateY(10px);pointer-events:none}
+#banner{position:fixed;left:50%;top:16px;transform:translateX(-50%);z-index:12;padding:12px 16px;display:flex;gap:10px;align-items:center;max-width:calc(100% - 24px)}
+.lijst{display:grid;gap:8px;max-height:52vh;overflow:auto;margin:8px -4px 0;padding:0 4px}
+.optie{display:flex;justify-content:space-between;gap:10px;align-items:center;text-align:left;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.7);border:1px solid rgba(0,0,0,.06)}
+.optie small{display:block;color:var(--zacht)}
+.optie.gevraagd{border:2px solid var(--accent)}
+.optie[disabled]{opacity:.5}
+.tag{font-size:12px;font-weight:700;color:var(--accent);white-space:nowrap}
+.toest{display:grid;grid-template-columns:90px 1fr;gap:6px 10px;align-items:center;font-size:14px}
+.toest .b{height:8px;border-radius:4px;background:rgba(0,0,0,.08);overflow:hidden}.toest .b span{display:block;height:100%}
+[hidden]{display:none!important}
+@media (max-width:600px){#top{right:96px;padding:8px 12px}#top .sub{font-size:12px}.lang{display:none}#dagen{gap:3px;padding:0 4px}#dagen i{width:7px;height:7px}#dock .knop{padding:0 14px}#top h1{font-size:17px}#ring{width:62px;height:62px}#rechts{top:86px}#dock{bottom:10px}.kaart{padding:16px}#zij{left:16px;right:16px;top:auto;bottom:84px;width:auto}#melding{bottom:84px}}
+.werkrij{display:grid;grid-template-columns:1fr auto auto;gap:6px 8px;align-items:center;padding:8px 0;border-top:1px solid rgba(0,0,0,.07)}
+.werkrij small{display:block;color:#5b6168;font-size:12px}.werkrij .balk{grid-column:1/-1}
+.mini{min-height:36px;padding:0 10px;border-radius:10px;background:rgba(255,255,255,.75);border:1px solid rgba(0,0,0,.08);font-weight:600}
+.boek h3{margin:14px 0 4px;font-size:13px;letter-spacing:.06em;color:#5b6168}.recept{padding:8px 0;border-top:1px solid rgba(0,0,0,.07)}.recept small{display:block;color:#5b6168;font-size:12.5px;line-height:1.35}.recept.dicht b{color:#8a8f94}.recept .ok{color:var(--accent);font-weight:700;font-size:11px;margin-left:6px}.boek{max-height:min(52vh,calc(100vh - 330px));overflow:auto}
+</style></head>
+<body>
+<canvas id="cv"></canvas>
+<div id="laden">Het eiland komt uit de zee…</div>
+<div id="top" class="glas" hidden><div><h1 id="naam">Het eiland</h1><div class="sub"><span id="tijd"></span> · <span id="weer"></span></div></div></div>
+<button id="ring" class="glas" aria-label="Hoe gaat het in het dorp?" hidden></button>
+<div id="rechts" hidden><button id="geluid" class="glas rond" aria-label="Geluid aan" title="Geluid">♪</button><button id="kroniekKnop" class="glas rond" aria-label="Kroniek" title="Kroniek">☰</button><button id="volKnop" class="glas rond" aria-label="Volledig scherm" title="Volledig scherm">⛶</button><button id="boekKnop" class="glas rond" aria-label="Het boek" title="Het boek: wat kun je maken?">❦</button></div>
+<div id="dock" class="glas" hidden>
+  <button id="plannen" class="knop licht">＋<span class="lang"> Plannen</span></button>
+  <div id="dagen" aria-label="Dagen van het seizoen"></div>
+  <button id="werk" class="knop licht" hidden>⚒<span class="lang"> Werk</span></button>
+  <button id="speel" class="knop hoofd">▶<span class="lang"> Laat de dagen lopen</span></button>
+  <button id="snel" class="knop licht" title="Hoe snel gaan de dagen?">1×</button>
+</div>
+<div id="melding" class="glas weg" role="status"></div>
+<div id="advies" class="glas weg" role="status"></div>
+<section id="boek" class="glas" hidden></section>
+<div id="banner" class="glas" hidden></div>
+<div id="kaart" class="kaart glas" hidden></div>
+<div id="labels"></div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.186.0/examples/jsm/"}}</script>
+<script type="module" src="./js/settler.js"></script>
+</body></html>

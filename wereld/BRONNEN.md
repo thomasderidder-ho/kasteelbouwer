@@ -1,0 +1,242 @@
+# BRONNEN – wereld van Kasteelbouwer (spoor 1)
+
+_Opnieuw opgebouwd op 20 dec 2026 uit de kopteksten van de code (de vorige versie ging verloren bij het bijwerken). Per module staat hier de uitleg zoals ze bovenaan het bestand staat; de code is de bron._
+
+## js/world.js
+
+```
+Kasteelbouwer – wereldgenerator (spoor 1). Pure data, geen three.js, draait ook in node.
+   Volgt 'Kasteelbouwer: vernaculaire bouwregels': R1-R8 (gebouwen), O1-O8 (omgeving), N1-N4 (natuur).
+   Raster zoals core.js: zeshoeken punt boven, odd-r. Cel (x, y), i = y*W + x.
+   Celcentrum in meter: x = (x + 0.5*(y&1)) * 3, z = y * √3/2 * 3. 1 niveau = 1,2 m, grond = 0,6 + lev*1,2.
+```
+
+Exports:
+
+- `CELL`
+- `PARAMS`
+- `K`: soorten cel
+- `FLAT`
+- `GEO`
+- `TREES`
+- `T`
+- `rng`
+- `toAxial`
+- `fromAxial`
+- `groundY`
+- `GESTEENTE`
+- `eilandKarakter`
+- `generateWorld`
+- `JOBS`
+- `describeWork`
+- `describePerson`
+- `describe`
+- `extractRegion`: Het bestaande fort wordt weggelaten: daar bouwt het kind zelf.
+- `growHouse`
+- `applyBuild`
+- `worldAdapter`
+- `STEEN`
+- `resourceMap`
+- `bronZekerheid`: groot inzijggebied (w.acc) en kalksteen erboven (karst bergt water) maken zeker; hoog op de berg en zandsteen/basalt maken onzeker
+- `landingsplaatsen`: 2. landingsplaatsen: strand aan open water, vlak, beschut in een baai, onderling minstens 12 cellen uit elkaar
+- `plekScore`: r = resourceMap(w). Geeft { score, delen } zodat het spel kan uitleggen waarom.
+- `WEG`: 4. de spellaag: het spel vult ze, de wereld tekent ze (applySpelLaag)
+- `OVERSTEEK`
+- `GEBRUIK`
+- `spelLaag`
+- `applySpelLaag`: hakhout, groeve, kleiput en kanaal worden bewaard in w.gebruik maar nog niet getekend.
+- `isKiezel`
+
+## js/weer.js
+
+```
+Kasteelbouwer – het weer (spoor 1, gedeeld met het spel). Pure data, geen three.js, draait ook in node.
+   Eén bron voor beeld en simulatie: klimaat per eiland, jaartype, een reeks dagen per seizoen, weertekens,
+   en wat het weer met het land doet (bodemvocht, sneeuw, hoogwater, slib, bronnen).
+
+   Seizoenen tellen zoals de wereld: 0 lente, 1 zomer, 2 herfst, 3 winter. Het spel begint in de herfst: SEIZOEN_SPEL[spel] = wereld.
+   Temperaturen zijn 'aan de kust' in °C; de berg is tot 14 °C kouder (alsof de top ~1400 m hoog is; de wereld is in hoogte samengedrukt).
+   Bronnen voor de keuzes: algemene kennis van het Middellandse-Zeeklimaat (winterregen, droge zomer, meltemi/tramontana uit het noorden,
+   scirocco/libeccio uit het zuiden met regen of stof), weerspreuken (Wikipedia 'Weather lore': halo om zon of maan door ijskristallen
+   in hoge bewolking kondigt vaak binnen 1-2 dagen een front aan; avondrood = hoge druk in het westen), plotse vloedgolven in droge beddingen.
+```
+
+Exports:
+
+- `SEIZOEN_SPEL`
+- `SEIZOEN_NAAM`
+- `DAGEN`
+- `T_DAG`
+- `TYPES`
+- `TYPE_NAAM`
+- `JAARTYPE`: jaartypes zoals het spel ze kent (eco.js P.weer), met de regenfactor
+- `klimaat`
+- `jaarType`
+- `seizoenDagen`: mist (0..1), vorst (bool), tekens: [{ teken, betekent, klopt }] = wat je die avond ziet over morgen }
+- `typischeDag`
+- `dagVerloop`: het verloop van een dag per uur: hoeveel het regent, hoe bewolkt, mist, wind (voor beeld en geluid)
+- `landState`: plus het eiland: grondwater (traag), hoogwater (snel), bronnen die lopen of droogvallen
+- `stap`: één dag verder
+- `seizoenSom`: samenvatting van een seizoen voor het spel; zet de som daarna op nul
+- `jaar`: handig: een heel jaar laten lopen (vier seizoenen), voor proeven
+
+## js/beeld.js
+
+```
+Kasteelbouwer – de weergave van het eiland als bibliotheek (spoor 1). Eén weergave voor de wereld (main.js) en het spel.
+   maakWereldBeeld({ canvas, seed, natuur, mobile, ui, opFrame, dagDuur }) → { klaar, W, terr, scene, camera, controls, renderer, V,
+     herbouw(delen), herbouwCellen(lijst?) → { cellen, tegels, paden, rivieren, bomen, ms }, K, celXYZ(i), kiesCel(x, y), zetTijd({ uur, seizoen, yt }), zetWeer(dag, landState), stilstand(aan), lopers, bouw(seed), naar(cel, afstand) }
+   Zonder ui: false zoekt ze de bedieningselementen van index.html (id's); ontbreken ze, dan doet ze gewoon niets met de bediening.
+```
+
+## js/render.js
+
+```
+Kasteelbouwer – wereldweergave (spoor 1). Maakt three.js-meshes van de data uit world.js.
+   Detail dat meeschaalt: stenen, voegen, korstmos en grond worden in de shader getekend vanuit wereldcoördinaten
+   en vervagen naar hun gemiddelde kleur zodra een steen kleiner wordt dan een paar pixels (fwidth). Kleine
+   dingen (grasplukken, steentjes, bloemen) lossen met een dither op in de verte, zonder doorzichtigheid.
+```
+
+## js/boot.js
+
+```
+Het schip van de aankomst: een middellandse vrachtboot met twee latijnzeilen, een kasteeltje achter,
+stuurriemen en een sloep. Het vaart een route langs de kust, ankert voor een strand, en de sloep brengt
+de lading in tochtjes aan land. Alles volgt uit regels (route, fase, lading), geen vaste animaties.
+const boot = maakBoot({ THREE, V, W, terr, scene });
+boot.zet({ fase: 'vaart'|'nadert'|'ankert'|'uitladen'|'vertrekt', route: [zeecellen], plek: strandcel,
+lading: [{ soort: 'kist'|'zak'|'ezel'|'mens', n }], snelheid, klaar: fase => {} });
+boot.update(dt, t); boot.spoel(seconden) spoelt vooruit (ook headless); boot.status → { fase, x, z, op: { kist, zak, ezel, mens } aan land, voortgang }
+boot.strand.wis()   (de spullen op het strand weghalen, bv. als de dragers ze meenemen)
+boot.strand.neem(soort, n)   (n stuks van het strand halen)
+```
+
+## js/bouwplaats.js
+
+```
+Kasteelbouwer – bouwplaatsen in de wereld (spoor 1, voor het spel van spoor 2).
+   Geen vaste animaties maar regels: elk soort bouwwerk weet uit welke delen het bestaat en in welke volgorde die
+   ontstaan. De voortgang (0..1) zegt hoe ver het werk is; de regels tekenen wat er op dat moment staat.
+     api.bouwplaats.zet([{ id, soort, cellen | lijn, cel, hoek, voortgang, fase, materiaal, wacht, werkers }])
+       soort: hut, huis, tuinmuur, veldmuur, omheining, put, terras, graanschuur, stortbak, kalkoven, stadsmuur, toren, kade
+       cellen: de cellen (een lijn van cellen voor muren, een vlak voor terras); lijn: [[x, z], …] in plaats van cellen
+       cel: het midden (hut, huis, put, …); hoek: draaiing in radialen (huis, schuur)
+       fase: 'uitzetten' (paaltjes en touw) | 'aanvoer' (hopen materiaal groeien) | 'bouwen' | 'klaar'
+       materiaal: { steen, hout, riet, leem, kalk, takken, zand } = wat er op de werf ligt en nog niet verwerkt is (0..1 van het geheel)
+       wacht: waarom het werk stilligt ('steen', 'hout', 'regen', …): de werkers zitten dan bij de hopen
+       werkers: hoeveel mensen er werken (standaard 3 bij bouwen, 1 bij uitzetten)
+     api.bouwplaats.weg(id), api.bouwplaats.lijst
+   Een bouwwerk dat 'klaar' is blijft hier getekend tot het spel het weghaalt (en het eventueel in de wereld opneemt).
+```
+
+## js/ingreep.js
+
+```
+Kasteelbouwer – ingrepen in het landschap (spoor 1, voor het spel van spoor 2): wat de bewoners wegnemen in plaats van bijbouwen.
+   Alles volgt uit regels en een voortgang, geen vaste animaties.
+     api.ingreep.vel(boom, { richting, hakken })  → { fase, klaar: Promise, snoei(), weg(), stronkWeg() }
+        boom: een element van W.trees, zijn index, of { x, z } (de dichtste echte boom). richting in radialen (standaard bergaf).
+        hakken: seconden bijlslagen voor hij valt (standaard 3). De boom valt als een staaf om zijn voet (versnelt), de kruin slaat neer,
+        veert even op en zakt wat in; blad en stof vliegen op. Er blijft een stronk staan. snoei() = takken eraf: een kale stam en een takkenhoop;
+        weg() = stam en takken weggedragen (de stronk blijft); stronkWeg() = ook de stronk weg. De boom verdwijnt uit W.trees zodra hij valt.
+     api.ingreep.hak(id, cellen, { voortgang, diepte })  steen hakken: de cellen worden groeve; van boven naar beneden wordt bank na bank
+        weggehakt tot een vlakke vloer 'diepte' niveaus (1,2 m) onder de laagste cel (standaard 2). In een helling blijft zo een steile wand
+        achter. Naast de groeve groeit een stapel gekapte blokken; op de bodem ligt gruis.
+     api.ingreep.effen(id, cellen, { voortgang, niveau })  plaatselijk effenen (bv. voor een huis): wat hoger ligt wordt afgegraven, wat lager
+        ligt opgehoogd, tot alle cellen op 'niveau' liggen (standaard het middelste niveau). Tijdens het werk ligt er een hoop losse grond;
+        bij voortgang 1 is de plek vlak (W.leveled) en tekent het terrein zelf een keerrand waar het hoogteverschil groot is.
+     api.ingreep.graaf(id, cellen, { voortgang, water })  irrigatiegracht langs een rij cellen (in volgorde, de eerste is de inlaat): een geul
+        met de uitgegraven grond als wal aan beide kanten, het front schuift op met de voortgang; water: true (bij voortgang 1) laat het
+        water er traag in lopen. grachtWeg(id) haalt hem weg. Wat de gracht oplevert (vocht voor de akkers) beslist de sim.
+     api.ingreep.klaar(id) vergeet de werfresten (blokken, gruis, grondhoop) van een groeve of effening; het terrein blijft zoals het is.
+     api.ingreep.puin(id, voortgang)  het puin voor de poort van het vervallen kasteel ruimen (0 = alles ligt er, 1 = poort vrij); ook api.puin.
+     api.ingreep.ruineAf(cel, v)  stenen uit een kleine ruïne halen (0..1): muren brokkelen af, het puin slinkt; ook api.ruineAf.
+     api.ingreep.bomenBij(cel, ringen) → de echte bomen (geen struiken) binnen zoveel ringen, om te kiezen wat geveld wordt.
+```
+
+## js/audio.js
+
+```
+Kasteelbouwer – geluid van de wereld (spoor 1). Alles wordt ter plekke opgewekt, geen bestanden.
+   Lagen: wind, water, krekels, vogels, geitenbellen, en muziek: bourdon op D, getokkelde snaren in D frygisch-dominant
+   (D Es Fis G A Bes C), af en toe een lijsttrom. Volume per laag volgt de camera, de tijd van de dag en het seizoen.
+```
+
+## js/muziek.js
+
+```
+Kasteelbouwer – de soundtrack (spoor 1). Achtergrondmuziek die vaak zwijgt, zacht opkomt en weer wegebt.
+   Geen vaste deuntjes: elke 'golf' kiest een toonladder (maqam), een grondtoon, instrumenten en een tempo naar plek, uur, seizoen,
+   weer en stemming, en vindt zijn melodie ter plekke uit, zoals een taksim (vrije improvisatie): beginnen bij de grondtoon,
+   langzaam hoger zoeken, terugkeren (de 'seyir' van een maqam). Motieven komen terug, maar telkens verschoven of anders afgesloten.
+   Gebeurtenissen (cue) kleuren de volgende golf of laten ze iets vroeger beginnen; alleen speellieden op de markt spelen echt in de wereld.
+   Klank (19 dec, Thomas: 'te digitaal, de vorige was beter'): dezelfde instrumenten als de eerste soundtrack: getokkelde snaar (Karplus-Strong),
+   ney, bourdon op D en trom, in de oude toonladder D frygisch-dominant (hijaz), soms kurd, nahawand of dorisch; geen kwarttonen.
+   Licht (19 dec, Thomas: 'sfeervol maar wat somber; past bij winter, regen, droogte; voor de lente en voorspoed iets opgewekter, subtiel'):
+   elke golf krijgt een 'licht' (0..1) uit seizoen, welzijn, weer en gebeurtenis. Veel licht kiest mixolydisch of ajam (D groot),
+   met de grote terts als rusttoon, een stem die eerder stijgt, een iets vlotter tempo en een lichtere bourdon. Weinig licht blijft hijaz/kurd.
+```
+
+## js/main.js
+
+```
+Kasteelbouwer – verkenbare wereld (spoor 1): de weergave met alle bediening van index.html. De weergave zelf staat in beeld.js.
+```
+
+## Ruïnes en aanlegplaatsen (20 dec)
+
+Alleen in natuur-modus (`generateWorld(seed, { natuur: true })`, in de browser `?natuur=1`).
+
+- `w.fort.vervallen = true`, `w.fort.puin` 0..1 (1 = puin ligt nog voor de poort). `w.fort.gate` = buitencel met de zachtste toegang.
+- `w.ruines = [{ id, cel, cellen, soort: 'kasteel'|'half'|'muren', steen, hoek, af }]`. Id 0 is de burcht (met `poort`). Kleine ruïnes (4-9 per eiland) liggen op goede woonplekken (vlak, water dichtbij), ≥22 cellen uit elkaar, ≥10 van de burcht. `steen` = bruikbare stenen, `af` = 0..1 wat al weggehaald is. Er groeit een vijg of kapper bij.
+- Beeld: `api.puin(id, voortgang)` ruimt het puin voor de poort (0 = alles ligt er, 1 = vrij); `api.ruineAf(cel, v)` haalt stenen uit een kleine ruïne (muren zakken, puin slinkt). Klik op een ruïne geeft een tekst.
+- `w.landingen` = midden van 3 baaien met een echt zandstrand (kustcellen tot 3 cellen van het midden) en een zachte helling erachter: van het strand loopt een pad van minstens 6 cellen met stappen van hoogstens 1 niveau landinwaarts; waar dat ontbrak, is een brede geul uitgesleten. `landingsplaatsen()` eist nu een zacht pad van 4 cellen en geeft de baaien voorrang.
+- `w.naam` = naam van het eiland (titel).
+
+## Figuren en variatie per exemplaar (20 dec)
+
+- `js/figuur.js`: elke figuur is uniek, volgens dezelfde regels. `figuur(wie, id)` met `wie = { rol, leeftijd, vrouw, bouw }`; `maakFiguren({ max })` → `begin()`, `teken(fig, pose)`, `eind()`. Gelede delen: dijen, schenen, boven- en onderarmen, romp, rok (knie of enkel), hoofd, haar, baard, hoofddeksel (hoofddoek, muts, hoed, strohoed, kap, tulband), gordel, mantel, schort, tas, stok, gereedschap (bijl, houweel, spade, troffel, hamer, sikkel) en lasten (kruik, bundel, steen, zak, mand).
+- Rollen (ROL): boer, herder, houthakker, leemsteker, steenraper, visser, verkenner, kind, oudste, begeleider, drager, uitzetter, bouwer, stapelaar, vlechter; trede 2: groevewerker, steenkapper, kalkbrander, metselaar, pleisteraar, timmerman, pottenbakker; later: smid, waterbouwer, beeldhouwer, houtsnijder, schrijver; gasten: handelaar, speelman; en de beroepen uit de wereld (JOBS).
+- Pose: `{ x, y, z, ang, t, dist (afgelegde weg, laat weg bij stilstaan), werk, last, groet, kijk, ver }`. Werk: hakken, slaan, hameren, graven, metselen, stapelen, vlechten, rapen, zaaien, maaien, hoeden, kneden, wachten/zitten, praten, wijzen, meten, dragen, rijden, spelen. Draagwijze volgt uit last en drager: kruik op het hoofd (vrouwen en kinderen) of de schouder, hout op de schouder, steen in de armen, zak op de rug, leem in een mand.
+- Lopers: elke mens (ook groepsleden en werkers) mag `wie` meekrijgen; zonder `wie` een drager. Werkers op bouwplaatsen houden hun `werk.soort`.
+- Dieren: `vacht(soort, id)` geeft elk dier een eigen vacht en postuur (geiten, schapen, ezels, paarden, ossen, kippen, honden, wild). Bomen en struiken: eigen verhoudingen (breed/slank, hoog/gedrongen) en een eigen tint.
+
+- Lessen uit de verhalen (ronde 2): vrouwen dragen alles op het hoofd (rug recht, soms een hand aan de last), mannen hout en steen op de schouder en zakken of manden op de rug met een band over het voorhoofd (voorover, ogen op de grond), kinderen twee stenen tegen de buik; met een last kortere passen. Rok opgebonden bij veldwerk. Steenhouwers en pleisteraars wit tot aan de knieën, smid en kalkbrander zwarte handen. Begeleider staat stil met de handen op de rug, meetlat schuin op de rug. Looporde in een groep (`loopOrde`): sterksten met bijl of hout voorop, ezel vroeg, mannen, vrouwen in het midden, ouden achteraan; kinderen in rondjes erlangs, begeleider apart naast kop of staart. Zet `wie` op de groepsleden om dit te krijgen.
+
+## Lopen op hellingen, poten, plaatsing (20 dec)
+
+- Figuren: `pose.helling` (stijging per meter in de looprichting; lopers en bewoners berekenen dit zelf uit hun beweging). Bergop: voorover, knieën hoger, kortere passen. Bergaf: achterover, door de knieën, armen opzij.
+- Dieren: poten bewegen in diagonale paren, gekoppeld aan de afgelegde weg (vertexshader `pootMat`, instance-attribuut `iGang` via `gang(mesh)`; elke verticale cilinder die op de grond staat in een `shape` is een poot). Kudden, wild, ezels, ossen, paarden.
+- Kudden en wild stappen nooit in zee, een rivier (behalve de reiger), een huis of het fort; ze draaien bij.
+- Bouwplaatsen (hut, put, huis, schuur, stortbak, kalkoven, toren): een geëffende sokkel tot op de laagste grond onder de voetafdruk, zodat geen rand zweeft.
+- API voor het spel: `hoogteOp(x, z)` (echte terreinhoogte), `grondOnder(cellen)` (laagste grond onder een voetafdruk), `begaanbaar(cel, { water, muur, bomen })` (geen zee, gracht, huis, fort, muur, rivier tenzij water, minder dan `bomen` (2) grote bomen), `celOp(x, z)`.
+
+## Fase A: bronnen, dorpsboom, verkeer, kunde, trap en zigzag, verwering (20 dec, versie 1797770510-d373)
+- **Bronnen** (`bronPlekken(w, terr)` in render.js): aan de voet van de hoogste buurcel een kommetje van natte, bemoste keien met stil water, grote natte stenen tegen de wand en een geultje stroomaf. Opgedroogde bron: lichte droge stenen, kom vol zand. Rond een levende bron en 5 cellen stroomaf blijft de grond donkergroen, ook in de zomer (spellaag G).
+- **Klein water valt droog** (`bronKlein(w)`): per riviercel 0 (groot, loopt altijd) tot 1 (kleinste beek). Uniform `uZomerDroog` (beeld.js, uit seizoen en regen): in de zomer blijven van kleine beken alleen plassen in de kommen over, in de vroege herfst half; regen en smeltwater vullen ze weer. Een levende bron houdt de 10 cellen eronder nat. Meren drogen niet.
+- **Dorpsboom** (`api.dorpsboom.zet({ cel, geplant, leeftijd })`, `.groei(leeftijd)`, `.weg()`, `.info`; code in bouwplaats.js `maakDorpsboom`): steeneik, groenblijvend. Hoogte .5 + 9(1 − e^−(a/14)^1,5), kruinstraal .2 + 4,4(1 − e^−(a/13)^1,5). Jaar 0-3 steunpaal en kringetje stenen, 4-9 bredere kring, vanaf 10 een zitrand met dekstenen en aangestampte aarde, vanaf 35 zware armen. Vorm per cel vast.
+- **Vertrapt gras** (`applySpelLaag(w, { …, verkeer })` of `api.verkeer(Float32Array)`, 0..1 per cel; spellaag R): eerst korter en geler gras, vanaf ~.4 kale vlekken, vanaf ~.8 een doorlopend aangestampt spoor. Alleen grondtint, geen geometrie: mag dagelijks.
+- **Spellaag-textuur** `uSpel` (één texel per cel): R verkeer, G nat rond bronnen, B vers werk (W.vers). Wordt vanzelf ververst als `W.verkeerV` verandert.
+- **Figuren**: `wie.nieuw` (nieuwkomer: schone kleurige kleren, mantel in indigo/meekrap/wouw, schoenen, kleinere passen, kijkt rond; een groep met meer dan de helft nieuwkomers loopt twee aan twee). `wie.stemming` 0..1 of `lopers.zet(lijst, { stemming })` voor allen: tevreden = rechtop, ruim zwaaiende armen, hoofd omhoog; zorgen = gebogen, kleine bewegingen, ogen naar de grond (kinderen half). `werk.metKind` (true of een wie) of `wie.metKind` bij een loper: een kind naast de werker doet lichter werk na (hakken → rapen, metselen → stapelen), of loopt mee. Bouwplaats: `metKind` (aantal) en `wie: [..]` per werker.
+- **Kunde** per bouwplaats (`kunde` 0..1, `richting`): ruw = ongelijke, scheve stenen, golvende lagen, geen deksteen onder .3, scheve palen bij hut en omheining; strak = gelijke lagen, gepaste stenen. `richting: 'kalk'` = lichte kalkvoegen tussen de stenen (vanaf kunde .3), `'pleister'` = de muren worden gepleisterd (leemkleurig onder kunde .6, wit erboven). Zonder kunde-veld gedraagt alles zich zoals vroeger.
+- **Trap en zigzag** (bouwplaats `soort: 'trap' | 'zigzag'`, `cellen` = rij cellen de helling op): trap = treden van onder naar boven, ~20 cm per trede, in rots uitgehakt of gestapeld, wangen vanaf kunde .5. Zigzag = pad in haarspeldbochten (amplitude groeit met het hoogteverschil), keermuurtjes waar de grond wegzakt, geplaveid vanaf kunde .7. Werkers hakken/graven en stapelen aan het front.
+- **Trage verwering** (`api.ingreep.jaar(j)`): elk werk onthoudt zijn jaar. Groevewand vers wit, vergrijst in ~8 jaar; omgewoelde of geëffende grond kaal bruin, gras terug in ~3 jaar; grachtwallen begroeien in ~3 jaar; stronken donkeren, zakken in na 3 jaar, weg na 6.
+
+## Kijkrichting, boten, zee en bomen (20 dec, versie 1797803966-56bc)
+
+- **Kijkrichting**: `draaiNaar(a, doel, f)` (render.js) draait een hoek vloeiend naar een doel. Lopers, mensen, honden, kudden en wild nemen hun richting uit de werkelijke beweging (afgevlakt); wie stilstaat of werkt houdt zijn richting. Terugweg = heenweg + π.
+- **Boten**: `boatGeo(geo, x, y, z, a, romp, groep, tag, s, opHetStrand, zeil, {soort:'visser'|'sloep'|'vracht', riemen, net, id})`. Romp uit 14 spanten × 5 gangen, verfschema per id, onderwaterverf, binnenhuid, banken, roer, ogen op de boeg, latijnzeil. boot.js gebruikt `soort:'sloep'`; roeiers leunen mee.
+- **Zee**: `ZEE = {dx, dz, s, storm}` (windrichting, sterkte 0..1, storm) wordt elk beeld uit het weer gezet (beeld.js). `zeeGolf(x, z, t, demp)` → `{y, gx, gz}` geeft golfhoogte en helling op een punt (dezelfde golftabel als de shader); `zeeDemp(w, terr, x, z)` dempt bij de kust. Spelkant: zet een boot op `y + gw.y` en kantel met `atan(gw.gx)`, `atan(gw.gz)`. Zeevlak is een ring rond de camera (`sea.userData.volg(cam)`).
+- **Bomen**: `boomVorm(type, variant)` geeft de onderdelen van een gegroeide boom (stam(men), takken, kruin uit klompen; zuil, lagen of struik naargelang de soort). Variant 0 = oude of grote boom (knoestiger, meer stammen), 1 en 2 gewoon; de wereld kiest per boom. Veraf: alleen stammen en de vier grootste klompen. Blad krijgt klompjes licht/schaduw, schors lengtegroeven (shader).
+
+## Fijne beplanting en ruimen (21 dec, versie 1797834664-aea5)
+
+- **Kleine planten** krijgen een eigen groeiwijze in `boomVorm`: kussen (dichte doornige pollen met bloempjes), tijm (lage mat), asfodel (rozet + stengels met witte aar), riet (9-13 halmen met pluimen), kapper (kruipende ranken, witte bloemen), wijnstok (kronkelstam, trossen). Gras = 7 halmen per pol, bloem = stengel, blaadjes, 5 kroonblaadjes en hart. Veraf blijft de eenvoudige vorm.
+- **Ruimen** (ingreep.js, eigen werkvolk via figuur.js; nieuwe werkhoudingen `zagen`, `trekken`, `tillen`, last `stam`):
+  - `api.ingreep.trek(plant, { richting, duur, naar, weg, rol })` → `{ fase, klaar, weg() }`: struik/kruid uittrekken. Fases rukken → los (met wortelkluit, kuiltje blijft) → ligt → dragen (over de schouder naar `naar`, daar groeit een hoop) → weg.
+  - `api.ingreep.vel(boom)`: nu met 1-2 houthakkers die hakken en bij het kraken opzij stappen.
+  - `h.zaag({ naar, helpers, zaagTijd })` → Promise (aantal stukken): stam in stukken van ~1,7 m gezaagd (twee man, trekzaag), een ploeg tilt elk stuk op de schouders, draagt het naar `naar` en stapelt het; één persoon brengt de takken in drie vrachten naar een hoop. `h.hulp` = mensen per stuk (2-8, volgt dikte² × lengte). Minder `helpers` dan nodig → fase 'wacht-hulp' tot `h.helpers(n)`. `h.stapelWeg()` haalt de stapel weg.
+  - `api.ingreep.ruim(cellen, { naar, helpers, stronken })` → `{ klaar, gedaan, planten }`: alles op die cellen (struiken door twee mensen, bomen vellen-zagen-dragen, daarna gras en bloemen weg).
+  - `api.ingreep.propsWeg(cellen)`: alleen gras, bloemen en steentjes weg.
+- Geluid: `audio.werk('zaag')`, `audio.werk('ruk')`.

@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<title>Kasteelbouwer: de wereld</title>
+<meta name="claude:search" content="Een verkenbare 3D-wereld in de sfeer van vroegmiddeleeuwse bergforten aan de Middellandse Zee: een eiland met een fort op een rotsuitloper, dorpen die over zestien generaties gegroeid zijn, terrassen, droge rivierbeddingen en kuddes. Je zoomt van het hele land tot op straatniveau, verandert tijd van de dag en seizoen, speelt de eeuwen af en klikt op huizen om hun geschiedenis te lezen. Procedurele wereld in voxel- en low-poly-stijl met getokkelde muziek en omgevingsgeluid.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Alegreya+SC:wght@500;700&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--ink:#f3e6cf;--mute:#d2c0a2;--panel:rgba(46,33,24,.74);--line:rgba(255,230,190,.18);--ac:#e2a65e}
+*{box-sizing:border-box;min-width:0}html,body{margin:0;height:100%;background:#2a2018;color:var(--ink);font:16px/1.45 'Alegreya Sans',system-ui,sans-serif;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+#vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,transparent 58%,rgba(30,18,10,.45) 100%)}
+header{position:fixed;left:max(16px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top));pointer-events:none;text-shadow:0 1px 10px rgba(20,12,6,.65);max-width:min(560px,60vw)}
+h1{font:700 clamp(24px,3.4vw,38px)/1.05 'Alegreya SC',serif;margin:0}
+header p{margin:4px 0 0;color:var(--mute);font-size:15px}
+button{font:500 15px 'Alegreya Sans',sans-serif;color:var(--ink);background:rgba(255,230,190,.08);border:1px solid var(--line);border-radius:9px;min-height:44px;padding:0 14px;cursor:pointer}
+button:hover{background:rgba(255,230,190,.16)}button:focus-visible,input:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+button[aria-pressed=true]{background:var(--ac);color:#2a1a0c;border-color:var(--ac)}
+#gear,#snd,#vol{position:fixed;top:max(12px,env(safe-area-inset-top));background:var(--panel);backdrop-filter:blur(6px)}
+#gear{right:max(12px,env(safe-area-inset-right))}#snd{right:calc(max(12px,env(safe-area-inset-right)) + 128px)}#vol{right:calc(max(12px,env(safe-area-inset-right)) + 252px);min-width:44px;font-size:18px;line-height:1}
+#panel{position:fixed;right:max(12px,env(safe-area-inset-right));top:calc(max(12px,env(safe-area-inset-top)) + 54px);width:min(290px,calc(100% - 24px));max-height:calc(100% - 170px);overflow:auto;display:grid;gap:12px;padding:14px;border-radius:12px;border:1px solid var(--line);background:var(--panel);backdrop-filter:blur(8px)}
+#panel[hidden]{display:none}
+label{display:grid;gap:2px;font-size:15px}label span{display:flex;justify-content:space-between;gap:8px}output{color:var(--mute)}
+input[type=range]{width:100%;accent-color:var(--ac);min-height:28px}
+.row{display:flex;flex-wrap:wrap;gap:6px}.row button{flex:1 1 40%;min-height:40px;padding:0 8px}
+#seasons button{flex:1 1 20%}
+h2{font:500 13px 'Alegreya Sans';color:var(--mute);margin:2px 0 -4px}
+#time{position:fixed;left:50%;transform:translateX(-50%);bottom:max(14px,env(safe-area-inset-bottom));width:min(560px,calc(100% - 24px));display:flex;align-items:center;gap:12px;padding:8px 14px;border-radius:12px;background:var(--panel);border:1px solid var(--line);backdrop-filter:blur(8px)}
+#time label{flex:1}#play{flex:none;min-width:96px}
+#hud{position:fixed;left:max(16px,env(safe-area-inset-left));bottom:calc(max(14px,env(safe-area-inset-bottom)) + 68px);font-size:13px;color:var(--mute);text-shadow:0 1px 6px rgba(0,0,0,.7);pointer-events:none}
+#info{position:fixed;left:max(16px,env(safe-area-inset-left));top:calc(max(12px,env(safe-area-inset-top)) + 96px);width:min(330px,calc(100% - 32px));padding:14px 16px 12px;border-radius:12px;background:rgba(244,234,214,.94);color:#2c2017;border:1px solid rgba(80,55,30,.25);box-shadow:0 10px 30px rgba(20,10,0,.3)}
+#info[hidden]{display:none}#info h3{font:700 20px/1.15 'Alegreya SC',serif;margin:0 30px 2px 0}#info p{margin:0 0 6px;color:#6a5440;font-size:14px}
+#info ul{margin:6px 0 0;padding-left:18px;font-size:15px}#info li{margin:2px 0}
+#info-x{position:absolute;right:6px;top:6px;min-height:36px;width:36px;padding:0;background:transparent;border:0;color:#6a5440;font-size:22px}
+#load{position:fixed;inset:0;display:grid;place-items:center;font:500 20px 'Alegreya SC',serif;color:var(--ink);background:radial-gradient(ellipse at 50% 50%,#4a3626,#241a12);text-align:center;padding:20px}
+#load[hidden]{display:none}
+#kroniek{position:fixed;left:50%;transform:translateX(-50%);top:calc(max(12px,env(safe-area-inset-top)) + 70px);width:min(420px,calc(100% - 32px));padding:12px 16px;border-radius:12px;background:rgba(44,32,23,.88);color:#f1e6d0;pointer-events:none}#kroniek h3{margin:0 0 4px;font:600 17px 'Alegreya SC',Georgia,serif}#kroniek p{margin:0;font:15px/1.35 'Alegreya Sans',system-ui,sans-serif}
+#weer{position:fixed;left:max(16px,env(safe-area-inset-left));bottom:calc(max(14px,env(safe-area-inset-bottom)) + 112px);width:min(380px,calc(100% - 32px));padding:9px 13px;border-radius:12px;background:var(--panel);border:1px solid var(--line);backdrop-filter:blur(8px);font-size:14px;line-height:1.35;cursor:default}
+#weer b{font:600 15px 'Alegreya SC',serif;display:block}#weer div{color:var(--mute)}#weer .r3{color:var(--ink);font-style:italic;cursor:pointer}#weer .r4{font-size:13px}#weer [hidden]{display:none}
+@media(max-width:600px){#vol{right:calc(max(12px,env(safe-area-inset-right)) + 120px)}#weer{bottom:calc(max(14px,env(safe-area-inset-bottom)) + 120px);font-size:13px}#weer .r2{display:none}#snd{right:auto;left:max(12px,env(safe-area-inset-left));top:auto;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 66px)}header{max-width:calc(100% - 175px)}header p{display:none}#hud{display:none}#info{top:auto;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 120px)}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<canvas id="c" aria-label="Driedimensionale wereld: eiland met fort, dorpen, terrassen en rivieren"></canvas><div id="vig"></div>
+<header><h1 id="title">Het eiland</h1><p>Sleep om te zwerven, scroll of knijp om te zoomen. Klik op een huis, terras of plein om zijn geschiedenis te lezen.</p></header>
+<button id="snd" aria-pressed="false">Geluid aan</button>
+<button id="vol" aria-label="Volledig scherm" title="Volledig scherm">⛶</button>
+<button id="gear" aria-expanded="true" aria-controls="panel">Instellingen</button>
+<div id="panel">
+  <label><span>Tijd van de dag <output id="o-tijd"></output></span><input type="range" id="tijd" min="50" max="225" value="158"></label>
+  <h2>Seizoen</h2>
+  <div class="row" id="seasons"><button data-s="0" aria-pressed="false">Lente</button><button data-s="1" aria-pressed="true">Zomer</button><button data-s="2" aria-pressed="false">Herfst</button><button data-s="3" aria-pressed="false">Winter</button></div>
+  <div class="row"><button id="jaar" aria-pressed="false">Laat het jaar lopen</button><button id="dag">Volgende dag</button></div>
+  <h2>Laat het weer zien</h2>
+  <div class="row" id="toon"><button data-w="storm">Storm</button><button data-w="stortregen">Stortregen</button><button data-w="onweer">Onweer</button><button data-w="koudegolf">Koudegolf</button><button data-w="hitte">Hitte</button><button data-w="mist">Mist</button></div>
+  <label><span>Muziek <output id="o-muziek">60 %</output></span><input type="range" id="muziek" min="0" max="100" value="60"></label>
+  <label><span>Stofnevel <output id="o-haze">35 %</output></span><input type="range" id="haze" min="0" max="100" value="35"></label>
+  <label><span>Detail <output id="o-detail">100 %</output></span><input type="range" id="detail" min="50" max="150" value="100"></label>
+  <h2>Ga naar</h2>
+  <div class="row"><button data-g="fort">Het fort</button><button data-g="dorp">Een dorp</button><button data-g="rivier">De rivier</button><button data-g="kust">De kust</button><button data-g="ver">Het hele land</button><button data-g="straat">Straatniveau</button></div>
+  <div class="row"><button id="ssao" aria-pressed="false">Licht in hoeken (zwaar)</button></div>
+  <div class="row"><button id="tour" aria-pressed="false">Zwerf vanzelf</button><button id="seed">Een ander eiland</button></div>
+</div>
+<div id="time"><button id="play">Speel af</button><label><span>De eeuwen <output id="o-gen">jaar 1200</output></span><input type="range" id="gen" min="0" max="16" step=".01" value="16"></label></div>
+<div id="hud"><div id="hudw"></div><div id="hudy"></div></div>
+<div id="weer" aria-live="polite"><b></b><div class="r1"></div><div class="r2"></div><div class="r3" hidden title=""></div><div class="r4" hidden></div></div>
+<div id="kroniek" hidden><h3 id="kr-t"></h3><p id="kr-l"></p></div>
+<div id="info" hidden><button id="info-x" aria-label="Sluiten">×</button><h3 id="info-t"></h3><p id="info-s"></p><ul id="info-l"></ul></div>
+<div id="load">De wereld wordt geladen…</div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.186.0/examples/jsm/"}}</script>
+<script type="module" src="js/main.js"></script>
+</body></html>

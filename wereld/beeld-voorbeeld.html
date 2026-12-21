@@ -1,0 +1,20 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>html,body{margin:0;height:100%;overflow:hidden;background:#222}canvas{width:100%;height:100%;display:block}</style></head><body>
+<canvas id="cv"></canvas>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.186.0/examples/jsm/"}}</script>
+<script type="module">
+import { maakWereldBeeld } from './js/beeld.js';
+import { growHouse, K } from './js/world.js';
+const B = maakWereldBeeld({ canvas: document.getElementById('cv'), seed: 11, natuur: true, ui: false });
+window.B = B;
+await B.klaar;
+const W = B.W; let well = -1; for (let i = 0; i < W.N; i++) if (W.kind[i] === K.NAT && W.zone[i] > .15 && W.zone[i] < .3) { well = i; break; }
+window.proef = () => {
+  const v = { id: 0, well, houses: [], founded: 1, name: 'Proef' }; W.villages.push(v); W.kind[well] = K.PLEIN;
+  for (let k = 0; k < 6; k++) growHouse(W, v, 16);
+  B.herbouw(['huizen', 'paden']);
+  const route = []; let c = well; for (let k = 0; k < 14; k++) { route.push(c); c = W.nb[c].find(j => W.kind[j] !== K.ZEE && !route.includes(j)) ?? c; }
+  B.lopers.zet([{ id: 1, soort: 'ezel', route, last: 'steen', heenEnTerug: true }, { id: 2, soort: 'mens', route: route.slice().reverse(), last: 'hout', heenEnTerug: true }]);
+  B.naar(well, 40, true); B.zetTijd({ uur: 10, seizoen: 0 });
+  return { well, huizen: W.houses.length, cel: B.kiesCel(innerWidth / 2, innerHeight / 2) };
+};
+</script></body></html>

@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Kasteelbouwer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Alegreya+SC:wght@500;700&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js"}}</script>
+<style>
+:root{--zand:#e9d9bd;--zand2:#d8c19b;--inkt:#3b2c20;--inkt2:#6b5440;--roest:#a0452c;--groen:#6f8a4a;--nacht:#1d1c26;--glas:rgba(46,34,24,.72);--rand:rgba(255,236,200,.22);
+  --sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px);--sar:env(safe-area-inset-right,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#2a2119;color:var(--zand);font-family:'Alegreya Sans',system-ui,sans-serif;-webkit-user-select:none;user-select:none;touch-action:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0}
+.sc{font-family:'Alegreya SC',serif;letter-spacing:.02em}
+.paneel{background:var(--glas);border:1px solid var(--rand);border-radius:14px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:0 6px 24px rgba(0,0,0,.25)}
+.verborgen{display:none!important}
+/* bovenbalk */
+#boven{position:fixed;left:calc(10px + var(--sal));right:calc(10px + var(--sar));top:calc(10px + var(--sat));display:flex;gap:10px;align-items:flex-start;pointer-events:none}
+#boven>*{pointer-events:auto}
+#terug{width:46px;height:46px;display:grid;place-items:center;font-size:22px}
+#titel{padding:8px 14px;min-width:0}
+#titel h1{margin:0;font-size:20px;font-weight:700;line-height:1.1}
+#doelen{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.doel{display:flex;align-items:center;gap:6px;font-size:14px;padding:3px 9px 3px 5px;border-radius:99px;background:rgba(255,240,210,.1)}
+.doel i{width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:12px;background:rgba(255,240,210,.18)}
+.doel.ok i{background:var(--groen);color:#fff}
+#voorraad{margin-left:auto;padding:8px 12px;display:flex;gap:12px;font-size:17px;font-weight:700}
+#voorraad span{display:flex;align-items:center;gap:5px}
+#voorraad svg{width:22px;height:22px}
+#voorraad .op{color:#e98a6a}
+/* gereedschap */
+#gereedschap{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + var(--sab));display:flex;gap:4px;padding:6px}
+.tool{width:64px;height:64px;border-radius:11px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12.5px;font-weight:500;color:#f1e3c8;position:relative}
+.tool svg{width:30px;height:30px}
+.tool.aan{background:var(--zand);color:var(--inkt)}
+.tool .tel{position:absolute;top:3px;right:5px;font-size:11px;opacity:.8}
+#rechts{position:fixed;right:calc(12px + var(--sar));bottom:calc(12px + var(--sab));display:flex;flex-direction:column;gap:8px;align-items:flex-end}
+#links{position:fixed;left:calc(12px + var(--sal));bottom:calc(12px + var(--sab));display:flex;flex-direction:column;gap:8px}
+.knop{height:52px;min-width:52px;padding:0 14px;border-radius:12px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:16px;font-weight:700}
+.knop svg{width:24px;height:24px}
+.knop.groot{height:64px;padding:0 22px;font-size:19px;background:var(--roest);color:#fff8ec;border:0}
+.knop:disabled{opacity:.4}
+/* meldingen */
+#melding{position:fixed;left:50%;bottom:calc(96px + var(--sab));transform:translateX(-50%);padding:9px 16px;font-size:17px;max-width:min(90vw,520px);text-align:center;transition:opacity .4s;pointer-events:none}
+#hinttekst{position:fixed;left:50%;top:calc(110px + var(--sat));transform:translateX(-50%);padding:8px 14px;font-size:16px;max-width:min(90vw,480px);text-align:center;pointer-events:none}
+/* kaarten (intro, les, uitslag) */
+.sluier{position:fixed;inset:0;background:rgba(30,22,16,.45);display:grid;place-items:center;padding:20px;z-index:10}
+.kaart{background:linear-gradient(#f2e6cf,#e6d3b0);color:var(--inkt);border-radius:16px;padding:22px 24px;max-width:460px;width:100%;box-shadow:0 18px 50px rgba(0,0,0,.4);position:relative}
+.kaart h2{margin:0 0 8px;font-size:26px}
+.kaart p{margin:6px 0;font-size:18px;line-height:1.35}
+.kaart .rij{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
+.kaart .knop{background:rgba(59,44,32,.1)}
+.kaart .knop.groot{background:var(--roest)}
+.kaart ul{padding:0;margin:10px 0;list-style:none}
+.kaart li{display:flex;gap:10px;align-items:flex-start;font-size:17px;margin:6px 0}
+.kaart li b{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:14px}
+.sterren{display:flex;gap:6px;margin:6px 0 2px}
+.sterren svg{width:40px;height:40px}
+.les{display:flex;gap:16px;align-items:center}
+.les svg{flex:none;width:84px;height:84px}
+/* menu's */
+#menu{position:fixed;inset:0;overflow:auto;z-index:5;background:radial-gradient(120% 80% at 50% 0%,rgba(233,190,140,.35),transparent 60%),linear-gradient(#3a2c20,#221a14);padding:calc(30px + var(--sat)) 20px 30px;touch-action:pan-y}
+#menu h1{font-size:44px;margin:0;text-align:center;color:#f2dcb4}
+#menu .ondertitel{text-align:center;opacity:.75;margin:4px 0 26px;font-size:18px}
+.profielen{display:flex;gap:18px;justify-content:center;flex-wrap:wrap}
+.profiel{width:220px;padding:20px;border-radius:18px;text-align:center;background:rgba(255,240,210,.08);border:1px solid var(--rand)}
+.profiel h2{margin:8px 0 2px;font-size:30px}
+.profiel p{margin:0;opacity:.8}
+.profiel svg{width:110px;height:110px}
+.levels{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;max-width:900px;margin:0 auto}
+.lvl{padding:12px;border-radius:14px;background:rgba(255,240,210,.08);border:1px solid var(--rand);text-align:left;min-height:96px;display:flex;flex-direction:column;gap:4px}
+.lvl small{opacity:.6}
+.lvl b{font-size:17px;line-height:1.15}
+.lvl .ss{display:flex;gap:2px;margin-top:auto}
+.lvl .ss svg{width:18px;height:18px}
+.lvl:disabled{opacity:.35}
+.kop{display:flex;align-items:center;gap:12px;max-width:900px;margin:0 auto 16px}
+.kop h2{margin:0;font-size:30px}
+body.spelen #geluidknop{display:none}
+#dpad{position:fixed;right:calc(14px + var(--sar));bottom:calc(14px + var(--sab));display:grid;grid-template-columns:repeat(3,62px);gap:8px}
+#dpad .knop{height:62px;font-size:22px}
+#godpaneel{position:fixed;right:calc(12px + var(--sar));top:calc(70px + var(--sat));padding:12px;display:flex;flex-direction:column;gap:10px;width:min(300px,70vw);z-index:4}
+#godpaneel label{display:flex;flex-direction:column;font-size:14px;gap:4px}
+#godpaneel input{width:100%;accent-color:#e8b04a}
+#godpaneel .rij{display:flex;flex-wrap:wrap;gap:6px}
+#godpaneel .knop{height:38px;font-size:14px;padding:0 10px;background:rgba(255,240,210,.1)}
+.knop.aan{background:var(--zand)!important;color:var(--inkt)}
+#geluidknop{position:fixed;right:calc(12px + var(--sar));top:calc(12px + var(--sat));z-index:6}
+@media (max-width:640px){
+  .tool{width:54px;height:58px;font-size:11px}.tool svg{width:26px;height:26px}
+  #titel h1{font-size:17px}.doel{font-size:12.5px}
+  #melding{bottom:calc(150px + var(--sab))}
+  #rechts{bottom:calc(86px + var(--sab))}#links{bottom:calc(86px + var(--sab))}
+  .knop.groot{height:56px;padding:0 16px;font-size:17px}
+}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="spelui" class="verborgen">
+  <div id="boven">
+    <button id="terug" class="paneel" aria-label="Terug">‹</button>
+    <div id="titel" class="paneel"><h1 class="sc" id="lvltitel"></h1><div id="doelen"></div></div>
+    <div id="voorraad" class="paneel"></div>
+  </div>
+  <div id="gereedschap" class="paneel"></div>
+  <div id="links">
+    <div id="powers" style="display:flex;flex-direction:column;gap:8px"></div>
+    <button class="knop paneel" id="hintknop"></button>
+    <button class="knop paneel verborgen" id="wandelknop"></button>
+    <button class="knop paneel" id="powerknop"></button>
+    <button class="knop paneel" id="geluid2" aria-label="Geluid"></button>
+  </div>
+  <div id="rechts">
+    <button class="knop paneel" id="ongedaan" aria-label="Ongedaan maken"></button>
+    <button class="knop groot" id="testknop">Test</button>
+  </div>
+  <div id="dpad" class="verborgen">
+    <button class="knop paneel" data-k="l">⟲</button><button class="knop paneel" data-k="w">▲</button><button class="knop paneel" data-k="r">⟳</button>
+    <button class="knop paneel" data-k="a">◀</button><button class="knop paneel" data-k="s">▼</button><button class="knop paneel" data-k="d">▶</button>
+  </div>
+  <div id="melding" class="paneel verborgen"></div>
+  <div id="hinttekst" class="paneel verborgen"></div>
+</div>
+<div id="menu"></div>
+<div id="kaartlaag"></div>
+<button id="geluidknop" class="knop paneel" aria-label="Geluid"></button>
+<script type="module" src="js/spel.js"></script>
+</body>
+</html>

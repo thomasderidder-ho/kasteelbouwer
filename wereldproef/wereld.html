@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Kasteelbouwer · wereldproef</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Alegreya+SC:wght@500;700&family=Alegreya+Sans:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#f3e6cf;--mute:#cdb999;--panel:rgba(48,34,24,.72);--line:rgba(255,230,190,.16);--ac:#e2a65e}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:#2a2018;color:var(--ink);font:16px/1.4 'Alegreya Sans',system-ui,sans-serif;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
+#stage{position:fixed;inset:0}#c{width:100%;height:100%;display:block}
+#vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,transparent 55%,rgba(30,18,10,.55) 100%)}
+header{position:fixed;left:max(14px,env(safe-area-inset-left));top:max(10px,env(safe-area-inset-top));pointer-events:none;text-shadow:0 1px 8px rgba(0,0,0,.5)}
+h1{font:700 26px 'Alegreya SC',serif;margin:0;letter-spacing:.02em}header p{margin:0;color:var(--mute);font-size:14px}
+#hud{position:fixed;left:max(14px,env(safe-area-inset-left));bottom:max(12px,env(safe-area-inset-bottom));font-size:13px;color:var(--mute);text-shadow:0 1px 6px rgba(0,0,0,.6);max-width:60ch}
+#gear{position:fixed;right:max(10px,env(safe-area-inset-right));top:max(10px,env(safe-area-inset-top));min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:500 16px 'Alegreya Sans';backdrop-filter:blur(6px)}
+#panel{position:fixed;right:max(10px,env(safe-area-inset-right));top:calc(max(10px,env(safe-area-inset-top)) + 52px);width:min(260px,calc(100% - 20px));display:grid;gap:10px;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);backdrop-filter:blur(6px)}
+#panel label{display:grid;gap:2px;font-size:14px}#panel label span{display:flex;justify-content:space-between}
+#panel input[type=range]{width:100%;accent-color:var(--ac);min-height:26px}
+#panel button{min-height:40px;border-radius:8px;border:1px solid var(--line);background:rgba(255,230,190,.08);color:var(--ink);font:500 15px 'Alegreya Sans'}
+#goto{display:flex;flex-wrap:wrap;gap:6px}#goto button{flex:1 1 40%}
+</style></head><body>
+<div id="stage"><canvas id="c"></canvas></div><div id="vig"></div>
+<header><h1>De vallei</h1><p>Wereldproef: zoom ver uit of dicht bij, sleep om te zwerven</p></header>
+<button id="gear" aria-expanded="true" aria-controls="panel">Instellingen</button>
+<div id="panel">
+  <label><span>Tijd van de dag <output id="o-tijd"></output></span><input type="range" id="tijd" min="0" max="100" value="72"></label>
+  <label><span>Stofnevel <output id="o-haze"></output></span><input type="range" id="haze" min="0" max="100" value="45"></label>
+  <label><span>Licht <output id="o-licht"></output></span><input type="range" id="licht" min="0" max="100" value="55"></label>
+  <label><span>Detail <output id="o-detail"></output></span><input type="range" id="detail" min="50" max="150" value="100"></label>
+  <div id="goto"><button data-g="fort">Naar het fort</button><button data-g="dorp">Naar een dorp</button><button data-g="ver">Hele vallei</button><button data-g="straat">Straatniveau</button></div>
+  <button id="seed">Andere vallei</button>
+</div>
+<div id="hud"></div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js"}}</script>
+<script type="module" src="js/wereld.js"></script>
+</body></html>

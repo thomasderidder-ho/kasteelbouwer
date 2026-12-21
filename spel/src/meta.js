@@ -1,0 +1,5 @@
+export default {"o01":{"min":3,"items":0,"proof":true,"solution":[["optrekken",3,3],["optrekken",4,3],["optrekken",5,4]],"ape":0.0033333333333333335,"bite":[],"t":0.02,"v":3},
+"o02":{"min":5,"items":0,"proof":true,"solution":[["optrekken",3,3],["optrekken",4,3],["poort",4,3],["optrekken",5,3],["optrekken",6,3]],"ape":0,"bite":[["indringers",true,0],["evacuatie",true,4]],"t":0.09,"v":3},
+"o03":{"min":2,"items":0,"proof":true,"solution":[["optrekken",3,3],["optrekken",4,3]],"ape":0.15,"bite":[],"t":0.01,"v":3},
+"o04":{"min":5,"items":1,"proof":true,"solution":[["optrekken",3,2],["poort",3,2],["optrekken",4,2],["optrekken",5,2],["optrekken",6,2],["fakkel",5,2]],"ape":0,"bite":[["indringers",true,2],["evacuatie",false,5],["nacht",true,5]],"t":0.1,"v":3},
+"o05":{"min":5,"items":1,"proof":true,"solution":[["optrekken",3,5],["optrekken",4,5],["poort",4,5],["optrekken",5,6],["optrekken",6,6],["brug",5,3]],"ape":0.03333333333333333,"bite":[["indringers",true,0],["evacuatie",true,4]],"t":60.02,"v":3}};
