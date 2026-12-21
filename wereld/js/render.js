@@ -315,11 +315,12 @@ vec3 surf(vec3 base, float m, vec3 p, vec3 n, float baseY){
     else if (m > 21.5 && m < 22.5) { c = mix(c, uGrass*.95, .45 + .3*vn(p.xz*.5)); c *= mix(1., .85 + .3*vn(p.xz*3.), f); }
     else if (m > 17.5 && m < 18.5) { c *= mix(1., .9 + .12*vn(p.xz*4.) - .1*smoothstep(.7, .73, vn(p.xz*2.)), f); }
     if (m > 12.5 && m < 19.5) c *= mix(1., .84 + .2*vn(p.xz*2.7), f*gAge);
-    if (m < 2.5) { float st = smoothstep(.95, .35, n.y + .12*(vn(p.xz*.5) - .5));   // steil: kale steen in de kleur van de eigen rots, wat lichter; zacht verloop, geen harde grens
+    float nyS = baseY > 999. ? baseY - 1000. : n.y;
+    if (m < 2.5) { float st = smoothstep(.95, .35, nyS + .12*(vn(p.xz*.5) - .5));   // steil: kale steen in de kleur van de eigen rots, wat lichter; zacht verloop, geen harde grens
       c = mix(c, mix(c * 1.3 + vec3(.03), vec3(.74, .68, .58), .3) * (.88 + .2*vn(p.xz*2.1 + p.y)), st * .7); }
     if (n.z < -.3 && m < 3.) { float l = smoothstep(.7, .8, vn(p.xz*2.6)) * f; c = mix(c, vec3(.82, .66, .32), l*.35); }
     // sneeuw op vlakke delen boven de sneeuwgrens
-    float sn = smoothstep(uSnow, uSnow + 6., p.y + 4.*vn(p.xz*.2)) * smoothstep(.55, .85, n.y);
+    float sn = smoothstep(uSnow, uSnow + 6., p.y + 4.*vn(p.xz*.2)) * smoothstep(.55, .85, nyS);
     c = mix(c, vec3(.93, .93, .95), sn);
   }
   c *= 1. - uWet*.22;
@@ -598,7 +599,7 @@ export function patch(material, { terrain = false, fade = null, tree = false, in
           if ((m > 29.5 && m < 30.5) || (m > 31.5 && m < 33.5) || (m > 34.5 && m < 35.5)) base *= uLeaf;
           // occlusie: ingebakken per hoekpunt, plus de donkere voet van elke wand (de hoek met de grond)
           float occ = vAO;
-          if (m < 29.5 && abs(vWN.y) < .55) occ *= mix(.6, 1., smoothstep(0., 1.5, vWP.y - vBase));
+          if (m < 29.5 && abs(vWN.y) < .55 && vBase < 999.) occ *= mix(.6, 1., smoothstep(0., 1.5, vWP.y - vBase));
           // diepte zonder GTAO: wat de hemel minder ziet, krijgt minder licht. Gebouwen: wanden lichten op naar boven toe, onderkanten
           // (dakoversteek, balken, bogen) liggen in de schaduw. Bomen: de onderkant en de binnenkant van de kruin zijn donkerder dan de buitenhuid
           if (uDiepte > 0.) { vec3 nn = normalize(vWN);
@@ -982,14 +983,21 @@ function glad2(w, d, i) {
   let s = g * 2, n = 2; for (let m = 0; m < 6; m++) { const j = d.dirN[i * 6 + m]; if (j < 0 || !HELLING.has(w.kind[j]) || !natuurlijk(w, j) || !joinsD(w, d, i, j)) continue; s += glad(w, d, j); n++; }
   return s / n;
 }
+// nog een ring verder (drie in totaal) op steile wilde hellingen: daar liggen de rijen in ongelijke treden (afwisselend een grote en een
+// kleine sprong), en met twee ringen bleef de zigzag van de zeshoekrand als rijen driehoekige tanden in het licht zichtbaar
+function glad3(w, d, i) {
+  const g = glad2(w, d, i); if (!HELLING.has(w.kind[i]) || !natuurlijk(w, i) || !steil(w, d, i)) return g;
+  let s = g * 2, n = 2; for (let m = 0; m < 6; m++) { const j = d.dirN[i * 6 + m]; if (j < 0 || !HELLING.has(w.kind[j]) || !natuurlijk(w, j) || !joinsD(w, d, i, j)) continue; s += glad2(w, d, j); n++; }
+  return s / n;
+}
 function vulHoek(w, d, cellen) {
   const { top, corner, dirN, cy } = d;
   for (const i of cellen) {
-    const nat = natuurlijk(w, i), gi = nat ? glad2(w, d, i) : top[i];
+    const nat = natuurlijk(w, i), gi = nat ? glad3(w, d, i) : top[i];
     for (let k = 0; k < 6; k++) {
       if (!nat) { corner[i * 6 + k] = top[i]; continue; }
       let s = gi, n = 1; const P = [[w.cx(i), w.cz(i), gi]];
-      for (const m of [k, (k + 1) % 6]) { const j = dirN[i * 6 + m]; if (j < 0) continue; if (joinsD(w, d, i, j)) { const g = glad2(w, d, j); s += g; n++; P.push([w.cx(j), w.cz(j), g]); } }
+      for (const m of [k, (k + 1) % 6]) { const j = dirN[i * 6 + m]; if (j < 0) continue; if (joinsD(w, d, i, j)) { const g = glad3(w, d, j); s += g; n++; P.push([w.cx(j), w.cz(j), g]); } }
       corner[i * 6 + k] = s / n;
       // het hoekpunt ligt niet op het zwaartepunt van de drie cellen (de hoeken zijn verschoven): op een steile helling gaf het
       // gemiddelde dan een knik per vlak, een zaagtand langs elke rij. Daar nemen we de hoogte op het vlak door de drie middens.
@@ -1069,6 +1077,13 @@ export function terreinBijwerken(w, d, veranderd) {
   vulAO(w, d, extra.length ? rondom(w, [...veranderd, ...extra], 3) : r3);
   return rondom(w, [...veranderd, ...extra], 6);   // kring 5 + één cel voor wanden en zachte normalen
 }
+// de helling van een cel uit zijn zes hoeken, en gemiddeld met de buren: de steilte die de shader voor kale steen en sneeuw gebruikt.
+// Met de normaal per vlakje wisselde die van rij tot rij (de rijen van een steile helling liggen in ongelijke treden) en gaf ze
+// rijen lichte en donkere driehoeken; deze gladde waarde gaat via baseY (1000 + n.y) naar de shader.
+function gradCel(d, i) { let gx = 0, gz = 0; const c = d.corner; for (let k = 0; k < 6; k++) { gx += c[i * 6 + k] * Math.cos(ANG[k]); gz += c[i * 6 + k] * Math.sin(ANG[k]); } return [gx / (3 * RAD), gz / (3 * RAD)]; }
+function nyGlad(w, d, i) { let [gx, gz] = gradCel(d, i), n = 1; gx *= 2; gz *= 2; n = 2;
+  for (let m = 0; m < 6; m++) { const j = d.dirN[i * 6 + m]; if (j < 0 || !natuurlijk(w, j) || !joinsD(w, d, i, j)) continue; const [a, b] = gradCel(d, j); gx += a; gz += b; n++; }
+  gx /= n; gz /= n; return Math.min(.999, 1 / Math.sqrt(1 + gx * gx + gz * gz)); }
 // geometrie van één tegel
 export function terreinTegel(w, d, cellen) {
   const { N, nb } = w, { top, dirN, corner, cy: cyA } = d;
@@ -1077,7 +1092,7 @@ export function terreinTegel(w, d, cellen) {
   const topTris = (i, tag) => {
     const x = w.cx(i), z = w.cz(i), col = C3(d.col, i), alt = C3(d.alt, i), mat = d.mat[i], cy = cyA[i], gen = w.gen[i] || 0, gr = [gen, 99];
     const Cn = [x, cy, z]; geo.smoothNext(natuurlijk(w, i));
-    const bY = mat === M.AKKER || mat === M.BRAAK || mat === M.TUIN || mat === M.ZOUT || mat === M.WEIDE || mat === M.GAARD ? (w.fieldAng[i] || 0) : cy - 2;
+    const bY = mat === M.AKKER || mat === M.BRAAK || mat === M.TUIN || mat === M.ZOUT || mat === M.WEIDE || mat === M.GAARD ? (w.fieldAng[i] || 0) : natuurlijk(w, i) && mat <= M.AARDE ? 1000 + nyGlad(w, d, i) : cy - 2;
     for (let k = 0; k < 6; k++) {
       const k2 = (k + 1) % 6, [ax, az] = CXZ(x, z, k), [bx, bz] = CXZ(x, z, k2);
       geo.tri(Cn, [bx, corner[i * 6 + k2], bz], [ax, corner[i * 6 + k], az], col, mat, gr, alt, bY, tag);
