@@ -14,6 +14,7 @@ import * as QS from './eco/queesten.js';
 import * as HD from './eco/handel.js';
 import * as WP from './eco/werkplaats.js';
 import * as KL from './eco/kalender.js';
+import * as GA from './eco/gaard.js';
 import { maakOpslag } from './opslag.js';
 import { verrijk } from './eco/plekken.js';
 import { maakWerf } from './werf.js';
@@ -466,7 +467,7 @@ function aangekomen(cel) {
 }
 function hashIds(l) { for (const x of l) { if (typeof x.id === 'number') continue; let h = 7; for (const ch of String(x.id)) h = (h * 31 + ch.charCodeAt(0)) % 1000003; x.id = h; } return l; }
 // de spellaag: velden, weiden, wegen en oversteken van de bewoners, getekend door de wereld
-const GM = { akker: 1, tuin: 2, olijf: 3, weide: 4, bos: 5, groeve: 6, kleiput: 7, gespaard: 5 };
+const GM = { akker: 1, tuin: 2, ...Object.fromEntries(GA.SOORTEN.map(k => [k, 3])), weide: 4, bos: 5, groeve: 6, kleiput: 7, gespaard: 5 };
 const VAST = new Set([K.HUIS, K.HOF, K.PLEIN]);
 function syncLand(eerste = false) {
   const s = G.s, L = spelLaag(W);
@@ -612,7 +613,7 @@ function afgewerkt(pr) {
   if (pr.soort === 'terras') G.moetSync = true;
   if (BW.PLAN[pr.soort].win) { melding(`De ${pr.naam.toLowerCase()} is ingericht. Vanaf nu halen de bewoners er ${BW.WIN[BW.PLAN[pr.soort].win].geeft.map(m => MATNAAM[m]).join(' en ')}.`); return; }
   if (pr.soort === 'bosrust') { const cel = pr.cellen.filter(c => s.cellen.get(c) === 'gespaard'), id = 'bos' + pr.id; if (cel.length) { (s.bossen ||= []).push({ id, cellen: cel }); try { B.bos?.zet?.(id, cel); } catch (e) { console.warn('bos', e); } } }
-  if (BW.PLAN[pr.soort].land) { for (const c of pr.cellen) if (s.cellen.has(c)) G.zicht.add(c); syncLand(); tekenWerven(s); melding(`${pr.naam} is aangelegd${pr.aangelegd < pr.cellen.length ? ` (${pr.aangelegd} van ${pr.cellen.length} vlakken; de rest bleek ongeschikt)` : ''}.`); return; }
+  if (BW.PLAN[pr.soort].land) { for (const c of pr.cellen) if (s.cellen.has(c)) G.zicht.add(c); if (pr.boom) plantGaard(s, pr); syncLand(); tekenWerven(s); melding(`${pr.naam} ${pr.boom ? 'zijn geplant' : 'is aangelegd'}${pr.aangelegd < pr.cellen.length ? ` (${pr.aangelegd} van ${pr.cellen.length} vlakken; de rest bleek ongeschikt)` : ''}.${pr.boom ? ` Jonge bomen dragen pas na ongeveer ${GA.GAARD[pr.boom].rijp} jaar.` : ''}`); return; }
   const P = BW.PLAN[pr.soort]; if (pr.gevraagd && G.wensKaart === P.wens) { sluitKaart(); G.wensKaart = null; }
   melding(`${pr.naam} is klaar${pr.gevraagd ? ', zoals de bewoners vroegen' : ''}. Er wordt gevierd.`);
   cue('bouwKlaar', { sterkte: .7, cel: pr.werf });
@@ -654,7 +655,8 @@ function eindeSeizoen() {
   const s = G.s;
   const { gebeurt } = SP.seizoenEinde(s, { bewoners: true });   // het kwartaal van de landbouw is om; het spel loopt door tot het volgende van de zes seizoenen   // de regels: eco/spel.js
   if (s.boom != null) B.dorpsboom?.groei?.(jarenBoom());
-  if (s.seizoen === 2) { B.ingreep?.jaar?.(s.jaar); plantengroei(s); }
+  if (s.seizoen === 2) { B.ingreep?.jaar?.(s.jaar); plantengroei(s); gaardBeeldJaar(s); }
+  if (s.seizoen === 1 && Object.keys(s.vijgen || {}).length !== G.vijgZicht) { G.vijgZicht = Object.keys(s.vijgen || {}).length; gaardBeeldJaar(s); }
   syncLand(); G.moetSync = false;
   verwerk(gebeurt);
   if (s.wilWeg > .5 && s.seizoen !== 2 && gebeurt.some(g => g.soort === 'kroniek' && g.wat.includes('willen vertrekken'))) melding(`${Math.round(s.wilWeg) === 1 ? 'Iemand wil' : `${Math.round(s.wilWeg)} mensen willen`} vertrekken: er was te weinig ${s.wegReden === 'dorst' ? 'water' : s.wegReden === 'kou' ? 'hout' : 'eten'}. Ze wachten op het schip van de lente.`);
@@ -791,6 +793,26 @@ function tekenTextuur(aard, urg) {
 const tekenGroep = new THREE.Group(); tekenGroep.name = 'tekens'; B.scene.add(tekenGroep);
 G.tekens = [];
 /* de plantengroei van de wereld, één stap per lente: niets schiet op in velden, huizen en paden; kudden grazen de weide kort */
+/* boomgaard en gevelvijgen in beeld (wereld: B.boomgaard, B.vijg in bouwplaats.js). De wereld bewaart ze niet: na herstel zetten we ze opnieuw.
+   Elke lente groeien de bomen een stap: leeftijd 0..1 = jaren tot volgroeid. Zonder die API: gewone jonge bomen via B.groei.plant. */
+const gaardZicht = new Map();
+function gaardLeeftijd(s, pr) { const c0 = pr.cellen.find(c => s.cellen.get(c) === pr.boom); if (c0 == null) return null; const st = GA.stand(s, c0); return Math.min(1, st.jaren / st.vol); }
+function plantGaard(s, pr) {
+  const G0 = GA.GAARD[pr.boom], cellen = pr.cellen.filter(c => s.cellen.get(c) === pr.boom); if (!cellen.length) return;
+  try { if (B.boomgaard?.zet) { B.boomgaard.zet('g' + pr.id, { cellen, soort: G0.wereld, leeftijd: 0 }); gaardZicht.set(pr.id, 0); return; }
+    for (const c of cellen) B.groei?.plant?.(c, G0.wereld, 2); } catch (e) { console.warn('boomgaard', e); }
+}
+function gaardBeeldJaar(s, alles = false) {
+  try {
+    if (B.boomgaard?.zet) for (const pr of s.projecten) { if (!pr.boom || pr.fase !== 'klaar') continue; const L = gaardLeeftijd(s, pr); if (L == null) continue;
+      const was = gaardZicht.get(pr.id); if (!alles && was != null && Math.abs(L - was) < .04) continue; gaardZicht.set(pr.id, L);
+      B.boomgaard.zet('g' + pr.id, { cellen: pr.cellen.filter(c => s.cellen.get(c) === pr.boom), soort: GA.GAARD[pr.boom].wereld, leeftijd: L }); }
+    if (B.vijg?.zet) for (const [c, j] of Object.entries(s.vijgen || {})) { const pr = s.projecten.find(q => q.soort === 'huis' && q.werf === +c);
+      B.vijg.zet('v' + c, { huis: pr ? pr.id : undefined, cel: +c, leeftijd: Math.min(1, (s.jaar - j + .5) / 8), kant: pr && pr.id % 2 ? 'links' : 'rechts' }); }
+  } catch (e) { console.warn('boomgaard', e); }
+}
+window.KS.gaardBeeld = () => gaardBeeldJaar(G.s, true);
+window.KS.gaard = () => [...G.s.cellen].filter(([, u]) => GA.isGaard(u)).map(([i]) => GA.stand(G.s, i));
 function plantengroei(s) { const Gr = B.groei; if (!Gr?.jaar) return;
   const blok = new Uint8Array(W.N), graas = new Float32Array(W.N);
   for (const [i, u] of s.cellen) { if (u === 'weide') { graas[i] = Math.max(graas[i], .9); for (const j of W.nb[i]) graas[j] = Math.max(graas[j], .4); } else if (u !== 'bos' && u !== 'jacht' && u !== 'gespaard') blok[i] = 1; }
@@ -939,6 +961,7 @@ function herstelSpel(o) {
   for (const b of s.bossen || []) try { B.bos?.zet?.(b.id, b.cellen); } catch {}
   zetKramen(s);
   versier(s);
+  gaardZicht.clear(); gaardBeeldJaar(s, true);
   G.burchtGemeld = s.burcht?.fase === 'open'; burchtWerk();
   tekenWerven(s); loopNet(); toonTekens(); hud();
   B.naar(s.c, 45);
@@ -973,28 +996,38 @@ cv.addEventListener('pointerup', e => { if (!neer || G.plaatsen) return; const k
 
 const WINVOOR = { raapsteen: 'raapplaats', hout: 'houthakker', takken: 'houthakker', leem: 'leemput' };
 function duur(seiz) { const d = Math.max(1, Math.round(seiz * 12)); return d < 12 ? `ongeveer ${d} ${d === 1 ? 'dag' : 'dagen'}` : `ongeveer ${Math.round(d / 12 * 2) / 2} seizoen${d >= 18 ? 'en' : ''}`; }
+/* boomgaard: welke soort? de ondergrond van de getekende vlakken bepaalt hoe goed elke soort aanslaat */
+const GKLEUR = { groen: '#5fae5a', geel: '#c9b23a', oranje: '#d98a3a', rood: '#c05040' };
+function gaardKeus(s, P) {
+  const G0 = GA.GAARD[P.boom], st = GA.score(s, P.cellen, P.boom);
+  const knoppen = GA.SOORTEN.map(k => { const sc = GA.score(s, P.cellen, k); return `<button class="knop ${k === P.boom ? 'hoofd' : 'licht'}" data-boom="${k}" style="border-left:6px solid ${GKLEUR[sc.kleur]}">${GA.GAARD[k].naam}<small style="display:block">${sc.woord}</small></button>`; }).join('');
+  return `<p>Welke bomen planten ze? De kleur zegt hoe goed de soort hier aanslaat.</p><div class="rij" style="flex-wrap:wrap">${knoppen}</div>
+  <p><b>${G0.naam}</b>: ${G0.waarom} Hier: <b>${st.woord}</b>. Jonge bomen dragen na ongeveer ${G0.rijp} jaar, volop na ${G0.vol} jaar. Ze leveren ${GA.PRODNAAM[G0.product]}${G0.eten ? ' (om te eten en te ruilen)' : ' om te ruilen'}.</p>`;
+}
 function raming() {
   const s = G.s, P = G.plaatsen, Pl = BW.PLAN[P.soort];
   if (P.soort === 'burchtpuin') P.cellen = [burchtCel()];
   if (P.soort === 'plein' && s.boom != null && s.pleinVrij?.length) P.cellen = [s.boom, ...s.pleinVrij];   // het plein is de vrije ruimte rond de dorpsboom
   // proefplan: zelfde berekening als het echte, zonder het toe te voegen
-  const r = BW.plan(s, P.soort, P.cellen, { toch: true, proef: true }); if (!r.ok) { melding(r.waarom); return; }
+  if (Pl.gebruik === 'gaard' && !P.boom) P.boom = GA.besteSoort(s, P.cellen);
+  const r = BW.plan(s, P.soort, P.cellen, { toch: true, proef: true, boom: P.boom }); if (!r.ok) { melding(r.waarom); return; }
   s.projecten.pop(); const pr = r.project, ram = r.raming;
   const bron = Object.entries(pr.bronnen).map(([m, b]) => `<li>${Math.ceil(pr.nodig[m])} ${MATNAAM[m]}${b ? (BW.MAT[m].voorraad ? ' uit de voorraad' : b.d < 3 ? ' van vlak bij het dorp' : ` van ${Math.round(b.d / 2)} stappen ver`) : BW.MAT[m].plek ? ` <b>(eerst een ${BW.MAT[m].plek})</b>` : ' <b>(niet te vinden)</b>'}</li>`).join('');
   const st = E.steun(s, Pl.eco || P.soort), gevraagd = P.start || s.wensen.includes(Pl.wens), steunt = gevraagd || Pl.altijd || st.waarde >= st.nodig;
   const vrijNu = E.vrijeArbeid(s), druk = vrijNu < .5, dr = P.start ? { niveau: 0 } : BW.drukte(s), vol = dr.niveau === 2;
   tekst($('banner'), '<span>Kijk of het plan goed is.</span>');
-  kaart(`<h2>${Pl.naam}</h2><ul>${bron}</ul><p>Dragen en bouwen: ${duur(ram.seizoenen)}${druk ? ', maar in dit seizoen hebben de bewoners weinig tijd. In de winter gaat het sneller.' : '.'}</p>
+  kaart(`<h2>${Pl.gebruik === 'gaard' ? GA.GAARD[P.boom].naam : Pl.naam}</h2>${Pl.gebruik === 'gaard' ? gaardKeus(s, P) : ''}<ul>${bron}</ul><p>Dragen en bouwen: ${duur(ram.seizoenen)}${druk ? ', maar in dit seizoen hebben de bewoners weinig tijd. In de winter gaat het sneller.' : '.'}</p>
   ${ram.ontbreekt.length ? `<p><b>Er ontbreekt iets:</b> ${ram.ontbreekt.map(m => m === 'kalk' ? 'kalk (bouw een kalkoven of koop kalk bij de handelaar)' : MATNAAM[m]).join(', ')}. Ze beginnen wel, en wachten dan.</p>` : ''}
   ${steunt ? (gevraagd ? '<p>Dit is wat de bewoners vroegen.</p>' : '<p>De bewoners willen meehelpen.</p>') : `<p>De bewoners zien het nut nog niet.${s.wensen.length ? ` Ze vragen nu: ${s.wensen.map(w => E.WENS[w]?.tekst.replace(/^Wij willen /, '').replace(/\.$/, '')).join('; ')}.` : ''} Bouw eerst wat ze vragen; dan vertrouwen ze je meer. Je kan het toch vragen, maar dan vertrouwen ze je wat minder.</p>`}
   ${(() => { const mis = [...new Set(Object.entries(pr.bronnen).filter(([m, b]) => !b && WINVOOR[m]).map(([m]) => WINVOOR[m]))]; return mis.length && !P.start ? `<p>Zonder die plek wacht dit werk. Richt ze eerst in:</p><div class="rij">${mis.map(w => `<button class="knop licht" data-eerstwin="${w}">${BW.PLAN[w].naam}</button>`).join('')}</div>` : ''; })()}
   ${vol ? `<p class="teken-rood"><b>Er zijn geen handen meer vrij.</b> Er ligt al werk voor ${dr.tekst}. Laat eerst iets afwerken, of blaas iets af in het werkpaneel.</p>` : dr.niveau === 1 ? `<p><b>Dat wordt veel.</b> Er ligt al werk voor ${dr.tekst}. De bewoners doen het, maar alles komt trager.</p>` : ''}
   <div class="rij">${vol ? '<button class="knop licht" id="naarWerk">Naar het werk</button>' : steunt ? `<button class="knop hoofd" id="bouw">${P.start ? 'Hier komt de hut' : 'Laat bouwen'}</button>` : '<button class="knop" id="toch">Vraag het toch</button>'}<button class="knop licht" id="anders">Anders</button>${P.start ? '' : '<button class="knop licht" id="stop2">Stop</button>'}</div>`, 'zij');
   if ($('bouw')) $('bouw').onclick = () => bevestig();
+  document.querySelectorAll('[data-boom]').forEach(k => k.onclick = () => { P.boom = k.dataset.boom; raming(); });
   if ($('naarWerk')) $('naarWerk').onclick = () => { stopPlaatsen(); toonWerk(); };
   if ($('toch')) $('toch').onclick = () => bevestig(true);
   document.querySelectorAll('[data-eerstwin]').forEach(k => k.onclick = () => { stopPlaatsen(); startPlaatsen(k.dataset.eerstwin); });
-  function bevestig(toch) { G.laatstePlan = dagNr(); const r2 = BW.plan(s, P.soort, P.cellen, { toch: P.start || toch }); if (r2.ok && toch) { s.vertrouwen = Math.max(.1, s.vertrouwen - .06); r2.project.toch = true; } if (!r2.ok) { melding(r2.waarom); return; } const start = P.start; stopPlaatsen(); tekenWerven(s);
+  function bevestig(toch) { G.laatstePlan = dagNr(); const r2 = BW.plan(s, P.soort, P.cellen, { toch: P.start || toch, boom: P.boom }); if (r2.ok && toch) { s.vertrouwen = Math.max(.1, s.vertrouwen - .06); r2.project.toch = true; } if (!r2.ok) { melding(r2.waarom); return; } const start = P.start; stopPlaatsen(); tekenWerven(s);
     if (start) { if (P.soort === 'hut') G.hutGepland = (G.hutGepland || 0) + 1; G.startRij.shift(); if (G.startRij.length) startPlaatsen(G.startRij[0], { start: true }); else beginSpel(); return; }
     syncLand(); melding(r2.waarschuwing || `De bewoners zetten de ${Pl.naam.toLowerCase()} uit. Laat de dagen lopen om ze te zien werken.`); }
   G.bevestig = bevestig;

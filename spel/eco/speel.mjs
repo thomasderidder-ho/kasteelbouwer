@@ -2,6 +2,7 @@
 // node spel/eco/speel.mjs [eilanden=11,23,37] [jaren=12] [types=braaf,zuinig,bouwwoede]
 // Per eiland: stichten op de beste plek (zoals de eerste voorgestelde plek op het scherm), dan elk seizoen 12 speldagen.
 // Wat de testspeler niet heeft: verkennen (alles telt als gekend), echte bomen (hout volgt de grondstofkaart).
+import * as GA from './gaard.js';
 import * as WP from './werkplaats.js';
 import { generateWorld, resourceMap, plekScore } from '../../wereld/js/world.js';
 import * as E from './eco.js';
@@ -18,7 +19,7 @@ const SPELER = {
   zuinig: { wensen: false, hutBijKrap: false, extra: [] },
   herstel: { wensen: true, hutBijKrap: true, naarZone: true, extra: [] },
   helper: { wensen: false, hutBijKrap: true, queesten: true, raad: true, extra: [] },
-  bouwwoede: { wensen: true, hutBijKrap: true, extra: ['akker', 'weide', 'tuin', 'veldmuur', 'put', 'graanschuur', 'huis'] },
+  bouwwoede: { wensen: true, hutBijKrap: true, extra: ['akker', 'weide', 'tuin', 'boomgaard', 'veldmuur', 'put', 'graanschuur', 'huis'] },
   teveel: { wensen: true, hutBijKrap: true, geenRem: true, kans: .9, extra: ['akker', 'weide', 'tuin', 'veldmuur', 'put', 'graanschuur', 'huis', 'huis', 'terras', 'omheining'] },
 };
 const WENSPLAN = { wonen: 'hut', water: 'put', voorraad: 'graanschuur', samen: 'plein', verbonden: null, rust: null, werk: null, aanzien: null, warmte: 'houthakker' };
@@ -66,6 +67,7 @@ function speel(eiland, type) {
     SP.standVan(s, E.welzijn(s).totaal);
     if (s.jaar !== jaar0) { jaar0 = s.jaar; log.push({ bron: s.bron.soort, jaar: s.jaar, mensen: Math.round(s.mensen), huizen: s.huizen, welzijn: +E.welzijn(s).totaal.toFixed(2), stand: SP.STAND[s.stand || 0].naam, wacht: s.projecten.filter(p => p.wacht && p.fase !== 'klaar').length }); }
   }
+  if (process.env.GAARD) { const v = s.voorraad, per = {}; for (const [i, u] of s.cellen) if (GA.isGaard(u)) { const st = GA.stand(s, i); per[u] = (per[u] || '') + st.fase; } console.log(type, 'gaard', JSON.stringify(per), '| gevelvijgen', GA.gevelVijgen(s), '| vijgen', (v.vijgen||0).toFixed(1), 'amandelen', (v.amandelen||0).toFixed(1), 'wijn', (v.wijn||0).toFixed(1), 'granaat', (v.granaat||0).toFixed(1), 'johannesbrood', (v.johannesbrood||0).toFixed(1), 'olie', (v.olie||0).toFixed(1), '| munten', s.munten|0, '| kroniek', s.kroniek.filter(k => /dragen|volgroeid|vijg/.test(k.wat)).map(k => k.jaar + ':' + k.wat).join(' / ')); }
   if (process.env.WERK) { const v = s.voorraad; console.log(type, 'meesters', Object.keys(s.ambacht).join(','), '| werk', s.projecten.filter(p => WP.WERK[p.soort]).map(p => p.soort + ':' + p.fase).join(','), '| vis', (v.vis|0), 'zout', (v.zout|0), 'honing', (v.honing|0), 'stof', (v.stof||0).toFixed(1), 'houtskool', (v.houtskool|0), 'potten', (v.potten|0), 'olie', (v.olie|0), '| ploeg', JSON.stringify(s.ploeg), '| kunde', JSON.stringify(s.kunde?.xp), globalThis.GEENWERK ? 'geen plek: ' + [...globalThis.GEENWERK] : ''); globalThis.GEENWERK = null; }
   if (process.env.WACHT) console.log(type, s.projecten.filter(p => p.fase !== "klaar").map(p => p.soort + (p.wacht ? ":" + p.wacht.waarom : "")).join(" | "), "druk", (globalThis.DR || []).join(" "), "queesten", (s.queestenGedaan || []).join(","), "kleur", (s.kleur || []).join(","), "raad", JSON.stringify(s.raad), "open", JSON.stringify(s.queeste), fout.slice(0,4).join(";")); globalThis.DR = [];
   return { eiland, type, log, fout: [...new Set(fout)].slice(0, 5), verhuis: verhuis.length };

@@ -4,8 +4,8 @@
    Elke handelaar biedt twee ruilen aan; de speler kiest er hoogstens één per handelaar. Niets moet. */
 
 const NAMEN = [['Yusuf de lakenkoper', '#b5562f'], ['Marta van de overkant', '#2f6f8f'], ['Theo de zoutman', '#d8c296'], ['Rania met de kruiden', '#6e8f3e'], ['Lev de smid-op-reis', '#5b6168'], ['Zoë de pottenkoopster', '#c9875a']];
-export const BIJZONDER = ['olie', 'wol', 'potten', 'kalk', 'zout', 'leder', 'kaas', 'honing', 'stof', 'houtskool'];
-export const GOEDNAAM = { olie: 'olie', wol: 'wol', potten: 'potten', kalk: 'kalk', zout: 'zout', leder: 'leder', kaas: 'kaas', graan: 'graan', hout: 'hout', steen: 'steen', ijzer: 'ijzer', honing: 'honing', stof: 'stof', houtskool: 'houtskool', vis: 'vis' };
+export const BIJZONDER = ['olie', 'wol', 'potten', 'kalk', 'zout', 'leder', 'kaas', 'honing', 'stof', 'houtskool', 'amandelen', 'wijn', 'vijgen', 'johannesbrood', 'granaat'];
+export const GOEDNAAM = { olie: 'olie', wol: 'wol', potten: 'potten', kalk: 'kalk', zout: 'zout', leder: 'leder', kaas: 'kaas', graan: 'graan', hout: 'hout', steen: 'steen', ijzer: 'ijzer', honing: 'honing', stof: 'stof', houtskool: 'houtskool', vis: 'vis', amandelen: 'amandelen', wijn: 'wijn', vijgen: 'gedroogde vijgen', johannesbrood: 'johannesbrood', granaat: 'granaatappels' };
 
 // wat een handelaar kan aanbieden. kost: munten of een goed; geeft: voorraad, of een effect
 export const RUIL = {
@@ -19,7 +19,7 @@ export const RUIL = {
   graan:   { naam: 'Graan', tekst: 'Voor als de oogst tegenviel.', kost: { munten: 5 }, geeft: { graan: 6 } },
 };
 // wat de handelaar graag koopt: een bijzonder product van het dorp (hij betaalt goed)
-const PRIJS = { olie: 4, wol: 4.5, potten: 5, kalk: 4, zout: 5, leder: 6, kaas: 4 };
+const PRIJS = { olie: 4, wol: 4.5, potten: 5, kalk: 4, zout: 5, leder: 6, kaas: 4, honing: 5, stof: 6, houtskool: 3, vis: 2, amandelen: 5, wijn: 5, vijgen: 2.5, johannesbrood: 1.8, granaat: 3 };
 
 export function bijzonder(s) { return BIJZONDER.filter(g => (s.voorraad[g] || 0) >= 6); }
 /* het schip komt: hoeveel handelaars, en wat bieden ze? */
@@ -51,7 +51,7 @@ export function ruil(s, hid, id) {
 /* de handelaar koopt een bijzonder product (de bewoners verkopen het graag: munten voor later) */
 export function verkoopAan(s, hid, n = 4) {
   const h = s.handel?.lijst[hid]; if (!h?.koopt || h.verkocht) return 0; const g = h.koopt; n = Math.min(n, Math.floor(s.voorraad[g] || 0)); if (n <= 0) return 0;
-  s.voorraad[g] -= n; s.munten += n * PRIJS[g]; h.verkocht = true; return n * PRIJS[g];
+  s.voorraad[g] -= n; const pr = PRIJS[g] ?? 3; s.munten += n * pr; h.verkocht = true; return n * pr;
 }
 /* na de lente vaart het schip weg met de handelaars */
 export function weg(s) { s.handel = null; }

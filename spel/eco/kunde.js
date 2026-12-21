@@ -11,7 +11,7 @@ export const KUNDE = {
     uitleg: ['Dood hout en takken rapen.', 'Bomen vellen, snoeien en in stukken hakken.', 'Takken tot wanden en omheiningen vlechten.'] },
   leem: { naam: 'Leem', trappen: ['Leem steken', 'Leem kneden', 'Lemen wanden'], keuze: { pot: { naam: 'Pottenbakken', uitleg: 'Kruiken en voorraadpotten: een pottenbakker komt sneller.', plannen: ['hut'], factor: .85 }, pleister: { naam: 'Pleisteren', uitleg: 'Gladde, dichte muren: huizen houden beter tegen regen.', plannen: ['huis', 'hut'], factor: .8 } },
     uitleg: ['Leem uit de grond steken bij water.', 'Leem met stro en water mengen tot het goed plakt.', 'Wanden van leem op een vlechtwerk smeren.'] },
-  land: { naam: 'Land', trappen: ['Spitten', 'Zaaien en oogsten', 'Akkers op de helling'], keuze: { graan: { naam: 'Graanbouw', uitleg: 'Akkers leveren meer: gouden velden en een dorsvloer.', plannen: ['akker'], factor: .8 }, tuin: { naam: 'Tuinbouw', uitleg: 'Moestuinen en later boomgaarden gaan vlotter.', plannen: ['tuin'], factor: .75 } },
+  land: { naam: 'Land', trappen: ['Spitten', 'Zaaien en oogsten', 'Akkers op de helling'], keuze: { graan: { naam: 'Graanbouw', uitleg: 'Akkers leveren meer: gouden velden en een dorsvloer.', plannen: ['akker'], factor: .8 }, tuin: { naam: 'Tuinbouw', uitleg: 'Moestuinen en later boomgaarden gaan vlotter.', plannen: ['tuin', 'boomgaard'], factor: .75 } },
     uitleg: ['De grond losmaken met de schop.', 'Weten wanneer je zaait en wanneer je oogst.', 'Op de helling werken zonder dat de grond wegspoelt.'] },
   water: { naam: 'Water', trappen: ['Water dragen', 'Putten graven', 'Water opvangen'], uitleg: ['Water halen bij de bron, met kruiken.', 'Een put graven tot het grondwater en de rand stapelen.', 'Regenwater van daken en rotsen opvangen in een stortbak.'] },
   zee: { naam: 'Zee', trappen: ['Vissen vanaf de kust', 'Netten boeten', 'Zout en zon'], keuze: { tonijn: { naam: 'Tonijnvangst', uitleg: 'In de herfst trekt de tonijn langs: de vissers vangen veel meer.', plannen: ['visplaats'], factor: .8 }, handel: { naam: 'Handel over zee', uitleg: 'Zout en vis voor de overkant: er komen meer handelaars.', plannen: ['zoutpan'], factor: .85 } },
@@ -22,7 +22,7 @@ export const KUNDE = {
 };
 export const DREMPEL = [0, 0, 15, 50, 120];         // ervaring nodig voor trap t (index = trap; 4 = splitsing)
 export const MAT_LIJN = { raapsteen: 'steen', steen: 'steen', hout: 'hout', takken: 'hout', leem: 'leem', klei: 'leem', zand: 'steen' };
-export const PLAN_LIJN = { visplaats: 'zee', zoutpan: 'zee', watermolen: 'steen', olijfpers: 'hout', bijenstal: 'hout', weefhut: 'hout', meiler: 'hout', hut: 'hout', huis: 'steen', veldmuur: 'steen', terras: 'steen', put: 'water', stortbak: 'water', graanschuur: 'steen', omheining: 'hout', akker: 'land', tuin: 'land', weide: 'vee', plein: 'steen', weg: 'steen', kalkoven: 'steen', kapel: 'steen' };
+export const PLAN_LIJN = { visplaats: 'zee', zoutpan: 'zee', watermolen: 'steen', olijfpers: 'hout', bijenstal: 'hout', weefhut: 'hout', meiler: 'hout', hut: 'hout', huis: 'steen', veldmuur: 'steen', terras: 'steen', put: 'water', stortbak: 'water', graanschuur: 'steen', omheining: 'hout', akker: 'land', tuin: 'land', boomgaard: 'land', weide: 'vee', plein: 'steen', weg: 'steen', kalkoven: 'steen', kapel: 'steen' };
 
 const st = s => (s.kunde ||= { xp: {}, keuze: {}, gezien: {} });
 export function xp(s, lijn, n) { if (!lijn || !(n > 0)) return; const K = st(s); K.xp[lijn] = (K.xp[lijn] || 0) + n; }

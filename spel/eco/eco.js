@@ -5,6 +5,7 @@
    Niemand sterft: bij honger of dorst trekken mensen weg. Geen spel-over; een dorp kan krimpen en weer groeien. */
 
 import * as WG from './wegen.js';
+import * as GA from './gaard.js';
 import * as WR from '../../wereld/js/weer.js';
 
 /* ---------- het weer van het eiland (weer.js van de wereldbouwer) ----------
@@ -61,7 +62,7 @@ export const P = {
   regen: { nat: 1.15, normaal: 1, droog: .7, droogte: .4 },
   huis: { plaats: 5, steen: 4, klei: 6, hout: 3, arbeid: .5 },
   groei: { geboorte: .015, instroom: .04, weg: .5 },
-  prijs: { leder: 5, huiden: 1.5, olie: 3, wol: 3.5, potten: 4, steen: 1.2, kalk: 3, zout: 4, vis: 1.5, hout: 1.4, graan: 1.6, ijzer: 6 },
+  prijs: { ...GA.PRIJS, leder: 5, huiden: 1.5, olie: 3, wol: 3.5, potten: 4, steen: 1.2, kalk: 3, zout: 4, vis: 1.5, hout: 1.4, graan: 1.6, ijzer: 6 },
   karavaan: { basis: 14, markt: 36, weg: 18 },   // hoeveel eenheden er per herfst verhandeld kunnen worden
 };
 
@@ -151,7 +152,7 @@ export function kanGebruik(s, i, use) {
   const r = s.r; if (s.cellen.has(i) || s.dist[i] > 40 || i === s.c || !(s.reis.d[i] < 80)) return false;
   if (use === 'akker') return r.grond[i] > .2 && r.bouwbaar[i] && (r.helling[i] <= 1 || s.terras.has(i));
   if (use === 'tuin') return r.grond[i] > .3 && r.bouwbaar[i] && (r.water[i] > .55 || (s.gebouwen.kanaal && s.dist[i] <= 12));
-  if (use === 'olijf') return r.grond[i] > .15 && !r.zee[i] && r.hoogte[i] < .6 && r.helling[i] <= 3;
+  if (use === 'gaard' || GA.isGaard(use)) return GA.kan(s, i, use);
   if (use === 'weide') return r.weide[i] > .35 && !r.bouwbaar[i] || r.weide[i] > .6;
   if (use === 'bos') return s.houtNu[i] > .25;
   if (use === 'gespaard') return s.houtNu[i] > .3 || (r.dekking?.[i] ?? 0) > .45;
@@ -162,7 +163,7 @@ export function kanGebruik(s, i, use) {
   if (use === 'jacht') { const z = s.wild?.zone[i]; return z >= 0 && s.wild.stand[z] > s.wild.cap[z] * s.p.jacht.weg && ![...s.cellen].some(([c, u]) => u === 'jacht' && s.wild.zone[c] === z); }
   return false;
 }
-export function gebruik(s, i, use) { if (!kanGebruik(s, i, use)) return false; s.cellen.set(i, use); if (use === 'olijf') { s.plant.set(i, s.jaar); s.extra = (s.extra || 0) + s.p.olijf.plant * kost(s, i); } return true; }
+export function gebruik(s, i, use) { if (!kanGebruik(s, i, use)) return false; s.cellen.set(i, use); if (GA.isGaard(use)) { s.plant.set(i, s.jaar); s.extra = (s.extra || 0) + s.p.olijf.plant * kost(s, i); } return true; }
 export function laat(s, i) { s.cellen.delete(i); s.plant.delete(i); }
 export function terras(s, i) { if (s.terras.has(i) || s.r.helling[i] < 1 || s.r.helling[i] > 3) return false; const a = GEBOUW.terras.arbeid * (1 + s.reis.d[i] / s.p.afstand); if (vrijeArbeid(s) < a) return false; s.extra = (s.extra || 0) + a; s.terras.add(i); return true; }
 /* ---------- jij en de bewoners ----------
@@ -257,6 +258,7 @@ export function oversteek(s, i, soort) {
   v.steen -= k.steen; v.kalk -= k.kalk; s.extra = (s.extra || 0) + k.arbeid; s.W.over[i] = soort === 'brug' ? 2 : 1; naProject(s, soort);
   s.kroniek.push({ jaar: s.jaar, wat: soort === 'brug' ? 'Een stenen brug over de rivier' : 'Een voorde door de rivier' }); herreken(s); return true;
 }
+const fruit = v => (v.vijgen || 0) + (v.granaat || 0) + (v.amandelen || 0) + (v.johannesbrood || 0) * .7;
 export function verkoop(s, wat, n) { const v = s.voorraad; n = Math.min(n, Math.floor(v[wat] || 0), s.ruimte ?? 0); if (n <= 0) return 0; let pr = s.p.prijs[wat] || 1; if (wat === 'olie' && s.gebouwen.oliepers) pr *= 2; v[wat] -= n; s.munten += n * pr; s.ruimte -= n; return n; }
 export function koop(s, wat, n) { const pr = (s.p.prijs[wat] || 1) * 1.25; n = Math.min(n, Math.floor(s.munten / pr), s.ruimte ?? 0); if (n <= 0) return 0; s.munten -= n * pr; s.voorraad[wat] = (s.voorraad[wat] || 0) + n; s.ruimte -= n; return n; }
 
@@ -264,7 +266,7 @@ export function koop(s, wat, n) { const pr = (s.p.prijs[wat] || 1) * 1.25; n = M
 export function werkers(s) { return s.mensen * s.p.werkers * (.9 + .2 * (s.vertrouwen ?? .5)) * (s.gebouwen.molen ? 1.1 : 1) * (s.voorraad.ijzer > 0 ? 1.15 : 1); }
 export function vraag(s, z) { // arbeid die het land dit seizoen vraagt
   let a = 0; const p = s.p;
-  for (const [i, u] of s.cellen) { const k = kost(s, i, u); if (u === 'weide') a += (z === 3 && !s.profiel.bergweide ? 0 : 1) * s.r.weide[i] * p.weide.schapen * p.weide.herder * k; else if (u === 'olijf') { if (s.jaar - s.plant.get(i) >= p.olijf.rijp) a += p.olijf.arbeid[z] * k; } else if (p[u]?.arbeid) a += p[u].arbeid[z] * k; }
+  for (const [i, u] of s.cellen) { const k = kost(s, i, u); if (u === 'weide') a += (z === 3 && !s.profiel.bergweide ? 0 : 1) * s.r.weide[i] * p.weide.schapen * p.weide.herder * k; else if (GA.isGaard(u)) a += GA.arbeid(s, i, u, z) * k; else if (p[u]?.arbeid) a += p[u].arbeid[z] * k; }
   // water halen
   const d = s.gebouwen.put ? 0 : s.bron.d; a += s.mensen * p.water.haal * d;
   return a;
@@ -292,7 +294,7 @@ export function seizoen(s) {
     const r = s.r, k = s.terras.has(i) ? 1.2 : 1;
     if (u === 'akker' && z === 3) { const braak = (i + s.jaar) % 2 && !mest; if (!braak) v.graan += p.akker.graan * r.grond[i] * regen * k * eff * (1 + mest) * (1 - s.uitputting[i]) * lokaal(s, i) * (s.zaad ? 1.1 : 1); s.uitputting[i] = Math.min(.5, s.uitputting[i] + (braak ? -.08 : mest ? .005 : .03)); }
     if (u === 'tuin' && (z === 2 || z === 3)) v.groente += (z === 2 ? .4 : .6) * p.tuin.groente * r.grond[i] * k * eff * (waterOk(s) ? 1 : .4) * (s.wsom?.overstroomd?.[i] ? .2 : 1);
-    if (u === 'olijf' && z === 1 && s.jaar - s.plant.get(i) >= p.olijf.rijp) v.olie += p.olijf.olie * (.6 + .4 * r.grond[i]) * (s.jaar % 2 ? .75 : 1.25) * (s.weer === 'droogte' ? .8 : 1) * (s.stormOlijf || 1) * eff;
+    if (GA.isGaard(u)) GA.oogst(s, i, u, z, eff, regen);
     if (u === 'weide' && z === 2) { const sch = r.weide[i] * p.weide.schapen * (s.profiel.bergweide ? 1 : .7) * Math.min(1, regen + .2); v.kaas += sch * p.weide.kaas * 4 * eff; v.wol += sch * p.weide.wol * eff; }
     if (u === 'bos' && z === 1) { const h = s.houtNu[i]; v.hout += p.bos.hout * h * eff; s.houtNu[i] = Math.max(0, h - p.bos.kap); }
     if (u === 'groeve' && z === 1) v.steen += p.groeve.steen * r.steenKwaliteit[i] * eff;
@@ -301,6 +303,9 @@ export function seizoen(s) {
     if (u === 'zout' && z === 3) v.zout += p.zout.zout * eff;
     if (u === 'jacht') { const zn = s.wild.zone[i], st = s.wild.stand[zn], K = s.wild.cap[zn]; const vangst = Math.min(st * .35, 1.5 * eff * (st / K)); s.wild.stand[zn] -= vangst; v.vlees += vangst * 1.2; v.huiden += vangst * .5; }
   }
+  // vijgen tegen de gevels: geplant in de herfst, geplukt in de zomer
+  if (z === 0) GA.vijgenJaar(s);
+  GA.gevelOogst(s, z, eff);
   // ambachten in de winter
   if (z === 1) {
     if (s.gebouwen.kalkoven && v.hout >= 2) { const n = Math.min(4, v.hout - 2); v.hout -= n * .5; v.kalk += n * s.profiel.kalk; }
@@ -331,7 +336,7 @@ const akkers = s => { let n = 0; for (const u of s.cellen.values()) n += u === '
 export const schapen = s => { let n = 0; for (const [i, u] of s.cellen) if (u === 'weide') n += s.r.weide[i] * s.p.weide.schapen; return n; };
 function eet(s, n) {
   const v = s.voorraad; s.tekort = s.tekort || 0;
-  for (const k of ['groente', 'vlees', 'vis', 'kaas', 'olie', 'graan']) { const f = k === 'olie' ? .3 : 1, t = Math.min(v[k] * f, n); v[k] -= t / f; n -= t; if (n <= 0) break; }
+  for (const k of ['groente', 'vlees', 'vis', 'kaas', 'graan', ...GA.VRUCHT, 'olie', ...GA.NOOD]) { const f = k === 'olie' ? .3 : k === 'johannesbrood' ? .7 : 1, t = Math.min((v[k] || 0) * f, n); if (t > 0) v[k] -= t / f; n -= t; if (n <= 0) break; }
   if (n > 0) s.tekort += n;
 }
 /* hoe zeker is het water? Mensen vestigen zich liever waar het water nooit opdroogt */
@@ -377,9 +382,9 @@ function jaarEinde(s) {
   const p = s.p, v = s.voorraad;
   const verlies = s.gebouwen.graanschuur ? p.verlies.schuur : p.verlies.open; v.graan *= 1 - verlies;
   const cap = s.gebouwen.graanschuur ? 1e9 : s.mensen * 1.2; if (v.graan > cap) v.graan = cap; // zonder schuur bederft de rest
-  v.groente *= .4; v.kaas *= .5; v.vlees *= .3; v.vis *= .3;
+  v.groente *= .4; if (v.granaat) v.granaat *= .3; v.kaas *= .5; v.vlees *= .3; v.vis *= .3;
   const honger = Math.min(1, s.tekort / Math.max(1, s.mensen * p.nood.voedsel)); s.tekort = 0; s.honger = honger;
-  const voedselJaar = (v.graan + v.olie * .3 + v.kaas) / Math.max(1, s.mensen);
+  const voedselJaar = (v.graan + v.olie * .3 + v.kaas + fruit(v)) / Math.max(1, s.mensen);
   let weg = 0;
   if (honger > .02) weg += s.mensen * honger * p.groei.weg;
   if (s.dorst > .02) weg += s.mensen * s.dorst * p.groei.weg;
@@ -409,7 +414,7 @@ function jaarEinde(s) {
 /* welzijn (0..1): geen score, wel een spiegel. Voedselzekerheid, water, ruimte om te wonen, niet overwerkt, iets gemeenschappelijks, verbonden met anderen */
 export function welzijn(s) {
   const v = s.voorraad, m = Math.max(1, s.mensen), dl = {
-    voedsel: Math.min(1, (v.graan + v.olie * .3 + v.kaas) / m / 1),          // een jaar voorraad = goed
+    voedsel: Math.min(1, (v.graan + v.olie * .3 + v.kaas + fruit(v)) / m / 1),          // een jaar voorraad = goed
     water: waterOk(s) ? waterZekerheid(s) : .3 * waterZekerheid(s),
     wonen: Math.min(1, s.huizen * s.p.huis.plaats / m),
     rust: Math.min(1, 1.25 - Math.max(...[0, 1, 2, 3].map(z => vraag(s, z))) / Math.max(.1, werkers(s)) + koelte(s)), // wie te veel werkt, is niet gelukkig; schaduw van gespaard bos helpt wat

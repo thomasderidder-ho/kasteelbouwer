@@ -92,6 +92,12 @@ export function maakWerf(B, opt = {}) {
         for (let k = 0; k < n; k++) { const p = xyz(pr.cellen[k]); for (let v = -1; v <= 1; v++) blok(g, BOX, M.aarde, p.clone().add(new THREE.Vector3(0, .04, v * .9)), [2.6, .08, .45], .5);
           if (pr.soort === 'tuin') blok(g, BOX, steenM, p.clone().add(new THREE.Vector3(1.4, .15, 0)), [.4, .3, 2.6]); }
         break; }
+      case 'boomgaard': { // vlak per vlak: plantgaten, dan een stek met een steunpaal ernaast
+        if (klaar) break; const n = Math.ceil(pr.cellen.length * Math.min(1, pr.gedaan / pr.arbeid));
+        for (let k = 0; k < pr.cellen.length; k++) { const p = xyz(pr.cellen[k]); for (const [dx, dz] of [[-.9, -.6], [.9, .6]]) { const q = p.clone().add(new THREE.Vector3(dx, 0, dz)); q.y = grondY(q.x, q.z, p.y);
+          blok(g, CYL, M.aarde, q.clone().add(new THREE.Vector3(0, .03, 0)), [.7, .06, .7]);
+          if (k < n) { blok(g, CYL, M.paal, q.clone().add(new THREE.Vector3(.18, .55, 0)), [.05, 1.1, .05]); blok(g, CYL, M.blad || M.paal, q.clone().add(new THREE.Vector3(0, .45, 0)), [.22, .7, .22]); } } }
+        break; }
       case 'weide': { // palen en takken rond de vlakken
         const n = klaar ? pr.cellen.length : Math.ceil(pr.cellen.length * Math.min(1, pr.gedaan / pr.arbeid)), cel = new Set(pr.cellen.slice(0, n));
         for (const i of cel) { const p = xyz(i); for (const j of B.W.nb[i]) { if (cel.has(j)) continue; const q = xyz(j), m = p.clone().lerp(q, .5), d = q.clone().sub(p), ry = -Math.atan2(d.z, d.x) + Math.PI / 2; m.y = grondY(m.x, m.z, p.y); blok(g, CYL, M.paal, m.clone().add(new THREE.Vector3(0, .45, 0)), [.08, .9, .08]); blok(g, BOX, M.vlecht, m.clone().add(new THREE.Vector3(0, .55, 0)), [1.7, .07, .06], ry); } }

@@ -7,6 +7,7 @@
 
 import * as E from './eco.js';
 import * as KU from './kunde.js';
+import * as GA from './gaard.js';
 import { MEESTERS, WERK } from './werkplaats.js';
 export { KU };
 
@@ -68,6 +69,7 @@ export const PLAN = {
   akker:     { naam: 'Akker', per: {}, arbeid: .12, lagen: 3, wens: 'voorraad', gebruik: 'akker', altijd: true, land: true },
   tuin:      { naam: 'Moestuin', per: { raapsteen: .4 }, arbeid: .15, lagen: 3, wens: 'voorraad', gebruik: 'tuin', altijd: true, land: true },
   weide:     { naam: 'Weide', per: { takken: .4 }, arbeid: .06, lagen: 3, wens: 'voorraad', gebruik: 'weide', altijd: true, land: true },
+  boomgaard: { naam: 'Boomgaard', per: { takken: .3 }, arbeid: .2, lagen: 3, wens: 'voorraad', gebruik: 'gaard', altijd: true, land: true },   // soort kiest de speler (gaard.js); jonge bomen dragen pas na enkele jaren
   bosrust:   { naam: 'Gespaard bos', per: {}, arbeid: .02, lagen: 1, wens: 'warmte', gebruik: 'gespaard', altijd: true, land: true },   // niemand kapt hier: bos voor later en koelte voor het dorp
   plein:     { naam: 'Dorpsplein', vast: { raapsteen: 5, hout: 1 }, arbeid: .5, lagen: 4, wens: 'samen', mem: 'plein', ambacht: 'stapelaar' },
   hut:       { naam: 'Hut', vast: { takken: 3, leem: 2, hout: 1 }, arbeid: .2, lagen: 3, wens: 'wonen', altijd: true },  // onderdak willen ze altijd
@@ -110,6 +112,7 @@ export function plan(s, soort, cellen, opt = {}) {
   s.volgId = Math.max(s.volgId || 0, ...s.projecten.map(p => p.id)) + 1;
   const pr = { id: s.volgId, soort, naam: P.naam, cellen: [...cellen], werf: opt.werf ?? cellen[0], fase: 'uitzetten',
     nodig, aanwezig: Object.fromEntries(Object.keys(nodig).map(m => [m, 0])), arbeid: arbeid * arbeidPut, gedaan: 0, lagen: P.lagen, laag: 0, gevraagd, gestart: { jaar: s.jaar, seizoen: s.seizoen } };
+  if (P.gebruik === 'gaard') { pr.boom = opt.boom || GA.besteSoort(s, cellen); pr.naam = GA.GAARD[pr.boom].naam; }
   if (P.vast && !opt.proef) for (const c of cellen) if (s.cellen.has(c)) E.laat(s, c); // het dorp groeit over zijn velden
   pr.bronnen = zoekBronnen(s, pr);
   s.projecten.push(pr);
@@ -202,7 +205,7 @@ function klaar(s, pr) {
   const P = PLAN[pr.soort];
   if (P.mem) (s.mem ||= {})[P.mem] = true;
   if (P.win) (s.win ||= new Map()).set(pr.werf, WIN[P.win].geeft);
-  if (P.gebruik) { let n = 0; for (const c of pr.cellen) n += E.gebruik(s, c, P.gebruik) ? 1 : 0; pr.aangelegd = n; }
+  if (P.gebruik) { let n = 0; for (const c of pr.cellen) n += E.gebruik(s, c, pr.boom || P.gebruik) ? 1 : 0; pr.aangelegd = n; }
   if (P.eco === 'terras') for (const c of pr.cellen) s.terras.add(c);
   else if (P.eco) { s.gebouwen[P.eco] = (s.gebouwen[P.eco] || 0) + 1; if (P.eco === 'stortbak') s.stortbakken++; }
   if (pr.soort === 'huis' || pr.soort === 'hut') s.huizen++;
