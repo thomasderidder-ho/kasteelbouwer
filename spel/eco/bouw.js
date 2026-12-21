@@ -165,7 +165,7 @@ export function dag(s, vrijSeizoen) {
   s.handelingen = [];
   let budget = Math.max(0, vrijSeizoen) / DAGEN, gebruikt = 0;
   for (const pr of s.projecten) {
-    if (pr.fase === 'klaar' || budget <= 1e-6) continue;
+    if (pr.fase === 'klaar' || pr.later || budget <= 1e-6) continue;   // later = gepland tijdens de uitvoering: wacht op het volgende seizoen
     // een bouwploeg heeft een grootte: meer handen dan er plaats is op de werf helpen niet (dragers tellen mee)
     const rest = budget; budget = Math.min(budget, (PLAN[pr.soort].ploeg ?? 4) / DAGEN); const terug = rest - budget;
     if (pr.fase === 'uitzetten') { pr.fase = 'aanvoer'; s.handelingen.push({ wie: 'uitzetter', project: pr.id, cellen: pr.cellen }); budget = budget - .01 + terug; gebruikt += .01; continue; }

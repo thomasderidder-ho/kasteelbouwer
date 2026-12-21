@@ -640,7 +640,8 @@ function verwerk(gebeurt) {
 /* een nieuw van de zes seizoenen: even stil, zeggen wat er nu te doen is, en dan plannen */
 function zesdeBegin(k) {
   const s = G.s, Z = KL.ZES[k];
-  G.loopt = false; speelKnop(); melding(`${Z.naam} begint (${Z.maanden}). ${Z.tekst}`); cue(k === 3 ? 'schip' : 'herstel', { sterkte: .4 });
+  G.loopt = false; G.ritme = G.s.ritme = 'voorbereiden'; for (const pr of s.projecten) delete pr.later; tekenWerven(s); speelKnop();
+  melding(`${Z.naam} begint (${Z.maanden}). ${Z.tekst} Bereid het seizoen voor: plan wat de bewoners moeten doen, en tik dan op ▶ Begin het seizoen.`); cue(k === 3 ? 'schip' : 'herstel', { sterkte: .4 });
   if (k === 4 && G.bootTerug) { G.bootTerug = false; BOOT?.zet({ fase: 'vertrekt' }); }
   if (k === 4 && !BOOT && schip.visible && G.schip.t >= 1 && !G.schip.verdwijn) { zetSchip(ankerplaats, zeeVoor(landing, 40), 30); G.schip.verdwijn = true; }
   if (!s.handel && G.kramen?.length) zetKramen(s);
@@ -913,6 +914,7 @@ function beginSpel() {
   zetSchip(ankerplaats, zeeVoor(landing, 40), 30); G.schip.verdwijn = true; BOOT?.zet({ fase: 'vertrekt' });
   if (G.grotKeuze != null) { s.huizen += 1; s.grotWoning = G.grotKeuze; s.kroniek.push({ jaar: s.jaar, wat: 'Eén gezin trekt in de droge grot bij de rotsen. Het vuur brandt aan de ingang.' }); G.grotKeuze = null; }
   advies('rapen', 'Steen halen we eerst zelf: rapen uit de weide en dragen naar de bouwplaats. Wie het vaak doet, wordt er beter in.', s.c, 4000);
+  G.ritme = s.ritme = 'uitvoeren';   // het eerste seizoen: de hutten en akkers zijn al gepland
   startSeizoen(); G.dag = KL.dagInKwartaal(KL.jdag(s), s.seizoen); zetDagWeer(G.dag); zetJaartijd(G.dag, true); hud(); tekenWerven(s);
   melding(`De gezinnen beginnen aan hun hutten en zetten de eerste akkers uit. Het schip vaart terug; volgende lente komt het weer.`);
   G.loopt = true; G.t = 0; speelKnop();
@@ -965,7 +967,7 @@ function herstelSpel(o) {
   G.burchtGemeld = s.burcht?.fase === 'open'; burchtWerk();
   tekenWerven(s); loopNet(); toonTekens(); hud();
   B.naar(s.c, 45);
-  G.herstelt = false; G.loopt = false; speelKnop();
+  G.herstelt = false; G.loopt = false; G.ritme = s.ritme || 'voorbereiden'; speelKnop();
   melding(`Welkom terug in ${G.dorp.name}. ${KL.ZES[KL.zesde(KL.jdag(s))].naam} van jaar ${KL.jaarToon(s)}, dag ${KL.dagIn(KL.jdag(s)) + 1}. Tik op ▶ om verder te spelen.`);
   if (G.s.wensen?.length) setTimeout(() => toonWens(), 3000);
 }
@@ -1027,7 +1029,7 @@ function raming() {
   if ($('naarWerk')) $('naarWerk').onclick = () => { stopPlaatsen(); toonWerk(); };
   if ($('toch')) $('toch').onclick = () => bevestig(true);
   document.querySelectorAll('[data-eerstwin]').forEach(k => k.onclick = () => { stopPlaatsen(); startPlaatsen(k.dataset.eerstwin); });
-  function bevestig(toch) { G.laatstePlan = dagNr(); const r2 = BW.plan(s, P.soort, P.cellen, { toch: P.start || toch, boom: P.boom }); if (r2.ok && toch) { s.vertrouwen = Math.max(.1, s.vertrouwen - .06); r2.project.toch = true; } if (!r2.ok) { melding(r2.waarom); return; } const start = P.start; stopPlaatsen(); tekenWerven(s);
+  function bevestig(toch) { G.laatstePlan = dagNr(); const r2 = BW.plan(s, P.soort, P.cellen, { toch: P.start || toch, boom: P.boom }); if (r2.ok && toch) { s.vertrouwen = Math.max(.1, s.vertrouwen - .06); r2.project.toch = true; } if (!r2.ok) { melding(r2.waarom); return; } if (!P.start && G.ritme === 'uitvoeren' && G.fase === 'spel') { r2.project.later = true; r2.waarschuwing = `Het seizoen loopt al. De ${Pl.naam.toLowerCase()} staat klaar voor het volgende seizoen.`; } const start = P.start; stopPlaatsen(); tekenWerven(s);
     if (start) { if (P.soort === 'hut') G.hutGepland = (G.hutGepland || 0) + 1; G.startRij.shift(); if (G.startRij.length) startPlaatsen(G.startRij[0], { start: true }); else beginSpel(); return; }
     syncLand(); melding(r2.waarschuwing || `De bewoners zetten de ${Pl.naam.toLowerCase()} uit. Laat de dagen lopen om ze te zien werken.`); }
   G.bevestig = bevestig;
@@ -1036,7 +1038,14 @@ function raming() {
 }
 
 /* ---------- de dagen laten lopen ---------- */
-function speelKnop() { $('speel').innerHTML = G.loopt ? '❚❚<span class="lang"> Even stil</span>' : '▶<span class="lang"> Laat de dagen lopen</span>'; }
+function speelKnop() { $('speel').innerHTML = G.loopt ? '❚❚<span class="lang"> Even stil</span>' : G.ritme === 'voorbereiden' && G.fase === 'spel' ? '▶<span class="lang"> Begin het seizoen</span>' : '▶<span class="lang"> Laat de dagen lopen</span>'; }
+/* het ritme van een seizoen: eerst voorbereiden (de wereld leeft, de speldag staat stil, je plant), dan uitvoeren (8 dagen werk).
+   Wat je tijdens de uitvoering plant, zetten de bewoners klaar voor het volgende seizoen (Thomas 21 dec). */
+function beginSeizoen() {
+  G.ritme = G.s.ritme = 'uitvoeren'; G.loopt = true; G.t = 0; sluitKaart(); speelKnop(); hud();
+  const n = G.s.projecten.filter(p => p.fase !== 'klaar').length, Z = KL.ZES[KL.zesde(KL.jdag(G.s))];
+  melding(`De ${Z.naam.toLowerCase()} begint. ${n ? `De bewoners gaan aan het werk: ${n === 1 ? 'één klus' : n + ' klussen'}.` : 'Er is geen groot werk gepland; de bewoners doen hun dagelijkse taken.'}`); cue('herstel', { sterkte: .5 });
+}
 $('snel').onclick = () => { G.snelZelf = true; SNEL = SNEL === 1 ? 2 : SNEL === 2 ? 4 : 1; $('snel').textContent = SNEL + '×'; if (SNEL === 4 && G.fase === 'spel' && !G.snelGezegd) { G.snelGezegd = true; melding('Op 4× groeit het dorp sneller dan je alles kan volgen. Tik nog eens om terug te gaan naar 1×.'); } };
 $('werk').onclick = () => toonWerk();
 /* het werk: de lopende projecten, in de volgorde waarin de bewoners eraan werken. Jij kiest wat eerst komt. */
@@ -1046,13 +1055,13 @@ function toonWerk() {
   const dr = BW.drukte(s), vul = Math.min(1, dr.seizoenen / BW.DRUK.vol);
   const qa = s.queeste ? QS.QUEESTEN.find(q => q.id === s.queeste.id) : null;
   const kop = `${s.raad && !s.raad.klaar ? `<p class="raad k3"><b>Opdracht van de raad:</b> ${QS.OPDRACHT[s.raad.opdracht].toLowerCase()}</p>` : ''}${qa ? `<p class="raad k2"><b>Vraag van ${esc(s.queeste.naam || 'een bewoner')}:</b> ${esc(qa.vraag)}</p>` : ''}`;
-  kaart(`<h2>Het werk</h2>${kop}<p>De bewoners werken van boven naar beneden. Wat bovenaan staat, krijgt eerst handen.</p><div class="last"><small>Werk voor ${dr.tekst}${dr.niveau === 2 ? ': geen handen meer vrij' : dr.niveau === 1 ? ': dat is veel' : ''}</small><div class="balk"><span style="width:${Math.round(vul * 100)}%;background:${dr.niveau === 2 ? '#b5562f' : dr.niveau === 1 ? '#e2a65e' : '#0a6763'}"></span></div></div>${open.length ? open.map((p, k) => `<div class="werkrij"><span><b>${esc(p.naam)}</b><small>${fase[p.fase] || ''}${p.wacht ? ' · ' + esc(p.wacht.waarom) : ''}</small></span>${k ? `<button class="mini" data-eerst="${p.id}">↑ Eerst</button>` : '<span></span>'}<button class="mini" data-af="${p.id}">Afblazen</button><div class="balk"><span style="width:${Math.round(voortgang(p) * 100)}%"></span></div></div>`).join('') : '<p><i>Er loopt nu geen werk. Plan iets met ＋.</i></p>'}<div class="rij"><button class="knop licht" id="sluitW">Sluiten</button></div>`, 'zij');
+  kaart(`<h2>Het werk</h2>${kop}<p>De bewoners werken van boven naar beneden. Wat bovenaan staat, krijgt eerst handen.</p><div class="last"><small>Werk voor ${dr.tekst}${dr.niveau === 2 ? ': geen handen meer vrij' : dr.niveau === 1 ? ': dat is veel' : ''}</small><div class="balk"><span style="width:${Math.round(vul * 100)}%;background:${dr.niveau === 2 ? '#b5562f' : dr.niveau === 1 ? '#e2a65e' : '#0a6763'}"></span></div></div>${open.length ? open.map((p, k) => `<div class="werkrij"><span><b>${esc(p.naam)}</b><small>${(p.later ? 'wacht op het volgende seizoen' : fase[p.fase] || '')}${p.wacht ? ' · ' + esc(p.wacht.waarom) : ''}</small></span>${k ? `<button class="mini" data-eerst="${p.id}">↑ Eerst</button>` : '<span></span>'}<button class="mini" data-af="${p.id}">Afblazen</button><div class="balk"><span style="width:${Math.round(voortgang(p) * 100)}%"></span></div></div>`).join('') : '<p><i>Er loopt nu geen werk. Plan iets met ＋.</i></p>'}<div class="rij"><button class="knop licht" id="sluitW">Sluiten</button></div>`, 'zij');
   document.querySelectorAll('[data-eerst]').forEach(b => b.onclick = () => { const k = s.projecten.findIndex(p => p.id === +b.dataset.eerst), [p] = s.projecten.splice(k, 1), eerste = s.projecten.findIndex(q => q.fase !== 'klaar'); s.projecten.splice(eerste < 0 ? s.projecten.length : eerste, 0, p); melding(`${p.naam} komt eerst.`); toonWerk(); });
   document.querySelectorAll('[data-af]').forEach(b => b.onclick = () => { const k = s.projecten.findIndex(p => p.id === +b.dataset.af), [p] = s.projecten.splice(k, 1); werf.weg(p.id); melding(`${p.naam} wordt afgeblazen. Wat al is aangesleept, blijft liggen voor later.`); for (const [m, a] of Object.entries(p.aanwezig)) if (BW.MAT[m]?.voorraad) s.voorraad[m] = (s.voorraad[m] || 0) + a; toonWerk(); syncLand(); });
   $('sluitW').onclick = sluitKaart;
 }
 function voortgang(pr) { return pr.fase === 'klaar' ? 1 : (pr.gedaan / pr.arbeid) * .7 + .3 * Math.min(1, Object.entries(pr.nodig).reduce((a, [m, n]) => a + (n ? Math.min(1, pr.aanwezig[m] / n) : 1), 0) / Math.max(1, Object.keys(pr.nodig).length)); }
-$('speel').onclick = () => { if (G.plaatsen) return; G.loopt = !G.loopt; G.t = 0; if (G.loopt) sluitKaart(); speelKnop(); };
+$('speel').onclick = () => { if (G.plaatsen) return; if (!G.loopt && G.ritme === 'voorbereiden' && G.fase === 'spel') { beginSeizoen(); return; } G.loopt = !G.loopt; G.t = 0; if (G.loopt) sluitKaart(); speelKnop(); };
 
 /* ---------- bovenaan: tijd, weer, toestand ---------- */
 const DEEL = [['voedsel', 'Eten'], ['water', 'Water'], ['wonen', 'Wonen'], ['rust', 'Rust'], ['samen', 'Samen'], ['verbonden', 'Verbonden']];
@@ -1070,7 +1079,7 @@ function hud() {
   if (G.s) $('boekKnop')?.classList.toggle('nieuw', Object.keys(BW.KU.KUNDE).some(l => BW.KU.kanKiezen(G.s, l)));
   const s = G.s; if (!s || G.fase === 'hutten') { $('tijd').textContent = `Groeitijd, dag ${G.kampDag + 1} · ${G.fase === 'trek' ? 'onderweg' : G.fase === 'hutten' ? 'aangekomen' : 'op het strand'} · 12 mensen`; $('dagen').innerHTML = ''; $('weer').textContent = ''; return; }
   const j = KL.jdag(s), dz = KL.dagIn(j);
-  $('tijd').textContent = `${KL.ZES[KL.zesde(j)].naam}, jaar ${KL.jaarToon(s)}, dag ${dz + 1} van ${KL.DAGEN6} · ${Math.round(s.mensen)} mensen`;
+  $('tijd').textContent = `${KL.ZES[KL.zesde(j)].naam}, jaar ${KL.jaarToon(s)}, ${G.ritme === 'voorbereiden' ? 'voorbereiden' : `dag ${dz + 1} van ${KL.DAGEN6}`} · ${Math.round(s.mensen)} mensen`;
   $('weer').textContent = G.weer ? `${WR.TYPE_NAAM[G.weer.type] || G.weer.type}${G.weer.temp != null ? ', ' + Math.round(G.weer.temp) + '°' : ''}` : '';
   $('dagen').innerHTML = Array.from({ length: KL.DAGEN6 }, (_, k) => `<i class="${k < dz ? 'af' : k === dz ? 'nu' : ''}"></i>`).join('');
   const wz = E.welzijn(s); G.wz = wz; $('naam').textContent = `${G.dorp.name} · ${stand(s, wz.totaal)}`;
