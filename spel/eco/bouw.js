@@ -72,6 +72,7 @@ export const PLAN = {
   huis:      { naam: 'Huis', vast: { raapsteen: 4, leem: 3, hout: 2 }, arbeid: .5, lagen: 6, wens: 'wonen' },
   weg:       { naam: 'Kalderimi', per: { raapsteen: .6 }, arbeid: .12, lagen: 2, wens: 'verbonden', ambacht: 'stapelaar' },
   kalkoven:  { naam: 'Kalkoven', vast: { raapsteen: 5 }, arbeid: 1, lagen: 6, wens: 'werk', eco: 'kalkoven' },
+  burchtpuin: { naam: 'Puin voor de burchtpoort', ploeg: 6, vast: {}, arbeid: 6, lagen: 6, ambacht: 'stapelaar', altijd: true, wens: 'aanzien' },   // vanaf 30 mensen, na de eerste tocht; levert gekapte steen op
   kapel:     { naam: 'Kapel', ploeg: 6, vast: { steen: 6, kalk: 2, hout: 2 }, arbeid: 2, lagen: 12, wens: 'samen', eco: 'kapel', ambacht: 'metselaar' },
 };
 

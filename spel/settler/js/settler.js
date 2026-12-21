@@ -517,7 +517,7 @@ function volgendeDag() {
   for (const g of gebeurt) if (g.soort === 'uitgeput') verhuisWin(g.winSoort, g.cel, g.mat === 'raapsteen' ? 'Het veld bij de raapplek is schoongeraapt. Het land is er nu beter voor een akker.' : 'De leemput is uitgeput.'); wachtWerk(s); if (G.padSync) { G.padSync = false; syncLand(); } toonTekens(); kundeNieuws(s); weerAdvies();
   { const qk = QS.kijkQueeste(s); if (qk) { melding(qk.q.klaarZin); cue('herstel', { sterkte: .6 }); G.feest = 1; versier(s); } }
   if (!s.queeste && !G.queesteKaart && dagNr() - (G.laatstePlan ?? dagNr()) >= 10 && G.dag % 4 === 2) { const q = QS.aanbod(s); if (q) toonQueeste(q); }
-  burchtDag(); grotDag();
+  burchtDag(); grotDag(); burchtWerk();
   G.dag++;
   if (G.dag >= BW.DAGEN) { eindeSeizoen(); return; }
   zetDagWeer(G.dag); hud(); bewaarSpel();
@@ -545,12 +545,18 @@ const BURCHT_VERHAAL = [
 function burchtCel() { const r = W.ruines?.find(x => x.soort === 'kasteel'); return r?.poort ?? W.fort?.gate ?? G.ruines.find(x => x.soort === 'kasteel')?.cel ?? -1; }
 function burchtKijk() {
   const s = G.s, b = s.burcht, poort = burchtCel(); if (poort < 0) return;
+  if (burchtKan()) advies('burchtpuin', 'We zijn nu met genoeg om het puin voor de burchtpoort te ruimen. Kies het bij Plannen.', poort);
   if ((!b || (b.fase === 'later' && dagNr() >= b.vanaf)) && (s.stand || 0) >= 2) setTimeout(toonBurcht, 3500);
   else if (b?.fase === 'bezocht' && (s.stand || 0) >= 3) { b.fase = 'verhaal'; const v = BURCHT_VERHAAL[SEED % BURCHT_VERHAAL.length][1];
     setTimeout(() => kaart(`<div class="tag">DE OUDE BURCHT</div><h2>Een tweede verhaal</h2><p>${esc(v)}</p><p>De oudsten zeggen: met dertig mensen en een stapelaar die zware stenen kan verplaatsen, krijgen we de poort vrij.</p><div class="rij"><button class="knop hoofd" id="bok">Onthouden</button><button class="knop licht" id="bkijk">Toon de burcht</button></div>`, 'zij'), 3500);
     setTimeout(() => { if ($('bok')) { $('bok').onclick = sluitKaart; $('bkijk').onclick = () => { sluitKaart(); B.naar(poort, 45); }; } }, 3600);
     s.kroniek.push({ jaar: s.jaar, wat: 'De oudsten vertellen over de burcht: met genoeg handen krijgen we de poort vrij.' }); }
 }
+const burchtKan = () => { const s = G.s, f = s?.burcht?.fase; return (f === 'bezocht' || f === 'verhaal') && s.mensen >= 30 && !s.projecten.some(p => p.soort === 'burchtpuin'); };
+/* het puin ruimen: zichtbaar met de dag, en een melding als de poort vrij is */
+function burchtWerk() { const s = G.s, pr = s.projecten.find(p => p.soort === 'burchtpuin'); if (!pr) return;
+  const v = pr.fase === 'klaar' ? 1 : Math.min(1, (pr.gedaan || 0) / pr.arbeid); if (Math.abs((G.puinV ?? -1) - v) > .02) { G.puinV = v; try { B.puin?.(0, v); } catch {} }
+  if (pr.fase === 'klaar' && !G.burchtGemeld && s.burcht?.fase === 'open') { G.burchtGemeld = true; melding('De poort van de oude burcht is vrij. Het puin was goede steen voor het dorp.'); cue('bouwKlaar', { sterkte: .9, cel: burchtCel() }); G.feest = 2; } }
 function toonBurcht() {
   const s = G.s, poort = burchtCel(); if (!$('kaart').hidden || G.queesteKaart) { s.burcht = { fase: 'later', vanaf: dagNr() + BW.DAGEN }; return; }
   s.burcht = { fase: 'gevraagd' };
@@ -815,13 +821,13 @@ function bindOpties() { document.querySelectorAll('[data-plan]').forEach(b => b.
 $('plannen').onclick = () => {
   if (G.fase === 'kamp') { kampKaart(); return; }
   if (G.plaatsen) return;
-  kaart(`<h2>Wat wil je plannen?</h2><p>Plannen gaat meteen. Bouwen doen de bewoners, en dat duurt even.</p><div class="lijst">${Object.entries(BW.PLAN).map(([k, P]) => optieHtml(k, P)).join('')}</div><div class="rij"><button class="knop licht" id="sluit">Sluiten</button></div>`, 'zij');
+  kaart(`<h2>Wat wil je plannen?</h2><p>Plannen gaat meteen. Bouwen doen de bewoners, en dat duurt even.</p><div class="lijst">${Object.entries(BW.PLAN).filter(([k]) => k !== 'burchtpuin' || burchtKan()).map(([k, P]) => optieHtml(k, P)).join('')}</div><div class="rij"><button class="knop licht" id="sluit">Sluiten</button></div>`, 'zij');
   bindOpties(); $('sluit').onclick = sluitKaart;
 };
 const markers = new THREE.Group(); B.scene.add(markers);
 const markGeo = new THREE.CylinderGeometry(1.5, 1.5, .15, 6), markOk = new THREE.MeshBasicMaterial({ color: '#2fd0c0', transparent: true, opacity: .55, depthWrite: false }), markNee = new THREE.MeshBasicMaterial({ color: '#e0604a', transparent: true, opacity: .5, depthWrite: false });
 const WINNEE = SP.WINNEE, LANDNEE = SP.LANDNEE;
-function geldig(soort, i) { return SP.plekFout(G.s, soort, i, { ontdekt: G.ontdekt, ruines: G.ruines.map(r => r.cel), start: !!G.plaatsen?.start, bomenBij: B.ingreep?.bomenBij }); }
+function geldig(soort, i) { return SP.plekFout(G.s, soort, i, { ontdekt: G.ontdekt, ruines: G.ruines.map(r => r.cel), start: !!G.plaatsen?.start, bomenBij: B.ingreep?.bomenBij, poort: burchtCel() }); }
 const kanGeo = new THREE.RingGeometry(CELL * .3, CELL * .4, 24).rotateX(-Math.PI / 2), kanMat = new THREE.MeshBasicMaterial({ color: '#5fd07a', transparent: true, opacity: .8, depthWrite: false, depthTest: false, side: THREE.DoubleSide });
 const ringMat = new THREE.LineBasicMaterial({ color: '#ffffff', transparent: true, opacity: .8, depthTest: false });
 function bereikRing(cel, kleur) { const pts = [], [x, y, z] = B.celXYZ(cel); for (let k = 0; k <= 64; k++) { const a = k / 64 * Math.PI * 2, px = x + Math.cos(a) * BW.BEREIK, pz = z + Math.sin(a) * BW.BEREIK, c = cellAt(px, pz); pts.push(new THREE.Vector3(px, (c >= 0 ? B.celXYZ(c)[1] : y) + 1.5, pz)); } const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), kleur ? new THREE.LineBasicMaterial({ color: kleur, transparent: true, opacity: .55, depthTest: false }) : ringMat); l.renderOrder = 6; markers.add(l); }
@@ -912,6 +918,7 @@ function herstelSpel(o) {
   for (const b of s.bossen || []) try { B.bos?.zet?.(b.id, b.cellen); } catch {}
   zetKramen(s);
   versier(s);
+  G.burchtGemeld = s.burcht?.fase === 'open'; burchtWerk();
   tekenWerven(s); loopNet(); toonTekens(); hud();
   B.naar(s.c, 45);
   G.herstelt = false; G.loopt = false; speelKnop();
@@ -919,7 +926,7 @@ function herstelSpel(o) {
   if (G.s.wensen?.length) setTimeout(() => toonWens(), 3000);
 }
 window.KS.bewaar = async () => { bewaarSpel(true); while (G.bewaarBezig) await G.bewaarBezig; };
-window.KS.burcht = () => { toonBurcht(); return G.s.burcht; }; window.KS.burchtDag = () => { burchtDag(); return G.s.burcht; };
+window.KS.burchtCel = burchtCel; window.KS.burcht = () => { toonBurcht(); return G.s.burcht; }; window.KS.burchtDag = () => { burchtDag(); return G.s.burcht; };
 window.KS.raad = () => { const k = QS.raadKeuzes(G.s); if (k) toonRaad(k); return k; }; window.KS.handel = () => { toonHandel(); return G.s.handel; }; window.KS.queeste = () => { const q = QS.aanbod(G.s); if (q) toonQueeste(q); return q?.id; };
 window.KS.herstel = o => herstelSpel(o);
 window.KS.inpak = () => BV.inpakken(G.s);
@@ -947,6 +954,7 @@ const WINVOOR = { raapsteen: 'raapplaats', hout: 'houthakker', takken: 'houthakk
 function duur(seiz) { const d = Math.max(1, Math.round(seiz * 12)); return d < 12 ? `ongeveer ${d} ${d === 1 ? 'dag' : 'dagen'}` : `ongeveer ${Math.round(d / 12 * 2) / 2} seizoen${d >= 18 ? 'en' : ''}`; }
 function raming() {
   const s = G.s, P = G.plaatsen, Pl = BW.PLAN[P.soort];
+  if (P.soort === 'burchtpuin') P.cellen = [burchtCel()];
   if (P.soort === 'plein' && s.boom != null && s.pleinVrij?.length) P.cellen = [s.boom, ...s.pleinVrij];   // het plein is de vrije ruimte rond de dorpsboom
   // proefplan: zelfde berekening als het echte, zonder het toe te voegen
   const r = BW.plan(s, P.soort, P.cellen, { toch: true, proef: true }); if (!r.ok) { melding(r.waarom); return; }
@@ -1209,3 +1217,7 @@ function startMeter() {
 }
 if (/[?&]meter\b/.test(location.search) || localStorage.getItem('kasteelbouwer-meter') === '1') startMeter();
 $('meterKnop').onclick = () => { startMeter(); try { localStorage.setItem('kasteelbouwer-meter', $('meter').hidden ? '0' : '1'); } catch {} };
+/* interface maximaal of minimaal (knop ◧), onthouden */
+function zetMinimaal(aan) { document.body.classList.toggle('minimaal', aan); $('minKnop').textContent = aan ? '◨' : '◧'; try { localStorage.setItem('kasteelbouwer-minimaal', aan ? '1' : '0'); } catch {} }
+$('minKnop').onclick = () => { zetMinimaal(!document.body.classList.contains('minimaal')); melding(document.body.classList.contains('minimaal') ? 'Minder op het scherm. Tik op ◨ voor alles.' : 'Alles op het scherm.'); };
+try { if (localStorage.getItem('kasteelbouwer-minimaal') === '1') zetMinimaal(true); } catch {}

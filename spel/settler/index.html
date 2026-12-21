@@ -74,6 +74,8 @@ svg.kunde .ln{stroke:#2f6f62;stroke-width:3}svg.kunde .ln.open{stroke:#2f6f62;st
 .lijst{display:grid;gap:8px;max-height:52vh;overflow:auto;margin:8px -4px 0;padding:0 4px}
 .optie{display:flex;justify-content:space-between;gap:10px;align-items:center;text-align:left;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.7);border:1px solid rgba(0,0,0,.06)}
 .optie small{display:block;color:var(--zacht)}
+/* minimaal: alleen de wereld, de titel, de knoppen onderaan en wat nu nodig is */
+body.minimaal #ring,body.minimaal #advies,body.minimaal #labels,body.minimaal #dagen,body.minimaal #meter,body.minimaal #rechts button:not(#minKnop){display:none!important}body.minimaal #top .sub{display:none}body.minimaal #minKnop{opacity:.6}
 .optie.boomkeus{display:block;text-align:left}.boomrij{display:flex;gap:6px;margin:6px 0}.boomrij figure{margin:0;flex:1;text-align:center}.boomrij img{width:100%;aspect-ratio:1;border-radius:8px;background:#f3efe4;display:block}.boomrij figcaption{font-size:11px;color:var(--zacht)}
 .optie.gevraagd{border:2px solid var(--accent)}
 .optie[disabled]{opacity:.5}
@@ -94,7 +96,7 @@ svg.kunde .ln{stroke:#2f6f62;stroke-width:3}svg.kunde .ln.open{stroke:#2f6f62;st
 <div id="laden">Het eiland komt uit de zee…</div>
 <div id="top" class="glas" hidden><div><h1 id="naam">Het eiland</h1><div class="sub"><span id="tijd"></span> · <span id="weer"></span></div></div></div>
 <button id="ring" class="glas" aria-label="Hoe gaat het in het dorp?" hidden></button>
-<div id="rechts" hidden><button id="geluid" class="glas rond" aria-label="Geluid aan" title="Geluid">♪</button><button id="meterKnop" class="glas rond" aria-label="Meter" title="Meter: hoe zwaar is het spel">◔</button><button id="kroniekKnop" class="glas rond" aria-label="Kroniek" title="Kroniek">☰</button><button id="volKnop" class="glas rond" aria-label="Volledig scherm" title="Volledig scherm">⛶</button><button id="boekKnop" class="glas rond" aria-label="Het boek" title="Het boek: wat kun je maken?">❦</button></div>
+<div id="rechts" hidden><button id="geluid" class="glas rond" aria-label="Geluid aan" title="Geluid">♪</button><button id="minKnop" class="glas rond" aria-label="Minder of meer op het scherm" title="Minder of meer op het scherm">◧</button><button id="meterKnop" class="glas rond" aria-label="Meter" title="Meter: hoe zwaar is het spel">◔</button><button id="kroniekKnop" class="glas rond" aria-label="Kroniek" title="Kroniek">☰</button><button id="volKnop" class="glas rond" aria-label="Volledig scherm" title="Volledig scherm">⛶</button><button id="boekKnop" class="glas rond" aria-label="Het boek" title="Het boek: wat kun je maken?">❦</button></div>
 <div id="dock" class="glas" hidden>
   <button id="plannen" class="knop licht">＋<span class="lang"> Plannen</span></button>
   <div id="dagen" aria-label="Dagen van het seizoen"></div>

@@ -35,6 +35,7 @@ export function standVan(s, wz) {
 /* wat er gebeurt als een project af is: een afgewerkte weg wordt echt verhard, een vervulde wens verdwijnt */
 function naKlaar(s, pr) {
   const P = BW.PLAN[pr.soort]; pr.afT = s.jaar * 4 + s.seizoen;
+  if (pr.soort === 'burchtpuin') { s.burcht = { ...(s.burcht || {}), fase: 'open' }; s.voorraad.steen = (s.voorraad.steen || 0) + 30; s.kroniek.push({ jaar: s.jaar, wat: 'De poort van de oude burcht is vrij. Het puin was goede, gekapte steen: genoeg voor veel nieuwe muren.' }); }
   if (pr.soort === 'weg') { for (const i of pr.cellen) if (!s.r.rivier?.[i]) s.W.weg[i] = Math.max(s.W.weg[i], 2); E.herreken(s); }
   if (pr.gevraagd && !P.win && !P.land) s.wensen = (s.wensen || []).filter(w => w !== P.wens);
   const water = (pr.soort === 'hut' || pr.soort === 'huis') ? naarWater(s, pr.werf) : null;
@@ -119,6 +120,7 @@ export const LANDNEE = { akker: 'Hier is de grond te mager, te steil of te nat v
    ctx: { ontdekt (0/1/2 per cel, of leeg = alles gekend), ruines: [cel], start: bool (eerste hutten), bomenBij(cel, ringen) → bomen } */
 export function plekFout(s, soort, i, ctx = {}) {
   const w = s.w, r = s.r, k = w.kind[i], hd = (a, b) => hexD(w, a, b);
+  if (soort === 'burchtpuin') return ctx.poort != null && hd(i, ctx.poort) <= 2 ? null : 'Tik bij de poort van de oude burcht.';
   if (i < 0 || k === K.ZEE || k === K.RIVIER || VAST.has(k)) return 'Daar staat al iets of het is water.';
   if ((ctx.ruines || []).includes(i)) return 'Daar liggen de oude muren.';
   if (s.boom != null && hd(s.boom, i) <= 1 && !BW.PLAN[soort]?.land) return 'Daar groeit de dorpsboom: hij heeft ruimte nodig.';
