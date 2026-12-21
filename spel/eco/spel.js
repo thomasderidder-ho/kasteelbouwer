@@ -153,7 +153,9 @@ export function plekFout(s, soort, i, ctx = {}) {
       if (w.nb[i].includes(s.boom)) return 'Daar groeit de dorpsboom: hij heeft ruimte nodig.';
       const vrij = w.nb[i].filter(j => !vast(j) && w.kind[j] !== K.ZEE && w.kind[j] !== K.RIVIER).length;
       if (vrij < 2) return 'Zo zit het huis helemaal ingesloten. Laat aan minstens één kant een doorgang.';
-      if (w.nb[i].some(j => s.projecten.some(p => (VUIL.has(p.soort) || BW.PLAN[p.soort]?.werk) && p.werf === j))) return 'In de kern mag een huis tegen een ander huis, maar niet tegen een oven of werkplaats.'; }
+      if (w.nb[i].some(j => s.projecten.some(p => (VUIL.has(p.soort) || BW.PLAN[p.soort]?.werk) && p.werf === j))) return 'In de kern mag een huis tegen een ander huis, maar niet tegen een oven of werkplaats.';
+      if (teDicht(s, i, vast)) return 'Hier wordt het te dicht. Laat open ruimte voor een pleintje, een boom of een tuin.'; }
+    else if (soort === 'huis' && zn !== 'kern' && s.projecten.some(p => (p.soort === 'huis' || p.soort === 'hut') && p.werf !== i && hd(p.werf, i) <= OPEN.randAfstand - 1)) return 'Aan de rand krijgt elk huis een eigen erf met een tuin. Zet het iets verder van het buurhuis.';
     else if (soort === 'huis' && w.nb[i].some(j => vast(j) || s.pleinVrij?.includes(j) || j === s.boom)) return 'Aan de rand van het dorp heeft een huis ruimte rond zich nodig: een erf en een tuin. Dichter bij het plein mogen huizen tegen elkaar.';
     if (soort !== 'huis' && w.nb[i].some(huisBij) && zn !== 'kern') return 'Te dicht bij een huis. Laat er wat ruimte rond.'; }
   if (ctx.start && soort === 'hut' && hd(i, s.c) > 4) return 'Dichter bij het plein: de eerste hutten staan dicht bij elkaar.';
@@ -223,6 +225,21 @@ export function ontdekking(s) {
 /* dorpskern en dorpsrand (Thomas 21 dec 16:00). De kern ligt rond het plein en de dorpsboom: daar staan huizen tegen elkaar,
    met gedeelde muren en gevels aan het plein. De rand heeft erven en tuinen rond elk huis. Groeit het dorp, dan schuift de
    rand op: wat eerst rand was, wordt kern. Pas vanaf 6 woningen is er een kern. */
+/* Open ruimte (Thomas 21 dec 16:06: voldoende grote tuinen en open ruimte voor pleinen en bomen).
+   Kern: binnen 2 cellen rond een nieuw huis blijft minstens OPEN.kern van het land open (straatjes, pleintjes, bomen, hoven).
+   Rand: huizen staan minstens OPEN.randAfstand cellen uit elkaar, zodat elk huis een eigen ring van erf en tuin heeft.
+   erf(s, p) = de vrije buurcellen van een huis: daar tekent de wereld het erf, de tuin en een boom. */
+export const OPEN = { kern: .4, randAfstand: 3 };
+function teDicht(s, i, vast) {
+  const w = s.w, rond = []; for (const j of w.nb[i]) for (const k of [j, ...w.nb[j]]) if (!rond.includes(k)) rond.push(k);
+  const land = rond.filter(j => w.kind[j] !== K.ZEE && w.kind[j] !== K.RIVIER);
+  const bebouwd = land.filter(j => j === i || vast(j) || j === s.boom).length;
+  return land.length >= 6 && 1 - bebouwd / land.length < OPEN.kern;
+}
+export function erf(s, p) {
+  const w = s.w, bezet = j => s.projecten.some(q => !BW.PLAN[q.soort]?.land && q.soort !== 'weg' && q.soort !== 'pad' && q !== p && (q.werf === j || q.cellen.includes(j)));
+  return w.nb[p.werf].filter(j => w.kind[j] !== K.ZEE && w.kind[j] !== K.RIVIER && !VAST.has(w.kind[j]) && !bezet(j) && j !== s.boom && !s.pleinVrij?.includes(j) && !p.cellen.includes(j));
+}
 const VUIL = new Set(['kalkoven', 'oven', 'houthakker', 'leemput', 'raapplaats', 'meiler']);   // rook, stof of lawaai: niet tegen een woning
 export function kernStraal(s) {
   const n = s.projecten.filter(p => (p.soort === 'huis' || p.soort === 'hut') && p.fase === 'klaar').length;
