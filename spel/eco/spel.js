@@ -111,7 +111,7 @@ export function zesdeOvergang(s, k) {
   if (k === 4) H.weg(s);
   if (k === 3) { const a = HA.aanbodArbeiders(s); if (a) { s.arbeidersAanbod = a; gebeurt.push({ soort: 'arbeiders', ...a }); } }
   if (k === 4) s.arbeidersAanbod = null;
-  if (k === 0) { const o = ontdekking(s); if (o) gebeurt.push(o); if (herdek(s)) gebeurt.push({ soort: 'herdekt' }); const g = GZ.jaar(s, lagenMax); if (g.length) gebeurt.push({ soort: 'aanbouw', lijst: g }); }
+  if (k === 0) { const o = ontdekking(s); if (o) gebeurt.push(o); if (herdek(s)) gebeurt.push({ soort: 'herdekt' }); const g = GZ.jaar(s, lagenMax, erf); if (g.length) gebeurt.push({ soort: 'aanbouw', lijst: g }); }
   if (k === 5) { gebeurt.push({ soort: 'oogst' }); HA.feest(s); }   // het einde van de Oogsttijd: feest
   for (const x of s.kroniek.slice(k0)) if (!gebeurt.some(g => g.zin === x.wat)) gebeurt.push({ soort: 'kroniek', wat: x.wat, aard: soortVan(x.wat) });
   return gebeurt;
@@ -148,6 +148,7 @@ export function plekFout(s, soort, i, ctx = {}) {
   if (s.projecten.some(p => (p.fase !== 'klaar' || BW.PLAN[p.soort].vast) && (p.cellen.includes(i) || p.werf === i))) return 'Daar wordt al gebouwd.';
   if (i === s.c) return 'Dat is het plein.';
   if (!BW.PLAN[soort]?.land && !['weg', 'pad', 'plein'].includes(soort) && toegangen(s, i) < OPEN.toegang) return 'Dan raakt het plein te veel ingesloten. Een plein heeft minstens twee toegangen nodig.';
+  if (!ctx.onteigen && soort !== 'huis' && s.projecten.some(p => (p.aanbouw || []).some(a => a.cel === i))) { const pv = GZ.prive(s, i, erf); return `Hier staat de ${pv?.aanbouw || 'aanbouw'} van de familie ${pv?.naam || ''}. Je kan dit stuk onteigenen: dan bouwen ze meteen ergens anders.`; }
   // een huis (5,8 × 4,7 m) reikt tot in de buurcellen: daar mag geen ander bouwwerk of plein staan, en omgekeerd
   if (!BW.PLAN[soort]?.land && !['weg', 'pad'].includes(soort)) { const vast = j => s.projecten.some(p => !BW.PLAN[p.soort]?.land && p.soort !== 'weg' && (p.werf === j || (p.soort !== 'plein' && p.cellen.includes(j))));
     const huisBij = j => s.projecten.some(p => (p.soort === 'huis' || p.soort === 'hut') && (p.werf === j || p.cellen.includes(j)));
@@ -161,7 +162,8 @@ export function plekFout(s, soort, i, ctx = {}) {
       if (teDicht(s, i, vast)) return 'Hier wordt het te dicht. Laat open ruimte voor een pleintje, een boom of een tuin.'; }
     else if (soort === 'huis' && zn !== 'kern' && s.projecten.some(p => (p.soort === 'huis' || p.soort === 'hut') && p.werf !== i && hd(p.werf, i) <= OPEN.randAfstand - 1)) return 'Aan de rand krijgt elk huis een eigen erf met een tuin. Zet het iets verder van het buurhuis.';
     else if (soort === 'huis' && w.nb[i].some(j => vast(j) || s.pleinVrij?.includes(j) || j === s.boom)) return 'Aan de rand van het dorp heeft een huis ruimte rond zich nodig: een erf en een tuin. Dichter bij het plein mogen huizen tegen elkaar.';
-    if (soort !== 'huis' && w.nb[i].some(huisBij) && zn !== 'kern') return 'Te dicht bij een huis. Laat er wat ruimte rond.'; }
+    if (soort !== 'huis' && soort !== 'hut' && !ctx.onteigen) { const pv = GZ.prive(s, i, erf); if (pv && (pv.aanbouw || zn !== 'kern')) return `Hier ligt het erf van de familie ${pv.naam || ''}${pv.aanbouw ? ` met hun ${pv.aanbouw}` : ''}. Je kan dit stuk onteigenen: dan bouwen ze meteen ergens anders.`; }
+    if (soort !== 'huis' && w.nb[i].some(huisBij) && zn !== 'kern' && !ctx.onteigen) return 'Te dicht bij een huis. Laat er wat ruimte rond.'; }
   if (soort === 'uitkijk') { if (zone(s, i) === 'buiten') return 'Een uitkijkterras hoort aan de rand van het dorp.'; if (uitzicht(s, i).val < OPEN.val) return 'Van hier zie je niet ver genoeg. Zoek een plek waar het land wegvalt.'; }
   if (ctx.start && soort === 'hut' && hd(i, s.c) > 4) return 'Dichter bij het plein: de eerste hutten staan dicht bij elkaar.';
   const PL = BW.PLAN[soort];
@@ -265,6 +267,8 @@ function teDicht(s, i, vast) {
   const bebouwd = land.filter(j => j === i || vast(j) || j === s.boom).length;
   return land.length >= 6 && 1 - bebouwd / land.length < OPEN.kern;
 }
+export const onteigenbaar = (s, soort, i) => soort !== 'huis' && soort !== 'hut' && !!GZ.prive(s, i, erf);
+export const onteigen = (s, cellen) => GZ.onteigen(s, cellen, lagenMax, erf);
 export function erf(s, p) {
   const w = s.w, bezet = j => s.projecten.some(q => !BW.PLAN[q.soort]?.land && q.soort !== 'weg' && q.soort !== 'pad' && q !== p && (q.werf === j || q.cellen.includes(j)));
   return w.nb[p.werf].filter(j => w.kind[j] !== K.ZEE && w.kind[j] !== K.RIVIER && !VAST.has(w.kind[j]) && !bezet(j) && j !== s.boom && !s.pleinVrij?.includes(j) && !p.cellen.includes(j));

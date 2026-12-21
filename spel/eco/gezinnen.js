@@ -63,7 +63,7 @@ function beroepen(s) {
 }
 
 /* één keer per jaar (begin van de Zaaitijd): ouder worden, uit huis gaan, en wat de woning nodig heeft */
-export function jaar(s, lagenMax = () => 1) {
+export function jaar(s, lagenMax = () => 1, erf = () => []) {
   const G = (s.gezinnen ||= []), jaar = s.jaar, uit = [];
   for (const g of G) {
     const t = jaar - g.sinds;
@@ -80,9 +80,41 @@ export function jaar(s, lagenMax = () => 1) {
     // het gezin raapt zelf stenen en hout bij elkaar; ligt er voorraad, dan gaat het sneller (anders een kans op twee per jaar)
     const kost = { raapsteen: st.soort === 'pergola' ? 0 : 2, hout: 1 }, ligt = Object.entries(kost).every(([m, n]) => (s.voorraad[m] || 0) >= n);
     if (ligt) { for (const [m, n] of Object.entries(kost)) s.voorraad[m] -= n; } else if (h(g.id, jaar + 101) < .5) continue;
-    (p.aanbouw ||= []).push({ ...st, jaar, gezin: g.id }); if (st.kamer) p.kamers = (p.kamers || 2) + 1; groei.push({ gezin: g.naam, huis: p.id, ...st }); }
+    const cel = st.soort === 'verdieping' ? null : vrijeErfCel(s, p, erf);
+    if (cel === undefined) { if (st.kamer && lagenMax(s, p.werf) >= 2 && !(p.aanbouw || []).some(x => x.soort === 'verdieping')) { st.soort = 'verdieping'; st.wat = 'een verdieping'; } else continue; }   // geen plaats meer op het erf: dan naar boven, of niet
+    (p.aanbouw ||= []).push({ ...st, jaar, gezin: g.id, cel: cel ?? null }); if (st.kamer) p.kamers = (p.kamers || 2) + 1; groei.push({ gezin: g.naam, huis: p.id, ...st }); }
   if (groei.length && !s.gezinEerst) { s.gezinEerst = jaar; s.kroniek.push({ jaar, wat: `De familie ${groei[0].gezin} bouwt ${groei[0].wat} aan het huis` }); }
   return groei;
+}
+
+/* een vrije cel op het erf voor een aanbouw (niet waar al een aanbouw staat); undefined als er geen is */
+function vrijeErfCel(s, p, erf, ook = []) {
+  const bezet = new Set(s.projecten.flatMap(q => (q.aanbouw || []).map(a => a.cel)).filter(c => c != null));
+  const kand = erf(s, p).filter(c => !bezet.has(c) && !ook.includes(c));
+  return kand.length ? kand[((p.id * 31 + (p.aanbouw || []).length * 7) >>> 0) % kand.length] : undefined;
+}
+
+/* van wie is deze grond? het erf van een afgewerkt huis, of een aanbouw erop */
+export function prive(s, i, erf) {
+  for (const p of s.projecten) { if (p.soort !== 'huis' && p.soort !== 'hut' || p.fase !== 'klaar') continue;
+    const a = (p.aanbouw || []).find(x => x.cel === i); const op = a || (s.w.nb[p.werf].includes(i) && erf(s, p).includes(i));
+    if (op) { const g = (s.gezinnen || []).find(x => x.huis === p.id); return { huis: p.id, naam: g?.naam || null, aanbouw: a?.soort || null }; } }
+  return null;
+}
+
+/* onteigenen (Thomas 21 dec 18:32): de speler mag een stuk erf nemen voor iets van het dorp. De familie krijgt meteen
+   een ander bouwvolume: de aanbouw schuift naar een andere plek op het erf, een kamer gaat naar boven als de zone dat toelaat,
+   en anders wordt ze kleiner tegen de gevel gezet. Zonder wachttijd. Geeft wat er veranderde. */
+export function onteigen(s, cellen, lagenMax = () => 1, erf = () => []) {
+  const uit = [];
+  for (const p of s.projecten) { if (!p.aanbouw?.length) continue;
+    for (const a of p.aanbouw) { if (a.cel == null || !cellen.includes(a.cel)) continue;
+      const g = (s.gezinnen || []).find(x => x.huis === p.id), oud = a.cel, nieuw = vrijeErfCel(s, p, (s2, q) => erf(s2, q).filter(c => !cellen.includes(c)), cellen);
+      if (nieuw !== undefined) { a.cel = nieuw; a.verplaatst = s.jaar; uit.push({ huis: p.id, naam: g?.naam, soort: a.soort, van: oud, naar: nieuw, hoe: 'verplaatst' }); }
+      else if (a.kamer && lagenMax(s, p.werf) >= 2 && !p.aanbouw.some(x => x.soort === 'verdieping')) { a.soort = 'verdieping'; a.cel = null; uit.push({ huis: p.id, naam: g?.naam, soort: 'verdieping', van: oud, hoe: 'naar boven' }); }
+      else { a.cel = null; a.klein = true; uit.push({ huis: p.id, naam: g?.naam, soort: a.soort, van: oud, hoe: 'tegen de gevel' }); } } }
+  if (uit.length) { s.onteigend = (s.onteigend || 0) + 1; s.kroniek.push({ jaar: s.jaar, wat: `De familie ${uit[0].naam || ''} geeft een stuk erf af voor het dorp en bouwt meteen opnieuw` }); }
+  return uit;
 }
 
 /* wat een gezin als eerstvolgende aan zijn huis wil: noodzaak gaat voor beroep, beroep voor wens */

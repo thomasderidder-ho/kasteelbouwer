@@ -752,7 +752,7 @@ function tekenWerven(s) {
     if (pr.soort === 'hut' && materiaal.takken != null) materiaal.riet = materiaal.takken;
     const lijn = BW.KU.PLAN_LIJN[pr.soort], o = { id: pr.id, soort: pr.soort, kunde: +BW.KU.kunde(s, lijn).toFixed(2), richting: s.kunde?.keuze?.[lijn] || null, fase: pr.fase, voortgang: pr.fase === 'klaar' ? 1 : f, materiaal, wacht: pr.wacht ? MAT_BP[pr.wacht.mat] || pr.wacht.mat : null };
     if (LIJN.has(pr.soort)) o.cellen = pr.cellen; else { o.cel = pr.werf; o.hoek = (pr.id * 1.3) % (Math.PI / 3); if (pr.cellen.length > 1) o.cellen = pr.cellen; }
-    if (BW.PLAN[pr.soort].stadia) o.stadium = BW.stadium(pr); if (pr.ruine != null) o.ruine = pr.ruine; if (pr.soort === 'huis' || pr.soort === 'hut') { o.zone = SP.zone(s, pr.werf); { const gz = GZ.vanHuis(s, pr); if (gz) o.huishouden = gz; } if (pr.soort === 'huis') { o.kamers = pr.kamers || 2; if (pr.aanbouw?.length) o.aanbouw = pr.aanbouw.map(a => ({ soort: a.soort, jaar: a.jaar })); o.erf = SP.erf(s, pr); o.lagenMax = SP.lagenMax(s, pr.werf); o.lagen = Math.min(o.lagenMax, pr.lagen || 1); } } if (pr.buren?.length) o.buren = pr.buren; if (pr.molen) o.molen = pr.molen; if (pr.dakvorm) { o.dakvorm = pr.dakvorm; o.dak = pr.dak; o.gewelf = pr.dakvorm === 'gewelf'; }
+    if (BW.PLAN[pr.soort].stadia) o.stadium = BW.stadium(pr); if (pr.ruine != null) o.ruine = pr.ruine; if (pr.soort === 'huis' || pr.soort === 'hut') { o.zone = SP.zone(s, pr.werf); { const gz = GZ.vanHuis(s, pr); if (gz) o.huishouden = gz; } if (pr.soort === 'huis') { o.kamers = pr.kamers || 2; if (pr.aanbouw?.length) o.aanbouw = pr.aanbouw.map(a => ({ soort: a.soort, jaar: a.jaar, cel: a.cel, klein: a.klein || false })); o.erf = SP.erf(s, pr); o.lagenMax = SP.lagenMax(s, pr.werf); o.lagen = Math.min(o.lagenMax, pr.lagen || 1); } } if (pr.buren?.length) o.buren = pr.buren; if (pr.molen) o.molen = pr.molen; if (pr.dakvorm) { o.dakvorm = pr.dakvorm; o.dak = pr.dak; o.gewelf = pr.dakvorm === 'gewelf'; }
     if (pr.soort === 'hut') { o.bouw = 'houtskelet'; o.dak = 'riet'; }
     if (pr.soort === 'uitkijk') { o.hoek = SP.uitzicht(s, pr.werf).hoek; o.wit = (s.gebouwen.kalkoven || (s.voorraad.kalk || 0) >= 2) && pr.id % 3 ? 1 : 0; if (!o.cellen) o.cellen = pr.cellen; }   // borstwering gewit als er kalk is (niet elk terras)   // hout en leem met een rieten dak
     lijst.push(o); }
@@ -904,7 +904,7 @@ const markers = new THREE.Group(); B.scene.add(markers);
 const markGeo = new THREE.CylinderGeometry(1.5, 1.5, .15, 6), markOk = new THREE.MeshBasicMaterial({ color: '#2fd0c0', transparent: true, opacity: .55, depthWrite: false }), markNee = new THREE.MeshBasicMaterial({ color: '#e0604a', transparent: true, opacity: .5, depthWrite: false });
 const WINNEE = SP.WINNEE, LANDNEE = SP.LANDNEE;
 const MUURRUINE = new Set(['muren', 'half', 'grond', 'toren', 'kapel', 'muurlijn']);   // waar een huis op verder kan bouwen (geen terras, dorsvloer of stortbak)
-function geldig(soort, i) { return SP.plekFout(G.s, soort, i, { ontdekt: G.ontdekt, ruines: G.ruines.map(r => r.cel), start: !!G.plaatsen?.start, bomenBij: B.ingreep?.bomenBij, poort: burchtCel(), ruinesKlein: G.ruines.filter(r => r.gevonden && MUURRUINE.has(r.soort)).map(r => r.cel) }); }
+function geldig(soort, i) { return SP.plekFout(G.s, soort, i, { ontdekt: G.ontdekt, ruines: G.ruines.map(r => r.cel), start: !!G.plaatsen?.start, onteigen: !!G.plaatsen?.onteigen, bomenBij: B.ingreep?.bomenBij, poort: burchtCel(), ruinesKlein: G.ruines.filter(r => r.gevonden && MUURRUINE.has(r.soort)).map(r => r.cel) }); }
 const kanGeo = new THREE.RingGeometry(CELL * .3, CELL * .4, 24).rotateX(-Math.PI / 2), kanMat = new THREE.MeshBasicMaterial({ color: '#5fd07a', transparent: true, opacity: .8, depthWrite: false, depthTest: false, side: THREE.DoubleSide });
 const ringMat = new THREE.LineBasicMaterial({ color: '#ffffff', transparent: true, opacity: .8, depthTest: false });
 function bereikRing(cel, kleur) { const pts = [], [x, y, z] = B.celXYZ(cel); for (let k = 0; k <= 64; k++) { const a = k / 64 * Math.PI * 2, px = x + Math.cos(a) * BW.BEREIK, pz = z + Math.sin(a) * BW.BEREIK, c = cellAt(px, pz); pts.push(new THREE.Vector3(px, (c >= 0 ? B.celXYZ(c)[1] : y) + 1.5, pz)); } const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), kleur ? new THREE.LineBasicMaterial({ color: kleur, transparent: true, opacity: .55, depthTest: false }) : ringMat); l.renderOrder = 6; markers.add(l); }
@@ -1013,9 +1013,17 @@ window.KS.inpak = () => BV.inpakken(G.s);
 let veeg = false;
 const cv = $('cv');
 function celOnder(e) { const r = cv.getBoundingClientRect(); return B.kiesCel(e.clientX - r.left, e.clientY - r.top); }
+/* onteigenen: de speler neemt een stuk erf voor iets van het dorp; de familie bouwt meteen ergens anders (Thomas 21 dec 18:32) */
+function geldig2(soort, i) { const P = G.plaatsen, o = P.onteigen; P.onteigen = true; const f = geldig(soort, i); P.onteigen = o; return f; }
+function vraagOnteigen(fout, cel, e) {
+  kaart(`<div class="tag">EEN STUK ERF</div><h2>Onteigenen?</h2><p>${esc(fout)}</p><p>Het gezin krijgt meteen een ander bouwvolume op zijn erf. Ze zijn er niet blij mee, maar het dorp gaat voor.</p><div class="rij"><button class="knop hoofd" id="ont">Onteigenen</button><button class="knop licht" id="ontNee">Laat maar</button></div>`, 'zij');
+  $('ont').onclick = () => { sluitKaart(); G.plaatsen.onteigen = true; voegToe(e); };
+  $('ontNee').onclick = () => { sluitKaart(); toonSpook(); };
+}
 function voegToe(e) {
   const P = G.plaatsen, cel = celOnder(e); if (cel < 0 || P.cellen.includes(cel)) return;
-  const fout = geldig(P.soort, cel); if (fout) { if (!veeg) { weiger(fout); B.voorvertoning?.({ soort: 'vlak', cellen: [cel], ok: false, hoogte: .1 }); setTimeout(toonSpook, 1200); } return; }
+  const fout = geldig(P.soort, cel); if (fout && !veeg && SP.onteigenbaar(G.s, P.soort, cel) && !geldig2(P.soort, cel)) { vraagOnteigen(fout, cel, e); return; }
+  if (fout) { if (!veeg) { weiger(fout); B.voorvertoning?.({ soort: 'vlak', cellen: [cel], ok: false, hoogte: .1 }); setTimeout(toonSpook, 1200); } return; }
   if (BW.PLAN[P.soort].contour && !P.start) { const Pl = BW.PLAN[P.soort]; // een stenen huis: tik of veeg tot 3 aansluitende vlakken; de contour kies je zelf
     if (P.cellen.length >= Pl.contour || (P.cellen.length && !P.cellen.some(c => W.nb[c].includes(cel)))) return; P.cellen.push(cel); tekenMarkers(); toonSpook(); if (P.cellen.length >= Pl.contour) raming(); return; }
   if (BW.PLAN[P.soort].vast) { P.cellen = [cel]; tekenMarkers(); toonSpook(); raming(); return; }
@@ -1074,7 +1082,7 @@ function raming() {
   if ($('naarWerk')) $('naarWerk').onclick = () => { stopPlaatsen(); toonWerk(); };
   if ($('toch')) $('toch').onclick = () => bevestig(true);
   document.querySelectorAll('[data-eerstwin]').forEach(k => k.onclick = () => { stopPlaatsen(); startPlaatsen(k.dataset.eerstwin); });
-  function bevestig(toch) { G.laatstePlan = dagNr(); const r2 = BW.plan(s, P.soort, P.cellen, { toch: P.start || toch, boom: P.boom }); if (r2.ok && toch) { s.vertrouwen = Math.max(.1, s.vertrouwen - .06); r2.project.toch = true; } if (!r2.ok) { melding(r2.waarom); return; } if (!P.start && G.ritme === 'uitvoeren' && G.fase === 'spel') { r2.project.later = true; r2.waarschuwing = `Het seizoen loopt al. De ${Pl.naam.toLowerCase()} staat klaar voor het volgende seizoen.`; } const start = P.start; stopPlaatsen(); tekenWerven(s);
+  function bevestig(toch) { G.laatstePlan = dagNr(); const r2 = BW.plan(s, P.soort, P.cellen, { toch: P.start || toch, boom: P.boom }); if (r2.ok && toch) { s.vertrouwen = Math.max(.1, s.vertrouwen - .06); r2.project.toch = true; } if (!r2.ok) { melding(r2.waarom); return; } if (!P.start && G.ritme === 'uitvoeren' && G.fase === 'spel') { r2.project.later = true; r2.waarschuwing = `Het seizoen loopt al. De ${Pl.naam.toLowerCase()} staat klaar voor het volgende seizoen.`; } const start = P.start; const ont = P.onteigen ? SP.onteigen(s, P.cellen) : []; if (ont.length) { s.vertrouwen = Math.max(.1, s.vertrouwen - .03); r2.waarschuwing = `De familie ${ont[0].naam || ''} geeft het stuk af en bouwt meteen opnieuw: ${ont.map(u => u.soort + ' ' + u.hoe).join(', ')}.`; } stopPlaatsen(); tekenWerven(s);
     if (start) { if (P.soort === 'hut') G.hutGepland = (G.hutGepland || 0) + 1; G.startRij.shift(); if (G.startRij.length) startPlaatsen(G.startRij[0], { start: true }); else beginSpel(); return; }
     syncLand(); melding(r2.waarschuwing || `De bewoners zetten de ${Pl.naam.toLowerCase()} uit. Laat de dagen lopen om ze te zien werken.`); }
   G.bevestig = bevestig;
