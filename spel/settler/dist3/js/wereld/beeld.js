@@ -1,0 +1,718 @@
+/* Kasteelbouwer – de weergave van het eiland als bibliotheek (spoor 1). Eén weergave voor de wereld (main.js) en het spel.
+   maakWereldBeeld({ canvas, seed, natuur, mobile, ui, opFrame, dagDuur }) → { klaar, W, terr, scene, camera, controls, renderer, V,
+     herbouw(delen), herbouwCellen(lijst?) → { cellen, tegels, paden, rivieren, bomen, ms }, K, celXYZ(i), kiesCel(x, y), zetTijd({ uur, seizoen, yt }), zetWeer(dag, landState), stilstand(aan), lopers, bouw(seed), naar(cel, afstand) }
+   Zonder ui: false zoekt ze de bedieningselementen van index.html (id's); ontbreken ze, dan doet ze gewoon niets met de bediening. */
+import * as THREE from 'three';
+import { MapControls } from 'three/addons/controls/MapControls.js';
+import { generateWorld, describe, describePerson, K, CELL, GESTEENTE, resourceMap, T } from './world.js';
+import * as V from './render.js';
+import { createAudio } from './audio.js';
+import * as WX from './weer.js';
+import { maakBoot } from './boot.js';
+import { maakBouwplaatsen, maakDorpsboom } from './bouwplaats.js';
+import { maakIngrepen } from './ingreep.js';
+import { maakGroei } from './groei.js';
+
+const MESH = {};
+let groei = null, lopers = null, plaatsen = null, dorpsboom = null, SPEL = null, verkeerV = -1, ingrepen = null, tijdT = 0, schipB = null, KEN = null, tekenG = null;
+function rngVoor(seed, deel) { let a = (seed * 2654435761 + deel * 97531) >>> 0; const R = () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; R.int = (x, y) => x + Math.floor(R() * (y - x + 1)); R.pick = l => l[Math.floor(R() * l.length)]; return R; }
+export function maakWereldBeeld(opts = {}) {
+const STUB = new Map();
+const $ = id => (opts.ui === false ? null : document.getElementById(id)) || STUB.get(id) || (STUB.set(id, document.createElement('div')), STUB.get(id));
+const mobile = opts.mobile ?? (matchMedia('(pointer:coarse)').matches || Math.min(innerWidth, innerHeight) < 600);
+const hot = opts.ui === false ? null : window.claude?.hot;
+const SEASONS = ['lente', 'zomer', 'herfst', 'winter'];
+const state = { stilstand: false, seed: opts.seed ?? 3, hour: 15.8, season: 1, gen: 16, haze: 35, detail: 100 };
+
+const renderer = new THREE.WebGLRenderer({ canvas: opts.canvas || $('c'), antialias: !mobile, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, mobile ? 1.5 : 2));
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+const scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(0xdcd2bf, .002);
+const camera = new THREE.PerspectiveCamera(38, 1, .5, 12000);
+const controls = new MapControls(camera, renderer.domElement);
+Object.assign(controls, { enableDamping: true, dampingFactor: .08, zoomToCursor: true, screenSpacePanning: false, maxPolarAngle: 1.42, minDistance: 4, maxDistance: 1500, zoomSpeed: 1.1 });
+const hemi = new THREE.HemisphereLight(0xd8dde0, 0x857462, 1);
+const sun = new THREE.DirectionalLight(0xfff0da, 2.6);
+sun.castShadow = true; sun.shadow.mapSize.set(mobile ? 1024 : 2048, mobile ? 1024 : 2048); sun.shadow.bias = -.0004;
+scene.add(hemi, sun, sun.target);
+const sky = V.buildSky(); scene.add(sky);
+
+let hemiBase = 1, BEDWET = 0, FLASH = 0, nextBolt = 0, seasonT = 0, seasonal = null, lanterns = null, RAIN = 0, rainFx = null, sunBase = 1, wheels = null, riversRef = null, motes = null, fauna = null, fortLife = null, sealife = null, composer = null, sndPts = null, people = null, lastChron = 99, W = null, terr = null, world = new THREE.Group(), herds = null, glow = null, mist = null, props = [], trees = [], picks = [], sea = null, audio = null, riverPts = [], herdPts = [];
+scene.add(world);
+
+function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); if (glow) glow.material.uniforms.uScale.value = h * .9; if (fortLife) fortLife.smokeMat.uniforms.uScale.value = h * .9; }
+addEventListener('resize', resize); resize();
+
+const status = t => { $('load').textContent = t; };
+const tick = () => new Promise(r => setTimeout(r, 30));
+async function build(seed) {
+  $('load').hidden = false; window.__ready = false; LS = null; WD = null; VERLOOP = null;
+  status('Het land wordt gevormd…'); await tick();
+  for (const o of [...world.children]) { world.remove(o); o.traverse?.(m => { m.geometry?.dispose(); }); }
+  const R = rngVoor(seed, 0); W = generateWorld(seed, (opts.natuur ?? new URLSearchParams(location.search).get("natuur")) ? { natuur: true } : undefined);
+  V.setIslandPalette(GESTEENTE[W.karakter.gesteente].kleur);
+  { const r = resourceMap(W); W.schat = r.schat; W.schatSoort = r.schatSoort; }
+  status(`Zestien generaties bouwen ${W.houses.length} huizen in ${W.villages.length} dorpen…`); await tick();
+  terr = V.buildTerrain(W, V.zaadRng(seed * 7 + 1));
+  const tMat = V.patch(new THREE.MeshLambertMaterial({ vertexColors: true }), { terrain: true, ao: true });
+  const tMesh = MESH.t = tegelGroep(tMat, 'cell'); zetTegels(tMesh, terr.tegels);
+  const pMat = V.patch(new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }), { terrain: true, ao: true });
+  const pathMesh = MESH.p = new THREE.Mesh(V.buildPaths(W, terr), pMat); pathMesh.receiveShadow = true; pathMesh.userData.pick = 'cell';
+  const wMat = new THREE.MeshPhongMaterial({ color: 0x9fb8b0, specular: 0xfff2dc, shininess: 70, transparent: true, opacity: .82 });
+  const works = V.buildWorks(W, terr, V.zaadRng(seed * 7 + 2));
+  const rivers = V.buildRivers(W, terr); riversRef = rivers; const wMesh = rivers.group;
+  const houses = V.buildHouses(W, terr, V.zaadRng(seed * 7 + 3));
+  const hMat = V.patch(new THREE.MeshLambertMaterial({ vertexColors: true }));
+  const hMesh = MESH.h = tegelGroep(hMat, 'house'); zetTegels(hMesh, houses.tegels);
+  const fort = V.buildFort(W, terr, R);
+  const fMesh = MESH.f = new THREE.Mesh(fort.geo, hMat); fMesh.castShadow = fMesh.receiveShadow = true; fMesh.userData.pick = 'fort';
+  wheels = V.buildWheels(works.wheels); world.add(wheels.group);
+  const wkMesh = MESH.wk = tegelGroep(hMat, 'cell'); zetTegels(wkMesh, works.tegels);
+  window.__hside = s => { hMat.side = s; hMat.needsUpdate = true; };
+  world.add(tMesh, pathMesh, wMesh, hMesh, fMesh, wkMesh); picks = [tMesh, hMesh, fMesh, wkMesh];
+  TEGELCEL = V.tegelCellen(W); SNAP = momentopname();
+  status('Bomen groeien, kuddes trekken de weide in…'); await tick();
+  trees = V.buildTrees(W, terr); world.add(...trees); trees.update(camera.position, true);
+  props = V.buildProps(W, terr, R, mobile); world.add(...props);
+  herds = V.buildHerds(W, terr); world.add(herds.mesh);
+  if (!motes) { motes = V.buildMotes(mobile ? 300 : 500); scene.add(motes); }
+  seasonal = V.buildSeasonal(W, terr, R); world.add(seasonal.group);
+  if (!lanterns) { lanterns = V.buildLanterns(mobile ? 80 : 140); scene.add(lanterns.pts); }
+  if (!rainFx) { rainFx = V.buildRain(mobile ? 2200 : 4200); scene.add(rainFx.mesh); rainFx.mesh.visible = false; }
+  lopers = V.buildLopers(W, terr, opts.lopers || 200); world.add(lopers.group);
+  if (schipB) schipB.group.removeFromParent(); schipB = maakBoot({ THREE, V, W, terr, scene: world });
+  plaatsen = maakBouwplaatsen({ THREE, V, W, terr, scene: world, mat: hMat });
+  dorpsboom = maakDorpsboom({ THREE, V, W, terr, scene: world, mat: hMat });
+  SPEL = V.makeSpelTex(W); verkeerV = -1; spelTex();
+  ingrepen = maakIngrepen({ THREE, V, wereld: { get W() { return W; }, get terr() { return terr; } }, scene: world, herbouwCellen: l => herbouwCellen(l), bomen: () => trees, geluid: () => audio, camera, props: () => props, meld: (wat, t) => groei?.meld(wat, t) });
+  groei = maakGroei(W);
+  ingrepen.ruinesTekenen();
+  V.makeMistTex(W, terr.top); TOPY = 10; for (let i = 0; i < W.N; i++) if (terr.top[i] > TOPY) TOPY = terr.top[i];
+  KEN = V.makeKenTex(W); V.U.uKenOn.value = 0; if (tekenG) { tekenG.removeFromParent(); tekenG = null; }
+  fauna = V.buildFauna(W, terr, R); world.add(fauna.group); window.__fauna = fauna;
+  people = V.buildPeople(W, terr, fort); world.add(...people.meshes); picks.push(people.meshes[0]); window.__people = people;
+  fortLife = V.buildFortLife(W, fort); world.add(fortLife.group);
+  const lamps = [...houses.lights, ...fort.torches]; if (W.beacon) lamps.push({ x: W.beacon[0], y: W.beacon[1], z: W.beacon[2], gen: 9, until: 99, torch: 1 }, { x: W.beacon[0], y: W.beacon[1] + .4, z: W.beacon[2], gen: 9, until: 99, torch: 1 });
+  glow = V.buildGlow(lamps); world.add(glow); resize();
+  const bd = V.buildBackdrop(W, R); sea = bd.sea; world.add(bd.mesh, bd.sea);
+  sealife = V.buildSeaLife(W, terr, R); world.add(sealife.group);
+  const ap = V.buildApron(W, terr, R, 5, 170, 0), ap2 = V.buildApron(W, terr, R, 22, 1700, 170); world.add(ap.mesh, ap.trees, ap2.mesh, ap2.trees);
+  mist = V.buildMist(W, terr, R); if (mist) world.add(mist);
+  riverPts = []; for (let i = 0; i < W.N; i += 2) if (W.kind[i] === K.RIVIER) riverPts.push([W.cx(i), W.cz(i), W.vel[i] || .2]);
+  herdPts = W.herds.map(h => [W.cx(h.home), W.cz(h.home)]);
+  const P = (list) => list.map(i => [W.cx(i), W.cz(i)]);
+  sndPts = {
+    village: P([...W.plazas.flatMap(p => p.cells), ...(W.fort ? [...(W.fort.yard || []).filter((c, k) => k % 3 === 0), ...(W.fort.stalls || [])] : [])]),
+    smithy: P([...W.works.filter(o => o.type === 'smidse').map(o => o.cell), ...(W.fort && W.fort.bailey && W.fort.bailey.length ? [W.fort.bailey[(W.fort.bailey.length / 3) | 0]] : [])]),
+    quarry: P(W.quarries.flatMap(q => q.yard >= 0 ? [q.yard, q.cells[0]] : [q.cells[0]])), chapel: P(W.works.filter(o => o.type === 'kapel').map(o => o.cell)),
+    sea: P([...Array(W.N).keys()].filter(i => W.kind[i] === K.STRAND && i % 3 === 0)),
+    fall: P([...Array(W.N).keys()].filter(i => W.fall[i])),
+    town: P(W.villages.filter(v => v.town).map(v => v.well)), dorp: P(W.villages.filter(v => !v.town && !v.decline).map(v => v.well)), fort: W.fort ? P([W.fort.top]) : [],
+  };
+  $('title').textContent = `Het eiland ${W.naam}`;
+  if ($('title').parentNode) { let d = document.getElementById('karakter'); if (!d) { d = document.createElement('p'); d.id = 'karakter'; d.style.cssText = 'margin:.35em 0 0;font-style:italic;max-width:34em;color:#f3e7d2;text-shadow:0 1px 3px rgba(0,0,0,.55)'; $('title').parentNode.appendChild(d); } d.textContent = W.karakter.beschrijving; }
+  $('hudw').textContent = `${W.villages.length} dorpen · ${W.houses.length} huizen · ${W.people.length} bewoners · ${W.trees.length.toLocaleString('nl')} bomen en struiken`;
+  weerStart();
+  applySeason(); applyTime(); applyGen();
+  goto('start', true);
+  $('load').hidden = true;
+  if (opts.ui !== false && !document.getElementById('vignet')) { const d = document.createElement('div'); d.id = 'vignet'; d.style.cssText = 'position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0) 55%, rgba(40,22,8,.28) 100%)'; renderer.domElement.after(d); }
+  window.__W = W; window.__ready = true;
+  opts.naBouw?.(API);
+}
+
+/* ---------- tijd van de dag ---------- */
+const KEYS = [ // elevatie in graden → kleuren
+  { e: -12, top: '#0b1222', hor: '#212536', fog: '#1a1d2b', hs: '#43527a', hg: '#17140f', hi: .32, sc: '#9fb2d6', si: .38, n: 1 },
+  { e: -7, top: '#1c2a52', hor: '#5d6a96', fog: '#4a5476', hs: '#5a6a9c', hg: '#22222c', hi: .45, sc: '#8aa0d8', si: .45, n: .92 },   // het blauwe uur
+  { e: -2, top: '#3a4766', hor: '#b98273', fog: '#8a7470', hs: '#8a7f98', hg: '#3a2e28', hi: .55, sc: '#ff9a68', si: .7, n: .75 },
+  { e: 4, top: '#6c7ea0', hor: '#e8ae86', fog: '#d4ab8e', hs: '#c2b0b0', hg: '#6a5444', hi: 1.0, sc: '#ffae70', si: 1.9, n: .3 },
+  { e: 14, top: '#8aa2bc', hor: '#efd3ae', fog: '#e2cdb0', hs: '#d8ccbc', hg: '#8a725c', hi: 1.35, sc: '#ffd6a4', si: 2.5, n: 0 },
+  { e: 45, top: '#93adc5', hor: '#ece2d0', fog: '#e4dccb', hs: '#e2e4e4', hg: '#9a8670', hi: 1.5, sc: '#fff4e2', si: 2.7, n: 0 },
+];
+const tmpA = new THREE.Color(), tmpB = new THREE.Color();
+const lerpC = (a, b, t) => tmpA.set(a).lerp(tmpB.set(b), t).clone();
+let MIST = 0, BANK = 0, TOPY = 40, SHADOW_DIRTY = true, NIGHT = 0, MOON = { ph: 0, up: false, lit: 0 };
+function applyTime() {
+  // de zon volgt het seizoen: hoog en lang in de zomer, laag en kort in de winter
+  const SD = SDcur || SEASON_DATA[state.season], h0 = 12 - SD.day / 2, h = state.hour, az = (h - h0) / SD.day * Math.PI, el = Math.sin(Math.PI * (h - h0) / SD.day) * SD.el * Math.PI / 180;
+  const elDeg = el * 180 / Math.PI;
+  let a = KEYS[0], b = KEYS[0], t = 0;
+  if (elDeg >= KEYS[KEYS.length - 1].e) { a = b = KEYS[KEYS.length - 1]; } else if (elDeg > KEYS[0].e) { for (let k = 0; k < KEYS.length - 1; k++) if (elDeg >= KEYS[k].e && elDeg < KEYS[k + 1].e) { a = KEYS[k]; b = KEYS[k + 1]; t = (elDeg - a.e) / (b.e - a.e); } }
+  const L = (p) => lerpC(a[p], b[p], t), N = (p) => a[p] + (b[p] - a[p]) * t;
+  const night = N('n'); NIGHT = night;
+  const dir = elDeg > -3 ? new THREE.Vector3(Math.cos(el) * Math.cos(az), Math.max(.06, Math.sin(el)), Math.cos(el) * Math.sin(az)) : new THREE.Vector3(-.35, .8, .45);
+  sun.userData.dir = dir.normalize(); sun.position.copy(sun.target.position).addScaledVector(sun.userData.dir, 900); SHADOW_DIRTY = true;   // de zon is verschoven: de schaduwkaart moet in hetzelfde beeld mee, anders flikkert het
+  sun.color.copy(L('sc')).lerp(new THREE.Color(['#fff6e4', '#fff0cc', '#ffe6c8', '#e6eef8'][state.season]), .35 * (1 - night)); sun.intensity = N('si') * [1, 1.08, .95, .88][state.season]; sunBase = sun.intensity; sun.intensity = sunBase * dimmer();   // regen en wolken meteen meerekenen, anders licht het eiland even op
+  hemi.color.copy(L('hs')); hemi.groundColor.copy(L('hg')).lerp(new THREE.Color(['#7d8a5a', '#a08a62', '#8a7a5a', '#6f7d5e'][state.season]), .3); hemi.intensity = N('hi'); hemiBase = hemi.intensity;
+  const fog = L('fog').lerp(new THREE.Color(SD.fog), .45 * (1 - night)); scene.fog.color.copy(fog);
+  V.U.uSunDir.value.copy(dir); V.U.uBounce.value.copy(L('sc')).multiplyScalar(N('si') * .09).multiply(new THREE.Color('#d8bf98')); V.U.uSkyTop.value.copy(L('top')).lerp(L('hor'), .25); V.U.uSunHaze.value.copy(L('sc'));
+  sky.material.uniforms.uTop.value.copy(L('top')); sky.material.uniforms.uHor.value.copy(L('hor')); sky.material.uniforms.uSun.value.copy(dir); sky.material.uniforms.uSunCol.value.copy(L('sc')); sky.material.uniforms.uNight.value = night;
+  { // de maan: een cyclus van 29,5 dagen; ze komt elke dag ongeveer 50 minuten later op, dus staat ze 'fase × 24 uur' achter de zon
+    const day = ((state.yt ?? (state.season + .5)) * 91.3) + state.hour / 24, ph = ((day / 29.53) % 1 + 1) % 1, mh = state.hour - ph * 24.8;
+    const mm = (((mh - 6) % 24) + 24) % 24, maz = mm / 12 * Math.PI, mel = Math.sin(Math.PI * mm / 12) * 58 * Math.PI / 180;
+    sky.material.uniforms.uMoon.value.set(Math.cos(mel) * Math.cos(maz), Math.sin(mel), Math.cos(mel) * Math.sin(maz)).normalize(); sky.material.uniforms.uPhase.value = ph;
+    MOON = { ph, up: mel > 0, lit: .5 - .5 * Math.cos(2 * Math.PI * ph) };
+    if (night > .5 && MOON.up) hemi.intensity *= .85 + .35 * MOON.lit, hemiBase = hemi.intensity; }
+  if (glow) glow.material.uniforms.uNight.value = Math.min(1, night * 1.3);
+  if (lanterns) { lanterns.mat.uniforms.uNight.value = Math.min(1, night * 1.4); lanterns.mat.uniforms.uScale.value = renderer.domElement.height * .9; }
+  if (mist) mist.userData.mat.color.copy(fog.clone().lerp(new THREE.Color('#ffffff'), .25));
+  if (sea) { const u = sea.material.uniforms; u.uFogCol.value.copy(fog); u.uHor.value.copy(L('hor')); u.uNight.value = night; }
+  if (riversRef) { const u = riversRef.mat.uniforms; u.uFogCol.value.copy(fog); u.uHor.value.copy(L('hor')); u.uNight.value = night; riversRef.smat.uniforms.uNight.value = night; }
+  const hh = Math.floor(h), mm = Math.round((h - hh) * 60 / 5) * 5;
+  $('o-tijd').textContent = `${MAAND[Math.floor(V.SEASON.mo ?? 7)]} · ${String(hh).padStart(2, '0')}:${String(mm % 60).padStart(2, '0')} · ${night > .8 ? 'nacht' : night > .2 ? 'schemer' : elDeg < 16 ? (h < 12 ? 'ochtend' : 'avondlicht') : 'dag'}`;
+  if (night > .5) { const p = MOON.ph; $('o-tijd').textContent += ' · ' + (p < .04 || p > .96 ? 'nieuwe maan' : p < .21 ? 'wassende sikkel' : p < .29 ? 'eerste kwartier' : p < .46 ? 'wassende maan' : p < .54 ? 'volle maan' : p < .71 ? 'afnemende maan' : p < .79 ? 'laatste kwartier' : 'afnemende sikkel') + (MOON.up ? '' : ' (onder)'); }
+}
+/* ---------- seizoen ---------- */
+const SEASON_DATA = [
+  // lente: het land is groen, de beddingen lopen nog, bloementapijten, zwaluwen terug, klare lucht
+  { grass: '#93a85c', bloomL: 1, bloomZ: 0, fall: 0, bare: 0, wet: .06, flowers: 1, crop: '#8fa862', cover: .95, greenUp: .75, leaf: [.95, 1.05, .9], flow: 1.25, bed: .55, el: 60, day: 13.2, haze: .8, fog: '#dfe0d4', mist: .6, rain: 0 },
+  // zomer: goudgeel en stoffig, het water op zijn laagst, hitte-waas, cicaden
+  { grass: '#d9c085', bloomL: 0, bloomZ: 1, fall: 0, bare: 0, wet: 0, flowers: .0, crop: '#dcc48a', cover: .8, greenUp: 0, leaf: [1.02, .97, .86], flow: .55, bed: 0, el: 72, day: 14.6, haze: 1.45, fog: '#e8d6b4', mist: .15, rain: 0 },
+  // herfst: eerste regens, groen schiet op tussen het verdorde, populieren en platanen kleuren, er wordt geploegd
+  { grass: '#bea779', bloomL: 0, bloomZ: 0, fall: 1, bare: 0, wet: .1, flowers: .18, crop: '#a9805e', cover: .05, greenUp: .4, leaf: [1, .98, .9], flow: .85, bed: .25, el: 46, day: 11.3, haze: 1, fog: '#ddd2c0', mist: 1.2, rain: .25 },
+  // winter: groen en nat, sneeuw op de toppen, kale bomen, volle beken, lage zon en koele lucht
+  { grass: '#7f9a58', bloomL: 0, bloomZ: 0, fall: .3, bare: .85, wet: .3, flowers: .08, crop: '#8aa465', cover: .45, greenUp: 1, leaf: [.9, .96, .95], flow: 1.35, bed: 1, el: 30, day: 9.9, haze: .65, fog: '#cdd3d4', mist: 1.5, rain: .5 },
+];
+// het jaar als doorlopende waarde: 0 lente, 1 zomer, 2 herfst, 3 winter (midden van elk seizoen); maand = (4 + 3·jaar) mod 12
+const MAAND = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'];
+function blendSeason(yt) {
+  const a = SEASON_DATA[Math.floor(yt) % 4], b = SEASON_DATA[(Math.floor(yt) + 1) % 4], f = yt - Math.floor(yt), o = {};
+  for (const k in a) { const x = a[k], y = b[k]; o[k] = typeof x === 'number' ? x + (y - x) * f : Array.isArray(x) ? x.map((v, i) => v + (y[i] - v) * f) : typeof x === 'string' && x[0] === '#' ? '#' + new THREE.Color(x).lerp(new THREE.Color(y), f).getHexString() : x; }
+  return o;
+}
+let SDcur = null;
+function applySeason() {
+  if (state.yt === undefined || Math.round(state.yt) % 4 !== state.season && !state.year) state.yt = state.season;
+  const s = blendSeason(state.yt); SDcur = s; V.SEASON.i = state.season; V.SEASON.mo = (4 + state.yt * 3) % 12;
+  V.U.uGrass.value.set(s.grass); if (W && W.karakter) { const r = W.karakter.regen; V.U.uGrass.value.lerp(new THREE.Color(r < 1 ? '#CDB98A' : '#8FA266'), Math.min(.55, Math.abs(1 - r) * .9)); V.U.uGreenUp.value = (V.U.uGreenUp.value || 0) * Math.min(1.4, r); } V.U.uBloomL.value = s.bloomL; V.U.uBloomZ.value = s.bloomZ; V.U.uFall.value = s.fall; V.U.uBare.value = s.bare; V.U.uWet.value = s.wet + RAIN * .35; V.U.uCrop.value.set(s.crop); V.U.uCropCover.value = s.cover;
+  V.U.uFlowers.value = s.flowers; V.U.uGreenUp.value = s.greenUp; V.U.uLeaf.value.set(...s.leaf); riverWater(s);   // buien en natte beddingen meerekenen: anders springen ze om de kwartseconde terug
+  V.U.uSnow.value = 999;   // sneeuw komt nu uit het weer (weer.js), per cel
+  if (LS && !EXTERN) weerNaarDag(dagVanJaar());
+  props.forEach((m, k) => { if (m.userData.kind === 'bloem') m.userData.season = (k * 37 % 100) / 100 < s.flowers; });
+  document.querySelectorAll('#seasons button').forEach((b, k) => b.setAttribute('aria-pressed', k === state.season)); if ($('jaar')) { $('jaar').setAttribute('aria-pressed', !!state.year); $('jaar').textContent = state.year ? 'Het jaar loopt' : 'Laat het jaar lopen'; }
+  applyTime();
+}
+function applyGen() {
+  V.U.uGen.value = state.gen;
+  $('o-gen').textContent = `jaar ${Math.round(800 + state.gen * 25)}`;
+  $('gen').value = state.gen;
+}
+
+/* ---------- camera: naar een plek ---------- */
+let fly = null;
+function viewFor(kind) {
+  const c = new THREE.Vector3(W.W * CELL / 2, 0, W.H * CELL * .43);
+  const at = i => new THREE.Vector3(W.cx(i), terr.top[i], W.cz(i));
+  if ((kind === 'start' || kind === 'fort') && !W.fort) { const l = W.landing >= 0 ? W.landing : 0; return { target: kind === 'start' ? c : at(l), dist: kind === 'start' ? 520 : 90, pitch: .7, yaw: 1.25 }; }
+  if ((kind === 'dorp' || kind === 'straat') && !W.villages.length) return viewFor('kust');
+  if (kind === 'start' || kind === 'fort') { const p = at(W.fort.top); return { target: p, dist: kind === 'start' ? 240 : 95, pitch: kind === 'start' ? .5 : .45, yaw: kind === 'start' ? 1.25 : 1.9 }; }
+  if (kind === 'ver') return { target: c, dist: 900, pitch: .95, yaw: -1.57 };
+  if (kind === 'dorp') { villageIx = (villageIx + 1) % W.villages.length; return { target: at(W.villages[villageIx].well), dist: 58, pitch: .62, yaw: 1.1 + villageIx * .35 }; }
+  if (kind === 'rivier') { const rs = []; for (let i = 0; i < W.N; i++) if (W.kind[i] === K.RIVIER && W.zone[i] > .05) rs.push(i); const i = rs[Math.floor(rs.length * (.3 + Math.random() * .4))] ?? 0; return { target: at(i), dist: 45, pitch: .4, yaw: Math.random() * 6 }; }
+  if (kind === 'straat') { const v = W.villages[Math.max(0, villageIx)], pl = W.plazas.find(p => p.village === v.id); const c = pl.cells[pl.cells.length - 1]; return { target: at(pl.well), dist: 9, pitch: .14, yaw: Math.atan2(W.cz(c) - W.cz(pl.well), W.cx(c) - W.cx(pl.well)) }; }
+  if (kind === 'kust') { let best = 0; for (let i = 0; i < W.N; i++) if (W.kind[i] === K.STRAND) { best = i; if (Math.random() < .02) break; } return { target: at(best), dist: 120, pitch: .4, yaw: -1.57 }; }
+}
+let villageIx = -1;
+function goto(kind, instant) {
+  const v = viewFor(kind); if (!v) return;
+  const to = v.target.clone().add(new THREE.Vector3(Math.cos(v.yaw) * Math.cos(v.pitch) * v.dist, Math.sin(v.pitch) * v.dist, Math.sin(v.yaw) * Math.cos(v.pitch) * v.dist));
+  if (instant) { controls.target.copy(v.target); camera.position.copy(to); controls.update(); return; }
+  fly = { t: 0, dur: 2.2, p0: camera.position.clone(), t0: controls.target.clone(), p1: to, t1: v.target };
+}
+let tour = null;
+function startTour() {
+  const stops = ['fort', 'dorp', 'rivier', 'dorp', 'kust', 'dorp', 'fort', 'ver'];
+  tour = { k: 0, wait: 0, stops }; goto(stops[0]);
+  $('tour').setAttribute('aria-pressed', 'true');
+}
+function stopTour() { tour = null; $('tour').setAttribute('aria-pressed', 'false'); }
+renderer.domElement.addEventListener('pointerdown', () => { fly = null; if (tour) stopTour(); });
+addEventListener('wheel', () => { fly = null; if (tour) stopTour(); }, { passive: true });
+
+/* ---------- klikken: wat is dit? ---------- */
+const ray = new THREE.Raycaster(); let down = null;
+renderer.domElement.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY, performance.now()]; });
+renderer.domElement.addEventListener('pointerup', e => {
+  if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6 || performance.now() - down[2] > 450 || !W) return;
+  const m = new THREE.Vector2(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+  ray.setFromCamera(m, camera);
+  const hit = ray.intersectObjects(picks, true)[0]; if (!hit) return;
+  const tag = hit.object.geometry.userData.tag?.[hit.faceIndex];
+  let info;
+  if (hit.object.userData.pick === 'person') info = describePerson(W, people.personAt(hit.instanceId));
+  else if (hit.object.userData.pick === 'house') info = describe(W, W.houses[tag].rooms[0].cell, true);
+  else if (hit.object.userData.pick === 'fort') info = describe(W, W.fort.top);
+  else info = describe(W, tag);
+  if (!info?.title) return;
+  { const cel = hit.object.userData.pick === 'house' ? W.houses[tag].rooms[0].cell : hit.object.userData.pick === 'fort' ? W.fort.top : hit.object.userData.pick === 'person' ? null : tag;
+    if (cel != null) info = { ...info, lines: [...info.lines, ...weerRegels(cel)] }; }
+  $('info-t').textContent = info.title; $('info-s').textContent = info.sub || ''; $('info-s').hidden = !info.sub;
+  $('info-l').replaceChildren(...info.lines.filter(Boolean).map(t => { const li = document.createElement('li'); li.textContent = t; return li; }));
+  $('info').hidden = false;
+});
+$('info-x').addEventListener('click', () => { $('info').hidden = true; });
+
+/* ---------- bediening ---------- */
+const bind = (id, fn) => { const el = $(id); el.addEventListener('input', () => { fn(+el.value); save(); }); };
+bind('tijd', v => { state.hour = v / 10; applyTime(); });
+bind('muziek', v => { state.muziek = v; $('o-muziek').textContent = v + ' %'; audio?.muziekVolume(v / 60); });
+bind('haze', v => { state.haze = v; $('o-haze').textContent = v + ' %'; });
+bind('detail', v => { state.detail = v; V.U.uDetail.value = 100 / v; $('o-detail').textContent = v + ' %'; });
+bind('gen', v => { state.gen = v; playing = false; $('play').textContent = 'Speel af'; applyGen(); });
+$('seasons').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; state.season = +b.dataset.s; state.yt = state.season; applySeason(); save(); });
+$('dag').addEventListener('click', () => volgendeDagKnop());
+$('toon').addEventListener('click', e => { const b = e.target.closest('button'); if (b && WD) toonWeer(b.dataset.w); });
+$('weer').addEventListener('click', () => { const r = $('weer').querySelector('.r3'); if (!r.hidden && r.dataset.uitleg) { const u = $('weer').querySelector('.r4'); u.hidden = !u.hidden; u.textContent = r.dataset.uitleg; } });
+$('jaar').addEventListener('click', () => { state.year = !state.year; $('jaar').setAttribute('aria-pressed', !!state.year); $('jaar').textContent = state.year ? 'Het jaar loopt' : 'Laat het jaar lopen'; save(); });
+document.querySelectorAll('[data-g]').forEach(b => b.addEventListener('click', () => { stopTour(); goto(b.dataset.g); }));
+$('tour').addEventListener('click', () => tour ? stopTour() : startTour());
+$('seed').addEventListener('click', () => { state.seed = (state.seed % 97) + 1; build(state.seed); save(); });
+let playing = false;
+$('play').addEventListener('click', () => { playing = !playing; if (playing && state.gen >= 16) state.gen = 0; $('play').textContent = playing ? 'Pauze' : 'Speel af'; });
+$('gear').addEventListener('click', () => { const p = $('panel'); p.hidden = !p.hidden; $('gear').setAttribute('aria-expanded', String(!p.hidden)); });
+if (mobile) { $('panel').hidden = true; $('gear').setAttribute('aria-expanded', 'false'); }
+// geluid aan of uit (de eerste keer maakt het de audio; moet in een tik of klik gebeuren, zo wil de browser het)
+async function geluid(aan) {
+  if (aan === undefined) aan = !(audio && audio.ac.state === 'running');
+  if (aan) {
+    if (!audio) { try { audio = createAudio(); await audio.resume(); audio.hello(); audio.muziekVolume((state.muziek ?? 60) / 60); } catch { $('snd').textContent = 'Geen geluid'; return false; } }
+    else { await audio.resume(); }
+    $('snd').setAttribute('aria-pressed', 'true'); $('snd').textContent = 'Geluid uit'; return true;
+  }
+  if (audio) await audio.suspend(); $('snd').setAttribute('aria-pressed', 'false'); $('snd').textContent = 'Geluid aan'; return false;
+}
+$('snd').addEventListener('click', () => geluid());
+// volledig scherm: waar de browser het toelaat (Safari op de iPhone laat het niet toe voor een gewone pagina: dan via 'Zet op beginscherm')
+{ const el = document.documentElement, kan = el.requestFullscreen || el.webkitRequestFullscreen, vol = () => document.fullscreenElement || document.webkitFullscreenElement;
+  $('vol')?.addEventListener('click', async () => {
+    try { if (vol()) await (document.exitFullscreen || document.webkitExitFullscreen).call(document); else if (kan) await kan.call(el, { navigationUI: 'hide' }); else throw 0; }
+    catch { $('info-t').textContent = 'Volledig scherm'; $('info-s').textContent = 'Deze browser laat geen volledig scherm toe. Op de iPhone: deel → Zet op beginscherm, en open de wereld van daar.'; $('info-l').innerHTML = ''; $('info').hidden = false; }
+  });
+  const zet = () => { if ($('vol')) $('vol').textContent = vol() ? '⤡' : '⛶'; };
+  document.addEventListener('fullscreenchange', zet); document.addEventListener('webkitfullscreenchange', zet); }
+const keys = new Set();
+addEventListener('keydown', e => { if (e.target.closest('input,button')) return; keys.add(e.key.toLowerCase()); });
+addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
+function heightAtTarget() { if (!W) return 0; const tg = controls.target; let best = 0, bd = 1e9; const cx = Math.round(tg.x / 3), cz = Math.round(tg.z / 2.6); for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const r = cz + dy, c = cx + dx; if (r < 0 || c < 0 || r >= W.H || c >= W.W) continue; const i = r * W.W + c, d = (W.cx(i) - tg.x) ** 2 + (W.cz(i) - tg.z) ** 2; if (d < bd) { bd = d; best = W.zone[i]; } } return best; }
+function save() { hot?.snapshot?.(() => ({ ...state })); }
+
+
+/* ---------- het weer (weer.js): een dag per twaalfde seizoen, het land reageert ---------- */
+let KL = null, LS = null, WD = null, VERLOOP = null, EXTERN = false;
+const dimmer = () => 1 - Math.max(RAIN * .6, VERLOOP ? VERLOOP.wolk * .42 : 0);
+// de spellaag op de grond: R verkeer (W.verkeer, vertrapt gras), G nat rond levende bronnen en hun beek, B vers werk (W.vers, ingreep.jaar)
+function spelTex() {
+  if (!SPEL || !W) return; const d = SPEL.image.data, N = W.N, vk = W.verkeer;
+  const vs = W.vers; for (let i = 0; i < N; i++) { d[i * 4] = vk ? Math.max(0, Math.min(255, vk[i] * 255)) : 0; d[i * 4 + 1] = 0; d[i * 4 + 2] = vs ? Math.max(0, Math.min(255, vs[i] * 255)) : 0; }
+  const droog = new Set(W.drySprings || []);
+  for (const sp of W.springs || []) { if (droog.has(sp)) continue; d[sp * 4 + 1] = 255;
+    for (const j of W.nb[sp]) d[j * 4 + 1] = Math.max(d[j * 4 + 1], 170);
+    let c = W.down[sp]; for (let k = 0; k < 5 && c >= 0; k++) { d[c * 4 + 1] = Math.max(d[c * 4 + 1], 200 - k * 30); for (const j of W.nb[c]) d[j * 4 + 1] = Math.max(d[j * 4 + 1], 110 - k * 18); c = W.down[c]; } }
+  SPEL.needsUpdate = true; verkeerV = W.verkeerV || 0;
+}
+function riverWater(s) {   // rivieren zwellen bij hoogwater, droge beddingen lopen na zware regen of smeltwater
+  const hw = LS ? LS.hoogwater : 0, bd = LS ? LS.beddingen : 0;
+  V.U.uFlowMul.value = s.flow + BEDWET * .5 + hw * 1.6;
+  V.U.uBedWater.value = Math.min(1, (LS ? s.bed * .35 + bd : s.bed) + BEDWET * .6);
+  // klein water valt droog in de zomer (en half in de vroege herfst); regen en smeltwater vullen het weer
+  V.U.uZomerDroog.value = Math.max(0, Math.min(1, 1 - s.bed * 2.2 - bd * 2 - BEDWET * 1.5 - hw));
+}
+// state.yt loopt van 0 tot 4; elk seizoen ligt rond zijn getal (winter = 3 ± .5). Dag 0..47 in het jaar.
+function dagVanJaar() { const f = ((state.yt ?? state.season) + .5) % 4; return Math.min(47, Math.floor(f * 12)); }
+function weerStart() {
+  KL = WX.klimaat(W); LS = WX.landState(W); V.makeWeerTex(W);
+  WD = { jaar: -1, d: -1, jt: 'normaal', dagen: null, dag: null, som: null, mud: new Float32Array(W.N), pending: [] };
+  WD.jt = WX.jaarType(KL, W.seed, -1);
+  const t0 = performance.now(); while (!(WD.jaar === 0 && WD.d === 47)) volgendeDag(true);   // een jaar inlopen: grondwater, vocht, sneeuw op de toppen
+  weerNaarDag(dagVanJaar()); window.__weerMs = Math.round(performance.now() - t0);
+}
+function weerNaarDag(doel) { let n = 0; while (WD.d !== doel && n++ < 60) volgendeDag(n < 47 && WD.d !== doel - 1); weerTex(); weerKaart(); }
+function volgendeDag(stil) {
+  WD.d++; if (WD.d >= 48) { WD.d = 0; WD.jaar++; WD.jt = WX.jaarType(KL, W.seed, WD.jaar, WD.jt); }
+  const s = Math.floor(WD.d / 12), nr = WD.d % 12;
+  if (nr === 0 || !WD.dagen || WD.dagen[0].seizoen !== s) WD.dagen = WX.seizoenDagen(KL, W.seed, WD.jaar, s, WD.jt, WD.dag);
+  let dag = WD.dagen[nr];
+  if (WD.pending.length) { dag = { ...dag, ...WD.pending.shift(), dag: nr }; WD.dagen[nr] = dag; }
+  WD.dag = dag; WX.stap(LS, dag, KL);
+  for (let i = 0; i < W.N; i++) WD.mud[i] = Math.max(WD.mud[i] * .72, LS.water[i]);
+  if (nr === 11) WD.som = WX.seizoenSom(LS, KL, s);
+  if (!stil) { SHADOW_DIRTY = true; }
+}
+function weerTex() {
+  const t = V.U.uWeer.value; if (!t) return; const d = t.image.data;
+  for (let i = 0; i < W.N; i++) { const o = i * 4;
+    d[o] = Math.min(255, LS.sneeuw[i] * 1.2 * 255); d[o + 1] = LS.water[i] * 255; d[o + 2] = Math.min(255, WD.mud[i] * 1.2 * 255);
+    d[o + 3] = Math.max(0, Math.min(255, (.5 + (LS.vocht[i] - .45) * .9 + LS.slib[i] * .35) * 255)); }
+  t.needsUpdate = true;
+}
+// een weer laten zien (knoppen): de volgende dagen worden zo, daarna gaat de wereld een dag verder
+const TONEN = {
+  storm: s => [{ type: 'storm', naam: 'storm', regen: 42, wind: { richting: 225, kracht: .95, bft: 10 } }, { type: 'wind', naam: 'harde wind', regen: 0, wind: { richting: 300, kracht: .7, bft: 8 } }],
+  stortregen: s => [{ type: 'stortregen', naam: 'stortregen', regen: 70, wind: { richting: 210, kracht: .55, bft: 6 } }],
+  onweer: s => [{ type: 'onweer', naam: 'onweer', regen: 35, wind: { richting: 240, kracht: .5, bft: 5 } }],
+  koudegolf: s => { const t = KL.kustT[s] - 9, sg = Math.max(0, (t - 1.5) / (14 * KL.koud)); return [{ type: 'sneeuw', naam: 'sneeuw', regen: 20, temp: t, sneeuwgrens: +sg.toFixed(2), vorst: true, wind: { richting: 10, kracht: .5, bft: 5 } }, { type: 'sneeuw', naam: 'sneeuw', regen: 16, temp: t - 1, sneeuwgrens: +Math.max(0, sg - .07).toFixed(2), vorst: true, wind: { richting: 350, kracht: .4, bft: 4 } }, { type: 'vorst', naam: 'vorst', regen: 0, temp: t, sneeuwgrens: +sg.toFixed(2), vorst: true, wind: { richting: 20, kracht: .2, bft: 2 } }]; },
+  hitte: s => [{ type: 'hitte', naam: 'hitte', regen: 0, temp: KL.kustT[s] + 9, sneeuwgrens: 1.2, vorst: false, wind: { richting: 170, kracht: .35, bft: 4 } }],
+  mist: s => [{ type: 'mist', naam: 'mist in de dalen', regen: .2, mist: 1, wind: { richting: 200, kracht: .05, bft: 0 } }],
+};
+function volgendeDagKnop() { state.yt = ((state.yt ?? state.season) + 1 / 12) % 4; state.season = Math.round(state.yt) % 4; applySeason(); save(); }
+function toonWeer(k) { const s = Math.floor(((WD.d + 1) % 48) / 12), lijst = TONEN[k](s); WD.pending = lijst.map(o => { const temp = o.temp ?? +(KL.kustT[s] + WX.T_DAG[o.type]).toFixed(1); return { tekens: [], mist: 0, vorst: temp < 3, ...o, temp, sneeuwgrens: o.sneeuwgrens ?? +Math.max(0, Math.min(1.2, (temp - 1.5) / (14 * KL.koud))).toFixed(2), seizoen: s }; }); volgendeDagKnop(); }
+const RICHTING = ['noorden', 'noordoosten', 'oosten', 'zuidoosten', 'zuiden', 'zuidwesten', 'westen', 'noordwesten'];
+function sneeuwgrensTekst(sg, s) { return sg >= 1 ? 'geen sneeuw' : sg > .75 ? 'sneeuw alleen op de top' : sg > .45 ? 'sneeuw tot halfweg de berg' : sg > .2 ? 'sneeuw tot in de lage dalen' : 'sneeuw tot bijna aan de kust'; }
+function weerKaart() {
+  const el = $('weer'); if (!el || !WD?.dag || !el.querySelector('b')) return; const d = WD.dag, s = Math.floor(WD.d / 12);
+  const kop = `${SEASONS[s][0].toUpperCase() + SEASONS[s].slice(1)}, dag ${WD.d % 12 + 1} van 12${WD.jt !== 'normaal' ? ` · een ${WD.jt === 'nat' ? 'nat' : WD.jt === 'droog' ? 'droog' : 'erg droog'} jaar` : ''}`;
+  const regel = `${d.naam[0].toUpperCase() + d.naam.slice(1)} · ${Math.round(d.temp)} °C aan de kust · wind ${d.wind.bft} Bft uit het ${RICHTING[Math.round(d.wind.richting / 45) % 8]}${d.regen >= 1 ? ` · ${Math.round(d.regen)} mm` : ''}`;
+  const lopen = LS.bronnen.filter(b => b.loopt).length, land = [];
+  if (d.sneeuwgrens < 1 && (s === 3 || s === 0 || d.type === 'sneeuw')) land.push(sneeuwgrensTekst(d.sneeuwgrens, s));
+  if (LS.hoogwater > .25) land.push('de rivieren treden buiten hun oevers'); else if (LS.hoogwater > .02) land.push('de rivieren staan hoog');
+  if (LS.beddingen > .35) land.push('de droge beddingen lopen');
+  land.push(`${lopen} van ${LS.bronnen.length} bronnen lopen`);
+  land.push(`grondwater ${LS.grondwater > .7 ? 'hoog' : LS.grondwater > .4 ? 'gewoon' : LS.grondwater > .2 ? 'laag' : 'erg laag'}`);
+  el.querySelector('b').textContent = kop; el.querySelector('.r1').textContent = regel; el.querySelector('.r2').textContent = land.join(' · ');
+  const tk = d.tekens && d.tekens[0], r3 = el.querySelector('.r3');
+  r3.hidden = !tk; if (tk) { r3.textContent = `Vanavond: ${tk.teken.toLowerCase()}.`; r3.title = tk.betekent; r3.dataset.uitleg = tk.betekent; }
+}
+// wat het weer met één plek doet (bij klikken)
+function weerRegels(i) {
+  if (!LS || i == null || i < 0) return [];
+  const out = [], sn = LS.sneeuw[i], k = LS.keren[i], v = LS.vocht[i];
+  if (sn > .02) out.push(`Sneeuw: ongeveer ${Math.round(sn * 50)} cm${LS.vi[i] > .35 ? ', opgewaaid in het dal' : ''}.`);
+  else if (LS.geruimd[i] && WD.dag.type === 'sneeuw') out.push('De bewoners hebben dit pad sneeuwvrij gemaakt.');
+  if (LS.water[i] > .2) out.push('Hier staat nu water: de rivier is buiten haar oevers getreden.');
+  if (k > 0) out.push(`Overstroomd: ${k} keer sinds het begin. Het water brengt vruchtbaar slib op de akkers, maar wie hier bouwt, krijgt natte voeten.`);
+  else if (LS.boven[i] < .6 && W.kind[i] !== K.RIVIER && W.kind[i] !== K.BEDDING) out.push('Laag naast het water: bij zware regen kan het hier onderlopen.');
+  if (W.kind[i] !== K.RIVIER && W.kind[i] !== K.BEDDING && W.kind[i] !== K.ZEE) out.push(v > .7 ? 'De bodem is nat.' : v > .4 ? 'De bodem houdt vocht vast.' : v > .2 ? 'De bodem droogt uit.' : 'De bodem is kurkdroog.');
+  if (LS.vi[i] > .45) out.push('Een ingesneden dal: hier blijft de grond langer vochtig, en hier hoopt de sneeuw zich op.');
+  return out;
+}
+// muziek: gebeurtenissen uit de kroniek en uit het spel (eco.js levert {naam, sterkte, cel}) worden zachte cues
+function kroniekCue(c) { const t = (c.title + ' ' + c.text).toLowerCase(); const n = /aardbeving/.test(t) ? 'aardbeving' : /droogte|droog/.test(t) ? 'droogte' : /honger|misoogst/.test(t) ? 'honger' : /overstro|vloed|hoog water/.test(t) ? 'overstroming' : /markt|karavaan|handel/.test(t) ? 'feest' : null; if (n) audio?.cue(n, { sterkte: .7 }); }
+window.__muziek = { cue: (naam, o = {}) => audio?.cue(naam, { ...o, plaats: o.plaats || (o.cel != null && W ? [W.cx(o.cel), W.cz(o.cel)] : null) }), stemming: o => audio?.stemming(o), get log() { return audio?.muziek.M.log; } };
+window.__U = V.U; window.__weer = { get KL() { return KL; }, get LS() { return LS; }, get WD() { return WD; }, toon: k => toonWeer(k), volgende: () => volgendeDagKnop(), WX };
+
+/* ---------- lus ---------- */
+const clock = new THREE.Clock(); let audioT = 0;
+const v3 = new THREE.Vector3();
+function frame() {
+  requestAnimationFrame(frame);
+  const dt = Math.min(.05, clock.getDelta()), t = clock.elapsedTime;
+  V.U.uTime.value = t;
+  if (!W || !window.__ready) { renderer.render(scene, camera); return; }
+  if (state.stilstand) { state.hour = (state.hour + dt * 24 / (opts.dagDuur || 240)) % 24; tijdT -= dt; if (tijdT <= 0) { tijdT = .25; applyTime(); } }
+  if (playing) { const g0 = state.gen; state.gen = Math.min(16, state.gen + dt * .7); applyGen();
+    // de kroniek: wat er gebeurde en wat de bewoners bouwden
+    for (const c of W.chronicleSorted || []) if (c.gen > g0 && c.gen <= state.gen) { $('kr-t').textContent = c.title; $('kr-l').textContent = `${c.text} ${c.fix}`; $('kroniek').hidden = false; lastChron = t; kroniekCue(c); } if (state.gen >= 16) { playing = false; $('play').textContent = 'Speel af'; } }
+  if (fly) {
+    fly.t += dt / fly.dur; const e = fly.t >= 1 ? 1 : .5 - .5 * Math.cos(Math.PI * fly.t);
+    camera.position.lerpVectors(fly.p0, fly.p1, e); controls.target.lerpVectors(fly.t0, fly.t1, e);
+    // een lichte boog bij lange vluchten
+    camera.position.y += Math.sin(Math.PI * e) * fly.p0.distanceTo(fly.p1) * .18;
+    if (fly.t >= 1) fly = null;
+  } else if (tour) {
+    tour.wait += dt;
+    // rustig rond het doel draaien
+    const off = camera.position.clone().sub(controls.target); off.applyAxisAngle(new THREE.Vector3(0, 1, 0), dt * .06); camera.position.copy(controls.target).add(off);
+    if (tour.wait > 9) { tour.wait = 0; tour.k = (tour.k + 1) % tour.stops.length; goto(tour.stops[tour.k]); }
+  }
+  // toetsen: WASD of pijlen om te zwerven, Q/E draaien
+  if (keys.size) {
+    const dist = camera.position.distanceTo(controls.target), sp = dt * Math.max(8, dist * .8);
+    const fw = new THREE.Vector3().subVectors(controls.target, camera.position).setY(0).normalize(), rt = new THREE.Vector3(-fw.z, 0, fw.x);
+    const mv = new THREE.Vector3();
+    if (keys.has('w') || keys.has('arrowup')) mv.add(fw); if (keys.has('s') || keys.has('arrowdown')) mv.sub(fw);
+    if (keys.has('d') || keys.has('arrowright')) mv.add(rt); if (keys.has('a') || keys.has('arrowleft')) mv.sub(rt);
+    mv.multiplyScalar(sp); camera.position.add(mv); controls.target.add(mv);
+    if (keys.has('q') || keys.has('e')) { const off = camera.position.clone().sub(controls.target); off.applyAxisAngle(new THREE.Vector3(0, 1, 0), (keys.has('q') ? 1 : -1) * dt * 1.2); camera.position.copy(controls.target).add(off); }
+  }
+  // doel blijft binnen de wereld en volgt de grond; camera nooit onder de grond
+  const tg = controls.target; tg.x = Math.max(-40, Math.min(W.W * CELL + 40, tg.x)); tg.z = Math.max(-40, Math.min(W.H * CELL * .87 + 40, tg.z));
+  const gy = V.heightAt(W, terr, tg.x, tg.z).y; if (!fly) tg.y += (gy - tg.y) * Math.min(1, dt * 4);
+  controls.update();
+  if (lastChron < 99 && t - lastChron > 7) { $('kroniek').hidden = true; lastChron = 99; }
+  if (trees && trees.update) trees.update(camera.position);
+  if (people) { const near = camera.position.distanceTo(controls.target) < 420; people.update(near ? state.hour : -1, t, near ? state.gen : 0, { mo: V.SEASON.mo, cam: camera.position.distanceTo(controls.target) < 90 ? [controls.target.x, controls.target.z] : null, doel: [controls.target.x, controls.target.z, camera.position.distanceTo(controls.target)], dt }); if (lanterns) lanterns.update(near ? W.people : [], NIGHT); }
+  const cg = V.heightAt(W, terr, camera.position.x, camera.position.z).y; if (camera.position.y < cg + 1.6) camera.position.y = cg + 1.6;
+  const dist = camera.position.distanceTo(tg);
+  camera.near = Math.max(.15, Math.min(6, dist * .012)); camera.far = 12000; camera.updateProjectionMatrix();
+  // nevel schaalt mee met de afstand: dichtbij zie je de stofnevel in de verte, van ver zie je het hele land
+  const SDf = SDcur || SEASON_DATA[state.season], hz = SDf.haze * (1 + RAIN * 1.8 + (VERLOOP ? VERLOOP.mist * 2.6 : 0) + BANK * 1.2);
+  scene.fog.density = (state.haze / 100) * 2.2 * hz / (dist * 1.1 + 520);
+  V.U.uAP.value = (.4 + state.haze / 60) * hz / (dist * 2.2 + 650);
+  // buien: in de herfst en de winter trekken ze af en aan over het land
+  const VL = WD && WD.dag ? WX.dagVerloop(WD.dag, state.hour) : null; VERLOOP = VL;
+  { const want = window.__rainForce ?? (VL ? VL.regen : 0);
+    RAIN += (want - RAIN) * (window.__snap ? 1 : Math.min(1, dt * (window.__rainForce != null ? 50 : .25))); V.U.uRain.value = RAIN; V.U.uWet.value = SDf.wet + RAIN * .35;
+    // na een bui gaan de droge beddingen even lopen, daarna zakt het water weer weg
+    BEDWET = Math.max(0, Math.min(1, BEDWET + (RAIN * .12 - .012) * dt)); riverWater(SDf);
+    // grondmist: bij mistweer in de dalen; in lente, herfst en winter ook 's ochtends vroeg, tot de zon ze wegbrandt; wat in de regen
+    { const hr = state.hour, ochtend = Math.max(0, 1 - Math.abs(hr - 6.8) / 2.6) * (SDf.mist || 0) * (state.season === 1 ? .25 : 1);
+      const weer = VL ? VL.mist : 0, want = Math.min(1, weer * (hr > 10 && hr < 17 ? .6 : 1) + ochtend * .8 + RAIN * .3 + (window.__mistForce || 0));
+      MIST += (want - MIST) * Math.min(1, window.__snap ? 1 : dt * .3);
+      V.U.uMist.value = MIST; V.U.uMistTop.value = 3 + MIST * 11 + Math.max(0, hr - 7) * (weer > .5 ? .3 : 1.6);
+      // mistbank: bij echt mistweer (niet de ochtendmist in de dalen) een dikke laag tot ongeveer halverwege het eiland
+      const bankWil = Math.min(1, Math.max(weer, window.__mistForce || 0)); BANK += (bankWil - BANK) * Math.min(1, window.__snap ? 1 : dt * .2);
+      V.U.uMistBank.value = BANK > .05 ? TOPY * (.18 + .34 * Math.min(1, BANK * 1.3)) * (hr > 11 && hr < 16 ? .8 : 1) : 0;
+      V.U.uMistCol.value.copy(scene.fog.color).lerp(new THREE.Color(NIGHT > .5 ? '#6f7680' : '#e9e8e3'), .55 + .3 * BANK); }
+    // onweer: in de nazomer en de herfst, als het hard regent; bliksem en daarna de donder
+    const stormy = VL ? VL.onweer && RAIN > .3 : false;
+    if (stormy && t > nextBolt) { FLASH = 1; audio?.thunder?.(1.5 + Math.random() * 4); nextBolt = t + 6 + Math.random() * 14; }
+    FLASH = Math.max(0, FLASH - dt * 5); hemi.intensity = hemiBase * (1 - (1 - dimmer()) * .45) + FLASH * (Math.random() < .5 ? 2.5 : .8);
+    if (rainFx) { const u = rainFx.mat.uniforms; u.uCam.value.copy(tg); rainFx.mesh.visible = RAIN > .02;
+      // sneeuw valt alleen boven de sneeuwgrens: lager regent het
+      const flake = VL && VL.sneeuwt && heightAtTarget() > WD.dag.sneeuwgrens - .06 ? 1 : 0; u.uFlake.value += (flake - u.uFlake.value) * (window.__snap ? 1 : Math.min(1, dt * 2));
+      const r = (WD?.dag?.wind.richting ?? 300) * Math.PI / 180, k = .08 + (VL ? VL.wind : .2) * .45; u.uWindV.value.set(-Math.sin(r) * k, Math.cos(r) * k); }
+    // wind: bomen buigen mee, de zee wordt wild
+    const wk = VL ? VL.wind : .25; V.U.uWind.value += (.7 + wk * wk * 3.2 - V.U.uWind.value) * (window.__snap ? 1 : Math.min(1, dt));
+    const st = WD?.dag ? (WD.dag.type === 'storm' ? .55 + wk * .45 : Math.max(0, wk - .55) * 1.3) : 0; V.U.uStorm.value += (st - V.U.uStorm.value) * (window.__snap ? 1 : Math.min(1, dt * .5));
+    const fr = WD?.dag?.vorst ? (state.hour < 7 || state.hour > 20 ? 1 : Math.max(0, 1 - (state.hour - 7) / 3.5)) : 0; V.U.uFrost.value = fr;
+    sun.intensity = sunBase * dimmer(); }
+  // schaduw volgt het gezichtsveld
+  const s = Math.max(28, Math.min(520, dist * .8)), sc = sun.shadow.camera, texel = 2 * s / sun.shadow.mapSize.x;
+  sun.target.position.set(Math.round(tg.x / texel) * texel, tg.y, Math.round(tg.z / texel) * texel);
+  sun.position.copy(sun.target.position).addScaledVector(sun.userData.dir || v3.set(0, 1, 0), 900);
+  if (sc.right !== s) { sc.left = -s; sc.right = s; sc.top = s; sc.bottom = -s; sc.near = 300; sc.far = 1600; sc.updateProjectionMatrix(); sun.shadow.normalBias = .02 + s * .0025; }
+  // klein detail: brokken ver weg niet tekenen
+  for (const m of props) { const c = m.userData.center; const d = Math.hypot(c.x - camera.position.x, c.z - camera.position.z) - 20; m.visible = d < m.userData.fadeFar && m.userData.season !== false; }
+  herds.update(dt, t, V.SEASON.mo ?? 7);
+  if (seasonal) seasonal.update(V.SEASON.mo ?? 7, t, state.hour);
+  if (glow) glow.material.uniforms.uHour.value = state.hour;
+  // het jaar loopt: drie minuten voor een heel jaar
+  if (state.year) { state.yt = (state.yt + dt / 45) % 4; state.season = Math.round(state.yt) % 4; seasonT -= dt; if (seasonT <= 0) { seasonT = .25; applySeason(); } }
+  if (LS && WD && !EXTERN && dagVanJaar() !== WD.d) weerNaarDag(dagVanJaar());
+  if (wheels) wheels.update(dt);
+  if (lopers) lopers.update(dt, t);
+  if (schipB) schipB.update(dt, t);
+  if (plaatsen) plaatsen.update(dt, t);
+  if (ingrepen) ingrepen.update(dt, t);
+  if (SPEL && W && (W.verkeerV || 0) !== verkeerV) spelTex();
+  if (spook) { const a = .34 + .14 * Math.sin(t * 3); spook.traverse(m => { if (m.material && m.material.opacity !== undefined && m.isMesh) m.material.opacity = a; }); }
+  opts.opFrame?.(dt, t);
+  if (fauna) fauna.update(dt, t, state.hour, camera.position);
+  if (motes) { const u = motes.material.uniforms; u.uCam.value.copy(camera.position); u.uAmt.value = (1 - NIGHT) * Math.max(0, 1 - dist / 90) * .9; u.uScale.value = renderer.domElement.height * .9; }
+  V.U.uCloud.value = (1 - NIGHT) * Math.min(1.4, (VERLOOP ? VERLOOP.wolk * 1.25 : .6) + RAIN * .3);
+  if (sealife) sealife.update(dt, t, state.hour);
+  if (sea) { sea.material.uniforms.uFogDen.value = scene.fog.density;
+    // de zee volgt het weer van de dag: de golven lopen met de wind mee, hoogte uit windkracht en storm
+    const r = (WD?.dag?.wind?.richting ?? 300) * Math.PI / 180, wk = VERLOOP ? VERLOOP.wind : (WD?.dag?.wind?.kracht ?? .3), Z = V.ZEE, f = window.__snap ? 1 : Math.min(1, .005);
+    const tx = -Math.sin(r), tz = Math.cos(r); Z.dx += (tx - Z.dx) * f; Z.dz += (tz - Z.dz) * f; const l = Math.hypot(Z.dx, Z.dz) || 1; Z.dx /= l; Z.dz /= l;
+    Z.s += (wk - Z.s) * f; Z.storm = V.U.uStorm.value; sea.userData.volg?.(camera.position); }
+  if (riversRef) { const u = riversRef.mat.uniforms; u.uFogDen.value = scene.fog.density; riversRef.smat.uniforms.uScale.value = renderer.domElement.height * .9; }
+  if (mist) { const vis = Math.min(1, (NIGHT > .2 ? .7 : .25 + .4 * Math.max(0, 1 - Math.abs(state.hour - 7.5) / 2.5)) * state.haze / 60 * (SDcur || SEASON_DATA[state.season]).mist + RAIN * .3 + (VERLOOP ? VERLOOP.mist * .9 : 0)); mist.children.forEach(m => { m.position.y = m.userData.y0 + Math.max(0, state.hour - 7) * 3.5; }); mist.userData.mat.opacity = vis * Math.min(1, .45 + dist / 120); mist.children.forEach((m, k) => { m.position.x += Math.sin(t * .05 + m.userData.drift) * dt * .6; }); }
+  audioT -= dt;
+  if (audio && audioT <= 0) {
+    audioT = .2;
+    let wd = 1e9, flow = .3; for (const [x, z, v] of riverPts) { const d = (x - tg.x) ** 2 + (z - tg.z) ** 2; if (d < wd) { wd = d; flow = v; } }
+    let hd = 1e9, goat = 0; for (const h of W.herds) { const x = h._cx ?? W.cx(h.home), z = h._cz ?? W.cz(h.home), d = (x - tg.x) ** 2 + (z - tg.z) ** 2; if (d < hd) { hd = d; goat = h.kind === 'geit' ? 1 : 0; } }
+    const md = pts => { let m = 1e9; for (const [x, z] of pts) { const d = (x - tg.x) ** 2 + (z - tg.z) ** 2; if (d < m) m = d; } return Math.sqrt(m); };
+    const near = Math.max(0, Math.min(1, 1 - (dist - 25) / 320)), cl = (d, r) => Math.max(0, 1 - d / r);
+    const work = (state.hour > 7 && state.hour < 12.5) || (state.hour > 15 && state.hour < 18.5);
+    let cd = 1e9; if (people) for (const p of W.people) if (p.caravan && p._doing === 'loop' && p._pos) cd = Math.min(cd, Math.hypot(p._pos[0] - tg.x, p._pos[2] - tg.z));
+    const dv = md(sndPts.village);
+    const hi = heightAtTarget(), place = { stad: cl(md(sndPts.town), 110), dorp: cl(dv, 90) * .8, zee: Math.max(cl(md(sndPts.sea), 120), 0), berg: Math.max(0, Math.min(1, (hi - .5) * 3)), fort: cl(md(sndPts.fort), 120) };
+    audio.update({ near, work: work ? 1 : 0, goat, place, uur: state.hour, seizoen: state.season, weer: WD?.dag?.type, cam: [tg.x, tg.z],
+      village: Math.max(cl(dv, 70) * cl(dist, 260), cl(dv, 320) * .35 * (1 - near)),
+      smithy: cl(md(sndPts.smithy), 45) * cl(dist, 180), quarry: cl(md(sndPts.quarry), 60) * cl(dist, 220),
+      chapel: cl(md(sndPts.chapel), 260), sea: Math.max(cl(md(sndPts.sea), 140), cl(md(sndPts.sea), 600) * .35),
+      caravan: cl(cd, 40) * cl(dist, 150), gulls: W.landing >= 0 ? cl(Math.hypot(W.cx(W.landing) - tg.x, W.cz(W.landing) - tg.z), 120) * cl(dist, 300) : 0, wind: Math.min(1, Math.max(dist / 500 + (camera.position.y - cg) / 300, VERLOOP ? VERLOOP.wind ** 1.5 : 0)), water: Math.max(0, 1 - Math.sqrt(wd) / 50) * Math.max(0, 1 - dist / 260), flow: Math.min(1, flow), fall: Math.max(cl(md(sndPts.fall), 80), cl(md(sndPts.fall), 260) * .3) * cl(dist, 320), night: NIGHT, day: 1 - NIGHT, summer: state.season === 1 ? 1 : state.season === 0 ? .5 : .2, rain: RAIN * Math.max(.3, 1 - dist / 400), cicada: state.season === 1 && state.hour > 9 && state.hour < 19.5 ? Math.max(0, 1 - dist / 260) * (1 - cl(dv, 40) * .7) : 0, frogs: state.season === 0 && (state.hour > 19 || state.hour < 5) ? Math.max(0, 1 - Math.sqrt(wd) / 60) * Math.max(0, 1 - dist / 200) : 0, herds: Math.max(0, 1 - Math.sqrt(hd) / 55) * Math.max(0, 1 - dist / 220) * .8, height: dist });
+  }
+  $('hudy').textContent = `jaar ${Math.round(800 + state.gen * 25)} · zicht ${Math.round(dist)} m`;
+  // schaduwkaart niet elke beeldbuis opnieuw: bij stilstand om de drie beelden (bewegende mensen en vlaggen: 20 keer per seconde),
+  // bij elke merkbare beweging van camera of zon meteen. Scheelt bijna de helft van het tekenwerk, zonder zichtbaar verschil.
+  frameN++;
+  const moved = Math.abs(sun.target.position.x - lastSh.x) + Math.abs(sun.target.position.z - lastSh.z) + Math.abs(dist - lastSh.d) * .2 > texel * 2 || lastSh.h !== state.hour || lastSh.g !== state.gen;
+  if (moved || SHADOW_DIRTY || frameN % 3 === 0) { SHADOW_DIRTY = false; renderer.shadowMap.needsUpdate = true; lastSh.x = sun.target.position.x; lastSh.z = sun.target.position.z; lastSh.d = dist; lastSh.h = state.hour; lastSh.g = state.gen; }
+  // vangnet: zakt de beeldsnelheid lang onder 45 per seconde, dan iets minder pixels; komt ze terug, dan weer scherp
+  ftAvg = ftAvg * .97 + dt * .03;
+  if (++prCheck > 120) { prCheck = 0; const pr = renderer.getPixelRatio(), max = Math.min(devicePixelRatio, mobile ? 1.5 : 2);
+    if (ftAvg > 1 / 42 && pr > 1) { renderer.setPixelRatio(Math.max(1, pr - .25)); resize(); } else if (ftAvg < 1 / 56 && pr < max) { renderer.setPixelRatio(Math.min(max, pr + .25)); resize(); } }
+  if (composer) composer.render(); else renderer.render(scene, camera);
+}
+let frameN = 0, ftAvg = 1 / 60, prCheck = 0; const lastSh = { x: 0, z: 0, d: 0, h: -1, g: -1 };
+requestAnimationFrame(frame);
+
+// test- en bijsturingshaken
+window.__set = o => { Object.assign(state, o); if ('hour' in o) { $('tijd').value = state.hour * 10; applyTime(); } if ('season' in o) applySeason(); if ('gen' in o) applyGen(); if ('detail' in o) V.U.uDetail.value = 100 / state.detail; };
+window.__go = (k, instant = true) => goto(k, instant);
+window.__naar = (cel, afstand = 40, yaw = null, pitch = .55) => { const p = new THREE.Vector3(...celXYZ(cel)); const y = yaw ?? Math.atan2(camera.position.z - controls.target.z, camera.position.x - controls.target.x); controls.target.copy(p); camera.position.copy(p.clone().add(new THREE.Vector3(Math.cos(y) * Math.cos(pitch) * afstand, Math.sin(pitch) * afstand, Math.sin(y) * Math.cos(pitch) * afstand))); controls.update(); };
+window.__seed = s => { state.seed = s; return build(s); };
+window.__maquis = () => { const z = W.maquisZones.slice().sort((a, b) => b.dicht - a.dicht)[0]; if (!z) return 0; const c = z.cells[Math.floor(z.cells.length / 2)]; __view(W.cx(c), W.cz(c), 90, .6, 1.2); return z.dicht; };
+window.__lake = () => { const l = W.lakes[0]; if (!l) return 0; __view(W.cx(l.cell), W.cz(l.cell), 70, .55, 2.2); return l.cells.length; };
+window.__moon = () => { const m = sky.material.uniforms.uMoon.value, h = Math.hypot(m.x, m.z); controls.target.set(camera.position.x + m.x / h * 60, camera.position.y - 10, camera.position.z + m.z / h * 60); controls.update(); return MOON; };
+window.__view = (tx, tz, dist, pitch, yaw) => { const y = V.heightAt(W, terr, tx, tz).y; controls.target.set(tx, y, tz); camera.position.set(tx + Math.cos(yaw) * Math.cos(pitch) * dist, y + Math.sin(pitch) * dist, tz + Math.sin(yaw) * Math.cos(pitch) * dist); controls.update(); };
+window.__meshStats = () => { const out = {}; world.traverse(o => { if (!o.geometry || !o.visible) return; const g = o.geometry, n = (g.index ? g.index.count : g.attributes.position.count) / 3, c = o.isInstancedMesh ? o.count : 1; const k = (o.userData.pick || o.userData.type || o.userData.kind || o.type) + (o.isInstancedMesh ? "I" : ""); out[k] = (out[k] || 0) + Math.round(n * c); }); return out; };
+window.__info = () => ({ tris: renderer.info.render.triangles, calls: renderer.info.render.calls, W });
+
+const boot = d => { Object.assign(state, d || {}); if (opts.seed != null) state.seed = opts.seed; $('tijd').value = state.hour * 10; $('haze').value = state.haze; $('o-haze').textContent = state.haze + ' %'; $('detail').value = state.detail; $('o-detail').textContent = state.detail + ' %'; V.U.uDetail.value = 100 / state.detail; const q = new URLSearchParams(location.search); if (q.get('seed')) state.seed = +q.get('seed'); build(state.seed); };
+hot?.ready ? hot.ready(boot) : boot(hot?.data ?? {});
+window.__tris = () => { const o = {}; scene.traverse(m => { if (!m.isMesh || !m.visible) return; const g = m.geometry, n = (g.index ? g.index.count : g.attributes.position.count) / 3 * (m.isInstancedMesh ? m.count : 1); const k = m.userData.kind || m.userData.type || m.userData.pick || (m.isInstancedMesh ? 'inst' : 'mesh'); o[k] = (o[k] || 0) + Math.round(n); }); return o; };
+// iOS zet het geluid stil als de pagina even weg was ('interrupted'): bij terugkeer weer aanzetten
+document.addEventListener('visibilitychange', () => { if (!document.hidden && audio && $('snd').getAttribute('aria-pressed') === 'true' && audio.ac.state !== 'running') audio.resume(); });
+
+/* ---------- schermruimte-occlusie (GTAO): enkel als optie, voor krachtige toestellen ---------- */
+$('ssao').addEventListener('click', async () => {
+  const on = $('ssao').getAttribute('aria-pressed') !== 'true';
+  $('ssao').setAttribute('aria-pressed', String(on));
+  if (!on) { composer?.dispose?.(); composer = null; return; }
+  $('ssao').textContent = 'Laden…';
+  const [{ EffectComposer }, { RenderPass }, { GTAOPass }, { OutputPass }] = await Promise.all([
+    import('three/addons/postprocessing/EffectComposer.js'), import('three/addons/postprocessing/RenderPass.js'),
+    import('three/addons/postprocessing/GTAOPass.js'), import('three/addons/postprocessing/OutputPass.js')]);
+  const c = new EffectComposer(renderer); c.setPixelRatio(renderer.getPixelRatio()); c.setSize(innerWidth, innerHeight);
+  c.addPass(new RenderPass(scene, camera));
+  const ao = new GTAOPass(scene, camera, innerWidth, innerHeight);
+  ao.updateGtaoMaterial({ radius: 1.2, distanceExponent: 1.4, thickness: 1.5, scale: 1, samples: 12 });
+  ao.blendIntensity = .8; c.addPass(ao); c.addPass(new OutputPass());
+  composer = c; $('ssao').textContent = 'Licht in hoeken (zwaar)';
+});
+addEventListener('resize', () => composer?.setSize(innerWidth, innerHeight));
+
+/* ---------- de ingang voor het spel ---------- */
+/* De wereld staat in tegels (16 × 16 cellen). herbouwCellen(lijst) tekent enkel de tegels rond de gewijzigde cellen opnieuw;
+   zonder lijst zoekt ze zelf wat er veranderde sinds de vorige keer (soort, niveau, perceel, huizen, werken, bomen).
+   herbouw(['velden']) doet hetzelfde; herbouw(['terrein']) tekent alles opnieuw. */
+// na het opladen naar de grafische kaart is enkel 'position' en 'normal' nog nodig (aanwijzen met de muis); de rest mag uit het geheugen
+function vrijNaUpload(g) { for (const [k, a] of Object.entries(g.attributes)) if (k !== 'position' && k !== 'normal') a.onUpload(function () { this.array = null; }); return g; }
+function tegelGroep(mat, pick) { const g = new THREE.Group(); g.userData = { mat, pick, tegels: new Map() }; return g; }
+function zetTegels(groep, kaart, alleen = null) {
+  const T = groep.userData.tegels;
+  for (const [t, m] of T) if (!alleen || alleen.has(t)) { if (!kaart.has(t)) { groep.remove(m); m.geometry.dispose(); T.delete(t); } }
+  for (const [t, g] of kaart) {
+    const oud = T.get(t);
+    vrijNaUpload(g);
+    if (oud) { oud.geometry.dispose(); oud.geometry = g; continue; }
+    const m = new THREE.Mesh(g, groep.userData.mat); m.castShadow = m.receiveShadow = true; m.userData.pick = groep.userData.pick; m.userData.tegel = t;
+    groep.add(m); T.set(t, m);
+  }
+}
+let SNAP = null, TEGELCEL = null;
+const sigHuis = h => h.rooms.map(r => r.cell + ':' + r.floors + ':' + (r.upGen || 0)).join(',') + '|' + (h.ruin || 0) + (h.stair || 0) + (h.roofRoom || 0) + (h.tower || 0) + (h.court ?? -1) + h.angle.toFixed(2);
+function momentopname() {
+  const A = k => W[k] ? W[k].slice() : null;
+  return { kind: A('kind'), lev: A('lev'), leveled: A('leveled'), field: A('field'), owner: A('owner'), crop: A('crop'), gen: A('gen'), busy: A('busy'),
+    huizen: W.houses.map(sigHuis), werken: W.works.map(o => o.type + ':' + o.cell + ':' + o.gen), bomen: W.trees.length, dorpen: (W.villages || []).length };
+}
+function verschil() {
+  const S = SNAP, out = new Set(); if (!S) return { cellen: [], bomen: true };
+  for (const k of ['kind', 'lev', 'leveled', 'field', 'owner', 'crop', 'gen', 'busy']) { const a = S[k], b = W[k]; if (!a || !b) continue; for (let i = 0; i < W.N; i++) if (a[i] !== b[i]) out.add(i); }
+  const nh = Math.max(S.huizen.length, W.houses.length);
+  for (let k = 0; k < nh; k++) { const h = W.houses[k]; if (h && S.huizen[k] === sigHuis(h)) continue; if (h) for (const r of h.rooms) out.add(r.cell); }
+  const oudW = new Set(S.werken); for (const o of W.works) if (!oudW.has(o.type + ':' + o.cell + ':' + o.gen)) out.add(o.cell);
+  const nuW = new Set(W.works.map(o => o.type + ':' + o.cell + ':' + o.gen)); for (const s of S.werken) if (!nuW.has(s)) out.add(+s.split(':')[1]);
+  return { cellen: [...out], bomen: S.bomen !== W.trees.length };
+}
+function herbouwCellen(lijst = null, opt = {}) {
+  const t0 = performance.now(), seed = state.seed, oud = SNAP, v = verschil();
+  const cellen = lijst ? [...new Set([...lijst, ...v.cellen])] : v.cellen;
+  const uit = { cellen: cellen.length, tegels: 0, paden: false, rivieren: false, bomen: false, ms: 0 };
+  if (cellen.length) {
+    const geraakt = V.terreinBijwerken(W, terr.data, cellen), tegels = new Set(geraakt.map(i => V.tegelVan(W, i))), kaart = new Map();
+    for (const t of tegels) kaart.set(t, V.terreinTegel(W, terr.data, TEGELCEL.get(t)));
+    zetTegels(MESH.t, kaart, tegels);
+    zetTegels(MESH.wk, V.buildWorks(W, terr, V.zaadRng(seed * 7 + 2), tegels).tegels, tegels);
+    zetTegels(MESH.h, V.buildHouses(W, terr, V.zaadRng(seed * 7 + 3), tegels).tegels, tegels);
+    uit.tegels = tegels.size;
+    // paden en rivieren zijn doorlopende linten: enkel opnieuw als ze geraakt worden
+    const isPad = (a, i) => a && a[i] === K.PAD, natW = k => k === K.RIVIER || k === K.BEDDING;
+    if (cellen.some(i => W.kind[i] === K.PAD || isPad(oud?.kind, i) || (oud && oud.lev[i] !== W.lev[i] && W.nb[i].some(j => W.kind[j] === K.PAD)))) { MESH.p.geometry.dispose(); MESH.p.geometry = V.buildPaths(W, terr); uit.paden = true; }
+    if (cellen.some(i => natW(W.kind[i]) || (oud && natW(oud.kind[i])))) { world.remove(riversRef.group); riversRef = V.buildRivers(W, terr); world.add(riversRef.group); uit.rivieren = true; }
+  }
+  if (v.bomen || opt.bomen) { for (const m of trees) world.remove(m); trees = V.buildTrees(W, terr); world.add(...trees); trees.update(camera.position, true); uit.bomen = true; }
+  SNAP = momentopname();
+  if (lopers) lopers.zet(lopers.lijst);
+  SHADOW_DIRTY = true; applyTime();
+  uit.ms = +(performance.now() - t0).toFixed(1);
+  return uit;
+}
+function herbouw(delen = ['terrein']) {
+  const D = new Set(delen), seed = state.seed;
+  if (!D.has('terrein') && (D.has('velden') || D.has('cellen'))) { const r = herbouwCellen(null, { bomen: D.has('bomen') }); D.delete('bomen'); if (!['paden', 'huizen', 'werken', 'bruggen', 'rivieren'].some(d => D.has(d))) return r; }
+  if (D.has('terrein')) { terr = V.buildTerrain(W, V.zaadRng(seed * 7 + 1)); zetTegels(MESH.t, terr.tegels, new Set(MESH.t.userData.tegels.keys())); for (const d of ['paden', 'huizen', 'werken', 'rivieren']) D.add(d); }
+  if (D.has('paden')) { MESH.p.geometry.dispose(); MESH.p.geometry = V.buildPaths(W, terr); }
+  if (D.has('huizen')) { const h = V.buildHouses(W, terr, V.zaadRng(seed * 7 + 3)); zetTegels(MESH.h, h.tegels, new Set(MESH.h.userData.tegels.keys())); }
+  if (D.has('werken') || D.has('bruggen')) { const wk = V.buildWorks(W, terr, V.zaadRng(seed * 7 + 2)); zetTegels(MESH.wk, wk.tegels, new Set(MESH.wk.userData.tegels.keys())); if (wheels) world.remove(wheels.group); wheels = V.buildWheels(wk.wheels); world.add(wheels.group); }
+  if (D.has('rivieren')) { world.remove(riversRef.group); riversRef = V.buildRivers(W, terr); world.add(riversRef.group); }
+  if (D.has('bomen')) { for (const m of trees) world.remove(m); trees = V.buildTrees(W, terr); world.add(...trees); trees.update(camera.position, true); }
+  if (lopers) lopers.zet(lopers.lijst);
+  SNAP = momentopname();
+  SHADOW_DIRTY = true; applyTime();
+}
+const celXYZ = i => [W.cx(i), terr.top[i], W.cz(i)];
+function kiesCel(x, y) {   // x, y in pixels binnen het canvas
+  const r = renderer.domElement.getBoundingClientRect(), m = new THREE.Vector2((x / r.width) * 2 - 1, -(y / r.height) * 2 + 1);
+  camera.updateMatrixWorld(); ray.setFromCamera(m, camera); const hit = ray.intersectObjects(picks, true)[0]; if (!hit) return -1;
+  return V.heightAt(W, terr, hit.point.x, hit.point.z).i;
+}
+function zetTijd(o = {}) { if (o.uur != null) state.hour = o.uur; if (o.yt != null) state.yt = o.yt; if (o.seizoen != null) { state.season = o.seizoen; if (o.yt == null) state.yt = o.seizoen; } if (o.seizoen != null || o.yt != null) applySeason(); else applyTime(); }
+function zetWeer(dag, S) { EXTERN = true; if (S) LS = S; if (!WD) return; WD.dag = dag; weerTex(); weerKaart(); }
+// wat de bewoners kennen: 0 onbekend (nevel), 1 gezien, 2 goed gekend; null zet de laag uit.
+// tekens: [{ cel, soort: 'water'|'steen'|'hout'|'klei' }] kleine merktekens op goed gekende plekken
+const TEKEN = { water: [{ ico: 1, det: 1, s: [.32, .42, .32], t: [0, .45, 0], c: '#4f8fb0', hard: 1 }, { cyl: 1, rt: .1, seg: 6, s: [.22, .35, .22], t: [0, .95, 0], c: '#4f8fb0' }],
+  steen: [{ s: [.6, .35, .5], t: [0, .18, 0], c: '#cfc6b4' }, { s: [.45, .3, .4], t: [.05, .5, 0], c: '#bdb3a0' }, { s: [.3, .22, .3], t: [-.05, .76, 0], c: '#d8cfbd' }],
+  hout: [{ cyl: 1, seg: 6, s: [.16, 1.1, .16], t: [0, .2, -.17], rot: 1.5708, c: '#7a5a3a' }, { cyl: 1, seg: 6, s: [.16, 1.1, .16], t: [0, .2, .17], rot: 1.5708, c: '#6e5034' }, { cyl: 1, seg: 6, s: [.16, 1.1, .16], t: [0, .46, 0], rot: 1.5708, c: '#86643f' }],
+  klei: [{ ico: 1, det: 1, s: [.42, .3, .42], t: [0, .22, 0], c: '#a8603e', hard: 1 }, { cyl: 1, rt: .7, seg: 8, s: [.2, .4, .2], t: [0, .62, 0], c: '#b8704a' }] };
+function ontdekt(arr, tekens = []) {
+  if (!KEN) return;
+  if (!arr) { V.U.uKenOn.value = 0; } else { const d = KEN.image.data; for (let i = 0; i < W.N; i++) d[i * 4] = arr[i] >= 2 ? 255 : arr[i] >= 1 ? 128 : 0; KEN.needsUpdate = true; V.U.uKenOn.value = 1; }
+  if (tekenG) tekenG.removeFromParent(); tekenG = new THREE.Group(); world.add(tekenG);
+  const per = {}; for (const t of tekens || []) (per[t.soort] = per[t.soort] || []).push(t.cel);
+  const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
+  for (const [soort, cellen] of Object.entries(per)) { if (!TEKEN[soort]) continue;
+    const m = new THREE.InstancedMesh(V.shape(TEKEN[soort]), mat, cellen.length), m4 = new THREE.Matrix4(), q = new THREE.Quaternion();
+    cellen.forEach((c, k) => { const [x, y, z] = celXYZ(c); q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), (c * 1.37) % 6.28); m4.compose(new THREE.Vector3(x + .6, y + .05, z + .4), q, new THREE.Vector3(1.4, 1.4, 1.4)); m.setMatrixAt(k, m4); });
+    m.castShadow = true; tekenG.add(m); }
+}
+// voorvertoning: een doorschijnend spookbeeld van wat de speler wil bouwen, groen als het kan en rood als het niet kan.
+// { soort, cellen | lijn, hoek, ok, hoogte } ; null wist. Vlakken: per cel een lage zeshoek; lijnen: een muur langs de cellen;
+// huizen en hutten: een blok met dak per cel. De sim beslist of het kan; hier alleen het beeld.
+let spook = null;
+const SPOOKH = { hut: 2.4, huis: 3.2, toren: 8, stadsmuur: 4.2, tuinmuur: 1.1, veldmuur: .8, omheining: 1, put: .9, terras: .6, kade: .6, graanschuur: 3.4, stortbak: 1.2, kalkoven: 2.6 };
+function voorvertoning(o) {
+  if (spook) { spook.removeFromParent(); spook.traverse(m => { m.geometry?.dispose(); }); spook = null; }
+  if (!o) return;
+  const col = new THREE.Color(o.ok === false ? '#e0503c' : '#7fd07a'), h = o.hoogte ?? SPOOKH[o.soort] ?? 1.5;
+  const mat = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: .42, depthWrite: false, depthTest: false });   // ook zichtbaar achter bomen
+  const lijnMat = new THREE.LineBasicMaterial({ color: col, transparent: true, opacity: .9, depthTest: false });
+  spook = new THREE.Group(); spook.renderOrder = 5; world.add(spook);
+  const cellen = o.cellen || o.lijn || [];
+  const lijnSoort = !!o.lijn || /muur|omheining|kade/.test(o.soort || '');
+  if (lijnSoort && cellen.length) {
+    const pts = cellen.map(c => celXYZ(c));
+    for (let k = 0; k < pts.length; k++) { const A = pts[k], B = pts[k + 1] || null;
+      if (B) { const L = Math.hypot(B[0] - A[0], B[2] - A[2]), m = new THREE.Mesh(new THREE.BoxGeometry(L + .5, h, .6), mat); m.position.set((A[0] + B[0]) / 2, (A[1] + B[1]) / 2 + h / 2, (A[2] + B[2]) / 2); m.rotation.y = -Math.atan2(B[2] - A[2], B[0] - A[0]); spook.add(m); }
+      const p = new THREE.Mesh(new THREE.BoxGeometry(.8, h + .2, .8), mat); p.position.set(A[0], A[1] + (h + .2) / 2, A[2]); spook.add(p); }
+  } else for (const c of cellen) {
+    const [x, y, z] = celXYZ(c), gebouw = /hut|huis|toren|schuur|oven/.test(o.soort || '');
+    const shape = new THREE.Shape(); for (let k = 0; k < 6; k++) { const a = (30 + 60 * k) * Math.PI / 180, r = CELL / Math.sqrt(3) * .96; k ? shape.lineTo(Math.cos(a) * r, Math.sin(a) * r) : shape.moveTo(Math.cos(a) * r, Math.sin(a) * r); }
+    const vl = new THREE.Mesh(new THREE.ShapeGeometry(shape), mat); vl.rotation.x = -Math.PI / 2; vl.position.set(x, y + .08, z); spook.add(vl);
+    const rand = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(shape.getPoints().map(p => new THREE.Vector3(p.x, 0, -p.y))), lijnMat); rand.position.set(x, y + .12, z); spook.add(rand);
+    if (gebouw) { const b = new THREE.Mesh(new THREE.BoxGeometry(2.4, h, 2.2), mat); b.position.set(x, y + h / 2, z); b.rotation.y = -(o.hoek || 0); spook.add(b); }
+    else if (h > .7) { const b = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, h, 6), mat); b.position.set(x, y + h / 2, z); b.rotation.y = Math.PI / 6; spook.add(b); }
+  }
+  spook.userData.t0 = performance.now();
+}
+function naar(cel, afstand = 60, instant = false) { const p = new THREE.Vector3(...celXYZ(cel)), yaw = Math.atan2(camera.position.z - controls.target.z, camera.position.x - controls.target.x), to = p.clone().add(new THREE.Vector3(Math.cos(yaw) * .7 * afstand, .7 * afstand, Math.sin(yaw) * .7 * afstand)); if (instant) { controls.target.copy(p); camera.position.copy(to); controls.update(); } else fly = { t: 0, dur: 2, p0: camera.position.clone(), t0: controls.target.clone(), p1: to, t1: p }; }
+// plaatsen en routes voor het spel: echte terreinhoogte, laagste grond onder een voetafdruk, en of een cel te voet begaanbaar is
+const KLEIN = new Set([T.kussen, T.wijnrank, T.struik, T.tijm, T.asfodel, T.kapper, T.brem, T.riet, T.oleander, T.mastiek, T.ferula, T.mirte, T.wegedoorn].filter(x => x !== undefined));
+let boomCel = null, boomN = -1;
+function bomenPerCel() { if (boomCel && boomN === W.trees.length) return boomCel; boomCel = new Uint8Array(W.N); boomN = W.trees.length;
+  for (const t of W.trees) { if (t.weg || KLEIN.has(t.type)) continue; const i = V.heightAt(W, terr, t.x, t.z).i; if (boomCel[i] < 255) boomCel[i]++; } return boomCel; }
+const hoogteOp = (x, z) => V.terrainY(W, terr, x, z);
+const grondOnder = cellen => { let lo = Infinity; for (const c of [].concat(cellen)) { lo = Math.min(lo, terr.cy ? terr.cy[c] : terr.top[c]); if (terr.corner) for (let k = 0; k < 6; k++) lo = Math.min(lo, terr.corner[c * 6 + k]); } return lo; };
+const begaanbaar = (c, opt = {}) => { const k = W.kind[c]; if (k === K.ZEE || k === K.GRACHT || k === K.HUIS || k === K.FORT) return false; if (k === K.RIVIER && !opt.water) return false; if (W.wall && W.wall[c] && !opt.muur) return false; return bomenPerCel()[c] < (opt.bomen ?? 2); };
+const dorpsboomAPI = { zet: o => { const r = dorpsboom?.zet(o); SHADOW_DIRTY = true; return r; }, groei: a => { const r = dorpsboom?.groei(a); SHADOW_DIRTY = true; return r; }, weg: () => { dorpsboom?.weg(); SHADOW_DIRTY = true; }, get info() { return dorpsboom?.info || null; } };
+// plantengroei: één stap per jaar (het spel roept het op, bv. bij de lente); daarna worden de bomen opnieuw opgebouwd
+const groeiAPI = {
+  jaar: (o = {}) => { if (!groei) return null; const r = groei.jaar(o); const t0 = performance.now(); for (const m of trees) world.remove(m); trees = V.buildTrees(W, terr); world.add(...trees); trees.update(camera.position, true); SHADOW_DIRTY = true; r.bouwMs = +(performance.now() - t0).toFixed(1); return r; },
+  blok: a => groei?.blok(a), bescherm: (c, a) => groei?.bescherm(c, a), hakhout: (c, a) => groei?.hakhout(c, a), toestand: c => groei?.toestand(c), hout: () => groei?.hout(), get draag() { return groei?.draag; },
+  plant: (c, s, n) => { const k = groei?.plant(c, s, n); if (k) groeiAPI.verfris(); return k; },
+  verfris: () => { for (const m of trees) world.remove(m); trees = V.buildTrees(W, terr); world.add(...trees); trees.update(camera.position, true); SHADOW_DIRTY = true; },
+};
+const API = { get groei() { return groeiAPI; }, get W() { return W; }, hoogteOp, grondOnder, begaanbaar, celOp: (x, z) => V.heightAt(W, terr, x, z).i, get terr() { return terr; }, scene, camera, controls, renderer, V, state, get lopers() { return lopers; }, get boot() { return schipB; }, get bouwplaats() { return plaatsen; }, get ingreep() { return ingrepen; }, get dorpsboom() { return dorpsboomAPI; }, verkeer: arr => { W.verkeer = Float32Array.from(arr); W.verkeerV = (W.verkeerV || 0) + 1; spelTex(); }, puin: (id, v) => ingrepen?.puin(id, v), ruineAf: (c, v) => ingrepen?.ruineAf(c, v), ontdekt, voorvertoning,
+  K, herbouw, herbouwCellen, celXYZ, kiesCel, zetTijd, zetWeer, naar, geluid, muziek: () => window.__muziek, get audio() { return audio; }, stilstand: aan => { state.stilstand = !!aan; }, bouw: s => { state.seed = s; return build(s); }, klaar: null };
+window.__beeld = API;
+API.klaar = new Promise(res => { const c = () => window.__ready && W ? res(API) : setTimeout(c, 50); c(); });
+return API;
+}

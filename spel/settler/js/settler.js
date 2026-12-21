@@ -511,11 +511,11 @@ function ingrepen(hand) {
     if (m === 'hout') { // elke dag met houtvervoer valt er een boom in de buurt
       const bomen = I.bomenBij(cel, 5) || [];
       if (bomen.length) { const t = I.vel(bomen[n % bomen.length]); if (t) G.gevallen.push({ t, d: 0, naar: cel }); }
-      if (bomen.length <= 1) { s.win.set(cel, g.filter(x => x !== 'hout')); melding('Rond de houthakkersplek zijn de bomen op. Kies een nieuwe plek in het bos; hier groeit het langzaam terug.'); cue('herstel', { sterkte: .4, cel }); }
+      if (bomen.length <= 1) { s.win.set(cel, g.filter(x => x !== 'hout')); verhuisWin('houthakker', cel, 'Rond de houthakkersplek zijn de bomen op; hier groeit het langzaam terug.'); cue('herstel', { sterkte: .4, cel }); }
     } else if (m === 'leem') { I.hak?.('leem' + cel, [cel], { voortgang: Math.min(1, n / UIT.leem), diepte: 1 }); }
     if (UIT[m] && n >= UIT[m]) { s.win.set(cel, g.filter(x => x !== m));
-      if (m === 'raapsteen') { for (const c of [cel, ...W.nb[cel]]) s.r.grond[c] = Math.min(1, s.r.grond[c] + .1); melding('Het veld bij de raapplek is schoongeraapt. Het land is er nu beter voor een akker. Zoek een nieuwe plek met stenen.'); }
-      else melding('De leemput is uitgeput. Graaf een nieuwe bij klei of vette aarde.'); }
+      if (m === 'raapsteen') { for (const c of [cel, ...W.nb[cel]]) s.r.grond[c] = Math.min(1, s.r.grond[c] + .1); verhuisWin('raapplaats', cel, 'Het veld bij de raapplek is schoongeraapt. Het land is er nu beter voor een akker.'); }
+      else verhuisWin('leemput', cel, 'De leemput is uitgeput.'); }
     if (s.win.get(cel)?.length === 0) s.win.delete(cel);
   }
   // een groeve die de bewoners zelf openen: zichtbaar, en ze groeit dag na dag (vroeger stond ze alleen in de cijfers)
@@ -525,6 +525,13 @@ function ingrepen(hand) {
   // effenen voor een huis of een groot gebouw, in twee dagen, voor er gebouwd wordt
   for (const pr of s.projecten) if (EFFEN.has(pr.soort) && pr.fase !== 'uitzetten' && !(pr.effen >= 1)) { pr.effen = Math.min(1, (pr.effen || 0) + .5); I.effen?.('e' + pr.id, [pr.werf], { voortgang: pr.effen }); if (pr.effen >= 1) setTimeout(() => I.klaar?.('e' + pr.id), 4000); }
 }
+/* een uitgeputte winplaats: de bewoners trekken zelf verder naar de dichtste goede plek (geen klusje voor de speler) */
+function verhuisWin(soort, oud, zin) { const s = G.s, mat = BW.WIN[soort].geeft[0];
+  if ([...s.win].some(([c, g]) => c !== oud && g.includes(mat))) { melding(zin); return; } // er is nog een andere plek
+  let b = -1; for (let i = 0; i < W.N; i++) if (i !== oud && !geldig(soort, i) && (b < 0 || s.reis.d[i] < s.reis.d[b])) b = i;
+  if (b < 0) { melding(zin + ' De bewoners vinden in de buurt geen nieuwe plek. Stuur verkenners of kies zelf.'); return; }
+  const r = BW.plan(s, soort, [b], { toch: true }); if (!r.ok) { melding(zin); return; }
+  tekenWerven(s); melding(zin + ` De bewoners trekken zelf verder, ${Math.round(s.reis.d[b] / 2)} stappen van het dorp.`); advies('verhuis-' + soort, 'Onze werkplek was op: we zijn verder getrokken. Tik om te kijken.', b); }
 const EFFEN = new Set(['huis', 'graanschuur', 'kalkoven', 'kapel', 'plein', 'stortbak']);
 /* ---------- bouwplaatsen: de wereld tekent wat ze kent (met eigen werkers), werf.js de rest ---------- */
 const BP = B.bouwplaats ? new Set(['hut', 'huis', 'veldmuur', 'omheining', 'put', 'terras', 'graanschuur', 'stortbak', 'kalkoven']) : null;
@@ -952,6 +959,7 @@ window.KS.dagen = n => { for (let k = 0; k < n; k++) volgendeDag(); hud(); retur
 window.KS.plan = (soort, cellen, toch = true) => { const r = BW.plan(G.s, soort, cellen, { toch }); tekenWerven(G.s); return r.ok ? r.raming : r.waarom; };
 window.KS.kijk = (cel, d = 40) => { const P = G.plaatsen; G.plaatsen = null; try { cv.dispatchEvent(new PointerEvent('pointerdown', { clientX: 1, clientY: 1, pointerId: 1 })); } catch {} try { cv.dispatchEvent(new PointerEvent('pointerup', { clientX: 300, clientY: 300, pointerId: 1 })); } catch {} G.plaatsen = P; B.naar(cel, d, true); };
 window.KS.vrij = (soort, min = 2) => { for (let i = 0; i < W.N; i++) if (hexD(i, G.s.c) >= min && G.s.dist[i] <= 5 && !geldig(soort, i)) return i; return -1; };
+window.KS.verhuis = (soort, cel) => (verhuisWin(soort, cel, 'Test.'), [...G.s.win].map(([c, g]) => c + ':' + g.join('/')));
 LOOPT = true; window.__klaar = true;
 window.KS.geldig = geldig;
 // testhaak: schermpositie van een cel (na B.naar met direct=true)
