@@ -135,11 +135,13 @@ export function plan(s, soort, cellen, opt = {}) {
   const n = cellen.length, nodig = {}, groot = P.contour ? 1 + (n - 1) * .7 : 1;   // een groter huis vraagt meer, maar niet evenredig
   // verder bouwen op oude muren: de helft minder steen, en het gaat een derde sneller
   const ruine = soort === 'huis' ? cellen.find(c => s.ruines?.has(c)) ?? null : null, opRuine = ruine != null ? .65 : 1;
-  for (const [m, a] of Object.entries(P.per || {})) nodig[m] = +(a * n).toFixed(2);
+  // een weg op een helling wordt geen steile kasseistrook maar een zigzagpad op terrasjes (Thomas 21 dec 21:48): dubbel werk en steen
+  const steilN = soort === 'weg' || soort === 'pad' ? cellen.filter(c => (s.r.helling?.[c] || 0) >= 2).length : 0;
+  for (const [m, a] of Object.entries(P.per || {})) nodig[m] = +(a * (n + steilN)).toFixed(2);
   // gedeelde muren: een huis tegen een ander huis spaart per gedeelde zijde een vijfde steen en werk (hoogstens twee zijden)
   const buren = soort === 'huis' ? s.projecten.filter(p => (p.soort === 'huis' || p.soort === 'hut') && cellen.some(c => s.w.hexDist(c, p.werf) === 2)).map(p => p.id) : [], deel = 1 - .2 * Math.min(2, buren.length);
   for (const [m, a] of Object.entries(P.vast || {})) nodig[m] = (nodig[m] || 0) + +(a * groot * (m === 'raapsteen' ? (ruine != null ? .5 : 1) * deel : 1)).toFixed(2);
-  const arbeid = P.arbeid * (P.per ? n : 1) * groot * opRuine * deel * (s.ambacht[P.beter] ? .8 : 1);
+  const arbeid = P.arbeid * (P.per ? n + steilN : 1) * groot * opRuine * deel * (s.ambacht[P.beter] ? .8 : 1);
   // op een plek met onzeker water helpen de bewoners de eerste jaren extra bij een put
   const arbeidPut = soort === 'put' && s.bron.soort < 2 && s.jaar < 3 ? .6 : 1;
   // steunen de bewoners het? een gevraagd plan wel; anders hangt het af van het vertrouwen
@@ -151,8 +153,9 @@ export function plan(s, soort, cellen, opt = {}) {
     if (g > 0 && b + g > pl + 1e-6) return { ok: false, waarom: `Alle ploegen hebben al werk (${pl === 1 ? 'er is één ploeg' : `er zijn ${pl} ploegen`} dit seizoen). Wacht tot er iets af is, of blaas iets af.`, ploegen: { pl, b } }; }
   if (!opt.proef && !opt.start && !opt.zelf) { const d = drukte(s); if (d.niveau === 2) return { ok: false, waarom: 'Er zijn geen handen meer vrij. Laat eerst iets afwerken, of blaas iets af.', drukte: d }; }
   s.volgId = Math.max(s.volgId || 0, ...s.projecten.map(p => p.id)) + 1;
+  const zigzag = steilN || undefined;
   const brugDek = soort === 'brug' ? Math.max(s.r.lev[cellen[0]], s.r.lev[cellen.at(-1)]) : undefined;
-  const pr = { id: s.volgId, soort, ...(brugDek != null ? { dek: brugDek } : {}), naam: P.naam, cellen: [...cellen], werf: opt.werf ?? cellen[0], fase: 'uitzetten',
+  const pr = { id: s.volgId, soort, ...(brugDek != null ? { dek: brugDek } : {}), ...(zigzag ? { zigzag } : {}), naam: P.naam, cellen: [...cellen], werf: opt.werf ?? cellen[0], fase: 'uitzetten',
     nodig, aanwezig: Object.fromEntries(Object.keys(nodig).map(m => [m, 0])), arbeid: arbeid * arbeidPut, gedaan: 0, lagen: P.lagen, laag: 0, gevraagd, gestart: { jaar: s.jaar, seizoen: s.seizoen } };
 
   if (soort === 'watermolen') { pr.molen = s.ontdekking?.waterrad != null && s.r.water?.[cellen[0]] > .5 ? 'water' : 'ezel'; if (pr.molen === 'water') { pr.nodig = { steen: 8, hout: 6, kalk: 2 }; pr.aanwezig = { steen: 0, hout: 0, kalk: 0 }; pr.arbeid = 3; pr.minDagen = 24; pr.naam = 'Watermolen'; } }   // het waterrad: duur en veel werk
