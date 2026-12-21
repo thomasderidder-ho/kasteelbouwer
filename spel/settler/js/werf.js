@@ -109,10 +109,11 @@ export function maakWerf(B, opt = {}) {
       case 'raapplaats': { // een hoop geraapte stenen en een slee
         const n = klaar ? 14 : 5; for (let k = 0; k < n; k++) blok(g, BOX, k % 3 ? steenM : steenD, c.clone().add(new THREE.Vector3((R() - .5) * 1.4, .12 + Math.floor(k / 6) * .2, (R() - .5) * 1.4)), [.4, .22, .34], R() * 3);
         break; }
-      case 'plein': { // een geplaveide kring, een zitrand en een boom in het midden
-        const n = Math.round(14 * (klaar ? 1 : Math.min(1, pr.gedaan / pr.arbeid)));
-        for (let k = 0; k < n; k++) { const a = k / 14 * Math.PI * 2; blok(g, BOX, k % 3 ? steenM : steenD, c.clone().add(new THREE.Vector3(Math.cos(a) * 2.3, .2, Math.sin(a) * 2.3)), [1.05, .4, .45], -a + Math.PI / 2); }
-        if (klaar) { blok(g, CYL, M.paal, c.clone().add(new THREE.Vector3(0, 1.1, 0)), [.35, 2.2, .35]); const kr = blok(g, KEGEL, M.blad, c.clone().add(new THREE.Vector3(0, 3.2, 0)), [2, 2.6, 2]); }
+      case 'plein': { // een organisch plein rond de dorpsboom: plaveisel vlak per vlak, zitstenen langs de rand (de dorpsboom staat er al)
+        const fr = klaar ? 1 : Math.min(1, pr.gedaan / pr.arbeid), cel = pr.cellen.slice(1), zet = new Set(pr.cellen), nb = B.W?.nb;
+        const tot = Math.round(cel.length * fr);
+        cel.slice(0, tot).forEach((i, k) => { const p = xyz(i); for (let j = 0; j < 5; j++) { const x = p.x + (R() - .5) * 2.6, z = p.z + (R() - .5) * 2.6; blok(g, BOX, (k + j) % 3 ? steenM : steenD, new THREE.Vector3(x, grondY(x, z, p.y) + .03, z), [.9 + R() * .5, .07, .7 + R() * .4], R() * 3); }
+          if (klaar && nb && nb[i].some(j => !zet.has(j)) && k % 3 === 0) { const x = p.x + (R() - .5), z = p.z + (R() - .5); blok(g, BOX, steenD, new THREE.Vector3(x, grondY(x, z, p.y) + .22, z), [1.6, .42, .5], R() * 3); } });
         break; }
       case 'hut': { // palen in een ring, dan vlechtwerk, dan leem, dan een rieten kegeldak
         const r = 1.15, f2 = klaar ? 1 : Math.min(1, pr.gedaan / pr.arbeid);

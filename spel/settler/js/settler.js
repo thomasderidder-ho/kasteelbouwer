@@ -710,7 +710,7 @@ function lopers(hand, nieuw = []) {
   const s = G.s, lijst = [], tel = new Map();
   // wie vandaag een veld aanlegt: twee mensen en soms een ezel met ploeg
   nieuw.forEach((c, k) => { const rt = route(s.c, c), nb = W.nb[c].filter(j => W.kind[j] !== K.ZEE); if (rt) lijst.push({ id: 'aanleg' + k, soort: 'mens', wie: wie('boer', 'aanleg' + k), route: rt, snelheid: 1.1 }); lijst.push({ id: 'ploeg' + k, soort: k % 2 ? 'mens' : 'ezel', route: [c, nb[0] ?? c, nb[3] ?? c], heenEnTerug: true, snelheid: .35 }); });
-  if (G.feest > 0) { const rk = [s.c, ...W.nb[s.c]]; for (let k = 0; k < 12; k++) lijst.push({ id: 'feest' + k, soort: 'mens', wie: wie(k % 4 === 3 ? 'kind' : k === 5 ? 'oudste' : 'boer', 'feest' + k), route: [rk[k % rk.length], rk[(k + 3) % rk.length], rk[(k + 1) % rk.length]], heenEnTerug: true, snelheid: .5 + (k % 3) * .2, kleur: ['#b5462f', '#2f6db5', '#d8a32a', '#3f8a4a'][k % 4] }); G.feest--; }
+  if (G.feest > 0) { const rk = s.pleinVrij?.length ? s.pleinVrij : [s.c, ...W.nb[s.c]]; for (let k = 0; k < 12; k++) lijst.push({ id: 'feest' + k, soort: 'mens', wie: wie(k % 4 === 3 ? 'kind' : k === 5 ? 'oudste' : 'boer', 'feest' + k), route: [rk[k % rk.length], rk[(k + 3) % rk.length], rk[(k + 1) % rk.length]], heenEnTerug: true, snelheid: .5 + (k % 3) * .2, kleur: ['#b5462f', '#2f6db5', '#d8a32a', '#3f8a4a'][k % 4] }); G.feest--; }
   for (const h of hand) {
     if (h.wie === 'drager' || h.wie === 'ezel') {
       const key = `${h.project}|${h.last}|${h.van}`, n = tel.get(key) || 0; if (n >= 3) continue; tel.set(key, n + 1);
@@ -947,6 +947,7 @@ const WINVOOR = { raapsteen: 'raapplaats', hout: 'houthakker', takken: 'houthakk
 function duur(seiz) { const d = Math.max(1, Math.round(seiz * 12)); return d < 12 ? `ongeveer ${d} ${d === 1 ? 'dag' : 'dagen'}` : `ongeveer ${Math.round(d / 12 * 2) / 2} seizoen${d >= 18 ? 'en' : ''}`; }
 function raming() {
   const s = G.s, P = G.plaatsen, Pl = BW.PLAN[P.soort];
+  if (P.soort === 'plein' && s.boom != null && s.pleinVrij?.length) P.cellen = [s.boom, ...s.pleinVrij];   // het plein is de vrije ruimte rond de dorpsboom
   // proefplan: zelfde berekening als het echte, zonder het toe te voegen
   const r = BW.plan(s, P.soort, P.cellen, { toch: true, proef: true }); if (!r.ok) { melding(r.waarom); return; }
   s.projecten.pop(); const pr = r.project, ram = r.raming;
@@ -1052,7 +1053,7 @@ window.KS.grot = id => { const g = GROTTEN.find(x => x.id === id); if (g) { g.ge
 /* ---------- de dorpsboom: bij het stichten plant het dorp een eikje dat uitgroeit tot schaduwboom ---------- */
 function boomPlek(s) {
   const kand = LAND.filter(i => hexD(i, s.c) >= 2 && hexD(i, s.c) <= 4 && R.bouwbaar[i] && R.helling[i] <= 1 && !VAST.has(W.kind[i]) && !s.cellen.has(i) && !s.projecten.some(p => (p.cellen || [p.werf]).includes(i))).sort((a, b) => R.helling[a] - R.helling[b] || hexD(a, s.c) - hexD(b, s.c) || a - b).slice(0, 8);
-  let best = null; for (const c of kand) { const pl = B.dorpsboom?.plein?.(c, 19)?.filter(j => !s.projecten.some(p => (p.cellen || [p.werf]).includes(j))) || []; if (!best || pl.length > best.pl.length) best = { c, pl }; }
+  let best = null; for (const c of kand) { const pl = B.dorpsboom?.plein?.(c, 46)?.filter(j => !s.projecten.some(p => (p.cellen || [p.werf]).includes(j))) || []; if (!best || pl.length > best.pl.length) best = { c, pl }; }
   return best;
 }
 function plantBoom(s, soort = 'steeneik') {
