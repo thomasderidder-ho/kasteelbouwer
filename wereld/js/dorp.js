@@ -11,39 +11,39 @@ let seed = +(q.get('seed') || 11);
 const nr = d => v => (+v).toFixed(d), aanuit = v => +v ? 'aan' : 'uit', pct = v => Math.round(v * 100) + ' %';
 const GROEPEN = [
   { naam: 'Groei', open: true, uitleg: 'Het dorp wordt huis per huis opgebouwd, het oudste eerst. Hetzelfde zaad geeft hetzelfde dorp.', sch: [
-    { id: 'huizen', label: 'Aantal woningen', min: 3, max: 70, step: 1, waarde: 28, fmt: nr(0) },
+    { id: 'huizen', prim: 1, label: 'Aantal woningen', min: 3, max: 70, step: 1, waarde: 28, fmt: nr(0) },
     { id: 'zaad', label: 'Toeval (zaad)', min: 1, max: 30, step: 1, waarde: 1, fmt: nr(0) },
   ] },
   { naam: 'Plein en dorpsboom', open: true, sch: [
-    { id: 'plein', label: 'Grootte van het plein (cellen van 3 m)', min: 6, max: 70, step: 1, waarde: 34, fmt: v => `${v} cellen · ±${Math.round(v * 7.8)} m²` },
+    { id: 'plein', prim: 1, label: 'Grootte van het plein (cellen van 3 m)', min: 6, max: 70, step: 1, waarde: 34, fmt: v => `${v} cellen · ±${Math.round(v * 7.8)} m²` },
     { id: 'boomvrij', label: 'Open ruimte rond de dorpsboom', min: 0, max: 3, step: 1, waarde: 1, fmt: v => +v ? `${v} cel${+v > 1 ? 'len' : ''} rondom` : 'geen' },
-    { id: 'toegang', label: 'Toegangen tot het plein', min: 1, max: 4, step: 1, waarde: 2, fmt: v => `≥ ${v}` },
+    { id: 'toegang', prim: 1, label: 'Toegangen tot het plein', min: 1, max: 4, step: 1, waarde: 2, fmt: v => `≥ ${v}` },
     { id: 'dubbel', label: 'Een opening telt dubbel vanaf', min: 2, max: 6, step: 1, waarde: 4, fmt: v => `${v} cellen` },
     { id: 'gaanderij', label: 'Gaanderij aan het plein', min: 0, max: 2, step: 1, waarde: 1, fmt: v => ['geen', 'één', 'twee'][+v] },
   ] },
   { naam: 'Kern', open: true, uitleg: 'Kernstraal = de rand van het plein + a + √woningen × b, hoogstens + m cellen; pas vanaf 6 woningen. Wie in de kern bouwt, mag aansluiten op de buren (gedeelde muur, 20 % minder steen en werk per zijde).', sch: [
     { id: 'ka', label: 'a: vaste breedte van de kern', min: 0, max: 4, step: .1, waarde: .5, fmt: v => nr(1)(v) + ' cel' },
-    { id: 'kb', label: 'b: groei met het aantal woningen', min: 0, max: 1.5, step: .05, waarde: .55, fmt: nr(2) },
+    { id: 'kb', prim: 1, label: 'Hoe snel de kern groeit (b)', min: 0, max: 1.5, step: .05, waarde: .55, fmt: nr(2) },
     { id: 'km', label: 'm: grootste kernstraal buiten het plein', min: 1, max: 12, step: 1, waarde: 7, fmt: v => `+${v} cellen` },
     { id: 'drempel', label: 'Ook kern bij zoveel bebouwde buren', min: 1, max: 6, step: 1, waarde: 3, fmt: v => `≥ ${v} van 6` },
-    { id: 'aansluiten', label: 'Aansluiten in de kern', min: 0, max: 1, step: 1, waarde: 1, fmt: aanuit },
+    { id: 'aansluiten', prim: 1, label: 'Aansluiten in de kern', min: 0, max: 1, step: 1, waarde: 1, fmt: aanuit },
     { id: 'uitlijnen', label: 'Rijen uitlijnen (zelfde richting als de buur)', min: 0, max: 1, step: 1, waarde: 1, fmt: aanuit },
     { id: 'doorgang', label: 'Vrije cellen rond een huis (doorgang)', min: 0, max: 10, step: 1, waarde: 4, fmt: v => `≥ ${v} van 12` },
-    { id: 'open', label: 'Open land binnen 2 cellen rond een kernhuis', min: 0, max: .8, step: .05, waarde: .4, fmt: v => `≥ ${Math.round(v * 100)} %` },
+    { id: 'open', prim: 1, label: 'Open land binnen 2 cellen rond een kernhuis', min: 0, max: .8, step: .05, waarde: .4, fmt: v => `≥ ${Math.round(v * 100)} %` },
     { id: 'naarplein', label: 'Gevel naar het plein', min: 0, max: 1, step: 1, waarde: 1, fmt: aanuit },
   ] },
   { naam: 'Rand', open: true, sch: [
-    { id: 'randafst', label: 'Afstand tussen randhuizen', min: 2, max: 10, step: 1, waarde: 6, fmt: v => `${v} cellen · ±${v * 3} m` },
-    { id: 'erf', label: 'Diepte van het erf (tuin voor het huis)', min: 2, max: 12, step: .5, waarde: 6.5, fmt: v => nr(1)(v) + ' m' },
+    { id: 'randafst', prim: 1, label: 'Afstand tussen randhuizen', min: 2, max: 10, step: 1, waarde: 6, fmt: v => `${v} cellen · ±${v * 3} m` },
+    { id: 'erf', prim: 1, label: 'Diepte van het erf (tuin voor het huis)', min: 2, max: 12, step: .5, waarde: 6.5, fmt: v => nr(1)(v) + ' m' },
     { id: 'spreid', label: 'Hoe ver de rand uitzwermt', min: 0, max: 3, step: .1, waarde: 1.2, fmt: nr(1) },
   ] },
   { naam: 'Publieke terrassen', open: true, uitleg: 'Een geplaveid terras met borstwering op een plek waar het land wegvalt: een vergezicht voor iedereen.', sch: [
-    { id: 'terrassen', label: 'Aantal terrassen', min: 0, max: 4, step: 1, waarde: 2, fmt: nr(0) },
+    { id: 'terrassen', prim: 1, label: 'Aantal terrassen', min: 0, max: 4, step: 1, waarde: 2, fmt: nr(0) },
     { id: 'zicht', label: 'Minimale hoogteval voor het uitzicht (binnen 6 cellen)', min: 1, max: 15, step: .5, waarde: 6, fmt: v => nr(1)(v) + ' m' },
   ] },
   { naam: 'Bouwhoogte', open: true, uitleg: 'Bouwlagen per zone. Een tweede laag is een verdieping met buitentrap; aan het plein mogen huizen het hoogst zijn.', sch: [
-    { id: 'lagenK', label: 'Hoogstens bouwlagen in de kern (3 nog niet in beeld)', min: 1, max: 3, step: 1, waarde: 2, fmt: v => `${v} laag${+v > 1 ? 'en' : ''}` },
-    { id: 'lagenR', label: 'Hoogstens bouwlagen aan de rand', min: 1, max: 2, step: 1, waarde: 1, fmt: v => `${v} laag${+v > 1 ? 'en' : ''}` },
+    { id: 'lagenK', prim: 1, label: 'Hoogstens bouwlagen in de kern (3 nog niet in beeld)', min: 1, max: 3, step: 1, waarde: 2, fmt: v => `${v} laag${+v > 1 ? 'en' : ''}` },
+    { id: 'lagenR', prim: 1, label: 'Hoogstens bouwlagen aan de rand', min: 1, max: 2, step: 1, waarde: 1, fmt: v => `${v} laag${+v > 1 ? 'en' : ''}` },
     { id: 'hoogK', label: 'Aandeel huizen met een verdieping (waar het mag)', min: 0, max: 1, step: .05, waarde: .35, fmt: pct },
     { id: 'pleinHoog', label: 'Hoger aan het plein', min: 0, max: 1, step: 1, waarde: 1, fmt: aanuit },
   ] },
@@ -60,11 +60,16 @@ const P = id => +SCH[id].el.inp.value;
 /* ---------- paneel ---------- */
 const paneel = document.getElementById('paneel');
 function knop(t, f) { const b = document.createElement('button'); b.textContent = t; b.addEventListener('click', f); return b; }
+// primaire schuiven altijd zichtbaar; de secundaire pas na 'Alle regels tonen'
+let alles = false;
+const stijl = document.createElement('style'); stijl.textContent = '#paneel:not(.alles) .sec{display:none} #paneel .sec label{opacity:.85}'; document.head.append(stijl);
+{ const r = document.createElement('div'); r.className = 'rij'; const b = knop('Alle regels tonen', () => { alles = !alles; paneel.classList.toggle('alles', alles); b.textContent = alles ? 'Alleen de belangrijkste' : 'Alle regels tonen'; b.setAttribute('aria-pressed', alles); }); r.append(b);
+  const p = document.createElement('p'); p.className = 'uitleg'; p.textContent = 'Je ziet de belangrijkste regels. De fijnere staan onder Alle regels tonen.'; paneel.append(r, p); }
 for (const g of GROEPEN) {
-  const d = document.createElement('details'); d.open = g.open; const sm = document.createElement('summary'); sm.textContent = g.naam; d.append(sm);
-  if (g.uitleg) { const p = document.createElement('p'); p.className = 'uitleg'; p.textContent = g.uitleg; d.append(p); }
+  const d = document.createElement('details'); d.open = g.open; if (!g.sch.some(s => s.prim)) d.classList.add('sec'); const sm = document.createElement('summary'); sm.textContent = g.naam; d.append(sm);
+  if (g.uitleg) { const p = document.createElement('p'); p.className = 'uitleg sec'; p.textContent = g.uitleg; d.append(p); }
   for (const s of g.sch) {
-    const w = document.createElement('div'); w.className = 'sl vast';
+    const w = document.createElement('div'); w.className = 'sl vast' + (s.prim ? '' : ' sec');
     const lb = document.createElement('label'); lb.textContent = s.label; lb.htmlFor = 'in-' + s.id;
     const out = document.createElement('output'), inp = document.createElement('input'); Object.assign(inp, { type: 'range', id: 'in-' + s.id, min: s.min, max: s.max, step: s.step, value: s.waarde });
     const au = document.createElement('button'); au.className = 'auto'; au.textContent = '↺'; au.title = 'Terug naar de beginwaarde'; au.setAttribute('aria-label', au.title);
