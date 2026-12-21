@@ -11,7 +11,7 @@ export function plekken(w, r) {
 }
 
 /* de grondstoffenkaart aanvullen met wat de wegen nodig hebben (voorstel aan de wereldbouwer om dit zelf te leveren) */
-import { K, TREES } from '/mnt/project-files/kasteel/wereld/js/world.js';
+import { K, TREES } from '../../wereld/js/world.js';
 import { uitgangen } from './wegen.js';
 export function verrijk(w, r) {
   // de wereld levert lev, rivier en stroom nu zelf; anders rekenen we ze uit

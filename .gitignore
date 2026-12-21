@@ -1,0 +1,7 @@
+node_modules/
+dist/
+*.mp3
+*.mp4
+*.tgz
+*.png
+.DS_Store

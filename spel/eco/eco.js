@@ -5,7 +5,7 @@
    Niemand sterft: bij honger of dorst trekken mensen weg. Geen spel-over; een dorp kan krimpen en weer groeien. */
 
 import * as WG from './wegen.js';
-import * as WR from '/mnt/project-files/kasteel/wereld/js/weer.js';
+import * as WR from '../../wereld/js/weer.js';
 
 /* ---------- het weer van het eiland (weer.js van de wereldbouwer) ----------
    Eén weer voor het hele eiland, gedeeld door alle dorpen erop. Per spelseizoen 12 dagen; regenFactor is al geijkt door klimaat(w) (klim.verwacht); de som stuurt oogst, water, hout en schade.
