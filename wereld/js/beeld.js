@@ -610,6 +610,7 @@ function frame() {
   if (++prCheck > 120) { prCheck = 0; const pr = renderer.getPixelRatio(), max = Math.min(devicePixelRatio, mobile ? 1.5 : 2);
     if (ftAvg > 1 / 42 && pr > 1) { renderer.setPixelRatio(Math.max(1, pr - .25)); resize(); } else if (ftAvg < 1 / 56 && pr < max) { renderer.setPixelRatio(Math.min(max, pr + .25)); resize(); } }
   forceer();
+  oplaadStap();
   if (composer) { renderer.info.autoReset = false; renderer.info.reset(); composer.render(); } else { renderer.info.autoReset = true; renderer.render(scene, camera); }   // tellers over de hele keten, niet enkel de laatste stap
 }
 let frameN = 0, ftAvg = 1 / 60, prCheck = 0; const lastSh = { x: 0, z: 0, d: 0, h: -1, g: -1 };
@@ -677,6 +678,14 @@ $('ssao')?.addEventListener('click', () => {
    zonder lijst zoekt ze zelf wat er veranderde sinds de vorige keer (soort, niveau, perceel, huizen, werken, bomen).
    herbouw(['velden']) doet hetzelfde; herbouw(['terrein']) tekent alles opnieuw. */
 // na het opladen naar de grafische kaart is enkel 'position' en 'normal' nog nodig (aanwijzen met de muis); de rest mag uit het geheugen
+/* tegels die (nog) niet in beeld kwamen, gaan nooit naar de grafische kaart en houden hun kopie in het werkgeheugen.
+   Daarom: elke nieuwe tegel één keer tekenen in een doel van 1 × 1 pixel, een paar per beeld; daarna is de kopie weg. */
+const OPLAAD = [], OPDOEL = new THREE.WebGLRenderTarget(1, 1), OPCAM = new THREE.OrthographicCamera(-1, 1, 1, -1, -1, 1);
+function oplaadStap() {
+  if (!OPLAAD.length) return; const nu = renderer.shadowMap.needsUpdate, oudDoel = renderer.getRenderTarget(); renderer.shadowMap.needsUpdate = false;
+  for (let k = 0; k < 16 && OPLAAD.length; k++) { const m = OPLAAD.shift(); if (!m.parent) continue; const fc = m.frustumCulled; m.frustumCulled = false; renderer.setRenderTarget(OPDOEL); renderer.render(m, OPCAM); m.frustumCulled = fc; }
+  renderer.setRenderTarget(oudDoel); renderer.shadowMap.needsUpdate = nu;
+}
 function vrijNaUpload(g, alles) {   // alles: ook positie, normaal en index (het terrein: aanwijzen gaat via grondRaak, niet via de driehoeken)
   if (alles) { g.computeBoundingSphere(); g.computeBoundingBox(); if (g.index) g.index.onUpload(function () { this.array = null; }); g.userData.tag = null; }
   for (const [k, a] of Object.entries(g.attributes)) if (alles || (k !== 'position' && k !== 'normal')) a.onUpload(function () { this.array = null; }); return g; }
@@ -687,9 +696,9 @@ function zetTegels(groep, kaart, alleen = null) {
   for (const [t, g] of kaart) {
     const oud = T.get(t);
     vrijNaUpload(g, groep.userData.vrij);
-    if (oud) { oud.geometry.dispose(); oud.geometry = g; continue; }
+    if (oud) { oud.geometry.dispose(); oud.geometry = g; OPLAAD.push(oud); continue; }
     const m = new THREE.Mesh(g, groep.userData.mat); m.castShadow = m.receiveShadow = true; m.userData.pick = groep.userData.pick; m.userData.tegel = t;
-    groep.add(m); T.set(t, m);
+    groep.add(m); T.set(t, m); OPLAAD.push(m);
   }
 }
 let SNAP = null, TEGELCEL = null;

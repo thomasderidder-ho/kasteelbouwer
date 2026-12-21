@@ -387,5 +387,5 @@ Verdorde bomen en boomskeletten tonen waar het water ontbreekt. Het is brandhout
 - Kost: alleen extra rekenwerk in de bestaande shaders, geen extra tekenopdrachten.
 
 ## Geheugen (21 dec)
-- Het terrein houdt na het opladen naar de grafische kaart geen kopie meer in het werkgeheugen (ook positie, normaal en index weg). Aanwijzen gebeurt via `grondRaak` (stappen langs de kijkstraal tot onder `terrainY`, dan halveren); huizen, fort en werken blijven via driehoeken aanwijsbaar. Natuur-eiland 11 na opruimen: 137 → 118 MB werkgeheugen.
+- Het terrein houdt na het opladen naar de grafische kaart geen kopie meer in het werkgeheugen (ook positie, normaal en index weg). Aanwijzen gebeurt via `grondRaak` (stappen langs de kijkstraal tot onder `terrainY`, dan halveren); huizen, fort en werken blijven via driehoeken aanwijsbaar. Natuur-eiland 11 na opruimen: 137 → 115 MB werkgeheugen. Tegels die nog niet in beeld kwamen, worden een paar per beeld in een doel van 1 × 1 pixel getekend (`oplaadStap`), zodat ook hun kopie verdwijnt.
 - `renderer.info` telt nu over de hele nabewerkingsketen (voorheen enkel de laatste stap: 1 opdracht, 0 driehoeken).
