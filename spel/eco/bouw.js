@@ -79,6 +79,7 @@ export const PLAN = {
   weg:       { naam: 'Kalderimi', per: { raapsteen: .6 }, arbeid: .12, lagen: 2, wens: 'verbonden', ambacht: 'stapelaar' },
   kalkoven:  { naam: 'Kalkoven', vast: { raapsteen: 5 }, arbeid: 1, lagen: 6, wens: 'werk', eco: 'kalkoven' },
   burchtpuin: { naam: 'Puin voor de burchtpoort', ploeg: 6, vast: {}, arbeid: 6, lagen: 6, ambacht: 'stapelaar', altijd: true, wens: 'aanzien' },   // vanaf 30 mensen, na de eerste tocht; levert gekapte steen op
+  brug:      { naam: 'Brug over de kloof', per: { hout: 1.5, raapsteen: 1 }, arbeid: .5, lagen: 5, wens: 'verbonden', beter: 'timmerman', lijn: true },   // van rand tot rand; het dek ligt op de hoogte van de randen (Thomas 21 dec 21:18: dorpen voorzien een brug)
   uitkijk:   { naam: 'Uitkijkterras', per: { raapsteen: 1.2 }, arbeid: .25, lagen: 4, wens: 'samen', mem: 'uitkijk', ambacht: 'stapelaar' },   // publiek terras met vergezicht aan de dorpsrand: vloer, borstwering, banken, schaduwboom
   kapel:     { naam: 'Kapel', ploeg: 6, vast: { steen: 6, kalk: 2, hout: 2 }, arbeid: 2, lagen: 12, wens: 'samen', eco: 'kapel', ambacht: 'metselaar', minDagen: 28, stadia: true },
 };
@@ -86,6 +87,20 @@ export const PLAN = {
 // werkplaatsen van de meesters: bij de grondstof, zie werkplaats.js
 for (const [k, W] of Object.entries(WERK)) PLAN[k] = { naam: W.naam, vast: {}, arbeid: .6,   // de meester brengt zijn eigen gerief mee; de bewoners helpen bouwen
   lagen: 5, ambacht: W.amb, altijd: true, werk: true, wens: 'werk' };
+
+/* een brug over een kloof: een rij aaneengesloten cellen van rand tot rand. De twee randen liggen ongeveer even hoog,
+   ertussen zakt het land diep weg (een kloof of een bergbeek). */
+export function brugFout(s, c) {
+  const r = s.r, w = s.w, n = c.length;
+  if (n < 3) return 'Trek de brug van de ene rand van de kloof tot de andere.';
+  if (n > 8) return 'Zo lang kunnen de bewoners geen brug bouwen. Zoek een smallere plek.';
+  for (let k = 1; k < n; k++) if (!w.nb[c[k - 1]].includes(c[k])) return 'De brug moet een rechte, aaneengesloten lijn zijn.';
+  const a = c[0], b = c[n - 1], diep = j => w.kloof?.[j] || r.rivier?.[j] || r.lev[j] <= Math.min(r.lev[a], r.lev[b]) - 2;
+  if (diep(a) || diep(b) || r.zee?.[a] || r.zee?.[b]) return 'Begin en eindig de brug op vaste grond aan de rand.';
+  if (Math.abs(r.lev[a] - r.lev[b]) > 1) return 'De twee randen liggen te ongelijk. Zoek een plek waar ze even hoog zijn.';
+  if (!c.slice(1, -1).every(diep)) return 'Daar is geen kloof om over te bruggen: je kan er gewoon over lopen.';
+  return null;
+}
 
 /* stadia van een gebouw, voor het beeld en de kaart: van fundering tot afwerking */
 export const STADIA = ['fundering', 'muren', 'dakgebinte', 'dak', 'afwerking'];
@@ -115,6 +130,7 @@ export function plan(s, soort, cellen, opt = {}) {
   const P = PLAN[soort]; if (!P) return { ok: false, waarom: 'onbekend' };
   if (!cellen?.length || cellen.some(c => !(c >= 0))) return { ok: false, waarom: 'Kies eerst een plek.' };
   if (P.ambacht && !s.ambacht[P.ambacht]) return { ok: false, waarom: `Daar is een ${AMBACHT[P.ambacht].naam.toLowerCase()} voor nodig.` };
+  if (soort === 'brug') { const f = brugFout(s, cellen); if (f) return { ok: false, waarom: f }; }
   if (P.contour && cellen.length > P.contour) return { ok: false, waarom: `Een ${P.naam.toLowerCase()} is hoogstens ${P.contour} vlakken groot.` };
   const n = cellen.length, nodig = {}, groot = P.contour ? 1 + (n - 1) * .7 : 1;   // een groter huis vraagt meer, maar niet evenredig
   // verder bouwen op oude muren: de helft minder steen, en het gaat een derde sneller
@@ -135,7 +151,8 @@ export function plan(s, soort, cellen, opt = {}) {
     if (g > 0 && b + g > pl + 1e-6) return { ok: false, waarom: `Alle ploegen hebben al werk (${pl === 1 ? 'er is één ploeg' : `er zijn ${pl} ploegen`} dit seizoen). Wacht tot er iets af is, of blaas iets af.`, ploegen: { pl, b } }; }
   if (!opt.proef && !opt.start && !opt.zelf) { const d = drukte(s); if (d.niveau === 2) return { ok: false, waarom: 'Er zijn geen handen meer vrij. Laat eerst iets afwerken, of blaas iets af.', drukte: d }; }
   s.volgId = Math.max(s.volgId || 0, ...s.projecten.map(p => p.id)) + 1;
-  const pr = { id: s.volgId, soort, naam: P.naam, cellen: [...cellen], werf: opt.werf ?? cellen[0], fase: 'uitzetten',
+  const brugDek = soort === 'brug' ? Math.max(s.r.lev[cellen[0]], s.r.lev[cellen.at(-1)]) : undefined;
+  const pr = { id: s.volgId, soort, ...(brugDek != null ? { dek: brugDek } : {}), naam: P.naam, cellen: [...cellen], werf: opt.werf ?? cellen[0], fase: 'uitzetten',
     nodig, aanwezig: Object.fromEntries(Object.keys(nodig).map(m => [m, 0])), arbeid: arbeid * arbeidPut, gedaan: 0, lagen: P.lagen, laag: 0, gevraagd, gestart: { jaar: s.jaar, seizoen: s.seizoen } };
 
   if (soort === 'watermolen') { pr.molen = s.ontdekking?.waterrad != null && s.r.water?.[cellen[0]] > .5 ? 'water' : 'ezel'; if (pr.molen === 'water') { pr.nodig = { steen: 8, hout: 6, kalk: 2 }; pr.aanwezig = { steen: 0, hout: 0, kalk: 0 }; pr.arbeid = 3; pr.minDagen = 24; pr.naam = 'Watermolen'; } }   // het waterrad: duur en veel werk
@@ -237,6 +254,7 @@ function klaar(s, pr) {
   if (P.mem) (s.mem ||= {})[P.mem] = true;
   if (P.win) (s.win ||= new Map()).set(pr.werf, WIN[P.win].geeft);
   if (P.gebruik) { let n = 0; for (const c of pr.cellen) n += E.gebruik(s, c, pr.boom || P.gebruik) ? 1 : 0; pr.aangelegd = n; }
+  if (pr.soort === 'brug') { const W = s.W; W.dek ||= new Int16Array(s.r.N); for (const c of pr.cellen) W.dek[c] = (pr.dek ?? s.r.lev[pr.cellen[0]]) + 1; E.herreken?.(s); s.kroniek.push({ jaar: s.jaar, wat: 'Een brug over de kloof: de overkant is dichtbij' }); }
   if (P.eco === 'terras') for (const c of pr.cellen) s.terras.add(c);
   else if (P.eco) { s.gebouwen[P.eco] = (s.gebouwen[P.eco] || 0) + 1; if (P.eco === 'stortbak') s.stortbakken++; }
   if (pr.soort === 'huis' || pr.soort === 'hut') s.huizen++;

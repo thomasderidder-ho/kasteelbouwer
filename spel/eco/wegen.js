@@ -21,7 +21,8 @@ export function wegenStaat(r) { return { weg: new Uint8Array(r.N), over: new Uin
 
 /* kost van een stap i → j voor een reiziger ('voet', 'ezel', 'kar'); Infinity = kan niet */
 export function stap(r, W, i, j, wie = 'voet') {
-  const dh = Math.abs(r.lev[j] - r.lev[i]), wg = Math.max(W.weg[i] === W.weg[j] ? W.weg[j] : Math.min(W.weg[i], W.weg[j]), 0);
+  const li = W.dek?.[i] ? W.dek[i] - 1 : r.lev[i], lj = W.dek?.[j] ? W.dek[j] - 1 : r.lev[j];   // over een brug loop je op het brugdek
+  const dh = Math.abs(lj - li), wg = Math.max(W.weg[i] === W.weg[j] ? W.weg[j] : Math.min(W.weg[i], W.weg[j]), 0);
   if (r.zee[j]) return Infinity;
   if (r.rivier[j]) { const o = W.over[j]; if (wie === 'kar' && o !== 2) return Infinity; if (!o) return wie === 'voet' ? 6 + r.stroom[j] * 20 : Infinity; }
   if (wie === 'voet' && dh > 2) return Infinity;

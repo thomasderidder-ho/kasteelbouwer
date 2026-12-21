@@ -685,6 +685,7 @@ function eindeSeizoen() {
   G.kenStraal = Math.min(40, (G.kenStraal || 16) + 3); ontdek(s.c, G.kenStraal, G.kenStraal + 6); toonOntdekt();
   { const z = SP.betereZone(s); if (z >= 0 && s.jaar >= 1) advies('zone' + (s.jaar >> 1), `Hier is het water onzeker. Bij de plek die ik je toon is er zeker water: bouw de volgende huizen daar, dan groeit het dorp naar het water. Een put helpt ook, en de eerste jaren gaat die sneller.`, z); }
   { const rk = QS.kijkRaad(s); if (rk) { melding(`De opdracht van de raad is volbracht: ${QS.OPDRACHT[rk.opdracht].toLowerCase()}. Iedereen is trots.`); cue('herstel', { sterkte: .8 }); G.feest = 2; } }
+  if (!G.kloofAdvies && s.huizen >= 4 && !s.projecten.some(p => p.soort === 'brug')) { const m = s.boom ?? s.c; let k = -1; for (let i = 0; i < W.N && k < 0; i++) if (W.kloof?.[i] && hexD(i, m) <= 7) k = i; if (k >= 0) { G.kloofAdvies = true; advies('kloof', 'Naast het dorp loopt een kloof. Met een brug van rand tot rand is de overkant vlakbij. Kies Brug over de kloof en trek een lijn.', k); } }
   { const R = SP.kernStraal(s); if (R > 0 && !(G.kernR > 0)) advies('kern', 'Rond het plein wordt het een echte dorpskern. Daar mogen huizen voortaan tegen elkaar staan, met gedeelde muren en gevels aan het plein. Aan de rand blijven erven en tuinen.', s.boom ?? s.c, 2000); if (R !== G.kernR) { G.kernR = R; tekenWerven(s); } }
   startSeizoen(); bewaarSpel(true);
 }
@@ -733,9 +734,9 @@ function hakLog(id, cellen, opt) { (G.hakLog ||= {})[id] = [cellen, opt]; B.ingr
 function effenLog(id, cellen, opt) { (G.effenLog ||= {})[id] = [cellen, opt]; B.ingreep?.effen?.(id, cellen, opt); }
 const EFFEN = new Set(['huis', 'graanschuur', 'kalkoven', 'kapel', 'plein', 'stortbak']);
 /* ---------- bouwplaatsen: de wereld tekent wat ze kent (met eigen werkers), werf.js de rest ---------- */
-const BP = B.bouwplaats ? new Set(['hut', 'huis', 'veldmuur', 'omheining', 'put', 'terras', 'graanschuur', 'stortbak', 'kalkoven', 'uitkijk']) : null;
+const BP = B.bouwplaats ? new Set(['hut', 'huis', 'veldmuur', 'omheining', 'put', 'terras', 'graanschuur', 'stortbak', 'kalkoven', 'uitkijk', 'brug']) : null;
 const MAT_BP = { raapsteen: 'steen', steen: 'steen', leem: 'leem', hout: 'hout', takken: 'takken', zand: 'zand', kalk: 'kalk' };
-const LIJN = new Set(['veldmuur', 'omheining', 'terras']);
+const LIJN = new Set(['veldmuur', 'omheining', 'terras', 'brug']);
 /* tenten in het dorp: zolang een gezin geen hut heeft, woont het in een tent naast de bouwplaats (wereld: bouwplaats soort 'tent') */
 function woonTenten(s) { const o = []; if (G.fase !== 'spel') return o;
   for (const pr of s.projecten) { if (pr.soort !== 'hut' || pr.fase === 'klaar' || pr.later) continue;
@@ -754,6 +755,7 @@ function tekenWerven(s) {
     if (LIJN.has(pr.soort)) o.cellen = pr.cellen; else { o.cel = pr.werf; o.hoek = (pr.id * 1.3) % (Math.PI / 3); if (pr.cellen.length > 1) o.cellen = pr.cellen; }
     if (BW.PLAN[pr.soort].stadia) o.stadium = BW.stadium(pr); if (pr.ruine != null) o.ruine = pr.ruine; if (pr.soort === 'huis' || pr.soort === 'hut') { o.zone = SP.zone(s, pr.werf); { const gz = GZ.vanHuis(s, pr); if (gz) o.huishouden = gz; } if (pr.soort === 'huis') { o.kamers = pr.kamers ?? 2; if (pr.aanbouw?.length) o.aanbouw = pr.aanbouw.map(a => ({ soort: a.soort, jaar: a.jaar, cel: a.cel, klein: a.klein || false, instant: !!(a.verplaatst != null || a.klein) })); o.erf = SP.erf(s, pr); o.lagenMax = SP.lagenMax(s, pr.werf); o.lagen = Math.min(o.lagenMax, pr.lagen || 1); } } if (pr.buren?.length) o.buren = pr.buren; if (pr.molen) o.molen = pr.molen; if (pr.dakvorm) { o.dakvorm = pr.dakvorm; o.dak = pr.dak; o.gewelf = pr.dakvorm === 'gewelf'; }
     if (pr.soort === 'hut') { o.bouw = 'houtskelet'; o.dak = 'riet'; }
+    if (pr.soort === 'brug') { o.over = 'kloof'; o.dek = pr.dek; o.bouw = s.ambacht.steenkapper && (s.voorraad.kalk || 0) >= 2 ? 'steen' : 'hout'; }
     if (pr.soort === 'uitkijk') { o.hoek = SP.uitzicht(s, pr.werf).hoek; o.wit = (s.gebouwen.kalkoven || (s.voorraad.kalk || 0) >= 2) && pr.id % 3 ? 1 : 0; if (!o.cellen) o.cellen = pr.cellen; }   // borstwering gewit als er kalk is (niet elk terras)   // hout en leem met een rieten dak
     lijst.push(o); }
   lijst.push(...woonTenten(s));
@@ -1145,7 +1147,7 @@ $('ring').onclick = () => { const wz = G.wz || E.welzijn(G.s); kaart(`<h2>Hoe ga
 const GEEFT = { houthakker: 'Hout en takken uit het bos. Eerst het bos ontdekken.', raapplaats: 'Losse stenen uit een veld of van de rotsen.', leemput: 'Leem uit klei of vette aarde, voor muren van hutten en huizen.', omheining: 'Houdt de schapen bij elkaar en de geiten uit de tuin.', veldmuur: 'Stenen uit de akker op een rij: beter land en een grens.', terras: 'Maakt van een helling vlak land dat de regen vasthoudt.',
   put: 'Water dichtbij, ook in de zomer: minder lopen.', stortbak: 'Vangt regenwater op voor droge zomers.', graanschuur: 'Een voorraad voor slechte jaren.', akker: 'Graan: brood voor iedereen.', tuin: 'Groenten. Heeft water dichtbij nodig.',
   weide: 'Gras voor schapen en geiten: melk, kaas, wol.', plein: 'Een plek om samen te komen, met schaduw.', hut: 'Een eerste dak voor een gezin. Snel gebouwd.', huis: 'Een stevig huis van steen: warmer en droger dan een hut.',
-  weg: 'Een gelegde weg: sneller lopen, ook met de ezel.', kalkoven: 'Brandt kalksteen tot kalk: voor mortel en witsel.', kapel: 'Een plek voor feesten en stilte.', uitkijk: 'Een terras aan de dorpsrand met een wijd uitzicht: banken, een borstwering en een schaduwboom.' };
+  weg: 'Een gelegde weg: sneller lopen, ook met de ezel.', kalkoven: 'Brandt kalksteen tot kalk: voor mortel en witsel.', kapel: 'Een plek voor feesten en stilte.', brug: 'Een brug over een kloof, van rand tot rand: de overkant komt dichtbij.', uitkijk: 'Een terras aan de dorpsrand met een wijd uitzicht: banken, een borstwering en een schaduwboom.' };
 for (const [k, W] of Object.entries(WP.WERK)) GEEFT[k] = `De werkplaats van de ${BW.AMBACHT[W.amb].naam.toLowerCase()}: ${BW.AMBACHT[W.amb].geeft}. Staat ${W.waar}.`;
 const MATBRON = { raapsteen: 'een plek om stenen te rapen, of oude ruïnes', steen: 'blokken uit een groeve', hout: 'een houthakkersplek in het bos', takken: 'een houthakkersplek', leem: 'een leemput bij klei of vette aarde', zand: 'van het strand of uit de bedding', kalk: 'uit de kalkoven of van de handelaar' };
 const AMBWANNEER = { visser: 'vanaf het tweede jaar, met 16 mensen', zoutwinner: 'als er een visser is en 22 mensen', molenaar: 'met 26 mensen en vijf akkers', olieperser: 'met 28 mensen', imker: 'vanaf het derde jaar, met 20 mensen', weefster: 'met 24 mensen en drie weides', houtskoolbrander: 'met 32 mensen en bos op het eiland', groevewerker: 'als er een groeve is en het dorp 18 mensen telt', steenkapper: 'met een groeve en 24 mensen', kalkbrander: 'zodra er een kalkoven staat', metselaar: 'met een kalkbrander en 26 mensen', pleisteraar: 'zodra er een metselaar is',
@@ -1179,7 +1181,7 @@ window.KS.grot = id => { const g = GROTTEN.find(x => x.id === id); if (g) { g.ge
 /* ---------- de dorpsboom: bij het stichten plant het dorp een eikje dat uitgroeit tot schaduwboom ---------- */
 function boomPlek(s) {
   const kand = LAND.filter(i => hexD(i, s.c) >= 2 && hexD(i, s.c) <= 6 && R.bouwbaar[i] && R.helling[i] <= 1 && !VAST.has(W.kind[i]) && !s.cellen.has(i) && !s.projecten.some(p => (p.cellen || [p.werf]).includes(i))).sort((a, b) => R.helling[a] - R.helling[b] || hexD(a, s.c) - hexD(b, s.c) || a - b).slice(0, 24);
-  let best = null; for (const c of kand) { const pl = B.dorpsboom?.plein?.(c, 46)?.filter(j => hexD(j, c) <= 5 && !s.projecten.some(p => (p.cellen || [p.werf]).includes(j))) || []; const sc = pl.filter(j => hexD(j, c) <= 3).length * 1.5 + pl.length * .5 - hexD(c, s.c) * .5; if (!best || sc > best.sc) best = { c, pl, sc }; }   // samenhangend rond de boom, geen smalle strook
+  let best = null; for (const c of kand) { const pl = B.dorpsboom?.plein?.(c, 32)?.filter(j => hexD(j, c) <= 5 && !s.projecten.some(p => (p.cellen || [p.werf]).includes(j))) || []; const sc = pl.filter(j => hexD(j, c) <= 3).length * 1.5 + pl.length * .5 - hexD(c, s.c) * .5; if (!best || sc > best.sc) best = { c, pl, sc }; }   // samenhangend rond de boom, geen smalle strook
   return best;
 }
 function plantBoom(s, soort = 'steeneik') {

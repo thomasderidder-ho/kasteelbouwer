@@ -140,7 +140,13 @@ export const LANDNEE = { akker: 'Hier is de grond te mager, te steil of te nat v
 export function plekFout(s, soort, i, ctx = {}) {
   const w = s.w, r = s.r, k = w.kind[i], hd = (a, b) => hexD(w, a, b);
   if (soort === 'burchtpuin') return ctx.poort != null && hd(i, ctx.poort) <= 2 ? null : 'Tik bij de poort van de oude burcht.';
+  if (soort === 'brug') return i < 0 || k === K.ZEE ? 'Daar is de zee.' : s.dist[i] > 26 ? 'Te ver van het dorp.' : s.projecten.some(p => p.fase !== 'klaar' && p.cellen.includes(i)) ? 'Daar wordt al gebouwd.' : null;
   if (i < 0 || k === K.ZEE || k === K.RIVIER || VAST.has(k)) return 'Daar staat al iets of het is water.';
+  // kloven (Thomas 21 dec 21:18): niets bouwen in de kloof, en geen huis, schuur of tuinmuur die over de rand hangt
+  if (w.kloof?.[i] && !BW.PLAN[soort]?.land) return 'Dat is een kloof. Daar kan je niet bouwen. Over de kloof kan wel een brug.';
+  if (w.kloof?.[i] && BW.PLAN[soort]?.land && soort !== 'bosrust') return 'In de kloof is het te steil en te donker voor een veld.';
+  if (!BW.PLAN[soort]?.land && !['weg', 'pad', 'uitkijk'].includes(soort) && randKloof(s, i)) return 'Te dicht bij de rand van de kloof: de muren zouden over de rand hangen. Een stapje verder kan het.';
+  if (['veldmuur', 'omheining', 'tuin'].includes(soort) && randKloof(s, i, 3)) return 'Hier valt het land steil weg. Een muur of tuin zou er over de rand hangen.';
   if ((ctx.ruines || []).includes(i) && !(soort === 'huis' && (ctx.ruinesKlein || []).includes(i))) return soort === 'huis' ? 'Daar liggen oude muren die de bewoners nog niet kennen.' : 'Daar liggen de oude muren. Een stenen huis kan erop verder bouwen.';
   if (s.boom != null && hd(s.boom, i) <= 1 && !BW.PLAN[soort]?.land) return 'Daar groeit de dorpsboom: hij heeft ruimte nodig.';
   if (s.pleinVrij?.includes(i) && !BW.PLAN[soort]?.land && !['plein', 'kapel', 'fontein', 'markt', 'weg', 'pad'].includes(soort)) return 'Hier blijft het plein rond de dorpsboom vrij. Daar komen later de jaarmarkten.';
@@ -156,11 +162,11 @@ export function plekFout(s, soort, i, ctx = {}) {
     if (soort === 'huis' && zn === 'kern') {   // in de kern mogen huizen tegen elkaar en aan het plein staan, als er een doorgang blijft
       if (w.nb[i].includes(s.boom)) return 'Daar groeit de dorpsboom: hij heeft ruimte nodig.';
       const vrij = w.nb[i].filter(j => !vast(j) && w.kind[j] !== K.ZEE && w.kind[j] !== K.RIVIER).length;
-      if (vrij < 2) return 'Zo zit het huis helemaal ingesloten. Laat aan minstens één kant een doorgang.';
+      if (vrij < Math.min(richt(s, i).doorgang, w.nb[i].length)) return 'Zo zit het huis helemaal ingesloten. Laat aan minstens één kant een doorgang.';
       if (w.nb[i].some(j => s.projecten.some(p => (VUIL.has(p.soort) || BW.PLAN[p.soort]?.werk) && p.werf === j))) return 'In de kern mag een huis tegen een ander huis, maar niet tegen een oven of werkplaats.';
       if (w.nb[i].some(j => s.projecten.some(p => (p.soort === 'huis' || p.soort === 'hut') && p.werf === j))) return 'Zo staan de huizen op elkaar. Eén cel verder kan het huis met een muur tegen het buurhuis aansluiten.';   // een huis van 5,8 × 4,7 m beslaat ook zijn buurcellen: aansluiten = 2 cellen tussen de middens
       if (teDicht(s, i, vast)) return 'Hier wordt het te dicht. Laat open ruimte voor een pleintje, een boom of een tuin.'; }
-    else if (soort === 'huis' && zn !== 'kern' && s.projecten.some(p => (p.soort === 'huis' || p.soort === 'hut') && p.werf !== i && hd(p.werf, i) <= OPEN.randAfstand - 1)) return 'Aan de rand krijgt elk huis een eigen erf met een tuin. Zet het iets verder van het buurhuis.';
+    else if (soort === 'huis' && zn !== 'kern' && s.projecten.some(p => (p.soort === 'huis' || p.soort === 'hut') && p.werf !== i && hd(p.werf, i) <= richt(s, i).randAfstand - 1)) return 'Aan de rand krijgt elk huis een eigen erf met een tuin. Zet het iets verder van het buurhuis.';
     else if (soort === 'huis' && w.nb[i].some(j => vast(j) || s.pleinVrij?.includes(j) || j === s.boom)) return 'Aan de rand van het dorp heeft een huis ruimte rond zich nodig: een erf en een tuin. Dichter bij het plein mogen huizen tegen elkaar.';
     if (soort !== 'huis' && soort !== 'hut' && !ctx.onteigen) { const pv = GZ.prive(s, i, erf); if (pv && (pv.aanbouw || zn !== 'kern')) return `Hier ligt het erf van de familie ${pv.naam || ''}${pv.aanbouw ? ` met hun ${pv.aanbouw}` : ''}. Je kan dit stuk onteigenen: dan bouwen ze meteen ergens anders.`; }
     if (soort !== 'huis' && w.nb[i].some(huisBij) && zn !== 'kern' && !ctx.onteigen) return 'Te dicht bij een huis. Laat er wat ruimte rond.'; }
@@ -236,7 +242,17 @@ export function ontdekking(s) {
    Kern: binnen 2 cellen rond een nieuw huis blijft minstens OPEN.kern van het land open (straatjes, pleintjes, bomen, hoven).
    Rand: huizen staan minstens OPEN.randAfstand cellen uit elkaar, zodat elk huis een eigen ring van erf en tuin heeft.
    erf(s, p) = de vrije buurcellen van een huis: daar tekent de wereld het erf, de tuin en een boom. */
-export const OPEN = { kern: .4, randAfstand: 6, toegang: 2, val: 6, valBereik: 6 };
+export const OPEN = { kern: .3, randAfstand: 6, toegang: 2, val: 6, valBereik: 6, doorgang: 4 };
+/* Richtwaarden, geen dwang (Thomas 21 dec 21:16, uit de dorpsplanner: "zal steeds afhankelijk zijn van context").
+   De getallen in OPEN gelden op vlak, ruim land. Op een helling of waar weinig bouwgrond is, schuiven de huizen dichter:
+   randhuizen tot de helft dichter (minstens 3), de kern iets voller, een doorgang van 3 vrije buren volstaat. */
+export function richt(s, i) {
+  const w = s.w, r = s.r, hel = r.helling?.[i] || 0, rond = new Set([i]);
+  for (let k = 0; k < 3; k++) for (const c of [...rond]) for (const j of w.nb[c]) rond.add(j);
+  const land = [...rond].filter(j => w.kind[j] !== K.ZEE && w.kind[j] !== K.RIVIER), goed = land.filter(j => r.bouwbaar?.[j] !== 0 && (r.helling?.[j] || 0) <= 1).length / Math.max(1, rond.size);
+  const krap = (hel >= 2 ? .6 : hel >= 1 ? .85 : 1) * (goed < .35 ? .65 : goed < .55 ? .85 : 1);
+  return { randAfstand: Math.max(3, Math.round(OPEN.randAfstand * krap)), kern: OPEN.kern * (krap < .8 ? .7 : 1), doorgang: krap < .8 ? 3 : OPEN.doorgang, krap };
+}
 /* Uitzicht van een cel: hoeveel meter het land binnen valBereik cellen wegvalt en in welke richting (hoek = atan2(dz, dx) in wereldmeters,
    naar de laagste cel). Een uitkijkterras vraagt minstens OPEN.val meter val. */
 export function uitzicht(s, i) {
@@ -265,19 +281,21 @@ function teDicht(s, i, vast) {
   const w = s.w, rond = []; for (const j of w.nb[i]) for (const k of [j, ...w.nb[j]]) if (!rond.includes(k)) rond.push(k);
   const land = rond.filter(j => w.kind[j] !== K.ZEE && w.kind[j] !== K.RIVIER);
   const bebouwd = land.filter(j => j === i || vast(j) || j === s.boom).length;
-  return land.length >= 6 && 1 - bebouwd / land.length < OPEN.kern;
+  return land.length >= 6 && 1 - bebouwd / land.length < richt(s, i).kern;
 }
 export const onteigenbaar = (s, soort, i) => soort !== 'huis' && soort !== 'hut' && !!GZ.prive(s, i, erf);
 export const onteigen = (s, cellen) => GZ.onteigen(s, cellen, lagenMax, erf);
+/* ligt cel i aan een steile rand (een buur minstens 'val' niveaus lager, of een kloof ernaast)? */
+export function randKloof(s, i, val = 2) { const r = s.r, w = s.w; return w.nb[i].some(j => w.kloof?.[j] || r.lev[i] - r.lev[j] >= val); }
 export function erf(s, p) {
   const w = s.w, bezet = j => s.projecten.some(q => !BW.PLAN[q.soort]?.land && q.soort !== 'weg' && q.soort !== 'pad' && q !== p && (q.werf === j || q.cellen.includes(j)));
-  return w.nb[p.werf].filter(j => w.kind[j] !== K.ZEE && w.kind[j] !== K.RIVIER && !VAST.has(w.kind[j]) && !bezet(j) && j !== s.boom && !s.pleinVrij?.includes(j) && !p.cellen.includes(j));
+  return w.nb[p.werf].filter(j => w.kind[j] !== K.ZEE && w.kind[j] !== K.RIVIER && !VAST.has(w.kind[j]) && !w.kloof?.[j] && Math.abs(s.r.lev[j] - s.r.lev[p.werf]) <= 1 && !randKloof(s, j, 3) && !bezet(j) && j !== s.boom && !s.pleinVrij?.includes(j) && !p.cellen.includes(j));
 }
 const VUIL = new Set(['kalkoven', 'oven', 'houthakker', 'leemput', 'raapplaats', 'meiler']);   // rook, stof of lawaai: niet tegen een woning
 export function kernStraal(s) {
   const n = s.projecten.filter(p => (p.soort === 'huis' || p.soort === 'hut') && p.fase === 'klaar').length;
   if (n < 6) return 0; const m = s.boom ?? s.c, plein = Math.max(1, ...(s.pleinVrij || []).map(c => hexD(s.w, c, m)));   // de kern begint aan de rand van het plein
-  return Math.min(plein + 7, plein + .5 + Math.sqrt(n) * .55);
+  return Math.min(plein + 7, plein + .5 + Math.sqrt(n) * .5);   // dorpsplanner: a .5, b .5, max +7
 }
 export function zone(s, i) {
   const m = s.boom ?? s.c, R = kernStraal(s), d = hexD(s.w, i, m);
