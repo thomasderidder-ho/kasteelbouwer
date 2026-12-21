@@ -179,18 +179,21 @@ export const WENS = {
   wonen: { tekst: 'Wij hebben meer huizen nodig.', projecten: ['huis', 'hut'] },
   werk: { tekst: 'Wij willen iets maken om te verkopen.', projecten: ['kalkoven', 'oven', 'looierij', 'oliepers', 'steiger'] },
 };
+export const MAXWENS = 3;
 export function wensen(s) {
-  const o = [], m = s.mensen, v = s.voorraad, wz = s.welzijn;
-  if (s.zelfHuizen === false && s.huizen * s.p.huis.plaats < s.mensen + 2) o.push('wonen');
+  // de dringendste eerst; de bewoners vragen hoogstens MAXWENS dingen tegelijk
+  const o = [], m = s.mensen, v = s.voorraad, wz = s.welzijn, plein = s.mem?.plein || s.gebouwen.plein;
   if (!waterOk(s) || waterZekerheid(s) < .7 || (!s.gebouwen.put && s.bron.d > 3)) o.push('water');
+  if (s.zelfHuizen === false && s.huizen * s.p.huis.plaats < s.mensen + 2) o.push('wonen');
   if (s.honger > .02 || v.graan < m * .6 || !s.gebouwen.graanschuur && m > 15) o.push('voorraad');
+  if (s.koudJaar) o.push('warmte');
   if (wz && wz.rust < .45) o.push('rust');
   if (m > 25 && !s.gebouwen.kapel && !s.gebouwen.fontein && !(s.mem?.plein && m < 60)) o.push('samen');
   if (handelsToegang(s) < .7 && m > 20) o.push('verbonden');
-  if (s.koudJaar) o.push('warmte');
-  if (m > 30 && ambachten(s) < 1 + m / 60) o.push('werk');
-  if (m > 95 && !s.gebouwen.muur) o.push('aanzien');
-  return o;
+  // werk en aanzien pas als er een antwoord op bestaat: een plein en de eerste ambachten
+  if (m > 30 && plein && ambachten(s) < 1 + m / 60) o.push('werk');
+  if (m > 95 && plein && ambachten(s) >= 1 && !s.gebouwen.muur) o.push('aanzien');
+  return o.slice(0, MAXWENS);
 }
 export function steun(s, k) {
   const match = (s.wensen || []).some(w => WENS[w].projecten.includes(k)), g = GEBOUW[k];

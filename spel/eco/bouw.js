@@ -92,16 +92,38 @@ export function plan(s, soort, cellen, opt = {}) {
   for (const [m, a] of Object.entries(P.per || {})) nodig[m] = +(a * n).toFixed(2);
   for (const [m, a] of Object.entries(P.vast || {})) nodig[m] = (nodig[m] || 0) + a;
   const arbeid = P.arbeid * (P.per ? n : 1) * (s.ambacht[P.beter] ? .8 : 1);
+  // op een plek met onzeker water helpen de bewoners de eerste jaren extra bij een put
+  const arbeidPut = soort === 'put' && s.bron.soort < 2 && s.jaar < 3 ? .6 : 1;
   // steunen de bewoners het? een gevraagd plan wel; anders hangt het af van het vertrouwen
   const st = E.steun(s, P.eco || soort), gevraagd = (s.wensen || []).includes(P.wens);
   if (!gevraagd && st.waarde < st.nodig && !opt.toch && !P.altijd) return { ok: false, waarom: 'De bewoners zien het nut nog niet.', steun: st };
+  // te veel tegelijk? eerst zeggen de bewoners dat het veel wordt; na een paar keer zijn er gewoon geen handen meer vrij
+  if (!opt.proef && !opt.start && !opt.zelf) { const d = drukte(s); if (d.niveau === 2) return { ok: false, waarom: 'Er zijn geen handen meer vrij. Laat eerst iets afwerken, of blaas iets af.', drukte: d }; }
   s.volgId = Math.max(s.volgId || 0, ...s.projecten.map(p => p.id)) + 1;
   const pr = { id: s.volgId, soort, naam: P.naam, cellen: [...cellen], werf: opt.werf ?? cellen[0], fase: 'uitzetten',
-    nodig, aanwezig: Object.fromEntries(Object.keys(nodig).map(m => [m, 0])), arbeid, gedaan: 0, lagen: P.lagen, laag: 0, gevraagd, gestart: { jaar: s.jaar, seizoen: s.seizoen } };
+    nodig, aanwezig: Object.fromEntries(Object.keys(nodig).map(m => [m, 0])), arbeid: arbeid * arbeidPut, gedaan: 0, lagen: P.lagen, laag: 0, gevraagd, gestart: { jaar: s.jaar, seizoen: s.seizoen } };
   if (P.vast && !opt.proef) for (const c of cellen) if (s.cellen.has(c)) E.laat(s, c); // het dorp groeit over zijn velden
   pr.bronnen = zoekBronnen(s, pr);
   s.projecten.push(pr);
-  return { ok: true, project: pr, raming: raming(s, pr) };
+  let waarschuwing = null;
+  if (!opt.proef && !opt.start && !opt.zelf) { const d = drukte(s); if (d.niveau >= 1) { s.teveel = (s.teveel || 0) + 1; waarschuwing = `De bewoners zuchten: dat wordt veel. Er ligt nu werk voor ${d.tekst}.`; } }
+  return { ok: true, project: pr, raming: raming(s, pr), waarschuwing };
+}
+
+/* hoeveel werk ligt er, in seizoenen van de vrije handen? 0 = gaat, 1 = veel (de bewoners waarschuwen), 2 = vol (na twee waarschuwingen) */
+export const DRUK = { veel: 2, vol: 3.5, rust: 1.5 };
+export function werklast(s) {
+  let w = 0;
+  for (const pr of s.projecten) { if (pr.fase === 'klaar') continue;
+    const r = raming(s, pr), af = Object.keys(pr.nodig).length ? Object.entries(pr.nodig).reduce((a, [m, n]) => a + (n ? Math.min(1, pr.aanwezig[m] / n) : 1), 0) / Object.keys(pr.nodig).length : 1;
+    w += Math.max(0, pr.arbeid - pr.gedaan) + r.haal * (1 - af); }
+  return w / Math.max(.3, E.vrijeArbeid(s));
+}
+export function drukte(s) {
+  const z = werklast(s); if (z < DRUK.rust) s.teveel = 0;
+  const niveau = z >= DRUK.vol && (s.teveel || 0) >= 2 ? 2 : z >= DRUK.veel ? 1 : 0;
+  const t = Math.round(z * 2) / 2;
+  return { seizoenen: +z.toFixed(1), niveau, tekst: t <= 1 ? 'ongeveer een seizoen' : `ongeveer ${t} seizoenen` };
 }
 
 /* voor elk materiaal de dichtstbijzijnde bron (in reiskosten vanaf het dorp: velden en werf liggen dichtbij het centrum) */

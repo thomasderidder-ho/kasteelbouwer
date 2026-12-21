@@ -18,7 +18,8 @@ export const STAND = [
   { naam: 'nieuwe plek', ok: () => true },
   { naam: 'nederzetting', ok: s => s.huizen >= 3 },
   { naam: 'gehucht', ok: (s, wz) => s.mensen >= 20 && wz >= .55 },
-  { naam: 'dorp', ok: (s, wz) => s.mensen >= 32 && wz >= .6 && (s.gebouwen.put || s.gebouwen.stortbak || s.bron.soort === 3) && (s.mem?.plein || s.gebouwen.kapel) },
+  // dorp: genoeg mensen, zeker water, en een plek om samen te komen (of zoveel mensen dat het plein vanzelf ontstaat)
+  { naam: 'dorp', ok: (s, wz) => s.mensen >= 30 && wz >= .58 && (s.gebouwen.put || s.gebouwen.stortbak || s.bron.soort >= 2) && (s.mem?.plein || s.gebouwen.kapel || s.mensen >= 45) },
   { naam: 'bloeiend dorp', ok: (s, wz) => s.mensen >= 55 && wz >= .68 && s.gebouwen.graanschuur && (s.gebouwen.kapel || s.gebouwen.markt || s.gebouwen.fontein) },
 ];
 export const STANDZIN = { nederzetting: 'De eerste hutten staan. Dit is nu een nederzetting.', gehucht: 'Er wonen nu genoeg mensen voor een gehucht. Het leven wordt rustiger.', dorp: 'Met water dichtbij en een plek om samen te komen is het nu een echt dorp.', 'bloeiend dorp': 'Volle schuren, een plek voor feesten: het dorp bloeit.' };
@@ -35,7 +36,26 @@ function naKlaar(s, pr) {
   const P = BW.PLAN[pr.soort]; pr.afT = s.jaar * 4 + s.seizoen;
   if (pr.soort === 'weg') { for (const i of pr.cellen) if (!s.r.rivier?.[i]) s.W.weg[i] = Math.max(s.W.weg[i], 2); E.herreken(s); }
   if (pr.gevraagd && !P.win && !P.land) s.wensen = (s.wensen || []).filter(w => w !== P.wens);
-  return { soort: 'klaar', pr, wens: pr.gevraagd ? P.wens : null };
+  const water = (pr.soort === 'hut' || pr.soort === 'huis') ? naarWater(s, pr.werf) : null;
+  return { soort: 'klaar', pr, wens: pr.gevraagd ? P.wens : null, water };
+}
+/* het dorp groeit naar het water: een nieuw huis vlak bij betere bron of een rivier maakt die het water van het dorp.
+   Zo kun je een slechte plek te boven komen door verder te bouwen in de goede richting. */
+export function naarWater(s, huis) {
+  const w = s.w, r = s.r, b = s.bron; let best = null;
+  for (let i = 0; i < r.N; i++) { const st = r.waterSoort[i]; if (!st || st <= b.soort) continue; if (Math.abs(s.dist[i] - s.dist[huis]) > 4) continue; const d = hexD(w, huis, i); if (d > 3) continue;
+    if (!best || st > best.soort || (st === best.soort && d < best.d)) best = { soort: st, d, cel: i }; }
+  if (!best) return null;
+  const zeker = best.soort === 2 ? (r.bronnen?.find(q => hexD(w, q.cel, best.cel) <= 2)?.zeker ?? .6) : 1;
+  s.bron = { ...b, soort: best.soort, d: Math.max(1, best.d + 1), cel: best.cel, zeker, via: huis };
+  s.kroniek.push({ jaar: s.jaar, wat: best.soort === 3 ? 'Met de nieuwe huizen bij de rivier heeft het dorp nu water het hele jaar' : 'Met de nieuwe huizen bij de bron haalt het dorp nu daar zijn water' });
+  return { cel: best.cel, soort: best.soort };
+}
+/* waar zou het beter wonen zijn? de dichtste goede plek (plekkenkaart) binnen bereik van het dorp */
+export function betereZone(s) {
+  if (s.bron.soort >= 3 || (s.bron.soort === 2 && s.bron.zeker >= .6)) return -1;
+  let best = -1; for (let i = 0; i < s.r.N; i++) if (s.dist[i] >= 3 && s.dist[i] <= 20 && plekKlasse(s.r, i).k === 3 && (best < 0 || s.dist[i] < s.dist[best])) best = i;
+  return best;
 }
 
 export function winOp(s, cel, mat) {
@@ -123,3 +143,15 @@ export function dichtstePlek(s, soort, ctx = {}, behalve = -1) { let b = -1; for
 
 /* een nieuw dorp zoals het scherm het sticht: in de lente, zonder huizen, de bewoners bouwen niet zelf */
 export function nieuwDorp(w, r, cel, seed) { const s = E.sticht(w, r, cel, seed, {}); BW.bouwLaag(s); s.seizoen = 2; s.ezels = 1; s.zelfHuizen = false; s.huizen = 0; return s; }
+
+/* ---------- de plekkenkaart: achter de schermen weet het spel wat een goede, matige of slechte woonplek is ----------
+   De verkenners vertellen het onderweg (ballonnen met een kleur) en bij het kiezen van een plek.
+   3 goed, 2 matig, 1 slecht, 0 geen woonplek (zee, rivier, te steil). */
+export const KLASSE = ['', 'slecht', 'matig', 'goed'];
+export function plekKlasse(r, i) {
+  if (!r.bouwbaar[i] || r.helling[i] > 2) return { k: 0, waarom: '' };
+  const wz = r.waterZeker[i], vlak = r.helling[i] <= 1, grond = r.grond[i];
+  if (wz >= .5 && vlak && grond >= .3) return { k: 3, waarom: r.waterSoort[i] === 3 ? 'Goede plek: een rivier en vlak land' : 'Goede plek: zeker water en vlak land' };
+  if (wz < .2) return { k: 1, waarom: r.waterSoort[i] === 1 ? 'Een beek die in de zomer droogvalt' : 'Geen zeker water dichtbij' };
+  return { k: 2, waarom: wz < .5 ? 'Water, maar onzeker in de zomer' : !vlak ? 'Water, maar steil land' : 'Water, maar arme grond' };
+}

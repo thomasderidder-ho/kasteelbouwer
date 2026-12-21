@@ -40,6 +40,10 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .label .balk span{display:block;height:100%;background:var(--accent2)}
 .label .wacht{color:#ffd9a0;white-space:normal;max-width:220px}
 .plek{position:fixed;z-index:4;transform:translate(-50%,-100%);width:40px;height:40px;border-radius:50%;background:var(--accent);color:#fff;font-weight:700;display:grid;place-items:center;border:3px solid #fff;box-shadow:0 4px 14px rgba(0,0,0,.3);cursor:pointer}
+.ballon{position:fixed;z-index:4;transform:translate(-50%,-100%);max-width:170px;padding:4px 9px;border-radius:11px;font-size:12px;font-weight:600;line-height:1.25;color:#1d2328;background:rgba(255,255,255,.92);border-left:5px solid #888;box-shadow:0 3px 10px rgba(0,0,0,.22);cursor:pointer;pointer-events:auto}
+.ballon.k3{border-color:#2f8f4e}.ballon.k2{border-color:#e2a65e}.ballon.k1{border-color:#b5562f}
+.raad{padding:6px 10px;border-radius:10px;border-left:5px solid #888;background:rgba(0,0,0,.035)}.raad.k3{border-color:#2f8f4e}.raad.k2{border-color:#e2a65e}.raad.k1{border-color:#b5562f}
+#melding .weiger{display:flex;gap:10px;align-items:center;text-align:left}#melding .icoon{flex:none;color:#8a3a1e;background:#fff;border-radius:50%;padding:3px}
 #advies{position:fixed;left:50%;top:16px;transform:translateX(-50%);z-index:6;max-width:min(560px,calc(100% - 420px));display:flex;gap:10px;align-items:center;padding:8px 14px 8px 8px;font-size:14px;cursor:pointer;transition:opacity .5s}
 #advies.weg{opacity:0;pointer-events:none}
 #advies .gezicht{flex:none;width:30px;height:30px;border-radius:50%;background:#c98a5a;color:#fff;display:grid;place-items:center;font-weight:700}
@@ -78,6 +82,8 @@ svg.kunde .ln{stroke:#2f6f62;stroke-width:3}svg.kunde .ln.open{stroke:#2f6f62;st
 @media (max-width:600px){#top{right:96px;padding:8px 12px}#top .sub{font-size:12px}.lang{display:none}#dagen{gap:3px;padding:0 4px}#dagen i{width:7px;height:7px}#dock .knop{padding:0 14px}#top h1{font-size:17px}#ring{width:62px;height:62px}#rechts{top:86px}#dock{bottom:10px}.kaart{padding:16px}#zij{left:16px;right:16px;top:auto;bottom:84px;width:auto}#melding{bottom:84px}}
 .werkrij{display:grid;grid-template-columns:1fr auto auto;gap:6px 8px;align-items:center;padding:8px 0;border-top:1px solid rgba(0,0,0,.07)}
 .werkrij small{display:block;color:#5b6168;font-size:12px}.werkrij .balk{grid-column:1/-1}
+.last{margin:6px 0 4px}.last small{color:#5b6168;font-size:12px}.last .balk{height:7px;border-radius:4px;background:rgba(0,0,0,.08);overflow:hidden;margin-top:4px}.last .balk span{display:block;height:100%}
+.teken-rood{color:#8a3a1e}
 .mini{min-height:36px;padding:0 10px;border-radius:10px;background:rgba(255,255,255,.75);border:1px solid rgba(0,0,0,.08);font-weight:600}
 .boek h3{margin:14px 0 4px;font-size:13px;letter-spacing:.06em;color:#5b6168}.recept{padding:8px 0;border-top:1px solid rgba(0,0,0,.07)}.recept small{display:block;color:#5b6168;font-size:12.5px;line-height:1.35}.recept.dicht b{color:#8a8f94}.recept .ok{color:var(--accent);font-weight:700;font-size:11px;margin-left:6px}.boek{max-height:min(52vh,calc(100vh - 330px));overflow:auto}
 </style></head>
