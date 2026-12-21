@@ -59,7 +59,8 @@ function speel(eiland, type) {
     if (T.queesten) { const q = QS.aanbod(s); if (q) { QS.aanvaard(s, q.id); const P = BW.PLAN[q.plan]; if (P.per) { const c = []; for (let i = 0; i < w.N && c.length < 4; i++) if (s.dist[i] >= 2 && s.dist[i] <= (q.plan === 'bosrust' ? 15 : 6) && !SP.plekFout(s, q.plan, i, {}) && (BW.PLAN[q.plan].gebruik ? E.kanGebruik(s, i, BW.PLAN[q.plan].gebruik) : true) && (!c.length || w.nb[c.at(-1)].includes(i))) c.push(i); if (c.length) plan(q.plan, c); } else plaats(q.plan); } }
     if (T.raad) { const k = QS.raadKeuzes(s); if (k) QS.kiesOpdracht(s, k[0]); }
     const vrij = Math.max(0, E.vrijeArbeid(s));
-    for (let d = 0; d < BW.DAGEN; d++) { const { gebeurt } = SP.speeldag(s, vrij);
+    // het spel begint in de Groeitijd, vier dagen in het lentekwartaal
+    for (let d = z === 0 ? (s.jdag - 20) : 0; d < BW.DAGEN; d++) { const { gebeurt } = SP.speeldag(s, vrij);
       QS.kijkQueeste(s); for (const g of gebeurt) if (g.soort === 'uitgeput') { const c = SP.dichtstePlek(s, g.winSoort, {}, g.cel); if (c >= 0) { plan(g.winSoort, [c]); verhuis.push(g.winSoort); } } }
     const { gebeurt } = SP.seizoenEinde(s); QS.kijkRaad(s);
     SP.standVan(s, E.welzijn(s).totaal);

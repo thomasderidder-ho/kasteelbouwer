@@ -9,6 +9,7 @@
    Gebeurtenis: { soort, ... } met soort 'klaar' | 'uitgeput' | 'ambacht' | 'kroniek' | 'schip' | 'geenPlaats' | 'vertrek' | 'stand' | 'oogst'. */
 import * as H from './handel.js';
 import * as WP from './werkplaats.js';
+import * as KL from './kalender.js';
 import * as E from './eco.js';
 import * as BW from './bouw.js';
 import { bewoners } from './bots.js';
@@ -82,6 +83,8 @@ export function speeldag(s, vrij) {
   for (const pr of s.projecten) if (pr.fase === 'klaar' && !klaarVoor.has(pr.id)) gebeurt.push(naKlaar(s, pr));
   const vracht = new Map(); for (const h of hand) if ((h.wie === 'drager' || h.wie === 'ezel') && s.win?.has(h.van)) vracht.set(h.van, h.last);
   for (const [cel, m] of vracht) { const g = winGebruik(s, cel, m); if (g) gebeurt.push(g); }
+  // de kalender: een dag verder; begint er een nieuw van de zes seizoenen, dan gebeurt wat bij die overgang hoort
+  s.jdag = (KL.jdag(s) + 1) % KL.JAAR; if (s.jdag % KL.DAGEN6 === 0) gebeurt.push(...zesdeOvergang(s, KL.zesde(s.jdag)));
   return { hand, vracht, gebeurt };
 }
 
@@ -96,20 +99,28 @@ export function lenteSchip(s) {
 /* soort van een kroniekregel, voor muziek en tekens (één plek in plaats van zoeken in de tekst op het scherm) */
 export function soortVan(wat) { const t = wat.toLowerCase(); return /droog/.test(t) ? 'droogte' : /overstro|water/.test(t) ? 'overstroming' : /storm/.test(t) ? 'storm' : /vestigt/.test(t) ? 'ambacht' : /vertrek/.test(t) ? 'vertrek' : 'herstel'; }
 
-/* het einde van een seizoen, in een vaste volgorde */
+/* de overgang naar een nieuw van de zes seizoenen (k = het nieuwe): wat het vorige opleverde, en wat het nieuwe brengt.
+   Groeitijd: de zee is open, het schip komt met mensen en handelaars. Oogsttijd: het schip vaart weg. */
+export function zesdeOvergang(s, k) {
+  const k0 = s.kroniek.length, oud = (k + 5) % 6, gebeurt = [{ soort: 'zesde', k, naam: KL.ZES[k].naam }];
+  gebeurt.push(...WP.seizoen(s, oud, BW.KU));
+  if (k === 3) { const sch = lenteSchip(s); gebeurt.push({ soort: 'schip', ...sch, handel: H.komen(s) }); if (sch.wil > sch.n) gebeurt.push({ soort: 'geenPlaats', n: sch.wil - sch.n });
+    if (s.vertrokken) gebeurt.push({ soort: 'vertrek', n: s.vertrokken }); }
+  if (k === 4) H.weg(s);
+  if (k === 5) gebeurt.push({ soort: 'oogst' });   // het einde van de Oogsttijd: feest
+  for (const x of s.kroniek.slice(k0)) if (!gebeurt.some(g => g.zin === x.wat)) gebeurt.push({ soort: 'kroniek', wat: x.wat, aard: soortVan(x.wat) });
+  return gebeurt;
+}
+
+/* het einde van een kwartaal (de landbouw in eco.js), in een vaste volgorde */
 export function seizoenEinde(s, opt = {}) {
   const k0 = s.kroniek.length, z = s.seizoen, mensen0 = s.mensen, gebeurt = [];
   const amb = BW.nieuweAmbachten(s); BW.KU.seizoen(s); E.seizoen(s); if (opt.bewoners !== false) bewoners(s);
   if (amb) gebeurt.push({ soort: 'ambacht', amb });
-  gebeurt.push(...WP.seizoen(s, z, BW.KU));
   if (s.seizoen === 2) s.wensen = E.wensen(s);
   for (const k of s.kroniek.slice(k0)) gebeurt.push({ soort: 'kroniek', wat: k.wat, aard: soortVan(k.wat) });
-  if (z === 3) gebeurt.push({ soort: 'oogst' });
   { const bg = E.boomGunst(s); if (z === 3 && bg.eten > 0) s.voorraad.graan = (s.voorraad.graan || 0) + bg.eten * s.mensen; if (z === 0 && bg.munten > 0) s.munten = (s.munten || 0) + bg.munten; }
   const bij = Math.round(s.mensen) - Math.round(mensen0); if (bij > 0) gebeurt.push({ soort: 'groei', n: bij });
-  if (s.seizoen === 3) H.weg(s);   // het schip vaart weg met de handelaars
-  if (s.seizoen === 2) { const sch = lenteSchip(s); gebeurt.push({ soort: 'schip', ...sch, handel: H.komen(s) }); if (sch.wil > sch.n) gebeurt.push({ soort: 'geenPlaats', n: sch.wil - sch.n });
-    if (s.vertrokken) gebeurt.push({ soort: 'vertrek', n: s.vertrokken }); }
   return { gebeurt, vorig: z };
 }
 
@@ -157,7 +168,7 @@ export function plekFout(s, soort, i, ctx = {}) {
 export function dichtstePlek(s, soort, ctx = {}, behalve = -1) { let b = -1; for (let i = 0; i < s.w.N; i++) if (i !== behalve && !plekFout(s, soort, i, ctx) && (b < 0 || s.reis.d[i] < s.reis.d[b])) b = i; return b; }
 
 /* een nieuw dorp zoals het scherm het sticht: in de lente, zonder huizen, de bewoners bouwen niet zelf */
-export function nieuwDorp(w, r, cel, seed) { const s = E.sticht(w, r, cel, seed, {}); BW.bouwLaag(s); s.seizoen = 2; s.ezels = 1; s.zelfHuizen = false; s.huizen = 0; return s; }
+export function nieuwDorp(w, r, cel, seed) { const s = E.sticht(w, r, cel, seed, {}); BW.bouwLaag(s); s.seizoen = 2; s.jdag = KL.START; s.ezels = 1; s.zelfHuizen = false; s.huizen = 0; return s; }
 
 /* ---------- de plekkenkaart: achter de schermen weet het spel wat een goede, matige of slechte woonplek is ----------
    De verkenners vertellen het onderweg (ballonnen met een kleur) en bij het kiezen van een plek.
