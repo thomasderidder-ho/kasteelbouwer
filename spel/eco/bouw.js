@@ -8,6 +8,7 @@
 import * as E from './eco.js';
 import * as KU from './kunde.js';
 import * as GA from './gaard.js';
+import * as HA from './handen.js';
 import { MEESTERS, WERK } from './werkplaats.js';
 export { KU };
 
@@ -108,6 +109,9 @@ export function plan(s, soort, cellen, opt = {}) {
   const st = E.steun(s, P.eco || soort), gevraagd = (s.wensen || []).includes(P.wens);
   if (!gevraagd && st.waarde < st.nodig && !opt.toch && !P.altijd) return { ok: false, waarom: 'De bewoners zien het nut nog niet.', steun: st };
   // te veel tegelijk? eerst zeggen de bewoners dat het veel wordt; na een paar keer zijn er gewoon geen handen meer vrij
+  // ploegen: hoeveel grote werken tegelijk kunnen lopen dit seizoen (handen.js)
+  if (!opt.start && !opt.zelf && !opt.proef && s.handenAan !== false) { const pl = HA.ploegen(s, E.werkers(s), E.vraag(s, s.seizoen)), g = HA.gewicht({ soort, arbeid }, P), b = HA.bezet(s, PLAN);
+    if (g > 0 && b + g > pl + 1e-6) return { ok: false, waarom: `Alle ploegen hebben al werk (${pl === 1 ? 'er is één ploeg' : `er zijn ${pl} ploegen`} dit seizoen). Wacht tot er iets af is, of blaas iets af.`, ploegen: { pl, b } }; }
   if (!opt.proef && !opt.start && !opt.zelf) { const d = drukte(s); if (d.niveau === 2) return { ok: false, waarom: 'Er zijn geen handen meer vrij. Laat eerst iets afwerken, of blaas iets af.', drukte: d }; }
   s.volgId = Math.max(s.volgId || 0, ...s.projecten.map(p => p.id)) + 1;
   const pr = { id: s.volgId, soort, naam: P.naam, cellen: [...cellen], werf: opt.werf ?? cellen[0], fase: 'uitzetten',
@@ -128,7 +132,7 @@ export function werklast(s) {
   for (const pr of s.projecten) { if (pr.fase === 'klaar') continue;
     const r = raming(s, pr), af = Object.keys(pr.nodig).length ? Object.entries(pr.nodig).reduce((a, [m, n]) => a + (n ? Math.min(1, pr.aanwezig[m] / n) : 1), 0) / Object.keys(pr.nodig).length : 1;
     w += Math.max(0, pr.arbeid - pr.gedaan) + r.haal * (1 - af); }
-  return w / Math.max(.3, E.vrijeArbeid(s));
+  return w / Math.max(.3, E.vrijeArbeid(s) - (s.handenAan === false ? 0 : HA.last(s)));
 }
 export function drukte(s) {
   const z = werklast(s); if (z < DRUK.rust) s.teveel = 0;
@@ -163,7 +167,7 @@ export function raming(s, pr) {
 // vrij = vrije arbeid van dit seizoen (mensseizoenen). Per dag 1/12 daarvan, verdeeld over de lopende projecten in volgorde.
 export function dag(s, vrijSeizoen) {
   s.handelingen = [];
-  let budget = Math.max(0, vrijSeizoen) / DAGEN, gebruikt = 0;
+  let budget = Math.max(0, vrijSeizoen - (s.handenAan === false ? 0 : HA.last(s))) / DAGEN, gebruikt = 0;   // seizoenswerk en noden eerst (handen.js)
   for (const pr of s.projecten) {
     if (pr.fase === 'klaar' || pr.later || budget <= 1e-6) continue;   // later = gepland tijdens de uitvoering: wacht op het volgende seizoen
     // een bouwploeg heeft een grootte: meer handen dan er plaats is op de werf helpen niet (dragers tellen mee)

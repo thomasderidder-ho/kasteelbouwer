@@ -15,6 +15,7 @@ import * as HD from './eco/handel.js';
 import * as WP from './eco/werkplaats.js';
 import * as KL from './eco/kalender.js';
 import * as GA from './eco/gaard.js';
+import * as HA from './eco/handen.js';
 import { maakOpslag } from './opslag.js';
 import { verrijk } from './eco/plekken.js';
 import { maakWerf } from './werf.js';
@@ -562,6 +563,22 @@ function burchtWerk() { const s = G.s, pr = s.projecten.find(p => p.soort === 'b
   const v = pr.fase === 'klaar' ? 1 : Math.min(1, (pr.gedaan || 0) / pr.arbeid); if (Math.abs((G.puinV ?? -1) - v) > .02) { G.puinV = v; try { B.puin?.(0, v); } catch {} }
   if (pr.fase === 'klaar' && !G.burchtGemeld && s.burcht?.fase === 'open') { G.burchtGemeld = true; melding('De poort van de oude burcht is vrij. Het puin was goede steen voor het dorp.'); cue('bouwKlaar', { sterkte: .9, cel: burchtCel() }); G.feest = 2; } }
 /* na het eerste bezoek van de pottenbakkers kiest het dorp: elk jaar terug, of één blijft als vaste meester */
+/* ploegen en seizoensarbeiders (eco/handen.js) */
+const ploegNu = s => ({ pl: HA.ploegen(s, E.werkers(s), E.vraag(s, s.seizoen)), b: HA.bezet(s, BW.PLAN) });
+function ploegZin(s) { const { pl, b } = ploegNu(s), o = HA.overzicht(s, E.werkers(s), E.vraag(s, s.seizoen)), vrij = Math.max(0, Math.floor(pl - b + 1e-6));
+  return `Dit seizoen zijn er ${pl} ploegen voor groot werk (een ${o.woord === 'kalm' ? 'kalm' : o.woord === 'gewoon' ? 'gewoon' : o.woord === 'het drukst' ? 'heel druk' : 'druk'} seizoen)${b > 0 ? `; ${vrij ? `${vrij} ${vrij === 1 ? 'is' : 'zijn'} nog vrij` : 'ze hebben allemaal al werk'}` : ''}.`; }
+function toonArbeiders() { const s = G.s, a = s.arbeidersAanbod; if (!a) return; if (!$('kaart').hidden) { setTimeout(toonArbeiders, 6000); return; }
+  const kan = s.munten >= a.munten;
+  kaart(`<div class="tag">MET HET SCHIP</div><h2>Seizoensarbeiders</h2><p>Op het schip zitten ${a.n} mannen en vrouwen van de overkant die werk zoeken. Ze willen helpen tot na de oogst, voor ${a.munten} munten en hun eten. Met hen zijn er meer handen voor het grote werk.</p>${kan ? '' : `<p>Daar hebben we nu niet genoeg munten voor (${Math.floor(s.munten)}).</p>`}<div class="rij">${kan ? '<button class="knop hoofd" id="arbJa">Ze mogen meehelpen</button>' : ''}<button class="knop licht" id="arbNee">Dit jaar niet</button></div>`, 'zij');
+  if ($('arbJa')) $('arbJa').onclick = () => { HA.neemArbeiders(s, a); s.arbeidersAanbod = null; sluitKaart(); melding(`${a.n} seizoensarbeiders helpen mee tot na de oogst. ${ploegZin(s)}`); hud(); bewaarSpel(true); };
+  $('arbNee').onclick = () => { s.arbeidersAanbod = null; sluitKaart(); }; }
+window.KS.arbeiders = () => { G.s.arbeidersAanbod ||= { n: 4, munten: 8, eten: 4 }; toonArbeiders(); return G.s.arbeidersAanbod; };
+/* seizoenstaferelen (wereld: B.seizoenswerk): wat de bewoners dit seizoen buiten doen, op de echte velden */
+function taferelen(s, fase) { if (!B.seizoenswerk?.zet) return;
+  const velden = { akkers: [], gaarden: [], weiden: [], moestuinen: [] };
+  for (const [i, u] of s.cellen) { if (u === 'akker') velden.akkers.push(i); else if (u === 'tuin') velden.moestuinen.push(i); else if (u === 'weide') velden.weiden.push(i); else if (GA.isGaard(u)) velden.gaarden.push(i); }
+  const rook = s.projecten.filter(p => p.fase === 'klaar' && p.soort === 'meiler').map(p => p.werf), k = KL.zesde(KL.jdag(s));
+  try { B.seizoenswerk.zet({ zes: k, fase, velden, rook, intensiteit: Math.min(1, .25 + HA.RITME[k] / .13 * .75) }); } catch (e) { console.warn('seizoenswerk', e); } }
 function toonPloeg() { const s = G.s; if (!$('kaart').hidden) { setTimeout(toonPloeg, 6000); return; }
   kaart(`<div class="tag">DE POTTENBAKKERS</div><h2>Hoe gaan we verder met de pottenbakkers?</h2><p>De ploeg van de overkant heeft een seizoen bij ons gewerkt. Wat spreken we af?</p><div class="lijst"><button class="optie" data-ploeg="jaarlijks"><b>Elk jaar terugkomen</b><small>Ze komen elke lente en werken tot de herfst. Ze brengen nieuws en kunde mee.</small></button><button class="optie" data-ploeg="vast"><b>Eén van hen blijft</b><small>Een vaste pottenbakker het hele jaar. Hij heeft een huis nodig.</small></button></div>`, 'zij');
   document.querySelectorAll('[data-ploeg]').forEach(b => b.onclick = () => { WP.kiesPloeg(s, b.dataset.ploeg); sluitKaart(); melding(b.dataset.ploeg === 'vast' ? 'Eén pottenbakker blijft in het dorp.' : 'Volgende lente komen de pottenbakkers terug.'); bewaarSpel(); }); }
@@ -625,6 +642,7 @@ function verwerk(gebeurt) {
     if (g.soort === 'zesde') { zesdeBegin(g.k); continue; }
     if (g.soort === 'ambacht') { const wk = WP.WERK_VAN[g.amb]; advies('amb' + g.amb, `Er komt een ${BW.AMBACHT[g.amb].naam.toLowerCase()} wonen. Die kan ${BW.AMBACHT[g.amb].geeft}.${wk ? ` Richt een ${WP.WERK[wk].naam.toLowerCase()} in, ${WP.WERK[wk].waar}: kies het bij Plannen.` : ''}`, s.c); }
     else if (g.soort === 'werk') melding(g.zin);
+    else if (g.soort === 'arbeiders') setTimeout(toonArbeiders, 4000);
     else if (g.soort === 'ploeg') { melding(g.zin); if (g.vraag) setTimeout(toonPloeg, 2500); }
     else if (g.soort === 'kroniek') { if (/met het schip komen/i.test(g.wat)) continue; melding(g.wat); cue(g.aard, { sterkte: .6 }); }
     else if (g.soort === 'oogst') { cue('oogst', { sterkte: .7 }); G.feest = 2; melding('De oogst is binnen. Op het plein wordt gedanst.'); }
@@ -641,7 +659,7 @@ function verwerk(gebeurt) {
 function zesdeBegin(k) {
   const s = G.s, Z = KL.ZES[k];
   G.loopt = false; G.ritme = G.s.ritme = 'voorbereiden'; for (const pr of s.projecten) delete pr.later; tekenWerven(s); speelKnop();
-  melding(`${Z.naam} begint (${Z.maanden}). ${Z.tekst} Bereid het seizoen voor: plan wat de bewoners moeten doen, en tik dan op ▶ Begin het seizoen.`); cue(k === 3 ? 'schip' : 'herstel', { sterkte: .4 });
+  melding(`${Z.naam} begint (${Z.maanden}). ${Z.tekst} ${ploegZin(s)} Bereid het seizoen voor: plan wat de bewoners moeten doen, en tik dan op ▶ Begin het seizoen.`); taferelen(s, 'voorbereiden'); cue(k === 3 ? 'schip' : 'herstel', { sterkte: .4 });
   if (k === 4 && G.bootTerug) { G.bootTerug = false; BOOT?.zet({ fase: 'vertrekt' }); }
   if (k === 4 && !BOOT && schip.visible && G.schip.t >= 1 && !G.schip.verdwijn) { zetSchip(ankerplaats, zeeVoor(landing, 40), 30); G.schip.verdwijn = true; }
   if (!s.handel && G.kramen?.length) zetKramen(s);
@@ -914,7 +932,7 @@ function beginSpel() {
   zetSchip(ankerplaats, zeeVoor(landing, 40), 30); G.schip.verdwijn = true; BOOT?.zet({ fase: 'vertrekt' });
   if (G.grotKeuze != null) { s.huizen += 1; s.grotWoning = G.grotKeuze; s.kroniek.push({ jaar: s.jaar, wat: 'Eén gezin trekt in de droge grot bij de rotsen. Het vuur brandt aan de ingang.' }); G.grotKeuze = null; }
   advies('rapen', 'Steen halen we eerst zelf: rapen uit de weide en dragen naar de bouwplaats. Wie het vaak doet, wordt er beter in.', s.c, 4000);
-  G.ritme = s.ritme = 'uitvoeren';   // het eerste seizoen: de hutten en akkers zijn al gepland
+  G.ritme = s.ritme = 'uitvoeren'; setTimeout(() => taferelen(s, 'uitvoeren'), 500);   // het eerste seizoen: de hutten en akkers zijn al gepland
   startSeizoen(); G.dag = KL.dagInKwartaal(KL.jdag(s), s.seizoen); zetDagWeer(G.dag); zetJaartijd(G.dag, true); hud(); tekenWerven(s);
   melding(`De gezinnen beginnen aan hun hutten en zetten de eerste akkers uit. Het schip vaart terug; volgende lente komt het weer.`);
   G.loopt = true; G.t = 0; speelKnop();
@@ -967,7 +985,7 @@ function herstelSpel(o) {
   G.burchtGemeld = s.burcht?.fase === 'open'; burchtWerk();
   tekenWerven(s); loopNet(); toonTekens(); hud();
   B.naar(s.c, 45);
-  G.herstelt = false; G.loopt = false; G.ritme = s.ritme || 'voorbereiden'; speelKnop();
+  G.herstelt = false; G.loopt = false; G.ritme = s.ritme || 'voorbereiden'; speelKnop(); taferelen(s, G.ritme);
   melding(`Welkom terug in ${G.dorp.name}. ${KL.ZES[KL.zesde(KL.jdag(s))].naam} van jaar ${KL.jaarToon(s)}, dag ${KL.dagIn(KL.jdag(s)) + 1}. Tik op ▶ om verder te spelen.`);
   if (G.s.wensen?.length) setTimeout(() => toonWens(), 3000);
 }
@@ -1019,6 +1037,7 @@ function raming() {
   const vrijNu = E.vrijeArbeid(s), druk = vrijNu < .5, dr = P.start ? { niveau: 0 } : BW.drukte(s), vol = dr.niveau === 2;
   tekst($('banner'), '<span>Kijk of het plan goed is.</span>');
   kaart(`<h2>${Pl.gebruik === 'gaard' ? GA.GAARD[P.boom].naam : Pl.naam}</h2>${Pl.gebruik === 'gaard' ? gaardKeus(s, P) : ''}<ul>${bron}</ul><p>Dragen en bouwen: ${duur(ram.seizoenen)}${druk ? ', maar in dit seizoen hebben de bewoners weinig tijd. In de winter gaat het sneller.' : '.'}</p>
+  ${(() => { if (P.start) return ''; const { pl, b } = ploegNu(s), g = HA.gewicht({ soort: P.soort, arbeid: pr.arbeid }, Pl); if (!g) return ''; const vol2 = b + g > pl + 1e-6; return `<p${vol2 ? ' class="teken-rood"' : ''}>${g === 1 ? 'Dit vraagt een ploeg' : 'Een kleine klus: drie delen een ploeg'}. ${vol2 ? `<b>Alle ${pl} ploegen hebben al werk.</b> Wacht tot er iets af is, of blaas iets af.` : `Bezet: ${Math.round(b * 10) / 10} van ${pl} ploegen.`}</p>`; })()}
   ${ram.ontbreekt.length ? `<p><b>Er ontbreekt iets:</b> ${ram.ontbreekt.map(m => m === 'kalk' ? 'kalk (bouw een kalkoven of koop kalk bij de handelaar)' : MATNAAM[m]).join(', ')}. Ze beginnen wel, en wachten dan.</p>` : ''}
   ${steunt ? (gevraagd ? '<p>Dit is wat de bewoners vroegen.</p>' : '<p>De bewoners willen meehelpen.</p>') : `<p>De bewoners zien het nut nog niet.${s.wensen.length ? ` Ze vragen nu: ${s.wensen.map(w => E.WENS[w]?.tekst.replace(/^Wij willen /, '').replace(/\.$/, '')).join('; ')}.` : ''} Bouw eerst wat ze vragen; dan vertrouwen ze je meer. Je kan het toch vragen, maar dan vertrouwen ze je wat minder.</p>`}
   ${(() => { const mis = [...new Set(Object.entries(pr.bronnen).filter(([m, b]) => !b && WINVOOR[m]).map(([m]) => WINVOOR[m]))]; return mis.length && !P.start ? `<p>Zonder die plek wacht dit werk. Richt ze eerst in:</p><div class="rij">${mis.map(w => `<button class="knop licht" data-eerstwin="${w}">${BW.PLAN[w].naam}</button>`).join('')}</div>` : ''; })()}
@@ -1042,7 +1061,7 @@ function speelKnop() { $('speel').innerHTML = G.loopt ? '❚❚<span class="lang
 /* het ritme van een seizoen: eerst voorbereiden (de wereld leeft, de speldag staat stil, je plant), dan uitvoeren (8 dagen werk).
    Wat je tijdens de uitvoering plant, zetten de bewoners klaar voor het volgende seizoen (Thomas 21 dec). */
 function beginSeizoen() {
-  G.ritme = G.s.ritme = 'uitvoeren'; G.loopt = true; G.t = 0; sluitKaart(); speelKnop(); hud();
+  G.ritme = G.s.ritme = 'uitvoeren'; G.loopt = true; G.t = 0; sluitKaart(); speelKnop(); hud(); taferelen(G.s, 'uitvoeren');
   const n = G.s.projecten.filter(p => p.fase !== 'klaar').length, Z = KL.ZES[KL.zesde(KL.jdag(G.s))];
   melding(`De ${Z.naam.toLowerCase()} begint. ${n ? `De bewoners gaan aan het werk: ${n === 1 ? 'één klus' : n + ' klussen'}.` : 'Er is geen groot werk gepland; de bewoners doen hun dagelijkse taken.'}`); cue('herstel', { sterkte: .5 });
 }

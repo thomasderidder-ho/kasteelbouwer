@@ -3,6 +3,8 @@
 // Per eiland: stichten op de beste plek (zoals de eerste voorgestelde plek op het scherm), dan elk seizoen 12 speldagen.
 // Wat de testspeler niet heeft: verkennen (alles telt als gekend), echte bomen (hout volgt de grondstofkaart).
 import * as GA from './gaard.js';
+import * as HA from './handen.js';
+import * as KL from './kalender.js';
 import * as WP from './werkplaats.js';
 import { generateWorld, resourceMap, plekScore } from '../../wereld/js/world.js';
 import * as E from './eco.js';
@@ -55,6 +57,9 @@ function speel(eiland, type) {
       if (ws && !s.projecten.some(q => q.fase !== 'klaar' && q.soort === ws)) plaats(ws); }
     // een nieuwe meester: zijn werkplaats inrichten (zoals het advies op het scherm vraagt)
     if (type !== 'zuinig') for (const [amb, wk] of Object.entries(WP.WERK_VAN)) if (s.ambacht[amb] && !s.projecten.some(p => p.soort === wk)) { const c = SP.dichtstePlek(s, wk, {}); if (c >= 0) plan(wk, [c]); else { (globalThis.GEENWERK ||= new Set()).add(wk); if (process.env.DBGWERK && !globalThis['d' + wk]) { globalThis['d' + wk] = 1; const tel = {}; for (let i = 0; i < w.N; i++) if (s.dist[i] <= 80 && WP.WERK[wk].kan(s, i)) { const f = SP.plekFout(s, wk, i, {}) || 'ok'; tel[f] = (tel[f] || 0) + 1; } console.log(wk, JSON.stringify(tel)); } } }
+    if (process.env.HANDUIT) s.handenAan = false;
+    if (s.arbeidersAanbod && type !== 'zuinig' && (type === 'bouwwoede' || type === 'teveel' || s.projecten.filter(p => p.fase !== 'klaar').length >= 3)) { if (HA.neemArbeiders(s, s.arbeidersAanbod)) (globalThis.HST ||= {}).arb = (globalThis.HST.arb || 0) + 1; s.arbeidersAanbod = null; }
+    { const d = BW.drukte(s), H = (globalThis.HST ||= {}); H.n = (H.n || 0) + 1; H.druk = (H.druk || 0) + (d.niveau >= 1); H.vol = (H.vol || 0) + (d.niveau === 2); H.leeg = (H.leeg || 0) + (s.projecten.every(p => p.fase === 'klaar')); H.ws = (H.ws || 0) + d.seizoenen; H.wens = (H.wens || 0) + (s.wensen?.length || 0); }
     if (s.ploeg?.bezoek && s.ploeg.keuze == null && !s.ploeg.hier) WP.kiesPloeg(s, type === 'bouwwoede' ? 'vast' : 'jaarlijks');
     if (process.env.WACHT) { const d = BW.drukte(s); (globalThis.DR ||= []).push(d.seizoenen + (d.niveau ? '!' + d.niveau : '')); }
     if (T.queesten) { const q = QS.aanbod(s); if (q) { QS.aanvaard(s, q.id); const P = BW.PLAN[q.plan]; if (P.per) { const c = []; for (let i = 0; i < w.N && c.length < 4; i++) if (s.dist[i] >= 2 && s.dist[i] <= (q.plan === 'bosrust' ? 15 : 6) && !SP.plekFout(s, q.plan, i, {}) && (BW.PLAN[q.plan].gebruik ? E.kanGebruik(s, i, BW.PLAN[q.plan].gebruik) : true) && (!c.length || w.nb[c.at(-1)].includes(i))) c.push(i); if (c.length) plan(q.plan, c); } else plaats(q.plan); } }
@@ -62,11 +67,14 @@ function speel(eiland, type) {
     const vrij = Math.max(0, E.vrijeArbeid(s));
     // het spel begint in de Groeitijd, vier dagen in het lentekwartaal
     for (let d = z === 0 ? (s.jdag - 20) : 0; d < BW.DAGEN; d++) { const { gebeurt } = SP.speeldag(s, vrij);
+      if (s.arbeidersAanbod && type !== 'zuinig' && (type === 'bouwwoede' || type === 'teveel' || s.projecten.filter(p => p.fase !== 'klaar').length >= 3)) { if (HA.neemArbeiders(s, s.arbeidersAanbod)) (globalThis.HST ||= {}).arb = (globalThis.HST.arb || 0) + 1; s.arbeidersAanbod = null; }
+      if (process.env.HANDLOG && s.jdag % 8 === 1 && [2, 6, 12].includes(s.jaar)) { const o = HA.overzicht(s, E.werkers(s), E.vraag(s, s.seizoen)); console.log(type, 'j' + s.jaar, KL.ZES[o.k].naam.padEnd(10), 'mensen', Math.round(s.mensen), 'werkers', o.werkers.toFixed(1), 'veld', o.veld.toFixed(1), 'seizoen', o.seizoen.toFixed(1), 'noden', o.noden.toFixed(1), 'extra', o.extra.toFixed(1), 'vrij', o.vrij.toFixed(1), 'ploegen', HA.ploegen(s, E.werkers(s), E.vraag(s, s.seizoen)), 'open', s.projecten.filter(p => p.fase !== 'klaar').map(p => p.soort + ':' + (p.arbeid - p.gedaan).toFixed(1)).join(',')); }
       QS.kijkQueeste(s); for (const g of gebeurt) if (g.soort === 'uitgeput') { const c = SP.dichtstePlek(s, g.winSoort, {}, g.cel); if (c >= 0) { plan(g.winSoort, [c]); verhuis.push(g.winSoort); } } }
     const { gebeurt } = SP.seizoenEinde(s); QS.kijkRaad(s);
     SP.standVan(s, E.welzijn(s).totaal);
     if (s.jaar !== jaar0) { jaar0 = s.jaar; log.push({ bron: s.bron.soort, jaar: s.jaar, mensen: Math.round(s.mensen), huizen: s.huizen, welzijn: +E.welzijn(s).totaal.toFixed(2), stand: SP.STAND[s.stand || 0].naam, wacht: s.projecten.filter(p => p.wacht && p.fase !== 'klaar').length }); }
   }
+  if (process.env.HANDEN) { const H = globalThis.HST || {}; console.log(type, 'handen', 'druk%', Math.round(100 * H.druk / H.n), 'vol%', Math.round(100 * H.vol / H.n), 'leeg%', Math.round(100 * H.leeg / H.n), 'werk/seiz', (H.ws / H.n).toFixed(1), 'wensen', (H.wens / H.n).toFixed(1), 'klaar', s.projecten.filter(p => p.fase === 'klaar').length, 'arbeiders', H.arb || 0); globalThis.HST = null; }
   if (process.env.GAARD) { const v = s.voorraad, per = {}; for (const [i, u] of s.cellen) if (GA.isGaard(u)) { const st = GA.stand(s, i); per[u] = (per[u] || '') + st.fase; } console.log(type, 'gaard', JSON.stringify(per), '| gevelvijgen', GA.gevelVijgen(s), '| vijgen', (v.vijgen||0).toFixed(1), 'amandelen', (v.amandelen||0).toFixed(1), 'wijn', (v.wijn||0).toFixed(1), 'granaat', (v.granaat||0).toFixed(1), 'johannesbrood', (v.johannesbrood||0).toFixed(1), 'olie', (v.olie||0).toFixed(1), '| munten', s.munten|0, '| kroniek', s.kroniek.filter(k => /dragen|volgroeid|vijg/.test(k.wat)).map(k => k.jaar + ':' + k.wat).join(' / ')); }
   if (process.env.WERK) { const v = s.voorraad; console.log(type, 'meesters', Object.keys(s.ambacht).join(','), '| werk', s.projecten.filter(p => WP.WERK[p.soort]).map(p => p.soort + ':' + p.fase).join(','), '| vis', (v.vis|0), 'zout', (v.zout|0), 'honing', (v.honing|0), 'stof', (v.stof||0).toFixed(1), 'houtskool', (v.houtskool|0), 'potten', (v.potten|0), 'olie', (v.olie|0), '| ploeg', JSON.stringify(s.ploeg), '| kunde', JSON.stringify(s.kunde?.xp), globalThis.GEENWERK ? 'geen plek: ' + [...globalThis.GEENWERK] : ''); globalThis.GEENWERK = null; }
   if (process.env.WACHT) console.log(type, s.projecten.filter(p => p.fase !== "klaar").map(p => p.soort + (p.wacht ? ":" + p.wacht.waarom : "")).join(" | "), "druk", (globalThis.DR || []).join(" "), "queesten", (s.queestenGedaan || []).join(","), "kleur", (s.kleur || []).join(","), "raad", JSON.stringify(s.raad), "open", JSON.stringify(s.queeste), fout.slice(0,4).join(";")); globalThis.DR = [];

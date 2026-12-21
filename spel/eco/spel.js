@@ -10,6 +10,7 @@
 import * as H from './handel.js';
 import * as WP from './werkplaats.js';
 import * as KL from './kalender.js';
+import * as HA from './handen.js';
 import * as E from './eco.js';
 import * as BW from './bouw.js';
 import { bewoners } from './bots.js';
@@ -84,7 +85,7 @@ export function speeldag(s, vrij) {
   const vracht = new Map(); for (const h of hand) if ((h.wie === 'drager' || h.wie === 'ezel') && s.win?.has(h.van)) vracht.set(h.van, h.last);
   for (const [cel, m] of vracht) { const g = winGebruik(s, cel, m); if (g) gebeurt.push(g); }
   // de kalender: een dag verder; begint er een nieuw van de zes seizoenen, dan gebeurt wat bij die overgang hoort
-  s.jdag = (KL.jdag(s) + 1) % KL.JAAR; if (s.jdag % KL.DAGEN6 === 0) gebeurt.push(...zesdeOvergang(s, KL.zesde(s.jdag)));
+  s.dagNr = (s.dagNr || 0) + 1; s.jdag = (KL.jdag(s) + 1) % KL.JAAR; if (s.jdag % KL.DAGEN6 === 0) gebeurt.push(...zesdeOvergang(s, KL.zesde(s.jdag)));
   return { hand, vracht, gebeurt };
 }
 
@@ -107,7 +108,9 @@ export function zesdeOvergang(s, k) {
   if (k === 3) { const sch = lenteSchip(s); gebeurt.push({ soort: 'schip', ...sch, handel: H.komen(s) }); if (sch.wil > sch.n) gebeurt.push({ soort: 'geenPlaats', n: sch.wil - sch.n });
     if (s.vertrokken) gebeurt.push({ soort: 'vertrek', n: s.vertrokken }); }
   if (k === 4) H.weg(s);
-  if (k === 5) gebeurt.push({ soort: 'oogst' });   // het einde van de Oogsttijd: feest
+  if (k === 3) { const a = HA.aanbodArbeiders(s); if (a) { s.arbeidersAanbod = a; gebeurt.push({ soort: 'arbeiders', ...a }); } }
+  if (k === 4) s.arbeidersAanbod = null;
+  if (k === 5) { gebeurt.push({ soort: 'oogst' }); HA.feest(s); }   // het einde van de Oogsttijd: feest
   for (const x of s.kroniek.slice(k0)) if (!gebeurt.some(g => g.zin === x.wat)) gebeurt.push({ soort: 'kroniek', wat: x.wat, aard: soortVan(x.wat) });
   return gebeurt;
 }
