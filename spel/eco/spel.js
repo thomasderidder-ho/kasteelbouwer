@@ -197,6 +197,8 @@ export function plekKlasse(r, i) {
    Nieuws van handelaars (s.kennis) maakt de kans groter. */
 const huizenKlaar = s => s.projecten.filter(p => p.soort === 'huis' && p.fase === 'klaar').length;
 export const ONTDEK = {
+  waterrad: { naam: 'het waterrad', zin: 'Een timmerman en een metselaar bedenken samen een waterrad: de beek kan de molensteen draaien. Het is duur en veel werk, maar een groeiend stadje heeft meer meel nodig dan een ezel kan malen.',
+    kan: s => s.mensen >= 80 && s.ambacht.timmerman && s.ambacht.metselaar && s.ambacht.molenaar && (s.stand || 0) >= 5, kans: .25 },
   zadeldak: { naam: 'het zadeldak', zin: 'De timmerlui leren spanten zetten: een schuin dak met twee kanten. Het regenwater loopt beter af dan van een plat dak. Waar genoeg hout is, krijgen nieuwe huizen een zadeldak.',
     kan: s => (s.ambacht.timmerman || s.kunde?.keuze?.hout === 'timmer' || s.projecten.filter(p => p.soort === 'graanschuur' && p.fase === 'klaar').length >= 2) && (s.profiel?.hout ?? 0) > 6 && huizenKlaar(s) >= 2, kans: .4 },
   pannendak: { naam: 'dakpannen', zin: 'De pottenbakker bakt pannen van de klei van het eiland. Nieuwe zadeldaken krijgen pannen, en oude huizen worden stilaan opnieuw gedekt. De kleur volgt de klei.',

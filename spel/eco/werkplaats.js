@@ -20,8 +20,10 @@ export const WERK = {
   zoutpan:    { amb: 'zoutwinner', naam: 'Zoutpannen', seizoen: [5], lijn: 'zee', waar: 'op de rotsen aan zee, waar zout neerslaat',
     kan: (s, i) => kust(s, i) && ((s.r.zout?.[i] ?? 0) > .15 || s.w.kind[i] === K.STRAND || s.w.nb[i].some(j => (s.r.zout?.[j] ?? 0) > .2)),
     maak: s => { s.voorraad.zout = (s.voorraad.zout || 0) + 5; return { xp: 2, zin: 'In de zomerzon is het zout gekristalliseerd. De zoutwinner schept het op.' }; } },
-  watermolen: { amb: 'molenaar', naam: 'Watermolen', seizoen: [4], lijn: 'land', waar: 'aan een beek of rivier (zonder stromend water: een ezelmolen in het dorp)',
-    kan: (s, i) => bijRivier(s, i) || (s.dist[i] <= 6 && !rivierBij(s)),   // zonder stromend water: een ezelmolen in het dorp
+  // de molenaar maalt eerst met een ezelmolen in het dorp. Een waterrad is een dure, late uitvinding (ontdekking 'waterrad'),
+  // voor een stadje dat groeit: pas dan komt de molen aan de beek (Thomas 21 dec 16:03)
+  watermolen: { amb: 'molenaar', naam: 'Molen', seizoen: [4], lijn: 'land', waar: 'in het dorp: een ezel draait de molensteen (later, met het waterrad, aan de beek)',
+    kan: (s, i) => s.ontdekking?.waterrad != null && rivierBij(s) ? bijRivier(s, i) : s.dist[i] <= 6,
     maak: s => { const g = (s.voorraad.graan || 0) * .08; s.voorraad.graan = (s.voorraad.graan || 0) + g; return { xp: 2, zin: 'De molen maalt de oogst. Meel bewaart beter dan graan: er gaat minder verloren.' }; } },
   olijfpers:  { amb: 'olieperser', naam: 'Olijfpers', seizoen: [1], lijn: 'land', waar: 'bij het dorp, op vlak land',
     kan: (s, i) => s.dist[i] <= 10 && (s.r.helling?.[i] ?? 0) <= 1,
