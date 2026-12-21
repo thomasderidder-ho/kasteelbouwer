@@ -684,6 +684,7 @@ function eindeSeizoen() {
   G.kenStraal = Math.min(40, (G.kenStraal || 16) + 3); ontdek(s.c, G.kenStraal, G.kenStraal + 6); toonOntdekt();
   { const z = SP.betereZone(s); if (z >= 0 && s.jaar >= 1) advies('zone' + (s.jaar >> 1), `Hier is het water onzeker. Bij de plek die ik je toon is er zeker water: bouw de volgende huizen daar, dan groeit het dorp naar het water. Een put helpt ook, en de eerste jaren gaat die sneller.`, z); }
   { const rk = QS.kijkRaad(s); if (rk) { melding(`De opdracht van de raad is volbracht: ${QS.OPDRACHT[rk.opdracht].toLowerCase()}. Iedereen is trots.`); cue('herstel', { sterkte: .8 }); G.feest = 2; } }
+  { const R = SP.kernStraal(s); if (R > 0 && !(G.kernR > 0)) advies('kern', 'Rond het plein wordt het een echte dorpskern. Daar mogen huizen voortaan tegen elkaar staan, met gedeelde muren en gevels aan het plein. Aan de rand blijven erven en tuinen.', s.boom ?? s.c, 2000); if (R !== G.kernR) { G.kernR = R; tekenWerven(s); } }
   startSeizoen(); bewaarSpel(true);
 }
 
@@ -750,7 +751,7 @@ function tekenWerven(s) {
     if (pr.soort === 'hut' && materiaal.takken != null) materiaal.riet = materiaal.takken;
     const lijn = BW.KU.PLAN_LIJN[pr.soort], o = { id: pr.id, soort: pr.soort, kunde: +BW.KU.kunde(s, lijn).toFixed(2), richting: s.kunde?.keuze?.[lijn] || null, fase: pr.fase, voortgang: pr.fase === 'klaar' ? 1 : f, materiaal, wacht: pr.wacht ? MAT_BP[pr.wacht.mat] || pr.wacht.mat : null };
     if (LIJN.has(pr.soort)) o.cellen = pr.cellen; else { o.cel = pr.werf; o.hoek = (pr.id * 1.3) % (Math.PI / 3); if (pr.cellen.length > 1) o.cellen = pr.cellen; }
-    if (BW.PLAN[pr.soort].stadia) o.stadium = BW.stadium(pr); if (pr.ruine != null) o.ruine = pr.ruine; if (pr.dakvorm) { o.dakvorm = pr.dakvorm; o.dak = pr.dak; o.gewelf = pr.dakvorm === 'gewelf'; }
+    if (BW.PLAN[pr.soort].stadia) o.stadium = BW.stadium(pr); if (pr.ruine != null) o.ruine = pr.ruine; if (pr.soort === 'huis' || pr.soort === 'hut') o.zone = SP.zone(s, pr.werf); if (pr.dakvorm) { o.dakvorm = pr.dakvorm; o.dak = pr.dak; o.gewelf = pr.dakvorm === 'gewelf'; }
     if (pr.soort === 'hut') { o.bouw = 'houtskelet'; o.dak = 'riet'; }   // hout en leem met een rieten dak
     lijst.push(o); }
   lijst.push(...woonTenten(s));

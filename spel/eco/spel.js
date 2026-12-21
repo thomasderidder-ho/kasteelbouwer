@@ -147,9 +147,15 @@ export function plekFout(s, soort, i, ctx = {}) {
   if (i === s.c) return 'Dat is het plein.';
   // een huis (5,8 × 4,7 m) reikt tot in de buurcellen: daar mag geen ander bouwwerk of plein staan, en omgekeerd
   if (!BW.PLAN[soort]?.land && !['weg', 'pad'].includes(soort)) { const vast = j => s.projecten.some(p => !BW.PLAN[p.soort]?.land && p.soort !== 'weg' && (p.werf === j || (p.soort !== 'plein' && p.cellen.includes(j))));
-    const huisBij = j => s.projecten.some(p => p.soort === 'huis' && p.werf === j);
-    if (soort === 'huis' && w.nb[i].some(j => vast(j) || s.pleinVrij?.includes(j) || j === s.boom)) return 'Een huis heeft ruimte rond zich nodig. Hier staat het te dicht bij iets anders.';
-    if (soort !== 'huis' && w.nb[i].some(huisBij)) return 'Te dicht bij een huis. Laat er wat ruimte rond.'; }
+    const huisBij = j => s.projecten.some(p => (p.soort === 'huis' || p.soort === 'hut') && (p.werf === j || p.cellen.includes(j)));
+    const zn = zone(s, i);
+    if (soort === 'huis' && zn === 'kern') {   // in de kern mogen huizen tegen elkaar en aan het plein staan, als er een doorgang blijft
+      if (w.nb[i].includes(s.boom)) return 'Daar groeit de dorpsboom: hij heeft ruimte nodig.';
+      const vrij = w.nb[i].filter(j => !vast(j) && w.kind[j] !== K.ZEE && w.kind[j] !== K.RIVIER).length;
+      if (vrij < 2) return 'Zo zit het huis helemaal ingesloten. Laat aan minstens één kant een doorgang.';
+      if (w.nb[i].some(j => s.projecten.some(p => (VUIL.has(p.soort) || BW.PLAN[p.soort]?.werk) && p.werf === j))) return 'In de kern mag een huis tegen een ander huis, maar niet tegen een oven of werkplaats.'; }
+    else if (soort === 'huis' && w.nb[i].some(j => vast(j) || s.pleinVrij?.includes(j) || j === s.boom)) return 'Aan de rand van het dorp heeft een huis ruimte rond zich nodig: een erf en een tuin. Dichter bij het plein mogen huizen tegen elkaar.';
+    if (soort !== 'huis' && w.nb[i].some(huisBij) && zn !== 'kern') return 'Te dicht bij een huis. Laat er wat ruimte rond.'; }
   if (ctx.start && soort === 'hut' && hd(i, s.c) > 4) return 'Dichter bij het plein: de eerste hutten staan dicht bij elkaar.';
   const PL = BW.PLAN[soort];
   if (PL.werk) { if (ctx.ontdekt && ctx.ontdekt[i] < 2) return 'Dit land kennen de bewoners nog niet goed. Stuur eerst verkenners.'; const WK = WP.WERK[soort]; if (!WK.kan(s, i)) return `Een ${WK.naam.toLowerCase()} hoort ${WK.waar}.`; }
@@ -210,4 +216,18 @@ export function ontdekking(s) {
   for (const [k, d] of Object.entries(ONTDEK)) { if (O[k] != null || !d.kan(s)) continue;
     if (s.R() < d.kans + .1 * (s.kennis || 0)) { O[k] = s.jaar; s.kroniek.push({ jaar: s.jaar, wat: `Ontdekt: ${d.naam}` }); return { soort: 'ontdekking', id: k, zin: d.zin }; } }
   return null;
+}
+
+/* dorpskern en dorpsrand (Thomas 21 dec 16:00). De kern ligt rond het plein en de dorpsboom: daar staan huizen tegen elkaar,
+   met gedeelde muren en gevels aan het plein. De rand heeft erven en tuinen rond elk huis. Groeit het dorp, dan schuift de
+   rand op: wat eerst rand was, wordt kern. Pas vanaf 6 woningen is er een kern. */
+const VUIL = new Set(['kalkoven', 'oven', 'houthakker', 'leemput', 'raapplaats', 'meiler']);   // rook, stof of lawaai: niet tegen een woning
+export function kernStraal(s) {
+  const n = s.projecten.filter(p => (p.soort === 'huis' || p.soort === 'hut') && p.fase === 'klaar').length;
+  if (n < 6) return 0; const m = s.boom ?? s.c, plein = Math.max(1, ...(s.pleinVrij || []).map(c => hexD(s.w, c, m)));   // de kern begint aan de rand van het plein
+  return Math.min(plein + 7, plein + .5 + Math.sqrt(n) * .55);
+}
+export function zone(s, i) {
+  const m = s.boom ?? s.c, R = kernStraal(s), d = hexD(s.w, i, m);
+  return d <= R ? 'kern' : d <= R + 6 ? 'rand' : 'buiten';
 }
