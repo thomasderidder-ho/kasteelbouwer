@@ -22,6 +22,7 @@ import { maakOpslag } from './opslag.js';
 import { verrijk } from './eco/plekken.js';
 import { maakWerf } from './werf.js';
 import * as BK from './boek.js';
+import { maakKaart, VIND_ICOON } from './kaart.js';
 import * as THREE from 'three';
 
 const Q = new URLSearchParams(location.search);
@@ -115,7 +116,35 @@ function opFrame(dt) {
   if (tekenGroep.children.length) tekenStap();
   if (G.fase === 'kamp') { verkennerStap(dt); kampStapCheck(); }
   if (G.loopt) { G.t += dt; if (G.t >= dagS()) { G.t = 0; dagTik(); } }
+  if (G.volg != null) volgStap(dt);
   labels();
+}
+
+/* ---------- de eilandkaart en het volgen van de verkenners ---------- */
+const VNAAM = { bron: 'Een bron', rivier: 'Een rivier', steen: 'Goede bouwsteen', klei: 'Klei', bos: 'Dicht bos', ruine: 'Een ruïne', grot: 'Een grot', burcht: 'De oude burcht' };
+function vindLijst() {
+  const l = [...G.vondsten].map(v => { const [k, c] = v.split('@'); return { sleutel: v, soort: k, cel: +c, naam: VNAAM[k] || k }; });
+  for (const r of G.ruines) if (G.ontdekt[r.cel] >= 2) l.push({ sleutel: 'r@' + r.cel, soort: r.soort === 'kasteel' ? 'burcht' : 'ruine', cel: r.cel, naam: r.soort === 'kasteel' ? VNAAM.burcht : VNAAM.ruine });
+  for (const g of GROTTEN) if (g.gevonden) l.push({ sleutel: 'g@' + g.cel, soort: 'grot', cel: g.cel, naam: VNAAM.grot });
+  return l;
+}
+const KAART = maakKaart({ W, R, K,
+  data: () => ({ ontdekt: G.ontdekt, fase: G.fase, kamp, landing, plekken: G.fase === 'kamp' ? G.plekken || [] : [], verkenners: G.verkenners.filter(v => !v.klaar),
+    vind: vindLijst(), dorp: G.s ? [...G.s.cellen].map(([i, u]) => [i, GA.isGaard?.(u) ? 'gaard' : u]) : [],
+    werven: G.s ? G.s.projecten.filter(p => p.werf >= 0 && BP.has(p.soort)).map(p => ({ cel: p.werf, naam: p.naam, klaar: p.fase === 'klaar' })) : [],
+    dorpCel: G.s?.c, dorpNaam: G.s ? 'Het dorp' : null }),
+  naar: c => B.naar(c, 50), volg: id => startVolg(id), wereldAan: () => G.toonVind,
+  toonInWereld: () => { G.toonVind = !G.toonVind; try { localStorage.setItem('kasteelbouwer-vind', G.toonVind ? '1' : '0'); } catch {} } });
+function startVolg(id) { G.volg = id; $('volgStop').hidden = false; melding('Je volgt de verkenners. Draaien en zoomen mag; tik op ✕ om te stoppen.'); }
+function stopVolg() { G.volg = null; $('volgStop').hidden = true; }
+// de camera schuift mee met de echte positie van de verkenner in de wereld (zelfde hoek en afstand)
+function volgStap(dt) {
+  const v = G.verkenners.find(x => x.id === G.volg); if (!v || v.klaar) { stopVolg(); return; }
+  const l = B.lopers?.lijst?.find(x => x.route === v.pad && x.pts?.length > 1); let p;
+  if (l) { const a = l.acc; let i = 1; while (i < a.length - 1 && a[i] < l.d) i++; const t = Math.max(0, Math.min(1, (l.d - a[i - 1]) / Math.max(1e-3, a[i] - a[i - 1]))), A = l.pts[i - 1], Bp = l.pts[i]; p = [A[0] + (Bp[0] - A[0]) * t, A[1] + (Bp[1] - A[1]) * t, A[2] + (Bp[2] - A[2]) * t]; }
+  else p = B.celXYZ(v.pad[Math.floor(v.pos)]);
+  const C = B.controls, k = Math.min(1, dt * 2.5), dx = (p[0] - C.target.x) * k, dy = (p[1] - C.target.y) * k, dz = (p[2] - C.target.z) * k;
+  C.target.x += dx; C.target.y += dy; C.target.z += dz; B.camera.position.x += dx; B.camera.position.y += dy; B.camera.position.z += dz;
 }
 
 /* ---------- labels boven bouwplaatsen en plekken ---------- */
@@ -124,6 +153,8 @@ function labels() {
   const box = $('labels'), zicht = new Set();
   const zet = (key, cel, dy, html, cls = 'label', klik) => { let el = LAB.get(key); if (!el) { el = document.createElement('div'); el.className = cls; if (klik) { el.style.pointerEvents = 'auto'; el.addEventListener('click', klik); } box.append(el); LAB.set(key, el); } if (el._h !== html) { el.innerHTML = html; el._h = html; } const p = scherm(cel, dy); if (!p) { el.hidden = true; } else { el.hidden = false; el.style.left = p[0] + 'px'; el.style.top = p[1] + 'px'; } zicht.add(key); };
   if (G.fase === 'kamp') G.plekken.forEach((c, k) => zet('p' + c, c, 3, '⚑', 'plek', () => kiesPlek(c)));
+  // vindplaatsen: kort in de wereld (8 s na de vondst), daarna op de kaart; met V of de kaartknop blijven ze in de wereld
+  { const nu = performance.now(); for (const f of vindLijst()) if (G.toonVind || nu - (G.vondstT.get(f.sleutel) ?? -1e9) < 8000) zet('v' + f.sleutel, f.cel, 3, `${VIND_ICOON[f.soort] || '•'}`, 'vind', () => melding(f.naam)); }
   if (G.s?.handel && G.fase === 'spel') zet('handel', landing, 3, `⚖ ${G.s.handel.lijst.length === 1 ? 'Een handelaar' : G.s.handel.lijst.length + ' handelaars'}`, 'ballon k3', () => toonHandel());
   if (G.fase === 'kamp' || G.fase === 'trek') for (const b of G.ballonnen) zet('b' + b.cel, b.cel, 2, esc(b.waarom), 'ballon k' + b.k, () => kiesPlek(b.cel));
   if (G.s) for (const pr of G.s.projecten) {
@@ -151,7 +182,7 @@ B.naar(landing, 90, true); B.zetTijd({ uur: 9.5, seizoen: WR.SEIZOEN_SPEL[2] });
 // het kamp: de eerste droge, vlakke cel landinwaarts van het strand
 const kamp = (() => { const q = [landing], d = new Map([[landing, 0]]); for (let k = 0; k < q.length; k++) { const i = q[k]; if (W.kind[i] !== K.STRAND && W.kind[i] !== K.ZEE && R.bouwbaar[i] && R.helling[i] <= 1 && d.get(i) >= 2) return i; if (d.get(i) > 8) continue; for (const j of W.nb[i]) if (!d.has(j) && W.kind[j] !== K.ZEE) { d.set(j, d.get(i) + 1); q.push(j); } } return landing; })();
 const LAND = (() => { const l = []; for (let i = 0; i < W.N; i++) if (W.kind[i] !== K.ZEE) l.push(i); return l; })();
-G.ontdekt = new Uint8Array(W.N); G.vondsten = new Set(); G.verkenners = []; G.vaart = null; G.kampDag = 0;
+G.ontdekt = new Uint8Array(W.N); G.vondsten = new Set(); G.vondstT = new Map(); G.toonVind = (() => { try { return localStorage.getItem('kasteelbouwer-vind') === '1'; } catch { return false; } })(); G.verkenners = []; G.vaart = null; G.kampDag = 0;
 /* routes voor figuren: te voet, hoogstens 1 niveau per stap (2 is een klif), niet door huizen, muren of dicht bos.
    Een geblokkeerde cel mag wel het doel zijn (je loopt er naartoe), maar je loopt er niet doorheen. */
 const BEZET = new Set();
@@ -246,7 +277,7 @@ function grotDag() {
 }
 // wat de verkenners vinden, meldt het spel één keer per soort en plek
 function vondst(i) {
-  const zeg = (sleutel, tekst) => { if (G.fase === 'spel') return; if ([...G.vondsten].some(v => v.startsWith(sleutel.split('@')[0] + '@') && hexD(+v.split('@')[1], i) < 12)) return; G.vondsten.add(sleutel.split('@')[0] + '@' + i); melding(tekst); };
+  const zeg = (sleutel, tekst) => { if (G.fase === 'spel') return; if ([...G.vondsten].some(v => v.startsWith(sleutel.split('@')[0] + '@') && hexD(+v.split('@')[1], i) < (sleutel.startsWith('bos') || sleutel.startsWith('steen') ? 22 : 12))) return; G.vondsten.add(sleutel.split('@')[0] + '@' + i); G.vondstT.set(sleutel.split('@')[0] + '@' + i, performance.now()); melding(tekst); };
   const b = R.bronnen.find(b => b.cel === i); if (b) zeg('bron@', b.zeker > .6 ? 'De verkenners vinden een bron die ook in de zomer loopt.' : 'De verkenners vinden een kleine bron. In droge zomers geeft ze weinig.');
   if (W.kind[i] === K.RIVIER && R.stroom[i] > .2) zeg('rivier@', 'De verkenners volgen een rivier: water, het hele jaar.');
   if (R.steenKwaliteit[i] > .9) zeg('steen@', 'De verkenners zien goede bouwsteen in de rotsen.');
@@ -1319,7 +1350,7 @@ window.KS.tik = n => { for (let k = 0; k < n; k++) dagTik(); return { fase: G.fa
 window.KS.trek = c => { startTrek(c ?? TOP[0]); G.loopt = false; return G.trek?.route.length; };
 window.KS.hut = c => { const P = G.plaatsen; if (!P?.start) return 'geen'; c = c ?? (BW.PLAN[P.soort].win ? (() => { const s = G.s; let b = -1; for (let i = 0; i < W.N; i++) if (!geldig(P.soort, i) && (b < 0 || s.reis.d[i] < s.reis.d[b])) b = i; return b; })() : window.KS.vrij('hut', 1)); P.cellen = [c]; tekenMarkers(); toonSpook(); raming(); G.bevestig?.(); return c; };
 window.KS.sticht = c => { if (G.fase === 'aankomst') window.KS.kies(); aangekomen(c ?? TOP[0]); window.KS.startKies(0); for (let k = 0; k < 5; k++) window.KS.hut(); G.loopt = false; return G.fase; };
-window.KS.TOP = TOP;
+window.KS.TOP = TOP; window.KS.kaart = KAART; window.KS.volg = id => startVolg(id ?? G.verkenners[0]?.id);
 window.KS.dagen = n => { for (let k = 0; k < n; k++) volgendeDag(); hud(); return { seizoen: G.s.seizoen, zes: KL.ZES[KL.zesde(KL.jdag(G.s))].naam, jdag: G.s.jdag, jaar: G.s.jaar, dag: G.dag }; };
 window.KS.plan = (soort, cellen, toch = true) => { const r = BW.plan(G.s, soort, cellen, { toch }); tekenWerven(G.s); return r.ok ? r.raming : r.waarom; };
 window.KS.kijk = (cel, d = 40) => { const P = G.plaatsen; G.plaatsen = null; try { cv.dispatchEvent(new PointerEvent('pointerdown', { clientX: 1, clientY: 1, pointerId: 1 })); } catch {} try { cv.dispatchEvent(new PointerEvent('pointerup', { clientX: 300, clientY: 300, pointerId: 1 })); } catch {} G.plaatsen = P; B.naar(cel, d, true); };
@@ -1348,6 +1379,9 @@ function startMeter() {
   requestAnimationFrame(tik);
 }
 if (/[?&]meter\b/.test(location.search) || localStorage.getItem('kasteelbouwer-meter') === '1') startMeter();
+$('kaartKnop').onclick = () => KAART.wissel(); $('volgStop').onclick = () => stopVolg();
+addEventListener('keydown', e => { if (e.target.closest?.('input,textarea')) return; const t = e.key.toLowerCase();
+  if (t === 'm') KAART.wissel(); else if (t === 'v') { G.toonVind = !G.toonVind; try { localStorage.setItem('kasteelbouwer-vind', G.toonVind ? '1' : '0'); } catch {} melding(G.toonVind ? 'De vindplaatsen staan in de wereld (V om te verbergen).' : 'Vindplaatsen verborgen; je vindt ze op de kaart (M).'); } else if (t === 'escape' && KAART.isOpen) KAART.sluit(); });
 $('meterKnop').onclick = () => { startMeter(); try { localStorage.setItem('kasteelbouwer-meter', $('meter').hidden ? '0' : '1'); } catch {} };
 /* interface maximaal of minimaal (knop ◧), onthouden */
 function zetMinimaal(aan) { document.body.classList.toggle('minimaal', aan); $('minKnop').textContent = aan ? '◨' : '◧'; try { localStorage.setItem('kasteelbouwer-minimaal', aan ? '1' : '0'); } catch {} }

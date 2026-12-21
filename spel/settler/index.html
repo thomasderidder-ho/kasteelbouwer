@@ -90,13 +90,20 @@ body.minimaal #ring,body.minimaal #advies,body.minimaal #labels,body.minimaal #d
 .teken-rood{color:#8a3a1e}
 .mini{min-height:36px;padding:0 10px;border-radius:10px;background:rgba(255,255,255,.75);border:1px solid rgba(0,0,0,.08);font-weight:600}
 .boek h3{margin:14px 0 4px;font-size:13px;letter-spacing:.06em;color:#5b6168}.recept{padding:8px 0;border-top:1px solid rgba(0,0,0,.07)}.recept small{display:block;color:#5b6168;font-size:12.5px;line-height:1.35}.recept.dicht b{color:#8a8f94}.recept .ok{color:var(--accent);font-weight:700;font-size:11px;margin-left:6px}.boek{max-height:min(52vh,calc(100vh - 330px));overflow:auto}
+#eilandkaart{position:fixed;inset:0;z-index:20;background:#2f4d61}#eilandkaart canvas{position:absolute;inset:0;touch-action:none;cursor:grab}
+.kk-top{position:absolute;left:12px;right:12px;top:12px;z-index:2;display:flex;gap:8px;align-items:center;padding:8px 12px;flex-wrap:wrap}.kk-top b{font-size:17px}.kk-uitleg{flex:1;font-size:13px;opacity:.75}
+.kk-info{position:absolute;left:50%;bottom:20px;transform:translateX(-50%);z-index:2;display:flex;gap:10px;align-items:center;padding:8px 14px;font-weight:600}
+.vind{position:fixed;z-index:4;transform:translate(-50%,-100%);width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:16px;background:rgba(255,255,255,.88);border:1px solid rgba(30,35,40,.3);box-shadow:0 2px 8px rgba(0,0,0,.25);animation:vindIn .5s ease-out}
+@keyframes vindIn{from{opacity:0;transform:translate(-50%,-60%) scale(.6)}}
+#volgStop{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:6}
+body.minimaal #rechts #kaartKnop{display:grid!important}
 </style></head>
 <body>
 <canvas id="cv"></canvas>
 <div id="laden">Het eiland komt uit de zee…</div>
 <div id="top" class="glas" hidden><div><h1 id="naam">Het eiland</h1><div class="sub"><span id="tijd"></span> · <span id="weer"></span></div></div></div>
 <button id="ring" class="glas" aria-label="Hoe gaat het in het dorp?" hidden></button>
-<div id="rechts" hidden><button id="geluid" class="glas rond" aria-label="Geluid aan" title="Geluid">♪</button><button id="minKnop" class="glas rond" aria-label="Minder of meer op het scherm" title="Minder of meer op het scherm">◧</button><button id="meterKnop" class="glas rond" aria-label="Meter" title="Meter: hoe zwaar is het spel">◔</button><button id="kroniekKnop" class="glas rond" aria-label="Kroniek" title="Kroniek">☰</button><button id="volKnop" class="glas rond" aria-label="Volledig scherm" title="Volledig scherm">⛶</button><button id="boekKnop" class="glas rond" aria-label="Het boek" title="Het boek: wat kun je maken?">❦</button></div>
+<div id="rechts" hidden><button id="geluid" class="glas rond" aria-label="Geluid aan" title="Geluid">♪</button><button id="kaartKnop" class="glas rond" aria-label="Kaart van het eiland" title="Kaart van het eiland (M)">🗺</button><button id="minKnop" class="glas rond" aria-label="Minder of meer op het scherm" title="Minder of meer op het scherm">◧</button><button id="meterKnop" class="glas rond" aria-label="Meter" title="Meter: hoe zwaar is het spel">◔</button><button id="kroniekKnop" class="glas rond" aria-label="Kroniek" title="Kroniek">☰</button><button id="volKnop" class="glas rond" aria-label="Volledig scherm" title="Volledig scherm">⛶</button><button id="boekKnop" class="glas rond" aria-label="Het boek" title="Het boek: wat kun je maken?">❦</button></div>
 <div id="dock" class="glas" hidden>
   <button id="plannen" class="knop licht">＋<span class="lang"> Plannen</span></button>
   <div id="dagen" aria-label="Dagen van het seizoen"></div>
@@ -110,6 +117,7 @@ body.minimaal #ring,body.minimaal #advies,body.minimaal #labels,body.minimaal #d
 <div id="banner" class="glas" hidden></div>
 <div id="kaart" class="kaart glas" hidden></div>
 <div id="labels"></div>
+<button id="volgStop" class="glas knop licht" hidden>✕ Stop met volgen</button>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.186.0/examples/jsm/"}}</script>
 <script type="module" src="./js/settler.js"></script>
 </body></html>
