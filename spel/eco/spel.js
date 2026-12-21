@@ -7,6 +7,7 @@
      winOp(s, cel, mat)       een winplaats geeft dit materiaal niet meer (bv. de bomen zijn op)
      standVan(s, wz)          nederzetting … bloeiend dorp (alleen stijgen), met s.stand
    Gebeurtenis: { soort, ... } met soort 'klaar' | 'uitgeput' | 'ambacht' | 'kroniek' | 'schip' | 'geenPlaats' | 'vertrek' | 'stand' | 'oogst'. */
+import * as H from './handel.js';
 import * as E from './eco.js';
 import * as BW from './bouw.js';
 import { bewoners } from './bots.js';
@@ -102,7 +103,8 @@ export function seizoenEinde(s, opt = {}) {
   for (const k of s.kroniek.slice(k0)) gebeurt.push({ soort: 'kroniek', wat: k.wat, aard: soortVan(k.wat) });
   if (z === 3) gebeurt.push({ soort: 'oogst' });
   const bij = Math.round(s.mensen) - Math.round(mensen0); if (bij > 0) gebeurt.push({ soort: 'groei', n: bij });
-  if (s.seizoen === 2) { const sch = lenteSchip(s); gebeurt.push({ soort: 'schip', ...sch }); if (sch.wil > sch.n) gebeurt.push({ soort: 'geenPlaats', n: sch.wil - sch.n });
+  if (s.seizoen === 3) H.weg(s);   // het schip vaart weg met de handelaars
+  if (s.seizoen === 2) { const sch = lenteSchip(s); gebeurt.push({ soort: 'schip', ...sch, handel: H.komen(s) }); if (sch.wil > sch.n) gebeurt.push({ soort: 'geenPlaats', n: sch.wil - sch.n });
     if (s.vertrokken) gebeurt.push({ soort: 'vertrek', n: s.vertrokken }); }
   return { gebeurt, vorig: z };
 }

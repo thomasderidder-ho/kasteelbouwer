@@ -278,7 +278,7 @@ export function seizoen(s) {
   const mest = Math.min(.12, schapen(s) / Math.max(1, akkers(s)) * .04);
   for (const [i, u] of s.cellen) {
     const r = s.r, k = s.terras.has(i) ? 1.2 : 1;
-    if (u === 'akker' && z === 3) { const braak = (i + s.jaar) % 2 && !mest; if (!braak) v.graan += p.akker.graan * r.grond[i] * regen * k * eff * (1 + mest) * (1 - s.uitputting[i]) * lokaal(s, i); s.uitputting[i] = Math.min(.5, s.uitputting[i] + (braak ? -.08 : mest ? .005 : .03)); }
+    if (u === 'akker' && z === 3) { const braak = (i + s.jaar) % 2 && !mest; if (!braak) v.graan += p.akker.graan * r.grond[i] * regen * k * eff * (1 + mest) * (1 - s.uitputting[i]) * lokaal(s, i) * (s.zaad ? 1.1 : 1); s.uitputting[i] = Math.min(.5, s.uitputting[i] + (braak ? -.08 : mest ? .005 : .03)); }
     if (u === 'tuin' && (z === 2 || z === 3)) v.groente += (z === 2 ? .4 : .6) * p.tuin.groente * r.grond[i] * k * eff * (waterOk(s) ? 1 : .4) * (s.wsom?.overstroomd?.[i] ? .2 : 1);
     if (u === 'olijf' && z === 1 && s.jaar - s.plant.get(i) >= p.olijf.rijp) v.olie += p.olijf.olie * (.6 + .4 * r.grond[i]) * (s.jaar % 2 ? .75 : 1.25) * (s.weer === 'droogte' ? .8 : 1) * (s.stormOlijf || 1) * eff;
     if (u === 'weide' && z === 2) { const sch = r.weide[i] * p.weide.schapen * (s.profiel.bergweide ? 1 : .7) * Math.min(1, regen + .2); v.kaas += sch * p.weide.kaas * 4 * eff; v.wol += sch * p.weide.wol * eff; }

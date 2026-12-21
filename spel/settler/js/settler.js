@@ -11,6 +11,7 @@ import { bewoners } from './eco/bots.js';
 import * as SP from './eco/spel.js';
 import * as BV from './eco/bewaar.js';
 import * as QS from './eco/queesten.js';
+import * as HD from './eco/handel.js';
 import { maakOpslag } from './opslag.js';
 import { verrijk } from './eco/plekken.js';
 import { maakWerf } from './werf.js';
@@ -117,6 +118,7 @@ function labels() {
   const box = $('labels'), zicht = new Set();
   const zet = (key, cel, dy, html, cls = 'label', klik) => { let el = LAB.get(key); if (!el) { el = document.createElement('div'); el.className = cls; if (klik) { el.style.pointerEvents = 'auto'; el.addEventListener('click', klik); } box.append(el); LAB.set(key, el); } if (el._h !== html) { el.innerHTML = html; el._h = html; } const p = scherm(cel, dy); if (!p) { el.hidden = true; } else { el.hidden = false; el.style.left = p[0] + 'px'; el.style.top = p[1] + 'px'; } zicht.add(key); };
   if (G.fase === 'kamp') G.plekken.forEach((c, k) => zet('p' + c, c, 3, '⚑', 'plek', () => kiesPlek(c)));
+  if (G.s?.handel && G.fase === 'spel') zet('handel', landing, 3, `⚖ ${G.s.handel.lijst.length === 1 ? 'Een handelaar' : G.s.handel.lijst.length + ' handelaars'}`, 'ballon k3', () => toonHandel());
   if (G.fase === 'kamp' || G.fase === 'trek') for (const b of G.ballonnen) zet('b' + b.cel, b.cel, 2, esc(b.waarom), 'ballon k' + b.k, () => kiesPlek(b.cel));
   if (G.s) for (const pr of G.s.projecten) {
     if (pr.fase === 'klaar' && G.s.jaar * 4 + G.s.seizoen - (pr.afT ?? 0) > 1) continue;
@@ -512,6 +514,18 @@ function toonRaad(keuzes) {
   kaart(`<div class="tag">DE DORPSRAAD</div><h2>Wat wordt dit jaar onze opdracht?</h2><p>De raad kwam samen onder de dorpsboom. Kies mee. Wat bij de opdracht past, krijgt de steun van iedereen. Iets anders bouwen mag ook.</p><div class="lijst">${keuzes.map(k => `<button class="optie" data-op="${k}"><b>${QS.OPDRACHT[k]}</b><small>${esc(E.WENS[k]?.tekst || '')}</small></button>`).join('')}</div>`, 'zij');
   document.querySelectorAll('[data-op]').forEach(b => b.onclick = () => { QS.kiesOpdracht(s, b.dataset.op); sluitKaart(); melding(`De opdracht van de raad: ${QS.OPDRACHT[b.dataset.op].toLowerCase()}.`); hud(); });
 }
+/* de handelaars: ruilen (hoogstens één per handelaar) en een bijzonder product verkopen */
+function toonHandel() {
+  const s = G.s, H = s.handel; if (!H) return;
+  const goed = m => m === 'munten' ? 'munten' : HD.GOEDNAAM[m] || m;
+  kaart(`<h2>Aan de kade</h2><p>Het schip ligt voor anker. De handelaars blijven tot de zomer. Jullie hebben ${Math.floor(s.munten)} munten.</p>${H.lijst.map(h => `<div class="handelaar"><b style="border-left:5px solid ${h.kleur};padding-left:8px">${esc(h.naam)}</b><small>${h.waar === 'kade' ? 'aan de kade' : h.waar === 'dorp' ? 'in het dorp' : 'bij de ambachtslui'}</small>
+    ${h.gedaan ? '<p><i>Jullie hebben al met haar of hem geruild.</i></p>' : h.aanbod.map(id => { const r = HD.RUIL[id], ok = HD.kanRuil(s, h, id); return `<button class="optie" data-ruil="${h.id}:${id}" ${ok ? '' : 'disabled'}><b>${r.naam}</b><small>${r.tekst} · ${Object.entries(r.kost).map(([m, n]) => n + ' ' + goed(m)).join(', ')}</small></button>`; }).join('')}
+    ${h.koopt && !h.verkocht && (s.voorraad[h.koopt] || 0) >= 1 ? `<button class="optie" data-verkoop="${h.id}"><b>Verkoop ${HD.GOEDNAAM[h.koopt]}</b><small>${esc(h.naam.split(' ')[0])} wil graag ${HD.GOEDNAAM[h.koopt]} van jullie.</small></button>` : ''}</div>`).join('')}
+  <div class="rij"><button class="knop licht" id="hdicht">Sluiten</button></div>`, 'zij');
+  document.querySelectorAll('[data-ruil]').forEach(b => b.onclick = () => { const [hid, id] = b.dataset.ruil.split(':'); const g = HD.ruil(s, +hid, id); if (g) { melding(g.effect === 'nieuws' ? 'De handelaar vertelt over terrassen met kanaaltjes aan de overkant. De bewoners onthouden het.' : g.effect === 'stof' ? 'Gekleurde stof! Er komen luifels en vlaggen.' : `Geruild: ${HD.RUIL[id].naam.toLowerCase()}.`); if (g.effect === 'stof') B.versiering?.zet?.(s.kleur); cue('handel', { sterkte: .5 }); } toonHandel(); hud(); });
+  document.querySelectorAll('[data-verkoop]').forEach(b => b.onclick = () => { const m = HD.verkoopAan(s, +b.dataset.verkoop); if (m) melding(`Verkocht voor ${Math.round(m)} munten.`); toonHandel(); });
+  $('hdicht').onclick = sluitKaart;
+}
 function afgewerkt(pr) {
   const s = G.s;
   if (pr.soort === 'huis') G.eigenHuizen++;
@@ -536,7 +550,9 @@ function eindeSeizoen() {
     else if (g.soort === 'groei') melding(`${g.n === 1 ? 'Er komt iemand' : `Er komen ${g.n} mensen`} bij in het dorp.`);
     else if (g.soort === 'geenPlaats') melding(`${g.n === 1 ? 'Iemand wilde' : `${g.n} mensen wilden`} komen wonen, maar er is geen plaats. Bouw hutten of huizen.`);
     else if (g.soort === 'schip') { zetSchip(zeeVoor(landing, 40), ankerplaats, 20); G.schip.verdwijn = false; G.bootTerug = true; BOOT?.zet({ fase: 'nadert', plek: landing }); cue('schip', { sterkte: .8 });
-      melding(g.n ? `Het schip is terug, met nieuws, een handelaar en ${g.n} nieuwe mensen.` : 'Het schip is terug. Het brengt nieuws van de overkant en een handelaar.'); }
+      const nh = g.handel?.lijst.length || 1, wieH = nh === 1 ? 'een handelaar' : `${nh} handelaars`;
+      melding(g.n ? `Het schip is terug, met nieuws, ${wieH} en ${g.n} nieuwe mensen.` : `Het schip is terug. Het brengt nieuws van de overkant en ${wieH}.`);
+      advies('handel', 'De handelaars staan aan de kade. Tik op ⚖ om te ruilen of iets te verkopen.', landing); }
     else if (g.soort === 'vertrek') { G.vertrek = { n: g.n, dagen: 4 }; melding(`${g.n === 1 ? 'Eén bewoner neemt' : `${g.n} bewoners nemen`} afscheid en vaart mee terug naar de overkant.`); }
   }
   if (s.wilWeg > .5 && s.seizoen !== 2 && gebeurt.some(g => g.soort === 'kroniek' && g.wat.includes('willen vertrekken'))) melding(`${Math.round(s.wilWeg) === 1 ? 'Iemand wil' : `${Math.round(s.wilWeg)} mensen willen`} vertrekken: er was te weinig ${s.wegReden === 'dorst' ? 'water' : s.wegReden === 'kou' ? 'hout' : 'eten'}. Ze wachten op het schip van de lente.`);
@@ -644,6 +660,9 @@ function lopers(hand, nieuw = []) {
   for (let k = 0; k < Math.min(4, velden.length); k++) { const v = velden[(k * 7 + G.dag) % velden.length], rt = route(s.c, v); if (rt) lijst.push({ id: 'v' + k, soort: 'mens', wie: wie(k === 3 && s.mensen > 15 ? 'herder' : 'boer', 'v' + k), route: rt, heenEnTerug: true, last: s.seizoen === 3 && k % 2 ? 'graan' : undefined }); }
   if (s.bron.cel >= 0 && !s.gebouwen.put) { const rt = route(s.c, s.bron.cel); if (rt) lijst.push({ id: 'water', soort: 'mens', wie: wie('boer', 'water', { vrouw: 1 }), route: rt, heenEnTerug: true, last: 'water' }); }
   if (s.wilWeg > .5) { const kade = [landing, ...W.nb[landing]].filter(i => W.kind[i] !== K.ZEE); for (let k = 0; k < Math.min(8, Math.round(s.wilWeg)); k++) { const c = kade[k % kade.length], [x, , z] = B.celXYZ(c); lijst.push({ id: 'kade' + k, soort: 'mens', wie: wie(k % 4 === 3 ? 'kind' : 'boer', 'kade' + k), route: [c], last: k % 3 ? 'bagage' : undefined, werk: { x: x + Math.cos(k * 2.1) * 1.2, z: z + Math.sin(k * 2.1) * 1.2, hoek: k * 1.7, soort: k % 2 ? 'zitten' : 'wachten' } }); } }
+  // de handelaars van het schip: een kraam aan de kade, een loopt door het dorp, een zoekt de ambachtslui op (winplaatsen)
+  if (s.handel) { const wp = [...(s.win?.keys() || [])]; s.handel.lijst.forEach((h, k) => { const van = landing, naar = h.waar === 'kade' ? W.nb[landing].find(i => W.kind[i] !== K.ZEE) ?? landing : h.waar === 'dorp' ? s.c : (wp[k % Math.max(1, wp.length)] ?? s.c); const rt = route(van, naar) || [van, naar];
+    lijst.push({ id: 'handel' + k, soort: 'mens', wie: wie('handelaar', 'handel' + k), route: rt, heenEnTerug: true, snelheid: .5, last: 'bagage', kleur: h.kleur }); if (k < 2) lijst.push({ id: 'handelEzel' + k, soort: 'ezel', route: rt, heenEnTerug: true, snelheid: .45, last: 'bagage' }); }); }
   if (G.vertrek?.dagen > 0) { const rt = route(s.c, landing); if (rt) for (let k = 0; k < Math.min(6, G.vertrek.n); k++) lijst.push({ id: 'vertrek' + k, soort: 'mens', wie: wie(k === 2 ? 'kind' : 'boer', 'vertrek' + k), route: rt, last: k % 2 ? 'bagage' : undefined, snelheid: .8 + k * .07 }); G.vertrek.dagen--; }
   slijt(lijst); ontdekLangs(lijst);
   for (const l of lijst) { let h = 7; for (const ch of String(l.id)) h = (h * 31 + ch.charCodeAt(0)) % 1000003; l.id = h; }
