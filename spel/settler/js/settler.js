@@ -100,10 +100,13 @@ function labels() {
     zet('w' + pr.id, pr.werf, pr.soort === 'kapel' ? 6 : 4, `<b>${esc(pr.naam)}</b>${fase}<div class="balk"><span style="width:${Math.round(f * 100)}%"></span></div>${pr.wacht && pr.fase !== 'klaar' ? `<div class="wacht">${esc(pr.wacht.waarom)}</div>` : ''}`);
   }
   for (const [k, el] of LAB) if (!zicht.has(k)) { el.remove(); LAB.delete(k); }
+  // hoogstens 8 werflabels: de dichtst bij het midden van het scherm; de rest verdwijnt tot je er dichterbij kijkt
+  { const mx = innerWidth / 2, my = innerHeight / 2, l = [...LAB.values()].filter(el => el.className === 'label' && !el.hidden).sort((a, b) => Math.hypot(parseFloat(a.style.left) - mx, parseFloat(a.style.top) - my) - Math.hypot(parseFloat(b.style.left) - mx, parseFloat(b.style.top) - my));
+    l.forEach((el, k) => { el.style.visibility = k < 8 ? '' : 'hidden'; }); }
   // labels die elkaar raken: de latere schuift omhoog
-  const vak = []; for (const [k, el] of LAB) { if (el.hidden || el.className !== 'label') continue; let x = parseFloat(el.style.left), y = parseFloat(el.style.top); const w = el.offsetWidth, h = el.offsetHeight;
+  const vak = []; for (const [k, el] of LAB) { if (el.hidden || el.className !== 'label' || el.style.visibility === 'hidden') continue; let x = parseFloat(el.style.left), y = parseFloat(el.style.top); const w = el.offsetWidth, h = el.offsetHeight;
     for (let n = 0; n < 6; n++) { const raak = vak.find(b => Math.abs(b[0] - x) < (b[2] + w) / 2 && Math.abs(b[1] - y) < (b[3] + h) / 2 + 2); if (!raak) break; y = raak[1] - (raak[3] + h) / 2 - 4; }
-    el.style.top = y + 'px'; vak.push([x, y, w, h]); }
+    el.style.top = y + 'px'; if (y - h < 90) el.style.visibility = 'hidden'; vak.push([x, y, w, h]); }
 }
 
 /* ---------- 1. aankomst: aanmeren en uitladen ---------- */
@@ -792,6 +795,7 @@ const STAND = [
 const STANDZIN = { nederzetting: 'De eerste hutten staan. Dit is nu een nederzetting.', gehucht: 'Er wonen nu genoeg mensen voor een gehucht. Het leven wordt rustiger.', dorp: 'Met water dichtbij en een plek om samen te komen is het nu een echt dorp.', 'bloeiend dorp': 'Volle schuren, een plek voor feesten: het dorp bloeit.' };
 function stand(s, wz) { let k = 0; while (k + 1 < STAND.length && STAND[k + 1].ok(s, wz)) k++; if (k > (G.stand || 0)) { G.stand = k; const n = STAND[k].naam; melding(STANDZIN[n]); s.kroniek.push({ jaar: s.jaar, wat: STANDZIN[n] }); cue('herstel', { sterkte: .8 }); G.feest = 2; } return STAND[G.stand || 0].naam; }
 function hud() {
+  if (G.s) $('boekKnop')?.classList.toggle('nieuw', Object.keys(BW.KU.KUNDE).some(l => BW.KU.kanKiezen(G.s, l)));
   const s = G.s; if (!s || G.fase === 'hutten') { $('tijd').textContent = `Lente, dag ${G.kampDag + 1} · ${G.fase === 'trek' ? 'onderweg' : G.fase === 'hutten' ? 'aangekomen' : 'op het strand'} · 12 mensen`; $('dagen').innerHTML = ''; $('weer').textContent = ''; return; }
   $('tijd').textContent = `${SEIZ[s.seizoen]}, jaar ${s.jaar + 1}, dag ${Math.min(G.dag + 1, 12)} van 12 · ${Math.round(s.mensen)} mensen`;
   $('weer').textContent = G.weer ? `${WR.TYPE_NAAM[G.weer.type] || G.weer.type}${G.weer.temp != null ? ', ' + Math.round(G.weer.temp) + '°' : ''}` : '';
