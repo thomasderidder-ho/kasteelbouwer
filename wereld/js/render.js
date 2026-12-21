@@ -15,7 +15,7 @@ export const PAL = {
   gras: C('#B8B07E'), weide: C('#A3A874'), pad: C('#D2C2A0'), plein: C('#D6C9AE'),
 };
 // materiaalnummers voor de shader
-export const M = { GRAS: 0, PHRY: 1, ROTSTOP: 2, AARDE: 3, PAD: 4, PLAVEI: 5, GRIND: 6, ZAND: 7, HOFVLOER: 8, ROTSWAND: 10, DROOG: 11, BERM: 12, METSEL: 13, BOSSAGE: 14, BASALT: 15, PLEISTER: 16, KALKWIT: 17, LEEMDAK: 18, HOUT: 19, GAT: 20, AKKER: 9, GROEF: 21, BRAAK: 22, TUIN: 23, ZOUT: 24, KUSSEN: 36, LOOF: 30, STAM: 31, BLOEI_Z: 32, BLOEI_L: 33, BLAD_VAL: 35 };
+export const M = { GRAS: 0, PHRY: 1, ROTSTOP: 2, AARDE: 3, PAD: 4, PLAVEI: 5, GRIND: 6, ZAND: 7, HOFVLOER: 8, ROTSWAND: 10, DROOG: 11, BERM: 12, METSEL: 13, BOSSAGE: 14, BASALT: 15, PLEISTER: 16, KALKWIT: 17, LEEMDAK: 18, HOUT: 19, GAT: 20, AKKER: 9, GROEF: 21, BRAAK: 22, TUIN: 23, ZOUT: 24, WEIDE: 25, GAARD: 26, KUSSEN: 36, LOOF: 30, STAM: 31, BLOEI_Z: 32, BLOEI_L: 33, BLAD_VAL: 35 };
 
 /* ---------- gedeelde uniforms en shaderpatch ---------- */
 const PAL0 = Object.fromEntries(Object.entries(PAL).map(([k, v]) => [k, v.clone()]));
@@ -41,7 +41,7 @@ export const U = {
   uEros: { value: null }, uErosOn: { value: 0 },
   // sfeer: uVolum = lichtbundels in de nevel (zonlicht dat door bomen en langs kliffen valt; 0 = uit), uSchMat = schaduwmatrix van de zon,
   // uTrans = licht dat door blad en kussens schijnt als je tegen de zon in kijkt
-  uVolum: { value: 0 }, uVolumD: { value: 160 }, uSchMat: { value: new THREE.Matrix4() }, uTrans: { value: .5 },   // afspoeling per cel: R = geulen op de helling, G = afgezette grond aan de voet (zie erosieLaag)
+  uVolum: { value: 0 }, uVolumD: { value: 160 }, uRook: { value: new THREE.Vector4(0, 0, 0, 0) }, uRookY: { value: 0 }, uSchMat: { value: new THREE.Matrix4() }, uTrans: { value: .5 },   // afspoeling per cel: R = geulen op de helling, G = afgezette grond aan de voet (zie erosieLaag)
 };
 export function makeErosTex(w) {
   const t = new THREE.DataTexture(new Uint8Array(w.W * w.H * 4), w.W, w.H, THREE.RGBAFormat, THREE.UnsignedByteType); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true;
@@ -94,7 +94,7 @@ const float BHGRAS[8] = float[8](1., 1., 1., 1., 1., .15, .4, 1.); const float B
 uniform sampler2D uWeer; uniform vec2 uWeerMap; uniform float uWeerOn, uFrost;
 uniform sampler2D uKen; uniform float uKenOn, uKenKleur;
 uniform sampler2D uEros; uniform float uErosOn; uniform float uVolum, uVolumD, uTrans; uniform mat4 uSchMat; uniform sampler2D uSpel; uniform float uSpelOn, uDroog, uOuder, uKlemOn; uniform vec4 uKlem;
-uniform float uMist, uMistTop, uMistBank; uniform vec3 uMistCol; uniform sampler2D uMistMap;
+uniform float uMist, uMistTop, uMistBank; uniform vec3 uMistCol; uniform vec4 uRook; uniform float uRookY; uniform sampler2D uMistMap;
 float gAge = 1.; float gOcc = 1.;
 float h21(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p+45.32); return fract(p.x*p.y); }
 float h11(float x){ return fract(sin(x*127.1)*43758.5453); }
@@ -277,6 +277,25 @@ vec3 surf(vec3 base, float m, vec3 p, vec3 n, float baseY){
       float cov = clamp(uCropCover + .2*(vn(p.xz*.35) - .5), 0., 1.);
       c = mix(soil, crop, cov);
     }
+    else if (m > 24.5 && m < 25.5) { // weide: kort afgegraasd gras, egaal van ver; veepaadjes langs de hoogtelijn, donkere pollen (biezen, distels), groenere mestplekken
+      c = mix(c, uGrass, .5);
+      c = mix(c, vec3(.16, .3, .07) * (.9 + .2 * vn(p.xz * 1.9)), uGreenUp * (.45 + .25 * vn(p.xz * .08)));
+      vec2 d = vec2(cos(baseY), sin(baseY)); float s = dot(p.xz, vec2(-d.y, d.x));
+      float pad = smoothstep(.86, .97, sin(s * 6.2832 / 2.4 + vn(p.xz * .25) * 5.)) * smoothstep(.35, .65, vn(p.xz * .1 + 5.));
+      c = mix(c, c * vec3(1.12, 1., .78) + vec3(.03, .025, .01), pad * .6 * f);
+      float pol = smoothstep(.66, .72, vn(p.xz * 1.3 + 3.)) * smoothstep(.4, .6, vn(p.xz * .2 + 9.)); c *= mix(1., .78, pol * f);
+      float mest = smoothstep(.76, .8, vn(p.xz * .45 + 17.)); c = mix(c, c * vec3(.86, 1.1, .78), mest * .45);
+      c *= .96 + .08 * vn(p.xz * 4.7);
+    }
+    else if (m > 25.5 && m < 26.5) { // boomgaard: de grond tussen de rijen wordt bewerkt; in het natte seizoen groeit er kruid en groenbemester, in de zomer ligt ze kaal en geploegd
+      vec2 d = vec2(cos(baseY), sin(baseY)); float s = dot(p.xz, vec2(-d.y, d.x));
+      float voor = .5 + .5 * sin(s * 6.2832 / .8 + vn(p.xz * .3) * 2.);
+      vec3 grond = c * (.86 + .14 * vn(p.xz * 1.3)) * (.88 + .2 * voor * f);
+      float groen = clamp(uGreenUp * 1.15 - .15 + (vn(p.xz * .35) - .5) * .5 + (1. - voor) * .15, 0., 1.);
+      vec3 kruid = mix(uGrass, vec3(.16, .3, .07), uGreenUp * .6) * (.85 + .3 * vn(p.xz * 3.3));
+      c = mix(grond, kruid, groen * .85);
+      c = mix(c, c * vec3(1.05, .98, .88), smoothstep(.6, .8, vn(p.xz * .9 + 4.)) * .3 * (1. - groen));   // stoppels en droog kruid
+    }
     else if (m > 23.5 && m < 24.5) { // zoutpannen: rechthoekige bekkens, water of witte korst, lage dammetjes
       vec2 g = p.xz / vec2(2.3, 1.7); vec2 id = floor(g), f = fract(g); float r = h21(id);
       float dam = 1. - smoothstep(.0, .06, min(min(f.x, 1. - f.x), min(f.y, 1. - f.y)));
@@ -354,7 +373,7 @@ float barstNet(vec2 q){ vec2 i = floor(q), f = fract(q); float d1 = 8., d2 = 8.;
   return sqrt(d2) - sqrt(d1); }
 vec3 droogLaag(vec3 c, vec3 p, vec3 n, float m){
   if (uDroog < .01 || uSpelOn < .5) return c;
-  float gv = m < .5 ? .6 : (m > 2.5 && m < 3.5) ? 1. : (m > 3.5 && m < 4.5) ? .45 : (m > 8.5 && m < 9.5) ? (1. - uCropCover * .6) : (m > 21.5 && m < 22.5) ? .9 : (m > 22.5 && m < 23.5) ? .25 : (m > 11.5 && m < 12.5) ? .5 : 0.;
+  float gv = m < .5 ? .6 : (m > 2.5 && m < 3.5) ? 1. : (m > 3.5 && m < 4.5) ? .45 : (m > 8.5 && m < 9.5) ? (1. - uCropCover * .6) : (m > 21.5 && m < 22.5) ? .9 : (m > 22.5 && m < 23.5) ? .25 : (m > 11.5 && m < 12.5) ? .5 : (m > 24.5 && m < 25.5) ? .6 : (m > 25.5 && m < 26.5) ? .85 : 0.;
   if (gv <= 0.) return c;
   vec2 ts = vec2(textureSize(uSpel, 0)); float rowf = p.z / uWeerMap.y * ts.y, colf = p.x / uWeerMap.x * ts.x - .5 * mod(floor(rowf + .5), 2.);
   vec4 sp = texture2D(uSpel, (vec2(colf, rowf) + .5) / ts);
@@ -385,7 +404,7 @@ vec3 droogLaag(vec3 c, vec3 p, vec3 n, float m){
 // afgezette grond. Begroeiing en terrassen houden de grond vast; waar het land weer dichtgroeit, verdwijnen de sporen langzaam.
 vec3 erosieLaag(vec3 c, vec3 p, vec3 n, float m){
   if (uErosOn < .5) return c;
-  if (!(m < 9.5 || (m > 21.5 && m < 23.5))) return c;
+  if (!(m < 9.5 || (m > 21.5 && m < 23.5) || (m > 24.5 && m < 26.5))) return c;
   vec2 ts = vec2(textureSize(uEros, 0)); float rowf = p.z / uWeerMap.y * ts.y, colf = p.x / uWeerMap.x * ts.x - .5 * mod(floor(rowf + .5), 2.);
   vec2 e = texture2D(uEros, (vec2(colf, rowf) + .5) / ts).rg;
   if (e.r + e.g < .01 || n.y < .45) return c;   // niet op wanden en de snede van de maquette
@@ -401,7 +420,7 @@ vec3 erosieLaag(vec3 c, vec3 p, vec3 n, float m){
 }
 vec3 spelLaag(vec3 c, vec3 p, vec3 n, float m){
   if (uSpelOn < .5) return c;
-  bool bodem = m < 2.5, wand = m > 9.5 && m < 10.5 || m > 20.5 && m < 21.5;
+  bool bodem = m < 2.5 || (m > 24.5 && m < 26.5), wand = m > 9.5 && m < 10.5 || m > 20.5 && m < 21.5;
   if (!bodem && !wand) return c;
   vec2 ts = vec2(textureSize(uSpel, 0)); float rowf = p.z / uWeerMap.y * ts.y, colf = p.x / uWeerMap.x * ts.x - .5 * mod(floor(rowf + .5), 2.);
   vec4 sp = texture2D(uSpel, (vec2(colf, rowf) + .5) / ts);
@@ -409,7 +428,7 @@ vec3 spelLaag(vec3 c, vec3 p, vec3 n, float m){
   // vers werk: een pas gehakte rotswand is licht en schoon en vergrijst met de jaren; omgewoelde grond is kaal en bruin tot het gras terugkomt
   float vs = sp.b;
   if (m > 20.5) return mix(c * vec3(.7, .69, .66), min(c * 1.12 + vec3(.05), vec3(.97)), vs);   // groevewand: oud = vergrijsd, vers = wit
-  if (wand || m > 1.5) { c = mix(c, min(c * 1.22 + vec3(.1, .09, .07), vec3(.97)), vs * .75); if (wand) return c; }   // vers breukvlak in rots
+  if (wand || (m > 1.5 && m < 24.5)) { c = mix(c, min(c * 1.22 + vec3(.1, .09, .07), vec3(.97)), vs * .75); if (wand) return c; }   // vers breukvlak in rots
   else
   c = mix(c, vec3(.56, .45, .33) * (.85 + .3 * vn(p.xz * 2.7)), vs * smoothstep(.15, .5, vs + (nz - .5) * .5) * .85);
   // nat: donker, vol groen, met plekjes mos en biezen; het water houdt het groen ook in de zomer
@@ -451,10 +470,21 @@ const FOG_AP = /* glsl */`
       lit += (sc.x > 0. && sc.x < 1. && sc.y > 0. && sc.y < 1. && sc.z < 1.) ? texture(directionalShadowMap[0], vec3(sc.xy, sc.z - .0015)) : 1.; }
     lit /= 8.;
     float mu2 = dot(dir, uSunDir), g2 = .55, ph = (1. - g2*g2) / pow(1. + g2*g2 - 2.*g2*mu2, 1.5);
-    float dens = (1. - exp(-L * .006 * hf)) * smoothstep(-.02, .12, uSunDir.y);
+    float dens = (1. - exp(-L * .006 * hf * (1. + uMist * 2.5 + uRook.w * 1.5))) * smoothstep(-.02, .12, uSunDir.y);
     gl_FragColor.rgb += uSunHaze * uVolum * dens * ph * .22 * (lit - .35);
   }
   #endif
+  // rookwaas: boven een dorp waar gestookt wordt hangt een lage, warme grijze waas (Bruegel): het stuk van de kijklijn binnen
+  // de kring rond het dorp en onder de rooklaag telt; tegen de zon in licht de waas op
+  if (uRook.w > 0.) {
+    vec2 o = cameraPosition.xz - uRook.xy; vec2 dx = dir.xz; float a2 = max(dot(dx, dx), 1e-4), tm = -dot(o, dx) / a2;
+    float dm2 = dot(o + dx * tm, o + dx * tm), half_ = sqrt(max(0., uRook.z * uRook.z - dm2) / a2);
+    float t0 = clamp(tm - half_, 0., d), t1 = clamp(tm + half_, 0., d), ym = cameraPosition.y + dir.y * (t0 + t1) * .5;
+    float laag = exp(-max(0., ym - uRookY) / 14.), hoeveel = (t1 - t0) * laag * (1. - dm2 / max(uRook.z * uRook.z, 1.) * .6);
+    float rk = (1. - exp(-hoeveel * .005 * uRook.w)) * .42;
+    vec3 rc = mix(vec3(.55, .54, .52), uSunHaze * .8 + vec3(.25, .22, .18), pow(max(dot(dir, uSunDir), 0.), 3.) * .7);
+    gl_FragColor.rgb = mix(gl_FragColor.rgb, rc * (.25 + .75 * smoothstep(-.12, .15, uSunDir.y)), rk);
+  }
   float sunF = pow(max(dot(dir, uSunDir), 0.), 4.);
   vec3 haze = mix(fogColor, fogColor * .85 + uSunHaze * .3, sunF);
   gl_FragColor.rgb = mix(gl_FragColor.rgb, haze, fogF);
@@ -584,6 +614,11 @@ export function patch(material, { terrain = false, fade = null, tree = false, in
           float facing = (1. - max(n.y, 0.)) * side + max(-n.y, 0.)*.6;
           totalEmissiveRadiance += diffuseColor.rgb * uBounce * facing * gOcc;
         }
+        ${terrain ? `if (uTrans > 0. && (vMat < 1.5 || (vMat > 24.5 && vMat < 26.5) || (vMat > 21.5 && vMat < 22.5))) {   // tegenlicht in het gras: kijk je tegen een lage zon in, dan lichten de halmen op, het sterkst scherend
+          vec3 Vc = normalize(cameraPosition - vWP);
+          float t = pow(max(0., dot(Vc, -uSunDir)), 3.) * pow(1. - max(0., dot(normalize(vWN), Vc)), 2.) * smoothstep(-.02, .15, uSunDir.y);
+          totalEmissiveRadiance += diffuseColor.rgb * vec3(1.15, 1.2, .7) * uSunHaze * t * uTrans * .7 * (.5 + .8 * vn(vWP.xz * 1.9));
+        }` : ''}
         ${tree ? `if (uTrans > 0. && vMat > 29.5 && vMat < 36.5 && !(vMat > 30.5 && vMat < 31.5)) {   // doorschijnend blad: tegen de zon in licht het blad geelgroen op, het sterkst aan de randen
           vec3 Vc = normalize(cameraPosition - vWP), n = normalize(vWN);
           float t = pow(max(0., dot(Vc, -normalize(uSunDir + n * .35))), 4.) * smoothstep(-.02, .2, uSunDir.y);
@@ -838,9 +873,9 @@ function topStyle0(w, i, R) {
     case K.DORS: return [jit(PAL.wit.clone().lerp(PAL.kalk, .5)), M.PLAVEI];
     case K.FORT: if (w.fort && w.fort.vervallen && ((i * 2654435761 >>> 0) % 100) < 62) { const [c2, m2] = nat(); return [c2.lerp(PAL.plein, .25), m2]; } return [jit(PAL.plein.clone().lerp(PAL.kalk, .3)), M.HOFVLOER];   // vervallen: het hof groeit dicht
     case K.GRACHT: return [jit(rock.clone().multiplyScalar(.85)), M.ROTSTOP];
-    case K.WEIDE: return [jit(PAL.weide), M.GRAS];
+    case K.WEIDE: return [jit(PAL.weide), M.WEIDE];
     case K.AKKER: return [jit(w.crop[i] === 1 ? PAL.stro.clone().lerp(PAL.gras, .4) : PAL.aarde), w.crop[i] === 1 ? M.BRAAK : M.AKKER];
-    case K.BOOMGAARD: return [jit(PAL.weide.clone().lerp(PAL.aarde, .3)), M.GRAS];
+    case K.BOOMGAARD: return [jit(PAL.aarde.clone().lerp(PAL.weide, .2)), M.GAARD];
     case K.TUIN: return [jit(PAL.aarde.clone().multiplyScalar(.92)), M.TUIN];
     case K.ZOUT: return [jit(PAL.zand.clone().lerp(PAL.wit, .4)), M.ZOUT];
     case K.GROEVE: return [jit(g === 1 ? PAL.basalt : g === 3 ? PAL.zandsteen.clone().lerp(PAL.wit, .2) : PAL.wit.clone().lerp(PAL.kalk, .5)), M.ROTSTOP];
@@ -989,7 +1024,7 @@ export function terreinTegel(w, d, cellen) {
   const topTris = (i, tag) => {
     const x = w.cx(i), z = w.cz(i), col = C3(d.col, i), alt = C3(d.alt, i), mat = d.mat[i], cy = cyA[i], gen = w.gen[i] || 0, gr = [gen, 99];
     const Cn = [x, cy, z]; geo.smoothNext(natuurlijk(w, i));
-    const bY = mat === M.AKKER || mat === M.BRAAK || mat === M.TUIN || mat === M.ZOUT ? w.fieldAng[i] : cy - 2;
+    const bY = mat === M.AKKER || mat === M.BRAAK || mat === M.TUIN || mat === M.ZOUT || mat === M.WEIDE || mat === M.GAARD ? (w.fieldAng[i] || 0) : cy - 2;
     for (let k = 0; k < 6; k++) {
       const k2 = (k + 1) % 6, [ax, az] = CXZ(x, z, k), [bx, bz] = CXZ(x, z, k2);
       geo.tri(Cn, [bx, corner[i * 6 + k2], bz], [ax, corner[i * 6 + k], az], col, mat, gr, alt, bY, tag);
@@ -2802,7 +2837,9 @@ export function buildProps(w, terr, R, mobile) {
       for (let k = 0; k < 5; k++) { const a = k / 5 * 6.283, b2 = a + .55, c2 = a - .55; g.tri([0, .34, 0], [Math.cos(c2) * .07, .35, Math.sin(c2) * .07], [Math.cos(a) * .1, .37, Math.sin(a) * .1], wc, M.LOOF); g.tri([0, .34, 0], [Math.cos(a) * .1, .37, Math.sin(a) * .1], [Math.cos(b2) * .07, .35, Math.sin(b2) * .07], wc, M.LOOF); }
       g.tri([-.02, .375, -.02], [.02, .375, -.02], [0, .39, .025], hart, M.LOOF); return g.geometry(); }, fade: [18, 40], double: 1 },
   };
-  const per = { kussen: [], steen: [], bloem: [], karst: [] };
+  // pol: een graspol of lage struik als laag reliëf in het wilde grasland (één twintigvlak: goedkoop, enkel dichtbij)
+  kinds.pol = { geo: () => shape([{ ico: 1, s: [.42, .24, .4], t: [0, .06, 0], c: '#ffffff', m: M.KUSSEN }]), fade: [32, 62] };
+  const per = { kussen: [], pol: [], steen: [], bloem: [], karst: [] };
   const dens = mobile ? .6 : 1;
   // rond de dorpen zijn de losse stenen al lang opgeraapt: ze zitten in de veldmuren en de huizen
   const vd = new Int16Array(w.N).fill(99); { let fr = []; for (const v of w.villages) if (!v.ruin) { vd[v.well] = 0; fr.push(v.well); }
@@ -2813,10 +2850,16 @@ export function buildProps(w, terr, R, mobile) {
     if (vd[i] <= 6 && k !== K.BEDDING && k !== K.STRAND && R() < .85 - vd[i] * .08) { if (k === K.NAT || k === K.WEIDE) { /* enkel gras */ } else continue; }
     const put = (t, n, col, s0, s1) => { for (let q = 0; q < n; q++) { if (R() > dens) continue; const x = x0 + (R() - .5) * 2.6, z = z0 + (R() - .5) * 2.6; per[t].push({ x, z, y: terrainY(w, terr, x, z), col, s: s0 + R() * (s1 - s0), cell: i }); } };
     if (k === K.NAT && w.zone[i] >= .3 && w.zone[i] <= .82 && !(w.moist[i] < .25 && w.zone[i] < .45)) {   // phrygana (zelfde grens als de grondsoort): groepjes kussens; gras is enkel textuur
-      const D = Math.max(.08, Math.min(.95, .62 + (vnJ(x0 * .045 + 4, z0 * .045 + 4) - .5) * 1.1 + (vnJ(x0 * .21 + 8, z0 * .21 + 8) - .5) * .4)), ng = w.zone[i] > .7 ? 1 : Math.round(D * 2.4);
+      const D = Math.max(.08, Math.min(.95, .62 + (vnJ(x0 * .045 + 4, z0 * .045 + 4) - .5) * 1.1 + (vnJ(x0 * .21 + 8, z0 * .21 + 8) - .5) * .4)), ng = w.zone[i] > .7 ? 1 : Math.round(D * 3.6);
       for (let gq = 0; gq < ng; gq++) { if (R() > dens) continue; const gx = x0 + (R() - .5) * 2.2, gz = z0 + (R() - .5) * 2.2, n = 2 + Math.floor(R() * 4), groot = .7 + R() * .6;
         for (let q = 0; q < n; q++) { const a = R() * 6.283, d = q ? .55 + R() * .6 : 0, x = gx + Math.cos(a) * d, z = gz + Math.sin(a) * d, sc = groot * (q ? .6 + R() * .45 : 1), h = R();
           per.kussen.push({ x, z, y: terrainY(w, terr, x, z), col: h < .3 ? '#7f8f66' : h < .55 ? '#6b7a45' : h < .75 ? '#55663c' : h < .9 ? '#8f8158' : '#949684', s: sc * .8, sy: sc * .8 * (.8 + R() * .4), cell: i }); } }
+    }
+    else if (k === K.NAT && w.zone[i] < .3 && vd[i] > 2) {   // wild grasland: pollen in groepjes, dicht in de holtes, open op de ruggen; de textuur ertussen blijft
+      const D = vnJ(x0 * .06 + 2, z0 * .06 + 7), ng = Math.round(D * D * 2.6);
+      for (let gq = 0; gq < ng; gq++) { if (R() > dens) continue; const gx = x0 + (R() - .5) * 2.4, gz = z0 + (R() - .5) * 2.4, n = 3 + Math.floor(R() * 4), tint = R();
+        for (let q = 0; q < n; q++) { const a = R() * 6.283, dd = q ? .3 + R() * .5 : 0, x = gx + Math.cos(a) * dd, z = gz + Math.sin(a) * dd, sc = (q ? .7 : 1.1) * (.8 + R() * .5), h = tint * .6 + R() * .4;
+          per.pol.push({ x, z, y: terrainY(w, terr, x, z), col: h < .35 ? '#869656' : h < .65 ? '#7b8c4c' : h < .85 ? '#979a62' : '#6f8044', s: sc, sy: sc * (.55 + R() * .45), cell: i }); } }
     }
     if (k === K.ROTS || k === K.BEDDING || k === K.GRACHT || k === K.STRAND || w.cliff[i]) put('steen', k === K.BEDDING ? 7 : 4, k === K.BEDDING ? '#c9bfae' : w.geo[i] === 1 ? '#7a736b' : '#c4b59c', .4, 1.6);
     if (w.karst && w.karst[i]) put('karst', w.karst[i] === 2 ? 3 : 1, w.geo[i] === 3 ? '#b89c80' : '#a9a397', .7, w.karst[i] === 2 ? 2.2 : 1.4);   // grijs verweerd, niet het verse wit
@@ -2830,7 +2873,7 @@ export function buildProps(w, terr, R, mobile) {
     const chunks = new Map();
     const CK = name === 'karst' ? 24 : CH, cwk = Math.ceil(w.W / CK);   // karst is ver zichtbaar: grote brokken, weinig tekenbeurten
     for (const p of list) { const ci = Math.floor((p.cell % w.W) / CK) + Math.floor((p.cell / w.W | 0) / CK) * cwk; if (!chunks.has(ci)) chunks.set(ci, []); chunks.get(ci).push(p); }
-    const mat = patch(new THREE.MeshLambertMaterial({ vertexColors: true, side: kinds[name].double ? THREE.DoubleSide : THREE.FrontSide }), { fade: kinds[name].fade, instGen: true, tree: name === 'kussen' });
+    const mat = patch(new THREE.MeshLambertMaterial({ vertexColors: true, side: kinds[name].double ? THREE.DoubleSide : THREE.FrontSide }), { fade: kinds[name].fade, instGen: true, tree: name === 'kussen' || name === 'pol' });
     if (name === 'bloem') { mat.userData.bloom = 1; mat.onBeforeCompile = null; patch(mat, { fade: kinds[name].fade, instGen: true, bloei: true }); }
     for (const [, ps] of chunks) {
       const mesh = new THREE.InstancedMesh(base, mat, ps.length), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();

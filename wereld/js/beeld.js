@@ -20,12 +20,15 @@ export function maakWereldBeeld(opts = {}) {
 const STUB = new Map();
 const $ = id => (opts.ui === false ? null : document.getElementById(id)) || STUB.get(id) || (STUB.set(id, document.createElement('div')), STUB.get(id));
 const mobile = opts.mobile ?? (matchMedia('(pointer:coarse)').matches || Math.min(innerWidth, innerHeight) < 600);
+// mobile = bediening (aanraken, klein scherm); zwak = beeldkwaliteit. Een sterke gsm (iPhone 17 Pro) krijgt alles; zakt de beeldsnelheid
+// toch blijvend, dan gaat eerst de resolutie omlaag en daarna gaan de duurste effecten uit (zie het vangnet in frame). ?zwak=1 forceert het.
+let zwak = opts.zwak ?? /[?&]zwak=1/.test(location.search);
 const hot = opts.ui === false ? null : window.claude?.hot;
 const SEASONS = ['lente', 'zomer', 'herfst', 'winter'];
 const state = { stilstand: false, seed: opts.seed ?? 3, hour: 15.8, season: 1, gen: 16, haze: 35, detail: 100 };
 
 const renderer = new THREE.WebGLRenderer({ canvas: opts.canvas || $('c'), antialias: true, powerPreference: 'high-performance' });   // ook op gsm: randen gladden (MSAA) kost op Apple-chips weinig
-renderer.setPixelRatio(Math.min(devicePixelRatio, mobile ? 1.5 : 2));
+renderer.setPixelRatio(Math.min(devicePixelRatio, zwak ? 1.5 : 2));
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 const scene = new THREE.Scene();
@@ -35,7 +38,7 @@ const controls = new MapControls(camera, renderer.domElement);
 Object.assign(controls, { enableDamping: true, dampingFactor: .08, zoomToCursor: true, screenSpacePanning: false, maxPolarAngle: 1.42, minDistance: 4, maxDistance: 1500, zoomSpeed: 1.1 });
 const hemi = new THREE.HemisphereLight(0xd8dde0, 0x857462, 1);
 const sun = new THREE.DirectionalLight(0xfff0da, 2.6);
-sun.castShadow = true; sun.shadow.mapSize.set(mobile ? 1024 : 2048, mobile ? 1024 : 2048); sun.shadow.bias = -.0004;
+sun.castShadow = true; sun.shadow.mapSize.set(zwak ? 1024 : 2048, zwak ? 1024 : 2048); sun.shadow.bias = -.0004;
 scene.add(hemi, sun, sun.target);
 const sky = V.buildSky(); scene.add(sky);
 
@@ -81,12 +84,12 @@ async function build(seed) {
   TEGELCEL = V.tegelCellen(W); SNAP = momentopname();
   status('Bomen groeien, kuddes trekken de weide in…'); await tick();
   trees = V.buildTrees(W, terr); world.add(...trees); trees.update(camera, true);
-  props = V.buildProps(W, terr, R, mobile); world.add(...props);
+  props = V.buildProps(W, terr, R, zwak); world.add(...props);
   herds = V.buildHerds(W, terr); world.add(herds.mesh);
-  if (!motes) { motes = V.buildMotes(mobile ? 300 : 500); scene.add(motes); }
+  if (!motes) { motes = V.buildMotes(zwak ? 300 : 500); scene.add(motes); }
   seasonal = V.buildSeasonal(W, terr, R); world.add(seasonal.group);
-  if (!lanterns) { lanterns = V.buildLanterns(mobile ? 80 : 140); scene.add(lanterns.pts); }
-  if (!rainFx) { rainFx = V.buildRain(mobile ? 2200 : 4200); scene.add(rainFx.mesh); rainFx.mesh.visible = false; }
+  if (!lanterns) { lanterns = V.buildLanterns(zwak ? 80 : 140); scene.add(lanterns.pts); }
+  if (!rainFx) { rainFx = V.buildRain(zwak ? 2200 : 4200); scene.add(rainFx.mesh); rainFx.mesh.visible = false; }
   lopers = V.buildLopers(W, terr, opts.lopers || 200); world.add(lopers.group);
   if (schipB) schipB.group.removeFromParent(); schipB = maakBoot({ THREE, V, W, terr, scene: world });
   plaatsen = maakBouwplaatsen({ THREE, V, W, terr, scene: world, mat: hMat });
@@ -650,8 +653,9 @@ function frame() {
   if (moved || SHADOW_DIRTY || frameN % 3 === 0) { SHADOW_DIRTY = false; renderer.shadowMap.needsUpdate = true; lastSh.x = sun.target.position.x; lastSh.z = sun.target.position.z; lastSh.d = dist; lastSh.h = state.hour; lastSh.g = state.gen; }
   // vangnet: zakt de beeldsnelheid lang onder 45 per seconde, dan iets minder pixels; komt ze terug, dan weer scherp
   ftAvg = ftAvg * .97 + dt * .03;
-  if (++prCheck > 120) { prCheck = 0; const pr = renderer.getPixelRatio(), max = Math.min(devicePixelRatio, mobile ? 1.5 : 2);
-    if (ftAvg > 1 / 42 && pr > 1) { renderer.setPixelRatio(Math.max(1, pr - .25)); resize(); } else if (ftAvg < 1 / 56 && pr < max) { renderer.setPixelRatio(Math.min(max, pr + .25)); resize(); } }
+  if (++prCheck > 120) { prCheck = 0; const pr = renderer.getPixelRatio(), max = Math.min(devicePixelRatio, zwak ? 1.5 : 2);
+    if (ftAvg > 1 / 42 && pr > 1) { renderer.setPixelRatio(Math.max(1, pr - .25)); resize(); }
+    else if (ftAvg > 1 / 26 && pr <= 1 && !zwak && t > 20 && !/[?&]vast=1/.test(location.search)) { zwak = true; beeldTechniek({ gloed: 0, bundels: 0 }); V.zetBoomDetail(.7); console.info('beeld: zwak toestel, gloed en lichtbundels uit'); } else if (ftAvg < 1 / 56 && pr < max) { renderer.setPixelRatio(Math.min(max, pr + .25)); resize(); } }
   forceer();
   oplaadStap();
   if (composer) { renderer.info.autoReset = false; renderer.info.reset(); composer.render(); } else { renderer.info.autoReset = true; renderer.render(scene, camera); }   // tellers over de hele keten, niet enkel de laatste stap
@@ -681,10 +685,10 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && au
    Alles staat in één keten die enkel bestaat als er iets aan staat. Gloed: lichte delen (zon op witte kalk, lantaarns, vuur,
    zonlicht op het water) stralen zacht uit; berekend op halve resolutie. SMAA: een extra rand-gladder bovenop de MSAA van de
    kaart, vooral voor dunne lijnen (takken, touwen, gras). GTAO: zwaar, enkel op krachtige toestellen. */
-if (mobile) V.zetBoomDetail(.7);   // gsm: volle boomvorm minder ver
-const NABEW = { gloed: mobile ? 0 : .3, smaa: false, ao: false };
+if (zwak) V.zetBoomDetail(.7);   // gsm: volle boomvorm minder ver
+const NABEW = { gloed: zwak ? 0 : .3, smaa: false, ao: false };
 // lichtbundels in de nevel (8 tikken in de schaduwkaart per beeldpunt: op de gsm standaard uit) en doorschijnend blad (goedkoop, overal aan)
-V.U.uSchMat.value = sun.shadow.matrix; V.U.uVolum.value = mobile ? 0 : .6; V.U.uTrans.value = .4;
+V.U.uSchMat.value = sun.shadow.matrix; V.U.uVolum.value = zwak ? 0 : .6; V.U.uTrans.value = .4;
 let nabewBouw = 0;
 async function bouwNabewerking() {
   const k = ++nabewBouw, aan = NABEW.gloed > 0 || NABEW.smaa || NABEW.ao;
@@ -774,6 +778,8 @@ function herbouwCellen(lijst = null, opt = {}) {
     zetTegels(MESH.wk, V.buildWorks(W, terr, V.zaadRng(seed * 7 + 2), tegels).tegels, tegels);
     zetTegels(MESH.h, V.buildHouses(W, terr, V.zaadRng(seed * 7 + 3), tegels).tegels, tegels);
     uit.tegels = tegels.size;
+    // bewerkte grond (akker, tuin, gaard, erf, plein, pad, terras): de wilde kussens, pollen en losse stenen zijn geruimd; een weide houdt haar pollen en bloemen
+    { const bew = cellen.filter(i => W.kind[i] !== K.NAT && W.kind[i] !== K.WEIDE && (!oud || oud.kind[i] === K.NAT || oud.kind[i] === K.WEIDE)); if (bew.length) ingrepen?.propsWeg(bew); }
     // paden en rivieren zijn doorlopende linten: enkel opnieuw als ze geraakt worden
     const isPad = (a, i) => a && a[i] === K.PAD, natW = k => k === K.RIVIER || k === K.BEDDING;
     if (cellen.some(i => W.kind[i] === K.PAD || isPad(oud?.kind, i) || (oud && oud.lev[i] !== W.lev[i] && W.nb[i].some(j => W.kind[j] === K.PAD)))) { MESH.p.geometry.dispose(); MESH.p.geometry = V.buildPaths(W, terr); uit.paden = true; }

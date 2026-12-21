@@ -1063,7 +1063,12 @@ export function maakSeizoenswerk({ THREE, V, W, terr, scene, mat, plaatsen }) {
       gr.addColorStop(0, 'rgba(255,255,255,.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); cx.fillStyle = gr; cx.fillRect(0, 0, 64, 64); }
     return new THREE.CanvasTexture(cv); })();
   function maakRook(bronnen) {
-    if (rook) { groep.remove(rook); rook.geometry.dispose(); rook = null; } if (!bronnen.length) return;
+    if (rook) { groep.remove(rook); rook.geometry.dispose(); rook = null; }
+    // rookwaas boven het dorp: midden en straal van de rookbronnen, sterker met meer schouwen (de weergave tekent ze in de nevel)
+    if (V.U?.uRook) { if (!bronnen.length) V.U.uRook.value.set(0, 0, 0, 0); else { let x = 0, z = 0, y = 0; for (const b of bronnen) { x += b.x; z += b.z; y += b.y; } x /= bronnen.length; z /= bronnen.length; y /= bronnen.length;
+      let r = 0; for (const b of bronnen) r = Math.max(r, Math.hypot(b.x - x, b.z - z)); const sterk = bronnen.reduce((a, b) => a + b.sterk, 0);
+      V.U.uRook.value.set(x, z, Math.min(160, r + 30), Math.min(1.2, sterk * .12)); V.U.uRookY.value = y + 5; } }
+    if (!bronnen.length) return;
     const n = bronnen.length * PER, pos = new Float32Array(n * 3), zaad = new Float32Array(n * 4);
     bronnen.forEach((b, i) => { for (let k = 0; k < PER; k++) { const j = i * PER + k; pos.set([b.x, b.y, b.z], j * 3); zaad.set([k / PER, hh(i * 31 + k), b.sterk, b.donker || 0], j * 4); } });
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('zaad', new THREE.BufferAttribute(zaad, 4));
@@ -1144,7 +1149,7 @@ export function maakSeizoenswerk({ THREE, V, W, terr, scene, mat, plaatsen }) {
   function balk(g, A, B, d, col) { const L = Math.hypot(B[0] - A[0], B[2] - A[2]); g.box((A[0] + B[0]) / 2, (A[2] + B[2]) / 2, Math.min(A[1], B[1]) - d / 2, Math.max(A[1], B[1]) + d / 2, L, d, Math.atan2(B[2] - A[2], B[0] - A[0]), col, M.HOUT, [0, 99]); }
   let tt = 0;
   function update(dt, t) { tt = t; volk.update(dt, t);
-    if (rook) { const u = rook.material.uniforms; u.uT.value = t; u.uSchaal.value = (window.innerHeight || 700) * .9; u.uLicht.value = 1 - (V.U?.uNight?.value ?? 0) * .7;
+    if (rook) { const u = rook.material.uniforms; u.uT.value = t; u.uSchaal.value = (window.innerHeight || 700) * .9; u.uLicht.value = .3 + .7 * Math.max(0, Math.min(1, ((V.U?.uSunDir?.value?.y ?? 1) + .1) / .3));
       const wd = V.U?.uWindDir?.value; if (wd) u.uWind.value.set(wd.x, wd.y); }
     for (const v of vuren) v.scale.setScalar(v.userData.s * (.8 + .15 * Math.sin(t * 9 + v.userData.z) + .08 * Math.sin(t * 23 + v.userData.z * 2)));
   }
