@@ -397,3 +397,10 @@ Thomas: de bloemen leken 'Perzische verspetters'. Oorzaak: overal stippen in vie
 - Losse 3D-bloemen staan in de kern van dezelfde vlekken (`bloeiSoortOp` rekent hetzelfde als de shader), in de kleur van de soort (enkel de kroonblaadjes) en groeien en verwelken met de kalender (`aSoort`, schaal in de shader). Van heel dichtbij nemen zij het over van de stippen in de grond.
 - Kruinbloei: soorten met massabloei kleuren in trossen op de kruin (`kleur`, `dek` in FENO): brem geel, amandel wit-roze, tamarisk roze, tijm paarsroze, oleander roze, mirte wit, …
 - Proefscène: 'Bloementapijt' schaalt de dichtheid.
+
+## Lage massa, nevelkleur, grotere woningen (21 dec)
+- Thomas 10:46: losse stekelige plantjes werken niet; lage massa en texturen. Gekeken naar phrygana (EUNIS 'Aegean phrygana': lage, doornige, halfbolvormige struiken, o.a. Sarcopoterium spinosum, Thymbra, Thymus capitatus; Egeïsche eilanden en Anatolische kust) en Olivier Filippi (Le Jardin Sec: ritme van golvende bulten, grijs-groen-bruin in de zomer, grind ertussen; Kingsbury: open plekken horen bij het beeld).
+- render.js `kussens()` in surf: phrygana en grasland krijgen een mozaïek van bolle vormen (Voronoi, grillige rand, slagschaduw van de zon), dichter in holtes en op noordflanken, grijsbruine grond met grind ertussen; veraf het gemiddelde. Kleuren lineair (sRGB #8a957a salie, #6f7849 olijf, #545f3b donker, #8c7b57 brons, #9a9c8c zilver); zomer grijzer (zomerrust, 1-uGreenUp).
+- buildProps: de 7-halmenplukjes 'gras' zijn weg. Phrygana: groepjes van 2-5 kussens (M.KUSSEN 36, gespikkelde textuur in de shader), zelfde grens als de grondsoort. Grasland: enkel textuur.
+- Nevel van het onbekende land: uKenKleur, API B.nevelKleur(v) 0 grijswit … .5 standaard … 1 bijna volle kleur.
+- Woningen (bouwplaats 'huis' en versiering): 5,8 × 4,7 m (was 4,4 × 3,6), hoogte 2,8 m blijft. Een huis reikt tot ~3,7 m van het midden: de 6 buurcellen vrijhouden.
