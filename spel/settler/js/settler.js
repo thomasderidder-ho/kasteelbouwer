@@ -1057,7 +1057,7 @@ function plantBoom(s, soort = 'steeneik') {
 }
 /* de keuze van de dorpsboom: drie soorten, elk met een beeld op 5, 15 en 50 jaar en wat hij het dorp geeft */
 function boomKeuze(klaar) {
-  const s = G.s, alle = Object.keys(B.dorpsboom?.soorten || {}); if (!alle.length) { plantBoom(s); klaar?.(); return; }
+  const s = G.s, alle = Object.keys(B.dorpsboom?.soorten || {}); if (s.boom != null) { klaar?.(); return; } if (!alle.length) { plantBoom(s); klaar?.(); return; }
   G.boomPlek = boomPlek(s);
   const nat = s.bron?.cel >= 0 && G.boomPlek && hexD(s.bron.cel, G.boomPlek.c) <= 5;
   const pas = alle.filter(k => E.BOOM[k] && (!E.BOOM[k].water || nat)), r = SEED * 7;
@@ -1186,7 +1186,8 @@ window.KS.hexD = hexD; window.KS.reisKamp = reisKamp; window.KS.LAND = LAND; win
 
 /* ---------- meter (?meter): om op een iPhone te zien hoe zwaar het spel is. Safari geeft geen JS-geheugen;
    daarom tellen we wat op de grafische kaart staat (geometrie en texturen, geschat in MB) en de beelden per seconde. ---------- */
-if (/[?&]meter\b/.test(location.search)) {
+function startMeter() {
+  if ($('meter')) { $('meter').hidden = !$('meter').hidden; return; }
   const el = document.createElement('div'); el.id = 'meter'; el.style.cssText = 'position:fixed;left:8px;bottom:84px;z-index:50;font:11px/1.35 ui-monospace,monospace;background:rgba(0,0,0,.62);color:#fff;padding:6px 8px;border-radius:8px;pointer-events:none;white-space:pre';
   document.body.appendChild(el);
   let n = 0, t0 = performance.now(), fps = 0, gpu = 0, piek = { fps: 99, gpu: 0, heap: 0 }, tel = 0;
@@ -1199,3 +1200,5 @@ if (/[?&]meter\b/.test(location.search)) {
     requestAnimationFrame(tik); };
   requestAnimationFrame(tik);
 }
+if (/[?&]meter\b/.test(location.search) || localStorage.getItem('kasteelbouwer-meter') === '1') startMeter();
+$('meterKnop').onclick = () => { startMeter(); try { localStorage.setItem('kasteelbouwer-meter', $('meter').hidden ? '0' : '1'); } catch {} };
