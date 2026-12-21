@@ -51,7 +51,10 @@ function woon(s) {
   // wie in een hut woont, verhuist naar een vrij stenen huis
   for (const p of vrij.filter(p => p.soort === 'huis')) { const g = G.find(x => x.huis == null) || G.find(x => s.projecten.find(q => q.id === x.huis)?.soort === 'hut'); if (g) { g.huis = p.id; vrij.splice(vrij.indexOf(p), 1); } }
   for (const p of vrij) { const g = G.find(x => x.huis == null); if (!g) break; g.huis = p.id; }
+  // een nieuw huis begint met wat het gezin nodig heeft: een koppel met één leefkamer, een gezin met twee
+  for (const g of G) { const p = W.find(q => q.id === g.huis); if (p && p.soort === 'huis' && p.kamers == null) p.kamers = koppel(g) ? 1 : 2; }
 }
+const koppel = g => !g.kind && !g.oud && g.volw <= 2;
 
 /* meesters en vaste beroepen krijgen een gezin; de rest werkt op het land */
 function beroepen(s) {
@@ -75,14 +78,15 @@ export function jaar(s, lagenMax = () => 1, erf = () => []) {
   G.push(...uit); woon(s);
   // de woning groeit mee: hoogstens één stap per gezin per jaar, in een kalm seizoen, met wat er ligt
   const groei = [];
-  for (const g of G) { const p = s.projecten.find(q => q.id === g.huis); if (!p || p.soort !== 'huis') continue;
+  // meestal één stap per jaar; af en toe doet een gezin er twee (Thomas 21 dec 19:00)
+  for (const g of G) for (let stap = 0; stap < (h(g.id, jaar + 57) < .15 ? 2 : 1); stap++) { const p = s.projecten.find(q => q.id === g.huis); if (!p || p.soort !== 'huis') continue;
     const st = volgende(s, g, p, lagenMax(s, p.werf)); if (!st) continue;
     // het gezin raapt zelf stenen en hout bij elkaar; ligt er voorraad, dan gaat het sneller (anders een kans op twee per jaar)
     const kost = { raapsteen: st.soort === 'pergola' ? 0 : 2, hout: 1 }, ligt = Object.entries(kost).every(([m, n]) => (s.voorraad[m] || 0) >= n);
     if (ligt) { for (const [m, n] of Object.entries(kost)) s.voorraad[m] -= n; } else if (h(g.id, jaar + 101) < .5) continue;
     const cel = st.soort === 'verdieping' ? null : vrijeErfCel(s, p, erf);
     if (cel === undefined) { if (st.kamer && lagenMax(s, p.werf) >= 2 && !(p.aanbouw || []).some(x => x.soort === 'verdieping')) { st.soort = 'verdieping'; st.wat = 'een verdieping'; } else continue; }   // geen plaats meer op het erf: dan naar boven, of niet
-    (p.aanbouw ||= []).push({ ...st, jaar, gezin: g.id, cel: cel ?? null }); if (st.kamer) p.kamers = (p.kamers || 2) + 1; groei.push({ gezin: g.naam, huis: p.id, ...st }); }
+    (p.aanbouw ||= []).push({ ...st, jaar, gezin: g.id, cel: cel ?? null }); if (st.kamer) p.kamers = (p.kamers ?? 2) + 1; groei.push({ gezin: g.naam, huis: p.id, ...st }); }
   if (groei.length && !s.gezinEerst) { s.gezinEerst = jaar; s.kroniek.push({ jaar, wat: `De familie ${groei[0].gezin} bouwt ${groei[0].wat} aan het huis` }); }
   return groei;
 }
@@ -119,8 +123,8 @@ export function onteigen(s, cellen, lagenMax = () => 1, erf = () => []) {
 
 /* wat een gezin als eerstvolgende aan zijn huis wil: noodzaak gaat voor beroep, beroep voor wens */
 export function volgende(s, g, p, lagen) {
-  const kamers = p.kamers || 2, a = p.aanbouw || [], heeft = x => a.some(y => y.soort === x);
-  const nodigKamers = Math.min(KAMERS_MAX, 2 + (g.kind >= 2 ? 1 : 0) + (g.oud ? 1 : 0) + (g.volw >= 3 ? 1 : 0));
+  const kamers = p.kamers ?? 2, a = p.aanbouw || [], heeft = x => a.some(y => y.soort === x);
+  const nodigKamers = Math.min(KAMERS_MAX, (koppel(g) ? 1 : 2) + (g.kind >= 2 ? 1 : 0) + (g.oud ? 1 : 0) + (g.volw >= 3 ? 1 : 0));
   if (kamers < nodigKamers) {
     const boven = kamers >= 3 && lagen >= 2 && !heeft('verdieping');   // eerst naast; ruimte op de grond is op of de zone laat 2 lagen toe
     return boven ? { soort: 'verdieping', kamer: true, waarom: g.oud ? 'grootouders' : 'kinderen', wat: 'een verdieping' } : { soort: 'kamer', kamer: true, waarom: g.oud ? 'grootouders' : 'kinderen', wat: 'een kamer' };
