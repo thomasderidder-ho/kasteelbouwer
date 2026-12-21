@@ -72,7 +72,7 @@ function weigerIcoon(t) {
 function weiger(t) { melding({ html: `<span class="weiger">${weigerIcoon(t)}<span>${esc(t)}</span></span>` }); }
 function melding(t) { if (G.meldingen.length >= 3) G.meldingen.splice(1, 1); G.meldingen.push(t); if (G.meldingen.length === 1) toonMelding(); }
 function toonMelding() { const m = $('melding'); if (!G.meldingen.length) { m.classList.add('weg'); return; } const t0 = G.meldingen[0]; if (typeof t0 === 'object') m.innerHTML = t0.html; else m.textContent = t0; m.classList.remove('weg'); setTimeout(() => { G.meldingen.shift(); m.classList.add('weg'); setTimeout(toonMelding, 600); }, 5200); }
-function kaart(html, plaats = 'midden') { const k = $('kaart'); k.id = 'kaart'; k.className = 'kaart glas'; k.style.cssText = ''; k.classList.add(plaats); if (plaats === 'midden') Object.assign(k.style, { left: '50%', top: '50%', transform: 'translate(-50%,-50%)' }); else Object.assign(k.style, { right: '16px', top: innerWidth < 600 ? 'auto' : '104px', bottom: innerWidth < 600 ? '96px' : 'auto', left: innerWidth < 600 ? '16px' : 'auto', width: innerWidth < 600 ? 'auto' : '' }); tekst(k, html); return k; }
+function kaart(html, plaats = 'midden') { const k = $('kaart'); k.id = 'kaart'; k.className = 'kaart glas'; k.style.cssText = ''; k.classList.add(plaats); if (plaats === 'midden') Object.assign(k.style, { left: '50%', top: '50%', transform: 'translate(-50%,-50%)' }); else Object.assign(k.style, { right: innerWidth < 600 ? '16px' : '76px', top: innerWidth < 600 ? 'auto' : '104px', bottom: innerWidth < 600 ? '96px' : 'auto', left: innerWidth < 600 ? '16px' : 'auto', width: innerWidth < 600 ? 'auto' : '' }); tekst(k, html); return k; }
 const sluitKaart = () => { $('kaart').hidden = true; };
 
 /* ---------- het schip ---------- */
@@ -515,7 +515,7 @@ function volgendeDag() {
   const nieuw = groeiLand();
   tekenWerven(s); loopNet(); lopers(hand, nieuw); ingrepen(hand);
   for (const g of gebeurt) if (g.soort === 'uitgeput') verhuisWin(g.winSoort, g.cel, g.mat === 'raapsteen' ? 'Het veld bij de raapplek is schoongeraapt. Het land is er nu beter voor een akker.' : 'De leemput is uitgeput.'); wachtWerk(s); if (G.padSync) { G.padSync = false; syncLand(); } toonTekens(); kundeNieuws(s); weerAdvies();
-  { const qk = QS.kijkQueeste(s); if (qk) { melding(qk.q.klaarZin); cue('herstel', { sterkte: .6 }); G.feest = 1; B.versiering?.zet?.(s.kleur); } }
+  { const qk = QS.kijkQueeste(s); if (qk) { melding(qk.q.klaarZin); cue('herstel', { sterkte: .6 }); G.feest = 1; versier(s); } }
   if (!s.queeste && !G.queesteKaart && dagNr() - (G.laatstePlan ?? dagNr()) >= 10 && G.dag % 4 === 2) { const q = QS.aanbod(s); if (q) toonQueeste(q); }
   burchtDag(); grotDag();
   G.dag++;
@@ -566,6 +566,11 @@ function burchtDag() {
   kaart(`<div class="tag">DE OUDE BURCHT</div><h2>Ze zijn terug</h2><p>De poort ligt vol puin, ze konden er niet in. ${esc(v)}</p><p>Iedereen wil het verhaal horen. Misschien weten we later meer.</p><div class="rij"><button class="knop hoofd" id="bok">Mooi</button></div>`, 'zij');
   $('bok').onclick = sluitKaart; cue('ontdekking', { sterkte: .7, cel: poort });
 }
+/* kleur in het dorp na queesten en gekochte stof (wereld B.versiering): akkers en paden geven we zelf mee */
+function versier(s) { if (!s.kleur?.length || !B.versiering?.zet) return; const akkers = [], pad = [];
+  for (const [i, u] of s.cellen) if (u === 'akker' || u === 'tuin') akkers.push(i); for (let i = 0; i < W.N; i++) if (s.W.weg[i] > 0) pad.push(i);
+  const stapel = [...(s.win?.keys() || [])][0];
+  try { B.versiering.zet(s.kleur, { akkers, pad, stapel }); } catch (e) { console.warn('versiering', e); } }
 /* de kramen van de handelaars in beeld: aan de kade en op het plein; weg als het schip in de zomer vertrekt */
 const WAREN = { ijzer: 'gereedschap', kalk: 'manden', zaad: 'zaad', stof: 'stof', ezel: 'koren', nieuws: 'kruiden', zout: 'zout', graan: 'koren' };
 function zetKramen(s) {
@@ -583,7 +588,7 @@ function toonHandel() {
     ${h.gedaan ? '<p><i>Jullie hebben al met haar of hem geruild.</i></p>' : h.aanbod.map(id => { const r = HD.RUIL[id], ok = HD.kanRuil(s, h, id); return `<button class="optie" data-ruil="${h.id}:${id}" ${ok ? '' : 'disabled'}><b>${r.naam}</b><small>${r.tekst} · ${Object.entries(r.kost).map(([m, n]) => n + ' ' + goed(m)).join(', ')}</small></button>`; }).join('')}
     ${h.koopt && !h.verkocht && (s.voorraad[h.koopt] || 0) >= 1 ? `<button class="optie" data-verkoop="${h.id}"><b>Verkoop ${HD.GOEDNAAM[h.koopt]}</b><small>${esc(h.naam.split(' ')[0])} wil graag ${HD.GOEDNAAM[h.koopt]} van jullie.</small></button>` : ''}</div>`).join('')}
   <div class="rij"><button class="knop licht" id="hdicht">Sluiten</button></div>`, 'zij');
-  document.querySelectorAll('[data-ruil]').forEach(b => b.onclick = () => { const [hid, id] = b.dataset.ruil.split(':'); const g = HD.ruil(s, +hid, id); if (g) { melding(g.effect === 'nieuws' ? 'De handelaar vertelt over terrassen met kanaaltjes aan de overkant. De bewoners onthouden het.' : g.effect === 'stof' ? 'Gekleurde stof! Er komen luifels en vlaggen.' : `Geruild: ${HD.RUIL[id].naam.toLowerCase()}.`); if (g.effect === 'stof') B.versiering?.zet?.(s.kleur); cue('handel', { sterkte: .5 }); } toonHandel(); hud(); });
+  document.querySelectorAll('[data-ruil]').forEach(b => b.onclick = () => { const [hid, id] = b.dataset.ruil.split(':'); const g = HD.ruil(s, +hid, id); if (g) { melding(g.effect === 'nieuws' ? 'De handelaar vertelt over terrassen met kanaaltjes aan de overkant. De bewoners onthouden het.' : g.effect === 'stof' ? 'Gekleurde stof! Er komen luifels en vlaggen.' : `Geruild: ${HD.RUIL[id].naam.toLowerCase()}.`); if (g.effect === 'stof') versier(s); cue('handel', { sterkte: .5 }); } toonHandel(); hud(); });
   document.querySelectorAll('[data-verkoop]').forEach(b => b.onclick = () => { const m = HD.verkoopAan(s, +b.dataset.verkoop); if (m) melding(`Verkocht voor ${Math.round(m)} munten.`); toonHandel(); });
   $('hdicht').onclick = sluitKaart;
 }
@@ -906,6 +911,7 @@ function herstelSpel(o) {
   startSeizoen(); G.vrij = g.vrij; for (let d = 1; d <= g.dag; d++) zetDagWeer(d); G.dag = g.dag; zetJaartijd(G.dag, true);
   for (const b of s.bossen || []) try { B.bos?.zet?.(b.id, b.cellen); } catch {}
   zetKramen(s);
+  versier(s);
   tekenWerven(s); loopNet(); toonTekens(); hud();
   B.naar(s.c, 45);
   G.herstelt = false; G.loopt = false; speelKnop();
@@ -1196,7 +1202,7 @@ function startMeter() {
   const tik = () => { n++; const t = performance.now(); if (t - t0 >= 1000) { fps = n * 1000 / (t - t0); n = 0; t0 = t; if (tel++ % 5 === 0) gpu = schat();
       const inf = B.renderer?.info, heap = performance.memory ? performance.memory.usedJSHeapSize / 1048576 : null;
       if (tel > 3) { piek.fps = Math.min(piek.fps, fps); piek.gpu = Math.max(piek.gpu, gpu); if (heap) piek.heap = Math.max(piek.heap, heap); }
-      el.textContent = `${fps.toFixed(0)} beelden/s (laagste ${piek.fps.toFixed(0)})\n${inf ? `${inf.render.calls} tekenopdr. · ${(inf.render.triangles / 1e6).toFixed(2)} M driehoeken\n${inf.memory.geometries} geometrieën · ${inf.memory.textures} texturen\n` : ''}grafisch ≈ ${gpu.toFixed(0)} MB (hoogste ${piek.gpu.toFixed(0)})\n${heap ? `JS-geheugen ${heap.toFixed(0)} MB (hoogste ${piek.heap.toFixed(0)})` : 'JS-geheugen: niet zichtbaar in Safari'}${G.s ? `\n${G.s.mensen | 0} mensen · jaar ${G.s.jaar + 1}` : ''}`; }
+      el.textContent = `${fps.toFixed(0)} beelden/s (laagste ${piek.fps.toFixed(0)})\n${inf ? `${window.__tris ? (Object.values(window.__tris()).reduce((x, y) => x + y, 0) / 1e6).toFixed(2) : (inf.render.triangles / 1e6).toFixed(2)} M driehoeken in beeld\n${inf.memory.geometries} geometrieën · ${inf.memory.textures} texturen\n` : ''}grafisch ≈ ${gpu.toFixed(0)} MB (hoogste ${piek.gpu.toFixed(0)})\n${heap ? `JS-geheugen ${heap.toFixed(0)} MB (hoogste ${piek.heap.toFixed(0)})` : 'JS-geheugen: niet zichtbaar in Safari'}${G.s ? `\n${G.s.mensen | 0} mensen · jaar ${G.s.jaar + 1}` : ''}`; }
     requestAnimationFrame(tik); };
   requestAnimationFrame(tik);
 }
