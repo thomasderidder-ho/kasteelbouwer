@@ -1,4 +1,4 @@
-import { generateWorld, resourceMap } from '/mnt/project-files/kasteel/wereld/js/world.js';
+import { generateWorld, resourceMap } from '../../wereld/js/world.js';
 import * as E from './eco.js'; import * as WG from './wegen.js';
 import { plekken, verrijk } from './plekken.js';
 const w = generateWorld(8, { natuur: true }), r = resourceMap(w); verrijk(w, r);

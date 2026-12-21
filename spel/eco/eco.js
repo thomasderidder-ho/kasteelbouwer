@@ -369,7 +369,7 @@ function jaarEinde(s) {
     const trek = (.8 + .25 * Math.min(1.2, handelsToegang(s))) * Math.min(1, voedselJaar / .6) * (waterOk(s) ? 1 : .3) * waterZekerheid(s) * (1 + (s.gebouwen.kapel ? .3 : 0) + (s.gebouwen.markt ? .3 : 0) + (s.gebouwen.fontein ? .3 : 0)) * Math.max(0, 1 - s.mensen / plafond(s));
     bij += s.mensen * p.groei.instroom * trek;
   }
-  const plaats = s.huizen * p.huis.plaats - s.mensen; bij = Math.min(bij, Math.max(0, plaats) + 3);
+  const plaats = s.huizen * p.huis.plaats - s.mensen; bij = Math.min(bij, Math.max(0, plaats + 3)); // hoogstens 3 boven wat de huizen bergen (inwonen bij familie), niet elk jaar opnieuw 3
   // niemand sterft en niemand verdwijnt zomaar: wie het hier niet redt, wacht op het schip van de lente (zie seizoen)
   s.wilWeg = Math.min(s.mensen - 1, Math.max(s.wilWeg || 0, weg)); if (weg > 1) s.wegReden = honger > .02 ? 'honger' : s.dorst > .02 ? 'dorst' : 'kou';
   s.mensen = Math.max(1, s.mensen + bij); s.hoogste = Math.max(s.hoogste, s.mensen);

@@ -1,7 +1,7 @@
 // Tegenslag- en regioproef: node eco/proef.mjs [werelden=2] [zaden=2]
 // 1. Veerkracht: in jaar 25-27 drie droogtejaren op rij. Hoeveel trekken weg, hoe snel herstelt het dorp?
 // 2. Regio: 60 jaar, dochterdorpen en burenhulp. Hoeveel dorpen, hoeveel mensen, welzijn.
-import { generateWorld, resourceMap } from '/mnt/project-files/kasteel/wereld/js/world.js';
+import { generateWorld, resourceMap } from '../../wereld/js/world.js';
 import * as E from './eco.js';
 import { BOTS } from './bots.js';
 import { plekken, verrijk } from './plekken.js';
