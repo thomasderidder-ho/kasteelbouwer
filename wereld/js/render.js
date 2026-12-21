@@ -235,6 +235,12 @@ vec3 surf(vec3 base, float m, vec3 p, vec3 n, float baseY){
     else if (m < 13.5) { c = courses(c, u, v, .32, .7, .045, m, fw, 0.); }
     else if (m < 14.5) { c = courses(c, u, v, .52, 1.15, .06, m, fw, 1.); }
     else if (m < 15.5) { c = rubble(c, vec2(u, v), .36, m, fw, 1.4); }
+    else if (m > 16.5 && m < 17.5) { // kalk (gewit): proper, de bewoners witten geregeld opnieuw; alleen onderaan wat opspattend vuil
+      float hB = v - baseY, f = 1. - smoothstep(.05, .3, fw);
+      float vuil = (1. - smoothstep(.05, .55 + .25 * vn(vec2(u * .7, 3.1)), hB)) * f;
+      c *= .975 + .035 * vn(vec2(u, v) * 3.);
+      c = mix(c, c * vec3(.86, .84, .8), vuil * .7);
+    }
     else if (m < 17.5) { // pleister en kalk: vlekken waar de pleister loskomt
       float f = 1. - smoothstep(.05, .3, fw);
       float pch = smoothstep(.87 - .12*gAge, .91 - .12*gAge, vn(vec2(u, v)*1.6) + (1.6 - (v - baseY))*.08);
@@ -250,7 +256,7 @@ vec3 surf(vec3 base, float m, vec3 p, vec3 n, float baseY){
     // strepen onder de dakrand, vochtband onderaan, korstmos op het noorden
     float f2 = 1. - smoothstep(.05, .5, fw);
     // verwering groeit met de leeftijd van de muur (gAge 0 = net gebouwd, 1 = eeuwen oud)
-    float ag = gAge;
+    float ag = (m > 16.5 && m < 17.5) ? gAge * .12 : gAge;   // kalk wordt geregeld opnieuw gewit: nauwelijks verwering
     if (m > 10.5 && m < 19.5) c *= 1. + .06*(1. - smoothstep(0., .15, ag));
     c *= 1. - (.03 + .15*ag)*smoothstep(.55, .9, vn(vec2(u*2.5, v*.25))) * f2;
     float hb = p.y - baseY;
@@ -1279,7 +1285,7 @@ export function buildWorks(w, terr, R, alleen = null) {
       // pijlers met een scherpe kop tegen de stroom
       for (let k = 1; k < na; k++) { const [x, z] = at(k / na); for (const s of [1, -1]) { const [px, pz] = side(x, z, s * (wd / 2 + .45)); box(px, pz, yLow - .3, yLow + 1.6, .9, .9, ang + Math.PI / 4, col.clone().multiplyScalar(.93), M.METSEL, g, i); } }
       for (const t of [0, 1]) { const [x, z] = at(t); box(x, z, ground(x, z) - .4, yDeck, 1.4, wd + .3, ang, col, M.METSEL, g, i); }
-      stepStones([b.ford, b.gen], 6 * na);                       // vóór de brug: de oude voorde
+      if (!b.kloof) stepStones([b.ford, b.gen], 6 * na);                       // vóór de brug: de oude voorde (niet in een kloof)
     } else if (b.type === 'plank') {
       // houten brug op schragen: palen in de bedding, een dek van planken, een leuning
       const g = [b.gen, 99], yDeck = Math.max(ends.length ? Math.min(...ends) + .15 : wetTop + 1.3, wetTop + 1.1), n = Math.max(2, Math.round(L / 2.6));

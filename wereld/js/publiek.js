@@ -49,12 +49,12 @@ export function maakPubliek(H) {
     for (const [t0, t1, q] of gat) { const [x, z] = at((t0 + t1) / 2), w = (t1 - t0) * L, top = y + Hm * f;
       if (q.h0) g.box(x, z, y - .15, y + q.h0, w + .05, .5, a2, col.clone().multiplyScalar(.94), m, [0, 99]);
       const hb = q.boog ? q.h + q.br : q.h; if (top > hb + .05) g.box(x, z, hb, top, w + .05, .52, a2, col.clone().multiplyScalar(.96), m, [0, 99]);
-      if (q.boog && top > q.h + .2) boog(g, x, z, a2, y + q.h, q.br, .56, mt.wit > .5 ? KL.kalk : col.clone().multiplyScalar(1.05), R, mt.wit > .5 ? M.PLEISTER : m);
+      if (q.boog && top > q.h + .2) boog(g, x, z, a2, y + q.h, q.br, .56, mt.wit > .5 ? KL.kalk : col.clone().multiplyScalar(1.05), R, mt.wit > .5 ? M.KALKWIT : m);
       else if (top > q.h) g.box(x, z, y + q.h - .02, y + q.h + .16, w + .45, .58, a2, KL.hout, M.HOUT, [0, 99]); }
     // kalk over de muur (de openingen blijven open)
     if (mt.wit > .35) { const kc = KL.kalk.clone().multiplyScalar(.95), dx = out[0] * .3, dz = out[1] * .3, hTop = y + Hm * f;
-      for (const [t0, t1] of stuk) { const [x, z] = at((t0 + t1) / 2); g.box(x + dx, z + dz, y + (mt.wit < .8 ? .35 : -.1), hTop, (t1 - t0) * L + (t0 <= 0 || t1 >= 1 ? .3 : 0), .04, a2, kc, M.PLEISTER, [0, 99]); }
-      for (const [t0, t1, q] of gat) { const [x, z] = at((t0 + t1) / 2), hb = q.boog ? q.h + q.br + .2 : q.h + .16; if (hTop > hb) g.box(x + dx, z + dz, y + hb, hTop, (t1 - t0) * L, .04, a2, kc, M.PLEISTER, [0, 99]); } }
+      for (const [t0, t1] of stuk) { const [x, z] = at((t0 + t1) / 2); g.box(x + dx, z + dz, y + (mt.wit < .8 ? .35 : -.1), hTop, (t1 - t0) * L + (t0 <= 0 || t1 >= 1 ? .3 : 0), .04, a2, kc, M.KALKWIT, [0, 99]); }
+      for (const [t0, t1, q] of gat) { const [x, z] = at((t0 + t1) / 2), hb = q.boog ? q.h + q.br + .2 : q.h + .16; if (hTop > hb) g.box(x + dx, z + dz, y + hb, hTop, (t1 - t0) * L, .04, a2, kc, M.KALKWIT, [0, 99]); } }
   }
   // een volume (hal): L × D, hoogte Hm; openingen per zijde k (0 voor, 1 rechts, 2 achter, 3 links); open = zijden zonder muur
   function hal(g, c, o) {
@@ -104,7 +104,7 @@ export function maakPubliek(H) {
       const h = hal(g, c, { L, D, H: Hm, op: [{ k: 0, t: .5, br: .6, h: 2.1, boog: mt.kent.has('boog') || mt.bouw === 'steen' }, { k: 1, t: .6, br: .22, h: 2.6, h0: 1.7 }, { k: 3, t: .6, br: .22, h: 2.6, h0: 1.7 }], dak: mt.dak === 'plat' ? 'zadel' : mt.dak });
       if (c.schade < .3 || c.herstel >= 1) { deurblad(g, P0, 0, -D / 2 + .15, y0, .6, an, deurK);
         if (niv >= 1) { const yb = (h.yr || h.top) + (h.yr ? -.3 : 0), [bx, bz] = P0(0, -D / 2 - .05), kc = mt.wit > .3 ? KL.kalk : mt.muurC;   // klokkenboog: twee pijlers, een boog, een klokje
-          for (const s of [-1, 1]) { const [px, pz] = P0(s * .55, -D / 2 - .05); g.box(px, pz, yb - .2, yb + 1.3, .3, .4, an, kc, M.PLEISTER, [0, 99]); }
+          for (const s of [-1, 1]) { const [px, pz] = P0(s * .55, -D / 2 - .05); g.box(px, pz, yb - .2, yb + 1.3, .3, .4, an, kc, M.KALKWIT, [0, 99]); }
           boog(g, bx, bz, an, yb + 1.1, .4, .4, kc, R, M.PLEISTER); g.box(bx, bz, yb + .4, yb + .95, .32, .32, an, C('#8a6a3a'), M.HOUT, [0, 99]); }
         if (niv >= 2) { const pw = 2.4; for (const s of [-1, 1]) { const [px, pz] = P0(s * pw / 2, -D / 2 - 1.8); g.box(px, pz, y0 - .1, y0 + 2.4, .4, .4, an, mt.wit > .3 ? KL.kalk : mt.muurC, M.PLEISTER, [0, 99]); }
           const [vx, vz] = P0(0, -D / 2 - .9); g.box(vx, vz, y0 + 2.4, y0 + 2.62, pw + .6, 2.1, an, mt.dek === 'pannen' ? C('#b0643c') : KL.riet, M.LEEMDAK, [0, 99]); bank(g, P0, -L / 2 + .2, -D / 2 - .9, y0, an + Math.PI / 2, 1.4, mt); }
@@ -151,7 +151,7 @@ export function maakPubliek(H) {
     } else if (S === 'fontein') {
       // een muur met een boognis, een spuwer en een trog; niveau 1: tweede trog voor de dieren; 2: gewit met een kalklijst; 3: een overdekt bankje
       const kc = mt.wit > .4 || niv >= 2 ? KL.kalk : mt.muurC; plaveisel(g, [P0(-2.6, -3), P0(2.6, -3), P0(2.6, .5), P0(-2.6, .5)], y0, null, R);
-      g.box(...P0(0, 0), y0 - .1, y0 + 2.4, 3, .7, an, kc, M.PLEISTER, [0, 99]); boog(g, ...P0(0, -.36), an, y0 + 1.3, .55, .1, kc.clone().multiplyScalar(1.03), R, M.PLEISTER);
+      g.box(...P0(0, 0), y0 - .1, y0 + 2.4, 3, .7, an, kc, M.KALKWIT, [0, 99]); boog(g, ...P0(0, -.36), an, y0 + 1.3, .55, .1, kc.clone().multiplyScalar(1.03), R, M.PLEISTER);
       g.box(...P0(0, -.33), y0 + .7, y0 + 1.3, 1.05, .06, an, C('#4a4640'), M.GAT, [0, 99]); balk(g, P3(P0, 0, -.35, y0 + 1.2), P3(P0, 0, -.75, y0 + 1.12), .07, C('#8a8a82'));
       g.box(...P0(0, -1.05), y0 - .1, y0 + .65, 2.4, .8, an, mt.muurC.clone().multiplyScalar(.95), M.DROOG, [0, 99]); g.box(...P0(0, -1.05), y0 + .52, y0 + .6, 2.1, .55, an, WATER, M.PLEISTER, [0, 99]);
       if (niv >= 1) { g.box(...P0(2.2, -1.4), y0 - .1, y0 + .45, 1.4, 1.2, an + .3, mt.muurC.clone().multiplyScalar(.9), M.DROOG, [0, 99]); g.box(...P0(2.2, -1.4), y0 + .36, y0 + .4, 1.1, .9, an + .3, WATER, M.PLEISTER, [0, 99]); }

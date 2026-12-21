@@ -1976,6 +1976,18 @@ export function applySpelLaag(w, L) {
     w.bridges.push({ cell: i, cells: [i], a, b, type: L.oversteek[i] === 2 ? 'boog' : 'voorde', gen: 0, use: 6, route: !!w.route[a], span: Math.sqrt(bd), spel: 1 });
     changed.push(i);
   }
+  // bruggen over een kloof, bedding of diepe insnijding: aaneengesloten droge cellen met een oversteek worden één brug, van rand tot
+  // rand (2 = stenen boog, anders plank)
+  const kz = new Uint8Array(N);
+  for (let i = 0; i < N; i++) {
+    if (!L.oversteek[i] || w.kindNat[i] === K.RIVIER || w.kindNat[i] === K.ZEE || kz[i]) continue;
+    const cells = [i]; kz[i] = 1; for (let q = 0; q < cells.length; q++) for (const j of nbOf(w, cells[q])) if (!kz[j] && L.oversteek[j] && w.kindNat[j] !== K.RIVIER && w.kindNat[j] !== K.ZEE) { kz[j] = 1; cells.push(j); }
+    const rand = [...new Set(cells.flatMap(c => nbOf(w, c)))].filter(j => !L.oversteek[j] && w.kind[j] !== K.ZEE && w.kind[j] !== K.RIVIER), weg = rand.filter(j => L.weg[j]), kies = weg.length >= 2 ? weg : rand;
+    if (kies.length < 2) continue;
+    let a = kies[0], b = kies[1], bd = -1; for (const x of kies) for (const y of kies) { const d = (w.cx(x) - w.cx(y)) ** 2 + (w.cz(x) - w.cz(y)) ** 2; if (d > bd) { bd = d; a = x; b = y; } }
+    w.bridges.push({ cell: cells[0], cells, a, b, type: L.oversteek[i] === 2 ? 'boog' : 'plank', kloof: 1, gen: 0, use: 6, route: !!w.route[a], span: Math.sqrt(bd), spel: 1 });
+    changed.push(...cells);
+  }
   return changed;
 }
 

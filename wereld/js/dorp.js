@@ -115,7 +115,14 @@ function groei(nieuwBeeld) {
   if (boom < 0) { melding('Geen bouwgrond in deze uitsnede: probeer een ander eiland'); return; }
   const plein = new Set(B.dorpsboom.plein(boom, P('plein')).filter(c => inU[c]));
   // de afstand tot het plein (in cellen, over het land)
-  const dP = new Float32Array(N).fill(99); { let fr = [...plein]; for (const c of fr) dP[c] = 0; for (let d = 1; d < 30 && fr.length; d++) { const nf = []; for (const c of fr) for (const j of nb[c]) if (dP[j] > d && inU[j]) { dP[j] = d; nf.push(j); } fr = nf; } }
+  // een geul: aan twee tegenover liggende kanten minstens twee niveaus hoger (een kloof of insnijding, geen voet van een helling)
+  const geul = c => { const hoog = nb[c].filter(j => W.lev[j] - W.lev[c] >= 2); for (const j of hoog) for (const k of hoog) { const ax = cx(j) - cx(c), az = cz(j) - cz(c), bx = cx(k) - cx(c), bz = cz(k) - cz(c); if (ax * bx + az * bz < -.8 * Math.hypot(ax, az) * Math.hypot(bx, bz)) return true; } return false; };
+  const isGeul = c => W.kindNat[c] !== K.RIVIER && (W.kloof?.[c] || W.kindNat[c] === K.BEDDING || geul(c)), GEUL = new Uint8Array(N); for (let c = 0; c < N; c++) if (inU[c] && isGeul(c)) GEUL[c] = 1;
+  // afstand tot het plein; een kloof of geul steek je alleen over op één plek: daar komt de brug van het dorp
+  const dP = new Float32Array(N), brugOpen = new Set(), meet = () => { dP.fill(99); let fr = [...plein]; for (const c of fr) dP[c] = 0; for (let d = 1; d < 30 && fr.length; d++) { const nf = []; for (const c of fr) for (const j of nb[c]) if (dP[j] > d && inU[j] && (!GEUL[j] || brugOpen.has(j))) { dP[j] = d; nf.push(j); } fr = nf; } };
+  meet(); { let best = -1, bd = 99; for (let c = 0; c < N; c++) { if (!GEUL[c]) continue; const hier = Math.min(...nb[c].filter(j => !GEUL[j]).map(j => dP[j]), 99); if (hier >= 12 || hier >= bd) continue;
+      const over = [c, ...nb[c].filter(j => GEUL[j])].some(q => nb[q].some(j => !GEUL[j] && inU[j] && dP[j] >= 99)); if (over) { bd = hier; best = c; } }
+    if (best >= 0) { brugOpen.add(best); for (const j of nb[best]) if (GEUL[j]) brugOpen.add(j); meet(); } }
   const pleinR = Math.sqrt(plein.size / 3.4);
   // toegangen (spel: SP.toegangen): de ring = landcellen rond plein en boom; een toegang = een aaneengesloten vrij stuk ring;
   // een opening van 'dubbel' cellen of meer telt voor twee; een volledig vrije ring is altijd goed. Paden sluiten niet af.
@@ -169,7 +176,8 @@ function groei(nieuwBeeld) {
       h.lagenMax = mag; h.lagen = 1; if (mag >= 2 && R() < kans) { h.upgrades = ['verdieping']; h.lagen = 2; } }
     huizen.push(h); centra.set(c, h); bezet[c] = 1; for (const j of nb[c]) bezet[j] = 1;
     if (P('bewoners')) huishouden(h, k, R);
-    if (bZone === 'rand') { const ring = new Set(nb[c]); for (let d = 0; d < Math.max(1, Math.floor(P('randafst') / 2) - 1); d++) for (const j of [...ring]) for (const q2 of nb[j]) ring.add(q2); h.erf = []; for (const j of ring) if (!bezet[j]) { bezet[j] = 2; erfV[j] = 1; if (d3(j, c) < 2.2 && inU[j] && !L0weg(j)) h.erf.push(j); } }
+    if (bZone === 'rand') { const ring = new Set(nb[c]); for (let d = 0; d < Math.max(1, Math.floor(P('randafst') / 2) - 1); d++) for (const j of [...ring]) for (const q2 of nb[j]) ring.add(q2); h.erf = []; for (const j of ring) if (!bezet[j] && Math.abs(W.lev[j] - W.lev[c]) <= 1 && !W.kloof?.[j] && !W.cliff?.[j]) { bezet[j] = 2; erfV[j] = 1;   // erf alleen op hetzelfde plateau
+      if (d3(j, c) < 2.2 && inU[j] && !L0weg(j)) h.erf.push(j); } }
   }
   // aanbouw op het erf: een vrije cel naast het huis (rand: het erf; kern: een open cel in de tweede ring), anders klein tegen de gevel
   if (P('bewoners')) for (const h of huizen) { if (!h.aanbouw) continue; const vrij = [...(h.erf || []), ...ring2(h.cel).filter(j => !bezet[j] && inU[j] && !plein.has(j) && W.kindNat[j] !== K.ZEE)]; let q = 0;
@@ -179,9 +187,9 @@ function groei(nieuwBeeld) {
     for (const h of huizen) { const bur = huizen.filter(o => o !== h && d3(o.cel, h.cel) < 2.4); if (h.zone === 'rand' && (dP[h.cel] <= kR || bur.length >= P('drempel'))) { h.zone = 'kern'; h.opgeschoven = true; }
       if (h.zone === 'kern' && P('aansluiten')) h.buren = bur.map(o => o.id); } }
   // 3. paden: van de voordeur naar het plein
-  const L = spelLaag(W); for (const c of plein) L.weg[c] = 2; 
+  const L = spelLaag(W); let brug = false; for (const c of plein) L.weg[c] = 2; 
   for (const h of huizen) { let c = h.cel; const fx = Math.sin(h.hoek), fz = -Math.cos(h.hoek); let x = cx(c) + fx * 6, z = cz(c) + fz * 6; c = B.celOp(x, z);
-    for (let s = 0; s < 14 && c >= 0 && !plein.has(c); s++) { if (bezet[c] !== 1) L.weg[c] = Math.max(L.weg[c], 1); let nx = -1, nd = 99; for (const j of nb[c]) if (inU[j] && bezet[j] !== 1 && dP[j] < nd) { nd = dP[j]; nx = j; } if (nx < 0) break; c = nx; } }
+    for (let s = 0; s < 14 && c >= 0 && !plein.has(c); s++) { if (GEUL[c]) { L.oversteek[c] = huizen.length >= 12 ? 2 : 1; brug = true; } else if (bezet[c] !== 1) L.weg[c] = Math.max(L.weg[c], 1); let nx = -1, nd = 99; for (const j of nb[c]) if (inU[j] && bezet[j] !== 1 && dP[j] < nd) { nd = dP[j]; nx = j; } if (nx < 0) break; c = nx; } }
   // 4. publieke terrassen met vergezicht: aan de buitenkant van het dorp, waar het land het diepst wegvalt
   const terr = [], maxD = Math.max(3, ...huizen.map(h => dP[h.cel]));
   if (P('terrassen') > 0) { const kand = [];
@@ -203,7 +211,7 @@ function groei(nieuwBeeld) {
   // bomen: weg van huizen, plein, paden en terrassen; op de erven blijft een deel staan (een boom op het erf)
   if (!W.bomen0) W.bomen0 = W.trees.slice();
   W.trees = W.bomen0.filter((t, k) => { const c = B.celOp(t.x, t.z); if (c < 0) return true; if (bezet[c] === 1 || plein.has(c) || L.weg[c] || L.gebruik[c] || terrVrij.has(c)) return false; if (erfV[c]) return ((k * 2654435761) >>> 0) % 3 === 0; return true; });
-  B.herbouwCellen(); B.groei?.verfris?.();
+  B.herbouwCellen(); B.groei?.verfris?.(); if (brug || W._brugDorp) { B.herbouw(['bruggen']); W._brugDorp = brug; }   // een brug over de kloof (en weg als ze niet meer nodig is)
   B.bouwplaats.zet([...huizen, ...extra]);
   B.dorpsboom.zet({ cel: boom, geplant: 0, leeftijd: 35 });
   B.versiering?.zet(['bank', 'kruiken'], { centrum: boom });
