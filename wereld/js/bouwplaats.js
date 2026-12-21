@@ -376,7 +376,7 @@ export function maakBouwplaatsen({ THREE, V, W, terr, scene, mat }) {
   // van goot naar nok, vlak, Middellands); de gevel loopt als topgevel door in de muurkleur
   function rietDak(g, P, y, fw, fd, H, fgeb, fdk, R, gevel, HS, ouder, dek = 'riet', dekKl = null) {
     if (fd > fw) return rietDak(g, (u, w2) => P(-w2, u), y, fd, fw, H, fgeb, fdk, R, gevel, HS, ouder, dek, dekKl);
-    const RIET = dek === 'riet', PAN = dek === 'pannen', o = RIET ? .55 : .35, hd = fd / 2 + o, rise = fd / 2 * (RIET ? 1.05 : PAN ? .55 : .72), ye = y + H, yr = ye + rise, hY = w2 => yr - rise * Math.abs(w2) / (fd / 2), P3 = (u, w2, dy = 0) => { const q = P(u, w2); return [q[0], hY(w2) + dy, q[1]]; };
+    const RIET = dek === 'riet', PAN = dek === 'pannen', o = RIET ? .45 : .35, hd = fd / 2 + o, rise = fd / 2 * (RIET ? .9 : PAN ? .55 : .72), ye = y + H, yr = ye + rise, hY = w2 => yr - rise * Math.abs(w2) / (fd / 2), P3 = (u, w2, dy = 0) => { const q = P(u, w2); return [q[0], hY(w2) + dy, q[1]]; };
     const hout = C('#7a5a3e'), riet = (dekKl ? (PAN ? dekKl.clone().lerp(C('#a8907c'), .35) : dekKl) : (PAN ? C('#b0806a') : RIET ? KL.riet : C('#87867e').lerp(gevel, .15))).clone().lerp(C('#8a8470'), ouder * (RIET ? .5 : .25));   // pannen verbleekt terracotta; steen = grijze leien
     // topgevels
     for (const s of [-1, 1]) { const A = P(s * fw / 2, -fd / 2), B = P(s * fw / 2, fd / 2), Cn = P(s * fw / 2, 0), gc = gevel.clone().multiplyScalar(.95);
@@ -689,7 +689,7 @@ export function maakBouwplaatsen({ THREE, V, W, terr, scene, mat }) {
       // gebouwen: huis, graanschuur, schuur, stortbak, kalkoven, toren. Een woning (huis, graanschuur, schuur) kan uit meer volumes
       // bestaan (de contour van 1-3 cellen: rij of L), op oude muren staan (p.ruine) en in stadia groeien (p.stadium, zie STADIUM)
       const WON = S === 'huis' || S === 'graanschuur' || S === 'schuur', MX0 = mx, MZ0 = mz, V0 = v;
-      const T = { huis: [5.8, 4.7, 2.8], graanschuur: [6, 4.4, 3.2], schuur: [6.4, 4.6, 2.6], stortbak: [4, 3, 1.3], toren: [3.2, 3.2, 7], kalkoven: [3.2, 3.2, 2.6] }[S] || [4, 3.4, 2.6];
+      const T = { huis: [5.8, 4.7, 2.8], graanschuur: [6, 4.4, 2.7], schuur: [6.4, 4.6, 2.6], stortbak: [4, 3, 1.3], toren: [3.2, 3.2, 7], kalkoven: [3.2, 3.2, 2.6] }[S] || [4, 3.4, 2.6];
       const vols = WON ? volumesVan(p, T) : [null], OUD = WON ? oudeMuren(p) : null, HS = p.bouw === 'houtskelet' || (S === 'schuur' && p.bouw !== 'steen');
       // spel: p.dakvorm 'plat'|'zadel'|'gewelf' + p.dak 'aarde'|'riet'|'pannen'|'steen' (dekking); ouder: p.dak als vorm
       const DEK = p.dakvorm ? ({ steen: 'platen', aarde: 'plat' }[p.dak] || p.dak) : p.dekking;
