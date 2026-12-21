@@ -27,7 +27,7 @@ export const U = {
   uGrass: { value: C('#CDBB8A') }, uBloomL: { value: 0 }, uBloomZ: { value: 0 }, uFall: { value: 0 }, uBare: { value: 0 }, uJong: { value: 0 },
   uWind: { value: 1 }, uCrop: { value: C('#9aa86a') }, uCropCover: { value: .6 },
   uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uSkyTop: { value: C('#93adc5') }, uSunHaze: { value: C('#ffe2b8') }, uAP: { value: 1 / 1500 }, uMist: { value: 0 }, uMistTop: { value: 6 }, uMistBank: { value: 0 }, uMistMap: { value: null }, uMistCol: { value: C('#dcd8d0') }, uBounce: { value: C('#000000') }, uAOStr: { value: 1 }, uCloud: { value: 0 },
-  uFlowers: { value: 0 }, uGreenUp: { value: 0 }, uLeaf: { value: new THREE.Vector3(1, 1, 1) }, uFlowMul: { value: 1 }, uBedWater: { value: 0 }, uRain: { value: 0 },
+  uFlowers: { value: 0 }, uBloeiA: { value: new THREE.Vector4() }, uBloeiKl: { value: new THREE.Color(1, 1, 1) }, uBloeiDek: { value: 0 }, uBloeiB: { value: new THREE.Vector4() }, uGreenUp: { value: 0 }, uLeaf: { value: new THREE.Vector3(1, 1, 1) }, uFlowMul: { value: 1 }, uBedWater: { value: 0 }, uRain: { value: 0 },
   // het weer op het land (weer.js): R sneeuw, G overstroomd water, B verse modder, A groen (bodemvocht + slib); per cel, één texel per cel
   uWeer: { value: null }, uWeerMap: { value: new THREE.Vector2(1, 1) }, uWeerOn: { value: 0 }, uFrost: { value: 0 }, uStorm: { value: 0 },
   // wat de bewoners van het eiland kennen (spel): R 0 onbekend, 128 gezien, 255 goed gekend; één texel per cel
@@ -73,7 +73,14 @@ export function makeWeerTex(w) {
 const GLSL_COMMON = /* glsl */`
 varying vec3 vWP; varying vec3 vWN; varying float vMat; varying vec2 vGR; varying vec3 vAlt; varying float vBase; varying float vAO;
 uniform float uGen, uTime, uDetail, uSnow, uWet, uBloomL, uBloomZ, uFall, uBare, uJong, uFadeNear, uFadeFar, uWind;
-uniform vec3 uGrass, uCrop, uSunDir, uSkyTop, uSunHaze, uBounce, uLeaf; uniform float uCropCover, uAP, uAOStr, uCloud, uFlowers, uGreenUp;
+uniform vec3 uGrass, uCrop, uSunDir, uSkyTop, uSunHaze, uBounce, uLeaf; uniform float uCropCover, uAP, uAOStr, uCloud, uFlowers, uGreenUp; uniform vec4 uBloeiA, uBloeiB; uniform vec3 uBloeiKl; uniform float uBloeiDek;
+// bodembloei: 8 soorten (zie BODEM in render.js); kleur, hoogste bedekking, korrel (m) en hoe sterk ze veraf kleurt
+const vec3 BK[8] = vec3[8](vec3(.78,.10,.12), vec3(.95,.80,.18), vec3(.86,.18,.08), vec3(.42,.36,.72), vec3(.94,.93,.8), vec3(.86,.55,.70), vec3(.94,.93,.88), vec3(.72,.55,.80));
+const float BMAX[8] = float[8](.7, 1., .8, .7, .9, .55, .2, .15);
+const float BKOR[8] = float[8](.32, .22, .36, .34, .22, .6, 1.1, .45);
+const float BVER[8] = float[8](.55, .75, .6, .55, .3, .4, .15, .25);
+const int BVOLG[8] = int[8](1, 4, 2, 0, 3, 5, 7, 6); const int BBRAAK[3] = int[3](2, 1, 4);
+const float BHGRAS[8] = float[8](1., 1., 1., 1., 1., .15, .4, 1.); const float BHPHRY[8] = float[8](.6, .35, .3, .7, .4, 1., 1., 1.);
 uniform sampler2D uWeer; uniform vec2 uWeerMap; uniform float uWeerOn, uFrost;
 uniform sampler2D uKen; uniform float uKenOn;
 uniform sampler2D uSpel; uniform float uSpelOn, uDroog, uOuder, uKlemOn; uniform vec4 uKlem;
@@ -127,17 +134,32 @@ vec3 surf(vec3 base, float m, vec3 p, vec3 n, float baseY){
     c = mix(c, vec3(.50, .62, .32) * (.9 + .2*vn(p.xz*2.3)), gu * (m > .5 ? .45 : .7));
   }
   c *= .84 + .3*big;
-  // bloementapijt: klaprozen, gele ganzenbloemen, witte kamille, paarse anemonen; dichtbij als stipjes, veraf als een waas van kleur
-  if (!vert && m < 1.5 && uFlowers > 0.) {
-    float drift = smoothstep(.42, .72, vn(p.xz*.045 + 11.) * .8 + vn(p.xz*.3) * .2) * uFlowers;
-    float kind = vn(p.xz*.02 + 3.);
-    vec2 cl = floor(p.xz*1.1); float r = h21(cl), on = step(1. - drift * .95, h21(cl + 1.3));
-    vec2 f2 = fract(p.xz*1.1) - .5 - (vec2(h21(cl + 3.1), h21(cl + 7.7)) - .5) * .4;
-    float dt1 = (1. - smoothstep(.16, .32, length(f2))) * (.55 + .45 * step(.5, vn(p.xz * 9.)));
-    vec3 fc = r < kind * .8 ? vec3(.82, .14, .09) : r < .55 + kind * .2 ? vec3(.95, .80, .20) : r < .88 ? vec3(.96, .94, .90) : vec3(.56, .34, .72);
-    float nr = 1. - smoothstep(.25, .9, fw);
-    c = mix(c, fc, dt1 * on * nr);
-    c = mix(c, mix(vec3(.80, .42, .30), vec3(.90, .80, .40), kind), drift * (1. - nr) * .4);
+  // bodembloei: geen gemengde stippen maar vlekken van één soort (tientallen meters), dicht in de kern en dunner naar de rand.
+  // Welke soort waar groeit, hangt af van de plek (grasland, phrygana, braakliggende akker); wanneer, van de plantenkalender.
+  // Dichtbij losse bloemen in de kleur van die soort, veraf een zachte waas: de grond blijft groen of grijs, de kleur ligt erover.
+  bool braak = m > 21.5 && m < 22.5;
+  if (!vert && (m < 1.5 || braak) && uFlowers > 0.) {
+    vec2 wq = p.xz * .016 + vec2(vn(p.xz * .05), vn(p.zx * .05 + 3.)) * .8;
+    float sel = clamp((vn(wq + 21.) - .2) * 1.65, 0., .999);
+    int sp = braak ? BBRAAK[int(sel * 3.)] : BVOLG[int(sel * 8.)];   // overal dezelfde vlekken; de plek (gras of phrygana) bepaalt hoe dicht
+    float A = sp < 4 ? uBloeiA[sp] : uBloeiB[sp - 4];
+    float fz2 = vn(p.xz * .03 + 9.) * .25; A = smoothstep(fz2, fz2 + .4, A);   // warme hoekjes eerst, niet overal tegelijk
+    if (A > .002) {
+      float dk = smoothstep(.25, .62, vn(p.xz * .07 + float(sp) * 13.)) * .8 + .2 * vn(p.xz * .4 + 5.);
+      float cov = A * dk * BMAX[sp] * uFlowers * (braak ? 1.3 : m > .5 ? BHPHRY[sp] : BHGRAS[sp]);
+      vec3 fc = BK[sp]; float vr = vn(p.xz * .05 + 31.);
+      if (sp == 0) fc = vr < .45 ? fc : vr < .7 ? vec3(.45, .22, .6) : vec3(.93, .9, .92);   // anemonen: per vlek rood, paars of wit
+      if (sp == 1 && vr > .6) fc = vec3(.95, .92, .72);                                         // ganzenbloem: ook de bleke vorm
+      if (sp == 5 && vr > .55) fc = vec3(.94, .92, .88);                                        // cistus: roze of wit
+      if (sp == 7 && vr > .6) fc = vec3(.95, .82, .2);                                          // herfst: krokus lila of sternbergia geel
+      float G = BKOR[sp]; vec2 cl = floor(p.xz / G); vec2 f2 = fract(p.xz / G) - .5 - (vec2(h21(cl + 3.1), h21(cl + 7.7)) - .5) * .5;
+      float on = step(1. - cov, h21(cl + float(sp) * 1.7)), rad = .13 + .1 * h21(cl + 9.3);
+      float dot1 = (1. - smoothstep(rad * .6, rad, length(f2))) * on;
+      float nr = 1. - smoothstep(.12 * G * 4., .5 * G * 4., fw), heelDicht = smoothstep(.003, .012, fw);   // van heel dichtbij nemen de echte bloemetjes het over
+      vec3 fk = fc * (.82 + .3 * h21(cl + 5.)); fk = mix(fk, vec3(dot(fk, vec3(.33))), .1);
+      c = mix(c, fk, dot1 * nr * heelDicht * .9);
+      c = mix(c, fc, cov * BVER[sp] * (1. - nr * .7));   // veraf: de waas; dichtbij een vleugje tussen de bloemen
+    }
   }
   if (!vert && m < 1.5) { float fd = 1. - smoothstep(.3, 1.6, fw); c *= 1. - .16*smoothstep(.6, .72, vn(p.xz*.42 + 3.)) * fd - .08*smoothstep(.55, .7, vn(p.xz*1.1)) * fd; }
   if (vert && m >= 9.5 && m < 21.5) {
@@ -366,16 +388,24 @@ const FOG_AP = /* glsl */`
 }
 #endif
 `;
-export function patch(material, { terrain = false, fade = null, tree = false, instGen = false, ao = false, ken = true, eigen = null } = {}) {
+export function patch(material, { terrain = false, fade = null, tree = false, instGen = false, ao = false, ken = true, eigen = null, bloei = false } = {}) {
   material.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, U, { uFadeNear: { value: fade ? fade[0] : 1e6 }, uFadeFar: { value: fade ? fade[1] : 2e6 } }, eigen || {});   // eigen: uniforms per materiaal (bv. de plantenkalender per soort)
     material.userData.shader = sh;
+    if (bloei) sh.vertexShader = sh.vertexShader.replace('#include <color_vertex>', `vColor = vec4(1.);
+        #ifdef USE_COLOR
+        vColor.rgb *= color.rgb;
+        #endif
+        #ifdef USE_INSTANCING_COLOR
+        if (color.r > .95 && color.g > .95) vColor.rgb *= instanceColor.rgb;   // alleen de kroonblaadjes krijgen de kleur van de soort
+        #endif`);
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>
         attribute float mat; attribute vec2 gr; attribute vec3 alt; attribute float baseY;
         ${ao ? 'attribute float ao;' : ''}
         ${terrain ? 'attribute vec3 col2; attribute vec2 bl; varying vec3 vCol2; varying vec2 vBl;' : ''}
         ${instGen ? 'attribute vec2 igr;' : ''}
+        ${bloei ? 'attribute float aSoort;' : ''}
         ${GLSL_COMMON}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         ${tree ? `{ float sway = max(0., position.y - .6) * .022 * uWind;
@@ -385,7 +415,15 @@ export function patch(material, { terrain = false, fade = null, tree = false, in
           vec3 ip = vec3(0.);
           #endif
           if (mat > 29.5 && mat < 31.) { transformed.x += sin(uTime*1.3 + ip.x*.3 + ip.z*.2) * sway; transformed.z += cos(uTime*1.1 + ip.z*.3) * sway*.6; }
-          if (uBare > 0. && mat > 34.5) transformed = mix(transformed, vec3(0., transformed.y*.85, 0.), uBare*.75); }` : ''}`)
+          if (uBare > 0. && mat > 34.5) transformed = mix(transformed, vec3(0., transformed.y*.85, 0.), uBare*.75); }` : ''}
+        ${bloei ? `{ int sp = int(aSoort + .5); float A = sp < 4 ? uBloeiA[sp] : uBloeiB[sp - 4];
+          #ifdef USE_INSTANCING
+          vec2 ipb = instanceMatrix[3].xz;
+          #else
+          vec2 ipb = vec2(0.);
+          #endif
+          float fz2 = vn(ipb * .03 + 9.) * .25, st = fract(sin(dot(ipb, vec2(12.9898, 78.233))) * 43758.5453) * .2;
+          A = smoothstep(fz2 + st, fz2 + st + .3, A * uFlowers); transformed *= A; }` : ''}`)
       .replace('#include <project_vertex>', `#include <project_vertex>
         { vec4 wp4 = vec4(transformed, 1.);
           #ifdef USE_INSTANCING
@@ -422,6 +460,9 @@ export function patch(material, { terrain = false, fade = null, tree = false, in
           if (m > 32.5 && m < 33.5) base = mix(vec3(.56,.57,.43), base, fasL);
           if (m > 34.5 && m < 35.5) { vec3 fc = mix(vec3(.88, .66, .16), vec3(.74, .32, .10), smoothstep(.3, .7, vn(vWP.xz * .21))); base = mix(base, fc * (.78 + .4 * vn(vWP.xz * 2.7 + vWP.y * 1.3)), fasF * .9); }
           if ((m > 29.5 && m < 30.5) || (m > 34.5 && m < 35.5)) base = mix(base, base * vec3(1.08, 1.2, .8), smoothstep(fz, fz + .45, uJong) * .55);   // jong blad: licht geelgroen
+          // bloei op de kruin: de struik kleurt in trossen (brem geel, tamarisk roze, amandel wit), niet als losse stippen
+          if (uBloeiDek > 0. && ((m > 29.5 && m < 30.5) || (m > 34.5 && m < 35.5))) { float tros = smoothstep(.38, .62, vn(vWP.xz * 2.2 + vWP.y * 1.9) * .6 + vn(vWP.xz * 6.1 - vWP.y * 5.3) * .4);
+            base = mix(base, uBloeiKl * (.84 + .3 * vn(vWP.xz * 9. + vWP.y * 7.)), uBloeiDek * fasL * tros); }
           if ((m > 29.5 && m < 30.5) || (m > 31.5 && m < 33.5) || (m > 34.5 && m < 35.5)) base *= uLeaf;
           // occlusie: ingebakken per hoekpunt, plus de donkere voet van elke wand (de hoek met de grond)
           float occ = vAO;
@@ -2337,7 +2378,7 @@ const tak = (a, b, r, c, tk = 1) => { const dx = b[0] - a[0], dy = b[1] - a[1], 
   return { cyl: 1, rt: .62, seg: tk ? 4 : 5, s: [r, L, r], rot: -Math.acos(Math.max(-1, Math.min(1, dy / L))) || -.001, ry: -Math.atan2(dz, dx), t: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], c, m: M.STAM, tak: tk }; };
 const SOORT = {
   // vorm: 'tak' = stam die zich splitst in takken met klompen; 'zuil' = gestapelde klompen; 'laag' = horizontale schijven; 'struik' = klompen vanaf de grond
-  olijf: { vorm: 'tak', st: [1, 2], st0: [2, 3], h: [1.1, 1.6], r: .2, krom: .45, tk: [3, 5], tL: [.8, 1.4], hk: [.65, 1.15], kl: [.55, .8], plat: .62, sub: 2, top: .8, bark: ['#7a6a58', '#6f6253'], blad: ['#8F9A7A', '#97a283', '#8a957a', '#9aa38a'] },
+  olijf: { kleur: '#e6e0b8', dek: 0.12, vorm: 'tak', st: [1, 2], st0: [2, 3], h: [1.1, 1.6], r: .2, krom: .45, tk: [3, 5], tL: [.8, 1.4], hk: [.65, 1.15], kl: [.55, .8], plat: .62, sub: 2, top: .8, bark: ['#7a6a58', '#6f6253'], blad: ['#8F9A7A', '#97a283', '#8a957a', '#9aa38a'] },
   vijg: { vorm: 'tak', st: [2, 3], st0: [3, 4], h: [.7, 1.1], r: .15, krom: .5, tk: [4, 5], tL: [1, 1.5], hk: [.8, 1.2], kl: [.75, 1], plat: .72, sub: 2, top: 1.1, bark: ['#8a8476', '#938d7f'], blad: ['#7b8c55', '#74854f', '#82925b'] },
   cipres: { vorm: 'zuil', h: [7.5, 9.5], r: [.62, .82], n: 6, bark: ['#6b5a48'], blad: ['#434E3D', '#3f4a39', '#48533f'] },
   den: { vorm: 'tak', st: [1, 1], st0: [1, 1], h: [3.8, 4.8], r: .17, krom: .3, knik: 1, tk: [3, 4], tL: [.6, 1.2], hk: [.95, 1.35], kl: [.6, .85], plat: .45, sub: 2, top: .9, dood: 1, bark: ['#6e5a4a', '#75604e'], blad: ['#6a7856', '#72805d', '#647250'] },
@@ -2346,30 +2387,30 @@ const SOORT = {
   ceder: { vorm: 'laag', h: [5, 6], r: .3, lagen: [4, 5], bark: ['#5e4f44'], blad: ['#7F9488', '#76897d', '#7a8f83'] },
   taxus: { vorm: 'tak', st: [1, 2], st0: [2, 3], h: [.8, 1.1], r: .2, krom: .2, tk: [3, 4], tL: [.5, .8], hk: [.3, .6], kl: [.95, 1.2], plat: 1.3, sub: 2, top: 1.2, bark: ['#5c3f35'], blad: ['#3c4836', '#38432f', '#414d3a'] },
   eik: { vorm: 'tak', st: [1, 1], st0: [1, 2], h: [1, 1.4], r: .17, krom: .25, tk: [3, 4], tL: [.9, 1.3], hk: [.55, .95], kl: [.75, 1], plat: .82, sub: 2, top: 1, bark: ['#6b5a48', '#62574a'], blad: ['#6c7552', '#66704d', '#737c58'] },
-  johannesbrood: { vorm: 'tak', st: [1, 2], st0: [2, 3], h: [1.1, 1.4], r: .2, krom: .3, tk: [3, 5], tL: [1, 1.5], hk: [.7, 1.1], kl: [.8, 1.05], plat: .75, sub: 2, top: 1.1, bark: ['#6b5a48'], blad: ['#5d6b47', '#57653f', '#63724c'] },
+  johannesbrood: { kleur: '#c8a050', dek: 0.1, vorm: 'tak', st: [1, 2], st0: [2, 3], h: [1.1, 1.4], r: .2, krom: .3, tk: [3, 5], tL: [1, 1.5], hk: [.7, 1.1], kl: [.8, 1.05], plat: .75, sub: 2, top: 1.1, bark: ['#6b5a48'], blad: ['#5d6b47', '#57653f', '#63724c'] },
   steeneik: { vorm: 'tak', st: [1, 1], st0: [1, 2], h: [1.3, 1.7], r: .2, krom: .3, tk: [3, 5], tL: [1, 1.4], hk: [.55, 1], kl: [.85, 1.1], plat: .8, sub: 2, top: 1.2, bark: ['#5a5048', '#544a42'], blad: ['#4b5739', '#47533a', '#505c3e'] },
   esdoorn: { vorm: 'tak', st: [1, 1], st0: [1, 1], h: [2.1, 2.6], r: .18, krom: .15, tk: [3, 4], tL: [1, 1.4], hk: [.45, .8], kl: [.85, 1.1], plat: .85, sub: 2, top: 1.2, m: M.BLAD_VAL, bark: ['#6b5a48'], blad: ['#8a9460', '#838d5a', '#909a66'] },
   plataan: { vorm: 'tak', st: [1, 1], st0: [1, 1], h: [3.4, 4.2], r: .34, krom: .12, tk: [3, 5], tL: [1.5, 2.2], hk: [.5, .9], kl: [1.2, 1.6], plat: .78, sub: 2, top: 1.7, m: M.BLAD_VAL, bark: ['#a39a86', '#b0a892'], blad: ['#7d8c5c', '#76855a', '#829160'] },
   populier: { vorm: 'zuil', h: [8, 10.5], r: [.9, 1.2], n: 6, stam: 1.5, m: M.BLAD_VAL, bark: ['#a8a290'], blad: ['#9aa86f', '#93a168', '#a0ae74'] },
-  amandel: { vorm: 'tak', st: [1, 1], st0: [1, 2], h: [.9, 1.2], r: .13, krom: .3, tk: [3, 5], tL: [.9, 1.3], hk: [.45, .85], kl: [.5, .7], plat: .7, sub: 1, top: 0, m: M.BLAD_VAL, bloei: ['#EFE0E2', M.BLOEI_L, 4], bark: ['#5a4c44'], blad: ['#8d9a6c', '#879465'] },
-  tamarisk: { vorm: 'tak', st: [1, 2], st0: [2, 3], h: [.7, 1], r: .09, krom: .5, tk: [3, 4], tL: [.7, 1.1], hk: [.5, .9], kl: [.55, .75], plat: .8, sub: 1, top: .6, bloei: ['#c9b2ad', M.BLOEI_L, 3], bark: ['#6b5a48'], blad: ['#9a9a86', '#a1a08c'] },
+  amandel: { kleur: '#f4e6ec', dek: 0.75, vorm: 'tak', st: [1, 1], st0: [1, 2], h: [.9, 1.2], r: .13, krom: .3, tk: [3, 5], tL: [.9, 1.3], hk: [.45, .85], kl: [.5, .7], plat: .7, sub: 1, top: 0, m: M.BLAD_VAL, bloei: ['#EFE0E2', M.BLOEI_L, 4], bark: ['#5a4c44'], blad: ['#8d9a6c', '#879465'] },
+  tamarisk: { kleur: '#e8b2c6', dek: 0.6, vorm: 'tak', st: [1, 2], st0: [2, 3], h: [.7, 1], r: .09, krom: .5, tk: [3, 4], tL: [.7, 1.1], hk: [.5, .9], kl: [.55, .75], plat: .8, sub: 1, top: .6, bloei: ['#c9b2ad', M.BLOEI_L, 3], bark: ['#6b5a48'], blad: ['#9a9a86', '#a1a08c'] },
   jeneverbes: { vorm: 'tak', st: [1, 2], st0: [2, 2], h: [.5, .8], r: .11, krom: .6, knik: 1, tk: [2, 3], tL: [.4, .7], hk: [.2, .5], kl: [.5, .65], plat: 1.5, sub: 1, top: .7, bark: ['#6b5a48'], blad: ['#5c6a50', '#56644a'] },
   struik: { vorm: 'struik', n: [3, 5], kl: [.5, .8], plat: .7, blad: ['#6f7656', '#666e50', '#737a5a'] },
   mastiek: { vorm: 'struik', n: [3, 5], kl: [.6, .95], plat: .7, blad: ['#55623f', '#5b6845', '#506039'] },
-  oleander: { vorm: 'struik', n: [3, 5], kl: [.5, .7], plat: 1.1, hoog: .9, bloei: ['#E3B2B5', M.BLOEI_Z, 6], blad: ['#5f6e4a', '#5a6946'] },
-  granaat: { vorm: 'struik', n: [3, 4], kl: [.55, .75], plat: 1, hoog: 1.1, stammetjes: 1, bloei: ['#C8553F', M.BLOEI_Z, 5, .18], blad: ['#6e7d4c', '#687746'] },
+  oleander: { kleur: '#e48aa8', dek: 0.4, vorm: 'struik', n: [3, 5], kl: [.5, .7], plat: 1.1, hoog: .9, bloei: ['#E3B2B5', M.BLOEI_Z, 6], blad: ['#5f6e4a', '#5a6946'] },
+  granaat: { kleur: '#d8402a', dek: 0.2, vorm: 'struik', n: [3, 4], kl: [.55, .75], plat: 1, hoog: 1.1, stammetjes: 1, bloei: ['#C8553F', M.BLOEI_Z, 5, .18], blad: ['#6e7d4c', '#687746'] },
   // matorral en garrigue: reuzenvenkel (Ferula communis), wegedoorn (Rhamnus alaternus), steenlinde (Phillyrea latifolia), mirte (Myrtus communis)
-  ferula: { vorm: 'ferula', blad: ['#8fa456', '#97ab5c', '#86994f'] },
+  ferula: { kleur: '#e8c83a', dek: 0.35, vorm: 'ferula', blad: ['#8fa456', '#97ab5c', '#86994f'] },
   wegedoorn: { vorm: 'tak', st: [2, 3], st0: [3, 4], h: [.35, .6], r: .06, krom: .5, tk: [2, 3], tL: [.35, .6], hk: [.4, .9], kl: [.38, .52], plat: .9, sub: 2, top: .5, bark: ['#5a4a3e'], blad: ['#3f5232', '#44582f', '#3b4c30'] },
   steenlinde: { vorm: 'tak', st: [1, 3], st0: [2, 4], h: [.6, 1.1], r: .09, krom: .4, tk: [3, 4], tL: [.6, 1], hk: [.5, 1], kl: [.55, .75], plat: .85, sub: 2, top: .75, bark: ['#6a6258', '#5e574e'], blad: ['#4a5a3a', '#506041', '#46553a'] },
-  mirte: { vorm: 'struik', n: [4, 6], kl: [.38, .5], plat: 1.1, hoog: .75, stammetjes: 1, bloei: ['#f4efe4', M.BLOEI_L, 7, .07], blad: ['#4f6338', '#55693c', '#4a5c35'] },
-  kussen: { vorm: 'kussen', blad: ['#A4A07E', '#9c9876', '#aaa684'], bloei: '#E9C9CF' },
-  tijm: { vorm: 'mat', blad: ['#8b8c6c', '#83846a', '#92937a'], bloei: '#9B7FB4' },
+  mirte: { kleur: '#f4f2ea', dek: 0.3, vorm: 'struik', n: [4, 6], kl: [.38, .5], plat: 1.1, hoog: .75, stammetjes: 1, bloei: ['#f4efe4', M.BLOEI_L, 7, .07], blad: ['#4f6338', '#55693c', '#4a5c35'] },
+  kussen: { kleur: '#d0a8a8', dek: 0.12, vorm: 'kussen', blad: ['#A4A07E', '#9c9876', '#aaa684'], bloei: '#E9C9CF' },
+  tijm: { kleur: '#b07ab8', dek: 0.55, vorm: 'mat', blad: ['#8b8c6c', '#83846a', '#92937a'], bloei: '#9B7FB4' },
   asfodel: { vorm: 'asfodel', blad: ['#7d8a5a', '#768352'] },
-  riet: { vorm: 'riet', blad: ['#9da06c', '#a5a876', '#93965f'] },
-  kapper: { vorm: 'kapper', blad: ['#6f8a5a', '#698452'] },
+  riet: { kleur: '#c8b090', dek: 0.35, vorm: 'riet', blad: ['#9da06c', '#a5a876', '#93965f'] },
+  kapper: { kleur: '#f4f0f0', dek: 0.15, vorm: 'kapper', blad: ['#6f8a5a', '#698452'] },
   wijnrank: { vorm: 'rank', blad: ['#7b8a4f', '#748349'] },
-  brem: { vorm: 'struik', n: [4, 6], kl: [.35, .45], plat: 1.8, hoog: .7, bloei: ['#E8C53A', M.BLOEI_L, 7, .2], blad: ['#6c7842', '#667240'] },
+  brem: { kleur: '#f2cc2a', dek: 0.75, vorm: 'struik', n: [4, 6], kl: [.35, .45], plat: 1.8, hoog: .7, bloei: ['#E8C53A', M.BLOEI_L, 7, .2], blad: ['#6c7842', '#667240'] },
 };
 function groeiBoom(soort, v) {
   const S = SOORT[soort], R = boomRng(TREES.indexOf(soort) * 97 + v * 13 + 5), rr = (a, b) => a + R() * (b - a), pick = a => a[Math.floor(R() * a.length) % a.length];
@@ -2500,6 +2541,37 @@ const FENO = {
   den: { jong: [[3.3, 0], [3.9, 1], [4.8, 1], [5.5, 0]] }, aleppoden: { jong: [[3.3, 0], [3.9, 1], [4.8, 1], [5.5, 0]] }, parasolden: { jong: [[3.5, 0], [4.1, 1], [5, 1], [5.7, 0]] },
   steeneik: { jong: [[3.8, 0], [4.4, 1], [5.4, 1], [6, 0]] }, mastiek: { jong: [[3.6, 0], [4.2, .7], [5, .7], [5.6, 0]] }, steenlinde: { jong: [[3.4, 0], [4, .8], [4.8, .8], [5.4, 0]] },
 };
+/* bodembloei per maand (0 = begin januari), dezelfde volgorde als BK/BMAX in de shader. Bron: veldgidsen en reisverslagen over Kreta
+   en de Egeïsche phrygana (zie BRONNEN.md 'Bloei'); de data zijn bij benadering. Oxalis (geel tapijt in olijfgaarden) bewust niet:
+   die kwam pas in de 19e eeuw uit Zuid-Afrika. */
+const BODEM = [
+  ['anemoon', [[.8, 0], [1.6, 1], [2.8, 1], [3.5, 0]]],        // Anemone coronaria: rood, paars, wit; olijfgaarden en hellingen
+  ['ganzenbloem', [[2.3, 0], [3.2, 1], [4.4, 1], [5.1, 0]]],   // Glebionis coronaria: geel (en bleek) tapijt op akkerranden en braak
+  ['klaproos', [[3, 0], [3.7, 1], [4.6, 1], [5.2, 0]]],        // Papaver rhoeas: rood, in braak en langs akkers
+  ['lupine', [[2.2, 0], [2.9, 1], [3.7, 1], [4.3, 0]]],        // Lupinus pilosus: paarsblauw, stenige velden
+  ['kamille', [[2.5, 0], [3.2, 1], [4.5, 1], [5.2, 0]]],       // Anthemis: wit, weides
+  ['cistus', [[3, 0], [3.6, 1], [4.8, 1], [5.5, 0]]],          // Cistus creticus / salviifolius: roze en wit in de phrygana
+  ['zeeui', [[7.5, 0], [8, 1], [8.9, 1], [9.5, 0]]],           // Drimia maritima: witte aren eind zomer, op droge grond
+  ['herfstbol', [[9.2, 0], [9.8, 1], [11, 1], [11.8, 0]]],     // krokus, cyclaam, sternbergia na de eerste regen
+];
+const frJ = x => x - Math.floor(x);
+function h21J(x, y) { let px = frJ(x * 123.34), py = frJ(y * 456.21); const d = px * (px + 45.32) + py * (py + 45.32); px += d; py += d; return frJ(px * py); }
+function vnJ(x, y) { const ix = Math.floor(x), iy = Math.floor(y); let fx = x - ix, fy = y - iy; fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy);
+  const a = h21J(ix, iy), b = h21J(ix + 1, iy), c = h21J(ix, iy + 1), d = h21J(ix + 1, iy + 1); return (a + (b - a) * fx) + ((c + (d - c) * fx) - (a + (b - a) * fx)) * fy; }
+const BK_J = ['#c71a1f', '#f2cc2e', '#db2e14', '#6b5cb8', '#f2f0e0', '#db8cb3', '#f0eee0', '#b88ccc'];
+/* welke bodembloeier staat op (x, z)? zelfde rekenwerk als de shader, zodat losse bloemen in dezelfde vlekken staan als de waas.
+   habitat: 0 grasland, 1 phrygana, 2 braak. → { soort, dicht, kleur } */
+export function bloeiSoortOp(x, z, habitat = 0) {
+  const wx = x * .016 + vnJ(x * .05, z * .05) * .8, wz = z * .016 + vnJ(z * .05 + 3, x * .05 + 3) * .8;
+  const sel = Math.min(.999, Math.max(0, (vnJ(wx + 21, wz + 21) - .2) * 1.65));
+  const sp = habitat === 2 ? [2, 1, 4][Math.floor(sel * 3)] : [1, 4, 2, 0, 3, 5, 7, 6][Math.floor(sel * 8)], hm = habitat === 2 ? 1 : (habitat === 1 ? [.6, .35, .3, .7, .4, 1, 1, 1] : [1, 1, 1, 1, 1, .15, .4, 1])[sp];
+  const dicht = Math.min(1, Math.max(0, (vnJ(x * .07 + sp * 13, z * .07 + sp * 13) - .25) / .37));
+  const vr = vnJ(x * .05 + 31, z * .05 + 31);
+  let kleur = BK_J[sp];
+  if (sp === 0) kleur = vr < .45 ? kleur : vr < .7 ? '#733899' : '#ede6eb'; if (sp === 1 && vr > .6) kleur = '#f2ebb8'; if (sp === 5 && vr > .55) kleur = '#f0ebe0'; if (sp === 7 && vr > .6) kleur = '#f2d133';
+  return { soort: sp, dicht: dicht * hm, kleur };
+}
+export function bodemBloei(m) { return BODEM.map(([, P]) => kromme(P, m)); }
 export function kromme(P, m) {   // lineair tussen de punten, rond het jaar
   const a = P[0][0]; let x = ((m - a) % 12 + 12) % 12 + a;
   for (let k = 0; k < P.length; k++) { const p = P[k], q = P[k + 1] || [P[0][0] + 12, P[0][1]]; if (x >= p[0] && x <= q[0]) return q[0] > p[0] ? p[1] + (q[1] - p[1]) * (x - p[0]) / (q[0] - p[0]) : p[1]; }
@@ -2544,7 +2616,7 @@ export function buildTrees(w, terr) {
     const parts = verdor(boomVorm(type, key & 7) || TREE_SHAPES[type]().userData.parts, dd);
     const gHi = shape(parts), gLo = small ? shapeLo(verdor(TREE_SHAPES[type]().userData.parts, dd)) : shapeLo(parts);   // kleine planten veraf: de eenvoudige oude vorm (ze vervagen daar toch)
     const fade = [T.kussen, T.wijnrank, T.tijm, T.asfodel].includes(type) ? [140, 260] : [T.struik, T.brem, T.kapper, T.riet, T.mastiek, T.mirte, T.wegedoorn, T.ferula].includes(type) ? [260, 420] : null;
-    const feno = { uBloomL: { value: 0 }, uBloomZ: { value: 0 }, uFall: { value: 0 }, uBare: { value: 0 }, uJong: { value: 0 } };   // plantenkalender: elke soort eigen bloei, bladval en jong blad
+    const F0 = FENO[TREES[type]] || {}, feno = { uBloomL: { value: 0 }, uBloomZ: { value: 0 }, uFall: { value: 0 }, uBare: { value: 0 }, uJong: { value: 0 }, uBloeiKl: { value: new THREE.Color(F0.kleur || '#ffffff') }, uBloeiDek: { value: F0.dek || 0 } };   // plantenkalender: elke soort eigen bloei, bladval en jong blad
     const mat = patch(new THREE.MeshLambertMaterial({ vertexColors: true }), { tree: true, instGen: true, fade, eigen: feno }); mat.userData.feno = feno;
     const n = list.length, M16 = new Float32Array(n * 16), COL = new Float32Array(n * 3), IGR = new Float32Array(n * 2), POS = new Float32Array(n * 2);
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
@@ -2631,7 +2703,10 @@ export function buildProps(w, terr, R, mobile) {
     if (k === K.TERRAS) put('gras', 3, '#d2bc7d', .8, 1.2);
     if (k === K.ROTS || k === K.BEDDING || k === K.GRACHT || k === K.STRAND || w.cliff[i]) put('steen', k === K.BEDDING ? 7 : 4, k === K.BEDDING ? '#c9bfae' : w.geo[i] === 1 ? '#7a736b' : '#c4b59c', .4, 1.6);
     if (w.karst && w.karst[i]) put('karst', w.karst[i] === 2 ? 3 : 1, w.geo[i] === 3 ? '#b89c80' : '#a9a397', .7, w.karst[i] === 2 ? 2.2 : 1.4);   // grijs verweerd, niet het verse wit
-    if ((k === K.NAT || k === K.WEIDE) && w.zone[i] < .6) put('bloem', 2, R.pick(['#E9C9CF', '#f1ece2', '#B9A3C4', '#d98a7e', '#efe3b0']), .8, 1.3);
+    if ((k === K.NAT || k === K.WEIDE || (k === K.AKKER && w.crop[i] === 1)) && w.zone[i] < .75) {   // losse bloemen enkel in de kern van een bloeivlek, in de kleur van die soort
+      const hab = k === K.AKKER ? 2 : w.zone[i] >= .3 ? 1 : 0;
+      for (let q = 0; q < 6; q++) { if (R() > dens) continue; const x = x0 + (R() - .5) * 2.6, z = z0 + (R() - .5) * 2.6, b = bloeiSoortOp(x, z, hab);
+        if (R() < b.dicht * b.dicht * 1.2) per.bloem.push({ x, z, y: terrainY(w, terr, x, z), col: b.kleur, s: (b.soort === 6 ? 2.4 : b.soort === 3 ? 1.6 : 1) * (.8 + R() * .5), cell: i, soort: b.soort }); } }
   }
   for (const name in per) {
     const list = per[name], base = kinds[name].geo();
@@ -2639,13 +2714,14 @@ export function buildProps(w, terr, R, mobile) {
     const CK = name === 'karst' ? 24 : CH, cwk = Math.ceil(w.W / CK);   // karst is ver zichtbaar: grote brokken, weinig tekenbeurten
     for (const p of list) { const ci = Math.floor((p.cell % w.W) / CK) + Math.floor((p.cell / w.W | 0) / CK) * cwk; if (!chunks.has(ci)) chunks.set(ci, []); chunks.get(ci).push(p); }
     const mat = patch(new THREE.MeshLambertMaterial({ vertexColors: true, side: kinds[name].double ? THREE.DoubleSide : THREE.FrontSide }), { fade: kinds[name].fade, instGen: true, tree: name === 'gras' });
-    if (name === 'bloem') mat.userData.bloom = 1;
+    if (name === 'bloem') { mat.userData.bloom = 1; mat.onBeforeCompile = null; patch(mat, { fade: kinds[name].fade, instGen: true, bloei: true }); }
     for (const [, ps] of chunks) {
       const mesh = new THREE.InstancedMesh(base, mat, ps.length), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
       let sx = 0, sz = 0;
       ps.forEach((p, k) => { e.set((R() - .5) * .3, R() * 6.28, (R() - .5) * .3); q.setFromEuler(e); m4.compose(new THREE.Vector3(p.x, p.y - .05, p.z), q, new THREE.Vector3(p.s, p.s, p.s)); mesh.setMatrixAt(k, m4); const c = C(p.col).multiplyScalar(.9 + R() * .2); mesh.setColorAt(k, c); sx += p.x; sz += p.z; });
       base.setAttribute('igr', new THREE.InstancedBufferAttribute(new Float32Array(ps.length * 2).map((_, k) => k % 2 ? 99 : 0), 2));
       mesh.geometry = base.clone(); mesh.geometry.setAttribute('igr', new THREE.InstancedBufferAttribute(new Float32Array(ps.length * 2).map((_, k) => k % 2 ? 99 : 0), 2));
+      if (name === 'bloem') mesh.geometry.setAttribute('aSoort', new THREE.InstancedBufferAttribute(Float32Array.from(ps, p => p.soort ?? 1), 1));
       mesh.computeBoundingSphere();
       mesh.userData.center = new THREE.Vector3(sx / ps.length, 0, sz / ps.length); mesh.userData.fadeFar = kinds[name].fade[1]; mesh.userData.kind = name; mesh.userData.cel = Int32Array.from(ps, p => p.cell);   // per exemplaar zijn cel: om gras, bloemen en stenen weg te nemen waar geruimd wordt
       mesh.receiveShadow = true; mesh.castShadow = false;

@@ -200,12 +200,13 @@ function applySeason() {
   const s = blendSeason(state.yt); SDcur = s; V.SEASON.i = state.season; V.SEASON.mo = (4 + state.yt * 3) % 12;
   V.U.uGrass.value.set(s.grass); if (W && W.karakter) { const r = W.karakter.regen; V.U.uGrass.value.lerp(new THREE.Color(r < 1 ? '#CDB98A' : '#8FA266'), Math.min(.55, Math.abs(1 - r) * .9)); V.U.uGreenUp.value = (V.U.uGreenUp.value || 0) * Math.min(1.4, r); } V.U.uBloomL.value = s.bloomL; V.U.uBloomZ.value = s.bloomZ; V.U.uFall.value = s.fall; V.U.uBare.value = s.bare; V.U.uWet.value = s.wet + RAIN * .35; V.U.uCrop.value.set(s.crop); V.U.uCropCover.value = s.cover;
   dorpsboom?.seizoen?.();
-  if (trees) V.fenologie(trees, V.SEASON.mo, s);   // plantenkalender: elke soort op haar eigen moment in bloei, blad en herfstkleur
-  V.U.uFlowers.value = s.flowers; V.U.uGreenUp.value = s.greenUp; V.U.uLeaf.value.set(...s.leaf); riverWater(s);   // buien en natte beddingen meerekenen: anders springen ze om de kwartseconde terug
+  if (trees) V.fenologie(trees, V.SEASON.mo, s);
+  { const b = V.bodemBloei(V.SEASON.mo); V.U.uBloeiA.value.set(b[0], b[1], b[2], b[3]); V.U.uBloeiB.value.set(b[4], b[5], b[6], b[7]); }   // bodembloei volgt de maand   // plantenkalender: elke soort op haar eigen moment in bloei, blad en herfstkleur
+  V.U.uFlowers.value = 1 - (s.droog || 0) * .3;   // wanneer: de plantenkalender (uBloeiA/B); droogte maakt de bloei wat schraler V.U.uGreenUp.value = s.greenUp; V.U.uLeaf.value.set(...s.leaf); riverWater(s);   // buien en natte beddingen meerekenen: anders springen ze om de kwartseconde terug
   V.U.uSnow.value = 999;   // sneeuw komt nu uit het weer (weer.js), per cel
   DROOG0 = (s.droog || 0) * Math.max(.5, Math.min(1.5, 1.6 - .6 * (W?.karakter?.regen ?? 1)));   // droge eilanden barsten eerder
   if (LS && !EXTERN) weerNaarDag(dagVanJaar());
-  props.forEach((m, k) => { if (m.userData.kind === 'bloem') m.userData.season = (k * 37 % 100) / 100 < s.flowers; });
+  props.forEach(m => { if (m.userData.kind === 'bloem') m.userData.season = Math.max(...V.U.uBloeiA.value.toArray(), ...V.U.uBloeiB.value.toArray()) > .01; });   // bloemen groeien en verwelken in de shader
   document.querySelectorAll('#seasons button').forEach((b, k) => b.setAttribute('aria-pressed', k === state.season)); if ($('jaar')) { $('jaar').setAttribute('aria-pressed', !!state.year); $('jaar').textContent = state.year ? 'Het jaar loopt' : 'Laat het jaar lopen'; }
   applyTime();
 }
