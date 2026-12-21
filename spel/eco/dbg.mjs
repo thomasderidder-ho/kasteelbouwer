@@ -1,7 +1,7 @@
-import { generateWorld, resourceMap } from '/mnt/project-files/kasteel/wereld/js/world.js';
-import * as E from '/home/user/kasteel/eco/eco.js';
-import { BOTS } from '/home/user/kasteel/eco/bots.js';
-import { plekken, verrijk } from '/home/user/kasteel/eco/plekken.js';
+import { generateWorld, resourceMap } from '../../wereld/js/world.js';
+import * as E from './eco.js';
+import { BOTS } from './bots.js';
+import { plekken, verrijk } from './plekken.js';
 const w = generateWorld(8, { natuur: true }), r = resourceMap(w); verrijk(w, r);
 const c = plekken(w, r).find(p => p[0] === 'rivier')[1];
 const s = E.sticht(w, r, c, 1001);

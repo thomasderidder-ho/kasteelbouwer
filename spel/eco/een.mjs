@@ -1,5 +1,5 @@
 // Eén nederzetting volgen: node eco/een.mjs <bot> <plek> [wereld=1] [jaren=40]
-import { generateWorld, resourceMap } from '/mnt/project-files/kasteel/wereld/js/world.js';
+import { generateWorld, resourceMap } from '../../wereld/js/world.js';
 import * as E from './eco.js';
 import { BOTS } from './bots.js';
 import { plekken, verrijk } from './plekken.js';

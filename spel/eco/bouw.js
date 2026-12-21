@@ -67,7 +67,7 @@ export const PLAN = {
   tuin:      { naam: 'Moestuin', per: { raapsteen: .4 }, arbeid: .15, lagen: 3, wens: 'voorraad', gebruik: 'tuin', altijd: true, land: true },
   weide:     { naam: 'Weide', per: { takken: .4 }, arbeid: .06, lagen: 3, wens: 'voorraad', gebruik: 'weide', altijd: true, land: true },
   plein:     { naam: 'Dorpsplein', vast: { raapsteen: 5, hout: 1 }, arbeid: .5, lagen: 4, wens: 'samen', mem: 'plein', ambacht: 'stapelaar' },
-  hut:       { naam: 'Hut', vast: { takken: 3, leem: 2, hout: 1 }, arbeid: .2, lagen: 3, wens: 'wonen' },
+  hut:       { naam: 'Hut', vast: { takken: 3, leem: 2, hout: 1 }, arbeid: .2, lagen: 3, wens: 'wonen', altijd: true },  // onderdak willen ze altijd
   huis:      { naam: 'Huis', vast: { raapsteen: 4, leem: 3, hout: 2 }, arbeid: .5, lagen: 6, wens: 'wonen' },
   weg:       { naam: 'Kalderimi', per: { raapsteen: .6 }, arbeid: .12, lagen: 2, wens: 'verbonden', ambacht: 'stapelaar' },
   kalkoven:  { naam: 'Kalkoven', vast: { raapsteen: 5 }, arbeid: 1, lagen: 6, wens: 'werk', eco: 'kalkoven' },

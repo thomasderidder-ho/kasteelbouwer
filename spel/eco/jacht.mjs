@@ -1,5 +1,5 @@
 // Jachtproef: wild per zone, zorgvuldig (stopt onder de helft) tegenover roofjager. node eco/jacht.mjs
-import { generateWorld, resourceMap } from '/mnt/project-files/kasteel/wereld/js/world.js';
+import { generateWorld, resourceMap } from '../../wereld/js/world.js';
 import * as E from './eco.js'; import { BOTS } from './bots.js'; import { plekken, verrijk } from './plekken.js';
 for (const ws of [1, 2, 3]) {
   const w = generateWorld([11, 23, 8][ws - 1], { natuur: true }), r = resourceMap(w); verrijk(w, r);

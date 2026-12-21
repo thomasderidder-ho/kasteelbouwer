@@ -1,6 +1,6 @@
 // Balansproef: bots spelen 40 jaar op echte plekken uit de wereld van spoor 1.
 // node eco/run.mjs [werelden=3] [jaren=40] [zaden=4]
-import { generateWorld, resourceMap } from '/mnt/project-files/kasteel/wereld/js/world.js';
+import { generateWorld, resourceMap } from '../../wereld/js/world.js';
 import * as E from './eco.js';
 import { BOTS } from './bots.js';
 import fs from 'fs';
