@@ -8,6 +8,7 @@ import * as E from './eco/eco.js';
 import * as BW from './eco/bouw.js';
 import * as WG from './eco/wegen.js';
 import { bewoners } from './eco/bots.js';
+import * as SP from './eco/spel.js';
 import { verrijk } from './eco/plekken.js';
 import { maakWerf } from './werf.js';
 import * as BK from './boek.js';
@@ -379,7 +380,7 @@ function trekDag() {
 
 /* ---------- 4. aangekomen: jij kiest waar de hutten komen ---------- */
 function aangekomen(cel) {
-  const s = G.s = E.sticht(W, R, cel, SEED, {}); BW.bouwLaag(s); s.seizoen = 2; s.ezels = 1; s.zelfHuizen = false; s.huizen = 0;
+  const s = G.s = SP.nieuwDorp(W, R, cel, SEED);
   // de dagen op het strand en onderweg tellen mee in de lente
   const naam = DORPNAMEN[SEED % DORPNAMEN.length];
   G.dorp = { id: 0, well: cel, houses: [], founded: 1, name: naam }; W.villages.push(G.dorp); W.kind[cel] = K.PLEIN;
@@ -440,48 +441,45 @@ function groeiLand() {
   return nieuw;
 }
 function volgendeDag() {
-  const s = G.s, klaarVoor = new Set(s.projecten.filter(p => p.fase === 'klaar').map(p => p.id));
-  const hand = BW.dag(s, G.vrij);
-  for (const pr of s.projecten) if (pr.fase === 'klaar' && !klaarVoor.has(pr.id)) afgewerkt(pr);
+  const s = G.s, { hand, gebeurt } = SP.speeldag(s, G.vrij);   // de regels: eco/spel.js
+  for (const g of gebeurt) if (g.soort === 'klaar') afgewerkt(g.pr);
   const nieuw = groeiLand();
-  tekenWerven(s); loopNet(); lopers(hand, nieuw); ingrepen(hand); wachtWerk(s); if (G.padSync) { G.padSync = false; syncLand(); } toonTekens(); kundeNieuws(s); weerAdvies();
+  tekenWerven(s); loopNet(); lopers(hand, nieuw); ingrepen(hand);
+  for (const g of gebeurt) if (g.soort === 'uitgeput') verhuisWin(g.winSoort, g.cel, g.mat === 'raapsteen' ? 'Het veld bij de raapplek is schoongeraapt. Het land is er nu beter voor een akker.' : 'De leemput is uitgeput.'); wachtWerk(s); if (G.padSync) { G.padSync = false; syncLand(); } toonTekens(); kundeNieuws(s); weerAdvies();
   G.dag++;
   if (G.dag >= BW.DAGEN) { eindeSeizoen(); return; }
   zetDagWeer(G.dag); hud();
 }
 function afgewerkt(pr) {
-  const s = G.s; pr.afT = s.jaar * 4 + s.seizoen;
-  if (pr.soort === 'weg') { for (const i of pr.cellen) if (!R.rivier[i]) s.W.weg[i] = Math.max(s.W.weg[i], 2); E.herreken(s); }
+  const s = G.s;
   if (pr.soort === 'huis') G.eigenHuizen++;
   if (pr.soort === 'terras') G.moetSync = true;
   if (BW.PLAN[pr.soort].win) { melding(`De ${pr.naam.toLowerCase()} is ingericht. Vanaf nu halen de bewoners er ${BW.WIN[BW.PLAN[pr.soort].win].geeft.map(m => MATNAAM[m]).join(' en ')}.`); return; }
   if (BW.PLAN[pr.soort].land) { for (const c of pr.cellen) if (s.cellen.has(c)) G.zicht.add(c); syncLand(); tekenWerven(s); melding(`${pr.naam} is aangelegd${pr.aangelegd < pr.cellen.length ? ` (${pr.aangelegd} van ${pr.cellen.length} vlakken; de rest bleek ongeschikt)` : ''}.`); return; }
-  const P = BW.PLAN[pr.soort]; if (pr.gevraagd) { s.wensen = s.wensen.filter(w => w !== P.wens); if (G.wensKaart === P.wens) { sluitKaart(); G.wensKaart = null; } }
+  const P = BW.PLAN[pr.soort]; if (pr.gevraagd && G.wensKaart === P.wens) { sluitKaart(); G.wensKaart = null; }
   melding(`${pr.naam} is klaar${pr.gevraagd ? ', zoals de bewoners vroegen' : ''}. Er wordt gevierd.`);
   cue('bouwKlaar', { sterkte: .7, cel: pr.werf });
 }
 function eindeSeizoen() {
-  const s = G.s, k0 = s.kroniek.length, z = s.seizoen, mensen0 = s.mensen;
+  const s = G.s;
   G.loopt = false; speelKnop();
-  const nieuwAmb = BW.nieuweAmbachten(s); BW.KU.seizoen(s); E.seizoen(s); bewoners(s);
-  if (nieuwAmb) advies('amb' + nieuwAmb, `Er komt een ${BW.AMBACHT[nieuwAmb].naam.toLowerCase()} wonen. Die kan ${BW.AMBACHT[nieuwAmb].geeft}.`, s.c);
+  const { gebeurt } = SP.seizoenEinde(s, { bewoners: true });   // de regels: eco/spel.js
   if (s.boom != null) B.dorpsboom?.groei?.(jarenBoom());
   if (s.seizoen === 2) { B.ingreep?.jaar?.(s.jaar); plantengroei(s); }
   syncLand(); G.moetSync = false;
-  if (s.seizoen === 2) s.wensen = E.wensen(s);
-  for (const k of s.kroniek.slice(k0)) { melding(k.wat); const t = k.wat.toLowerCase(); cue(/droog/.test(t) ? 'droogte' : /water|overstro/.test(t) ? 'overstroming' : /storm/.test(t) ? 'storm' : /vestigt/.test(t) ? 'ambacht' : 'herstel', { sterkte: .6 }); }
-  if (z === 3) { cue('oogst', { sterkte: .7 }); G.feest = 2; melding('De oogst is binnen. Op het plein wordt gedanst.'); }
-  const d = Math.round(s.mensen) - Math.round(mensen0); if (d > 0) melding(`${d === 1 ? 'Er komt iemand' : `Er komen ${d} mensen`} bij in het dorp.`); if (s.wilWeg > .5 && s.seizoen !== 2 && s.kroniek.length > k0 && s.kroniek.slice(k0).some(x => x.wat.includes('willen vertrekken'))) melding(`${Math.round(s.wilWeg) === 1 ? 'Iemand wil' : `${Math.round(s.wilWeg)} mensen willen`} vertrekken: er was te weinig ${s.wegReden === 'dorst' ? 'water' : s.wegReden === 'kou' ? 'hout' : 'eten'}. Ze wachten op het schip van de lente.`);
+  for (const g of gebeurt) {
+    if (g.soort === 'ambacht') advies('amb' + g.amb, `Er komt een ${BW.AMBACHT[g.amb].naam.toLowerCase()} wonen. Die kan ${BW.AMBACHT[g.amb].geeft}.`, s.c);
+    else if (g.soort === 'kroniek') { if (/met het schip komen/i.test(g.wat)) continue; melding(g.wat); cue(g.aard, { sterkte: .6 }); }
+    else if (g.soort === 'oogst') { cue('oogst', { sterkte: .7 }); G.feest = 2; melding('De oogst is binnen. Op het plein wordt gedanst.'); }
+    else if (g.soort === 'groei') melding(`${g.n === 1 ? 'Er komt iemand' : `Er komen ${g.n} mensen`} bij in het dorp.`);
+    else if (g.soort === 'geenPlaats') melding(`${g.n === 1 ? 'Iemand wilde' : `${g.n} mensen wilden`} komen wonen, maar er is geen plaats. Bouw hutten of huizen.`);
+    else if (g.soort === 'schip') { zetSchip(zeeVoor(landing, 40), ankerplaats, 20); G.schip.verdwijn = false; G.bootTerug = true; BOOT?.zet({ fase: 'nadert', plek: landing }); cue('schip', { sterkte: .8 });
+      melding(g.n ? `Het schip is terug, met nieuws, een handelaar en ${g.n} nieuwe mensen.` : 'Het schip is terug. Het brengt nieuws van de overkant en een handelaar.'); }
+    else if (g.soort === 'vertrek') { G.vertrek = { n: g.n, dagen: 4 }; melding(`${g.n === 1 ? 'Eén bewoner neemt' : `${g.n} bewoners nemen`} afscheid en vaart mee terug naar de overkant.`); }
+  }
+  if (s.wilWeg > .5 && s.seizoen !== 2 && gebeurt.some(g => g.soort === 'kroniek' && g.wat.includes('willen vertrekken'))) melding(`${Math.round(s.wilWeg) === 1 ? 'Iemand wil' : `${Math.round(s.wilWeg)} mensen willen`} vertrekken: er was te weinig ${s.wegReden === 'dorst' ? 'water' : s.wegReden === 'kou' ? 'hout' : 'eten'}. Ze wachten op het schip van de lente.`);
   G.kenStraal = Math.min(40, (G.kenStraal || 16) + 3); ontdek(s.c, G.kenStraal, G.kenStraal + 6); toonOntdekt();
-  if (s.seizoen === 2) { // lente: het schip komt terug
-    zetSchip(zeeVoor(landing, 40), ankerplaats, 20); G.schip.verdwijn = false; G.bootTerug = true; BOOT?.zet({ fase: 'nadert', plek: landing }); cue('schip', { sterkte: .8 });
-    const wz = E.welzijn(s), wil = wz.totaal > .5 && s.honger < .05 && s.dorst < .05 ? 2 + Math.floor(s.R() * 4) : 0;
-    const n = Math.min(wil, Math.max(0, Math.round(s.huizen * s.p.huis.plaats + 3 - s.mensen))); // alleen wie onderdak vindt, stapt aan land
-    if (wil > n) melding(`${wil - n === 1 ? 'Iemand wilde' : `${wil - n} mensen wilden`} komen wonen, maar er is geen plaats. Bouw hutten of huizen.`);
-    if (n) { s.mensen += n; s.kroniek.push({ jaar: s.jaar, wat: `Met het schip komen ${n} nieuwe mensen: ze hoorden dat het hier goed leven is` }); }
-    melding(n ? `Het schip is terug, met nieuws, een handelaar en ${n} nieuwe mensen.` : 'Het schip is terug. Het brengt nieuws van de overkant en een handelaar.');
-    if (s.vertrokken) { G.vertrek = { n: s.vertrokken, dagen: 4 }; melding(`${s.vertrokken === 1 ? 'Eén bewoner neemt' : `${s.vertrokken} bewoners nemen`} afscheid en vaart mee terug naar de overkant.`); }
-  } else if (G.bootTerug) { G.bootTerug = false; BOOT?.zet({ fase: 'vertrekt' }); }
+  if (s.seizoen !== 2 && G.bootTerug) { G.bootTerug = false; BOOT?.zet({ fase: 'vertrekt' }); }
   if (!BOOT && schip.visible && G.schip.t >= 1 && !G.schip.verdwijn && s.seizoen !== 2) { zetSchip(ankerplaats, zeeVoor(landing, 40), 30); G.schip.verdwijn = true; }
   startSeizoen();
   melding(`${SEIZ[s.seizoen]} begint.`);
@@ -489,7 +487,6 @@ function eindeSeizoen() {
 }
 
 /* ---------- ingrepen in het landschap: wat de bewoners wegnemen. Winplaatsen raken uitgeput. ---------- */
-const UIT = { raapsteen: 40, leem: 30 };
 function ingrepen(hand) {
   const I = B.ingreep, s = G.s;
   for (const h of hand) if ((h.wie === 'drager' || h.wie === 'ezel') && s.ruines?.has(h.van)) { const r = G.ruines.find(x => x.cel === h.van); r.gehaald = (r.gehaald || 0) + 1; B.ruineAf?.(r.cel, Math.min(1, r.gehaald / r.steen)); if (r.gehaald >= r.steen) { s.ruines.delete(r.cel); melding('Van de oude muren is niets bruikbaars meer over. Alleen de fundering blijft.'); } }
@@ -507,16 +504,12 @@ function ingrepen(hand) {
   // wat de bewoners ruimen voor een veld of een bouwwerk: struiken uittrekken, bomen vellen, gras weg
   for (const pr of s.projecten) if (!pr.geruimd && pr.fase !== 'uitzetten' && !BW.PLAN[pr.soort]?.win && I.ruim) { pr.geruimd = true; const cel = pr.cellen?.length ? pr.cellen : [pr.werf]; try { I.ruim(cel, { naar: s.c, helpers: Math.min(4, handen), stronken: !BW.PLAN[pr.soort]?.land || pr.soort !== 'weide' }); } catch (e) { console.warn('ruim', e); } }
   for (const [cel, m] of bezig) {
-    const g = s.win.get(cel); G.gebruik ||= {}; const n = G.gebruik[cel] = (G.gebruik[cel] || 0) + 1;
+    const n = SP.winTeller(s, cel);
     if (m === 'hout') { // elke dag met houtvervoer valt er een boom in de buurt
       const bomen = I.bomenBij(cel, 5) || [];
       if (bomen.length) { const t = I.vel(bomen[n % bomen.length]); if (t) G.gevallen.push({ t, d: 0, naar: cel }); }
-      if (bomen.length <= 1) { s.win.set(cel, g.filter(x => x !== 'hout')); verhuisWin('houthakker', cel, 'Rond de houthakkersplek zijn de bomen op; hier groeit het langzaam terug.'); cue('herstel', { sterkte: .4, cel }); }
-    } else if (m === 'leem') { I.hak?.('leem' + cel, [cel], { voortgang: Math.min(1, n / UIT.leem), diepte: 1 }); }
-    if (UIT[m] && n >= UIT[m]) { s.win.set(cel, g.filter(x => x !== m));
-      if (m === 'raapsteen') { for (const c of [cel, ...W.nb[cel]]) s.r.grond[c] = Math.min(1, s.r.grond[c] + .1); verhuisWin('raapplaats', cel, 'Het veld bij de raapplek is schoongeraapt. Het land is er nu beter voor een akker.'); }
-      else verhuisWin('leemput', cel, 'De leemput is uitgeput.'); }
-    if (s.win.get(cel)?.length === 0) s.win.delete(cel);
+      if (bomen.length <= 1) { SP.winOp(s, cel, 'hout'); verhuisWin('houthakker', cel, 'Rond de houthakkersplek zijn de bomen op; hier groeit het langzaam terug.'); cue('herstel', { sterkte: .4, cel }); }
+    } else if (m === 'leem') { I.hak?.('leem' + cel, [cel], { voortgang: Math.min(1, n / SP.UIT.leem), diepte: 1 }); }
   }
   // een groeve die de bewoners zelf openen: zichtbaar, en ze groeit dag na dag (vroeger stond ze alleen in de cijfers)
   for (const [cel, u] of s.cellen) if (u === 'groeve') { G.groeve ||= {}; const g = G.groeve[cel] ||= { d: 0 };
@@ -528,7 +521,7 @@ function ingrepen(hand) {
 /* een uitgeputte winplaats: de bewoners trekken zelf verder naar de dichtste goede plek (geen klusje voor de speler) */
 function verhuisWin(soort, oud, zin) { const s = G.s, mat = BW.WIN[soort].geeft[0];
   if ([...s.win].some(([c, g]) => c !== oud && g.includes(mat))) { melding(zin); return; } // er is nog een andere plek
-  let b = -1; for (let i = 0; i < W.N; i++) if (i !== oud && !geldig(soort, i) && (b < 0 || s.reis.d[i] < s.reis.d[b])) b = i;
+  const b = SP.dichtstePlek(s, soort, { ontdekt: G.ontdekt, ruines: G.ruines.map(r => r.cel), bomenBij: B.ingreep?.bomenBij }, oud);
   if (b < 0) { melding(zin + ' De bewoners vinden in de buurt geen nieuwe plek. Stuur verkenners of kies zelf.'); return; }
   const r = BW.plan(s, soort, [b], { toch: true }); if (!r.ok) { melding(zin); return; }
   tekenWerven(s); melding(zin + ` De bewoners trekken zelf verder, ${Math.round(s.reis.d[b] / 2)} stappen van het dorp.`); advies('verhuis-' + soort, 'Onze werkplek was op: we zijn verder getrokken. Tik om te kijken.', b); }
@@ -666,24 +659,8 @@ $('plannen').onclick = () => {
 };
 const markers = new THREE.Group(); B.scene.add(markers);
 const markGeo = new THREE.CylinderGeometry(1.5, 1.5, .15, 6), markOk = new THREE.MeshBasicMaterial({ color: '#2fd0c0', transparent: true, opacity: .55, depthWrite: false }), markNee = new THREE.MeshBasicMaterial({ color: '#e0604a', transparent: true, opacity: .5, depthWrite: false });
-const WINNEE = { houthakker: 'Hier staan te weinig bomen of struiken.', raapplaats: 'Hier liggen geen losse stenen.', leemput: 'Hier is geen klei of vette aarde.' };
-const LANDNEE = { akker: 'Hier is de grond te mager, te steil of te nat voor een akker.', tuin: 'Een moestuin vraagt goede grond en water dichtbij.', weide: 'Hier groeit te weinig gras voor een weide.' };
-function geldig(soort, i) {
-  const s = G.s, k = W.kind[i];
-  if (i < 0 || k === K.ZEE || k === K.RIVIER || VAST.has(k)) return 'Daar staat al iets of het is water.';
-  if (G.ruines.some(r => r.cel === i)) return 'Daar liggen de oude muren.';
-  if (s.boom != null && hexD(s.boom, i) <= 1 && !BW.PLAN[soort]?.land) return 'Daar groeit de dorpsboom: hij heeft ruimte nodig.';
-  if (s.dist[i] > 26) return 'Te ver van het dorp.';
-  if (s.projecten.some(p => (p.fase !== 'klaar' || BW.PLAN[p.soort].vast) && (p.cellen.includes(i) || p.werf === i))) return 'Daar wordt al gebouwd.';
-  if (i === s.c) return 'Dat is het plein.';
-  if (G.plaatsen?.start && soort === 'hut' && hexD(i, s.c) > 4) return 'Dichter bij het plein: de eerste hutten staan dicht bij elkaar.';
-  const PL = BW.PLAN[soort];
-  if (PL.win) { if (G.ontdekt[i] < 2) return 'Dit land kennen de bewoners nog niet goed. Stuur eerst verkenners.'; if (!(s.reis.d[i] < 120)) return 'Te ver om elke dag heen en weer te lopen.'; if (s.win?.has(i) || s.projecten.some(p => p.werf === i)) return 'Daar is al een werkplek.'; if (PL.win === 'houthakker' && hexD(i, s.c) < 3) return 'Zo dicht bij het plein staan geen bomen om te kappen.'; if (PL.win === 'houthakker' && B.ingreep?.bomenBij && (B.ingreep.bomenBij(i, 5) || []).length < 3 && BW.WIN.houthakker.kan(s, i)) return 'Hier groeien vooral struiken: genoeg voor takken, maar te weinig echte bomen voor hout. Kies een plek in het bos.'; return BW.WIN[PL.win].kan(s, i) ? null : WINNEE[PL.win]; }
-  if (PL.gebruik) return E.kanGebruik(s, i, PL.gebruik) ? null : LANDNEE[PL.gebruik];
-  if (soort === 'terras') return R.helling[i] >= 1 && R.helling[i] <= 3 ? null : 'Een terras hoort op een helling.';
-  if (BW.PLAN[soort].vast) return R.bouwbaar[i] && R.helling[i] <= 1 ? null : 'Te steil of te nat om op te bouwen.';
-  return null;
-}
+const WINNEE = SP.WINNEE, LANDNEE = SP.LANDNEE;
+function geldig(soort, i) { return SP.plekFout(G.s, soort, i, { ontdekt: G.ontdekt, ruines: G.ruines.map(r => r.cel), start: !!G.plaatsen?.start, bomenBij: B.ingreep?.bomenBij }); }
 const ringMat = new THREE.LineBasicMaterial({ color: '#ffffff', transparent: true, opacity: .8, depthTest: false });
 function bereikRing(cel, kleur) { const pts = [], [x, y, z] = B.celXYZ(cel); for (let k = 0; k <= 64; k++) { const a = k / 64 * Math.PI * 2, px = x + Math.cos(a) * BW.BEREIK, pz = z + Math.sin(a) * BW.BEREIK, c = cellAt(px, pz); pts.push(new THREE.Vector3(px, (c >= 0 ? B.celXYZ(c)[1] : y) + 1.5, pz)); } const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), kleur ? new THREE.LineBasicMaterial({ color: kleur, transparent: true, opacity: .55, depthTest: false }) : ringMat); l.renderOrder = 6; markers.add(l); }
 function tekenMarkers() {
@@ -792,15 +769,7 @@ const ZIN = {
   verbonden: v => v > .6 ? 'De weg naar de haven is goed.' : 'De weg naar de haven is lang en moeilijk.',
 };
 /* de stand van het dorp: eenvoudig en merkbaar. Het gaat om een goed leven, niet om rijkdom. */
-const STAND = [
-  { naam: 'nieuwe plek', ok: () => true },
-  { naam: 'nederzetting', ok: s => s.huizen >= 3 },
-  { naam: 'gehucht', ok: (s, wz) => s.mensen >= 20 && wz >= .55 },
-  { naam: 'dorp', ok: (s, wz) => s.mensen >= 32 && wz >= .6 && (s.gebouwen.put || s.gebouwen.stortbak || s.bron.soort === 3) && (s.mem?.plein || s.gebouwen.kapel) },
-  { naam: 'bloeiend dorp', ok: (s, wz) => s.mensen >= 55 && wz >= .68 && s.gebouwen.graanschuur && (s.gebouwen.kapel || s.gebouwen.markt || s.gebouwen.fontein) },
-];
-const STANDZIN = { nederzetting: 'De eerste hutten staan. Dit is nu een nederzetting.', gehucht: 'Er wonen nu genoeg mensen voor een gehucht. Het leven wordt rustiger.', dorp: 'Met water dichtbij en een plek om samen te komen is het nu een echt dorp.', 'bloeiend dorp': 'Volle schuren, een plek voor feesten: het dorp bloeit.' };
-function stand(s, wz) { let k = 0; while (k + 1 < STAND.length && STAND[k + 1].ok(s, wz)) k++; if (k > (G.stand || 0)) { G.stand = k; const n = STAND[k].naam; melding(STANDZIN[n]); s.kroniek.push({ jaar: s.jaar, wat: STANDZIN[n] }); cue('herstel', { sterkte: .8 }); G.feest = 2; } return STAND[G.stand || 0].naam; }
+function stand(s, wz) { const r = SP.standVan(s, wz); if (r.gestegen) { melding(r.gestegen.zin); cue('herstel', { sterkte: .8 }); G.feest = 2; } return r.naam; }
 function hud() {
   if (G.s) $('boekKnop')?.classList.toggle('nieuw', Object.keys(BW.KU.KUNDE).some(l => BW.KU.kanKiezen(G.s, l)));
   const s = G.s; if (!s || G.fase === 'hutten') { $('tijd').textContent = `Lente, dag ${G.kampDag + 1} · ${G.fase === 'trek' ? 'onderweg' : G.fase === 'hutten' ? 'aangekomen' : 'op het strand'} · 12 mensen`; $('dagen').innerHTML = ''; $('weer').textContent = ''; return; }

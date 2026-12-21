@@ -5,3 +5,4 @@ dist/
 *.tgz
 *.png
 .DS_Store
+dist*/
