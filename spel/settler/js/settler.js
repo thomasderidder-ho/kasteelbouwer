@@ -331,7 +331,8 @@ function startVerkennen(bij = null) {
   B.naar(kamp, 220);
 }
 // het pad tussen twee cellen te voet
-function padTussen(a, b) { if (a === kamp) return WG.pad(reisKamp.prev, b).reverse(); const rv = loopveld(b); return rv.d[a] < Infinity ? WG.pad(rv.prev, a) : []; }
+// WG.pad(prev, x) geeft het pad van de bron naar x; padTussen(a, b) loopt van a naar b
+function padTussen(a, b) { if (a === kamp) return WG.pad(reisKamp.prev, b); const rv = loopveld(b); return rv.d[a] < Infinity ? WG.pad(rv.prev, a).reverse() : []; }
 function stuurVerkenners(doel) {
   if (!(reisKamp.d[doel] < Infinity)) { melding('Daar kunnen ze niet komen.'); return; }
   let v = G.kiesGroep || (G.verkenners.length >= 2 ? G.verkenners[0] : null);
@@ -344,7 +345,10 @@ function stuurVerkenners(doel) {
   G.kiesGroep = v; tekst($('banner'), '<span>Tik nog een punt voor dit groepje, of Klaar.</span><button class="knop licht" id="ps">Klaar</button>'); $('ps').onclick = () => { G.kiesDoel = null; G.kiesGroep = null; $('banner').hidden = true; };
   G.kiesDoel = 'verkenners'; zetVerkenners();
 }
-function vkLopers() { const o = []; for (const v of G.verkenners) { const r = v.pad.slice(Math.floor(v.pos)); if (r.length > 1) for (let k = 0; k < 2; k++) o.push({ id: `vk${v.id}#${k}`, soort: 'mens', wie: wie('verkenner', `vk${v.id}#${k}`), route: r, snelheid: loopHier(r[0]) * SNEL * (1 - k * .03), last: k ? undefined : 'bagage', kleur: k ? '#3e5a6e' : '#6e3e3e' }); } return o; }
+/* de wereld onthoudt hoe ver een loper al liep op zijn route; daarom krijgt ze altijd het volledige pad (anders sprong de loper
+   bij elke nieuwe opdracht vooruit: 'teleporteren', Thomas 21 dec 22:02). Spel en wereld lopen met dezelfde snelheid v.sp. */
+function vkLopers() { const o = []; for (const v of G.verkenners) { if (v.pos >= v.pad.length - 1) continue; v.sp = loopHier(v.pad[Math.floor(v.pos)]) * SNEL; v.snel = SNEL; v.zetD = v.pos;
+  for (let k = 0; k < 2; k++) o.push({ id: `vk${v.id}#${k}`, soort: 'mens', wie: wie('verkenner', `vk${v.id}#${k}`), route: v.pad, blijf: true, snelheid: v.sp * (1 - k * .03), last: k ? undefined : 'bagage', kleur: k ? '#3e5a6e' : '#6e3e3e' }); } return o; }
 function zetVerkenners() { ontdekLangs([...(G.kampLopers || []), ...(G.los || [])]); B.lopers.zet(hashIds([...vkLopers(), ...(G.kampLopers || []), ...(G.kampWerk || [])])); }
 // elke beeldfrequentie: de verkenners schuiven op, het land achter hen wordt bekend
 /* de verkenners vertellen onderweg wat ze van een plek vinden: een kleine ballon met een kleur (groen goed, oranje matig, rood slecht) */
@@ -355,17 +359,21 @@ function ballon(c) {
   const dicht = G.ballonnen.find(b => hexD(b.cel, c) < (b.k === kl.k ? 9 : 5)); if (dicht) { if (kl.k > dicht.k && hexD(dicht.cel, c) < 4) Object.assign(dicht, { cel: c, ...kl }); return; }
   G.ballonnen.push({ cel: c, ...kl }); if (G.ballonnen.length > 16) G.ballonnen.shift();
 }
+// schuif op langs het pad in echte meters per stuk, zoals de wereld haar lopers laat lopen (anders liepen spel en beeld uit elkaar)
+function loopLangs(v, m) { const n = v.pad.length - 1;
+  while (m > 0 && v.pos < n) { const k = Math.floor(v.pos), a = v.pad[k], b = v.pad[k + 1], L = Math.max(.1, Math.hypot(W.cx(a) - W.cx(b), W.cz(a) - W.cz(b))), rest = (k + 1 - v.pos) * L;
+    if (m < rest) { v.pos += m / L; m = 0; } else { v.pos = k + 1; m -= rest; } } }
 function verkennerStap(dt) {
-  if (!G.verkenners.length) return; let nieuw = false, wissel = false;
+  if (!G.verkenners.length) return; let nieuw = false, wissel = false, nieuwZet = false;
   for (const v of G.verkenners) {
-    const p0 = Math.floor(v.pos); v.pos = Math.min(v.pad.length - 1, v.pos + loopHier(v.pad[p0]) * SNEL * dt / CELL);
+    const p0 = Math.floor(v.pos); if (v.snel !== SNEL) { v.snel = SNEL; nieuwZet = true; } loopLangs(v, (v.sp ?? loopHier(v.pad[p0]) * SNEL) * dt);
     for (let k = p0 + 1; k <= Math.floor(v.pos); k++) { ontdek(v.pad[k], 5, 11); nieuw = true; ballon(v.pad[k]); }
     if (v.pos >= v.pad.length - 1) {
       if (!v.terug && v.eind !== kamp) { const t = padTussen(kamp, v.eind).reverse(); v.pad.push(...t.slice(1)); v.eind = kamp; v.terug = true; wissel = true; melding('De verkenners hebben alles bekeken en keren terug naar het kamp.'); }
       else { v.klaar = true; wissel = true; melding('De verkenners zijn terug in het kamp en vertellen wat ze zagen.'); }
     }
   }
-  if (wissel) { G.verkenners = G.verkenners.filter(v => !v.klaar); if (G.kiesGroep?.klaar) G.kiesGroep = null; zetVerkenners(); }
+  if (wissel || nieuwZet) { G.verkenners = G.verkenners.filter(v => !v.klaar); if (G.kiesGroep?.klaar) G.kiesGroep = null; zetVerkenners(); }
   if (nieuw && performance.now() - (G.ontdektT || 0) > 500) { G.ontdektT = performance.now(); toonOntdekt(); G.plekken = TOP.filter(i => G.ontdekt[i] === 2); }
 }
 /* rond het eiland varen: de zeecellen op een paar stappen van de kust, in volgorde rond het eiland */
@@ -431,7 +439,7 @@ function kiesPlek(cel) {
 
 /* ---------- 3. de trek: de gezinnen trekken met hun ezels en bagage naar de plek ---------- */
 function startTrek(cel) {
-  const heen = WG.pad(reisKamp.prev, cel).reverse(); if (heen.length < 2) { melding('Daar raken ze niet.'); return; }
+  const heen = WG.pad(reisKamp.prev, cel); if (heen.length < 2) { melding('Daar raken ze niet.'); return; }
   G.fase = 'trek'; G.trek = { route: heen, pos: 0, doel: cel }; G.plekken = [];
   G.verkenners = []; G.kiesDoel = null; G.vaart = null; $('banner').hidden = true;
   melding('De gezinnen breken het kamp op en trekken met de ezels en hun bagage het land in.');
