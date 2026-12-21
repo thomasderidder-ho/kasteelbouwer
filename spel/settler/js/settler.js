@@ -956,8 +956,8 @@ window.KS.tekens = () => (toonTekens(), G.tekens.map(t => [t.aard, t.urg, t.tite
 const WENS_KIND = { water: 'Wij willen water dichtbij, ook in de zomer.', voorraad: 'Wij willen een volle schuur voor slechte jaren.', rust: 'Wij werken te hard. Kan het werk lichter?', samen: 'Wij willen een plek om samen te komen.', verbonden: 'Wij willen een betere weg naar de haven.', warmte: 'Wij hadden het koud deze winter.', werk: 'Wij willen iets maken om te verkopen.', aanzien: 'Laat zien dat wij een echte stad zijn.', wonen: 'Wij hebben meer huizen nodig.' };
 function toonWens() {
   const s = G.s, w = s.wensen.find(x => Object.values(BW.PLAN).some(P => P.wens === x)) || s.wensen[0]; if (!w) return;
-  const opties = Object.entries(BW.PLAN).filter(([, P]) => P.wens === w);
-  kaart(`<div class="tag">DE BEWONERS VRAGEN</div><h2>${WENS_KIND[w] || E.WENS[w]?.tekst}</h2>${opties.length ? '<p>Wat zullen we bouwen? Jij kiest waar en hoe groot.</p><div class="lijst">' + opties.map(([k, P]) => optieHtml(k, P, true)).join('') + '</div>' : '<p>Daar kunnen we nu nog niets voor bouwen.</p>'}<div class="rij"><button class="knop licht" id="later">Later</button></div>`, 'zij');
+  const best = E.WENS[w]?.projecten || [], opties = Object.entries(BW.PLAN).filter(([, P]) => P.wens === w).sort(([a, A], [b, B2]) => (best.includes(B2.eco || b) ? 1 : 0) - (best.includes(A.eco || a) ? 1 : 0));   // wat het meest helpt eerst
+  kaart(`<div class="tag">DE BEWONERS VRAGEN</div><h2>${WENS_KIND[w] || E.WENS[w]?.tekst}</h2>${opties.length ? '<p>Wat zullen we bouwen? Jij kiest waar en hoe groot.</p><div class="lijst">' + opties.map(([k, P]) => optieHtml(k, P, best.includes(P.eco || k) ? 'best' : 'wens')).join('') + '</div>' : '<p>Daar kunnen we nu nog niets voor bouwen.</p>'}<div class="rij"><button class="knop licht" id="later">Later</button></div>`, 'zij');
   G.wensKaart = w; bindOpties(); $('later').onclick = () => { G.wensKaart = null; sluitKaart(); };
 }
 
@@ -965,8 +965,8 @@ function toonWens() {
 const MATNAAM = { raapsteen: 'raapsteen', steen: 'groevesteen', hout: 'hout', takken: 'takken', zand: 'zand', leem: 'leem', kalk: 'kalk' };
 function optieHtml(k, P, gevraagd) {
   const ok = !P.ambacht || G.s.ambacht[P.ambacht], mats = Object.keys({ ...(P.per || {}), ...(P.vast || {}) }).map(m => MATNAAM[m]).join(', ');
-  const wens = G.s.wensen.includes(P.wens);
-  return `<button class="optie${wens ? ' gevraagd' : ''}" data-plan="${k}" ${ok ? '' : 'disabled'}><span><b>${P.naam}</b><small>${P.per ? 'Teken de lijn of de vlakken' : 'Kies de plek'}${mats ? ' · ' + mats : ''}${ok ? '' : ` · eerst een ${BW.AMBACHT[P.ambacht].naam.toLowerCase()} nodig`}</small></span>${wens ? '<span class="tag">GEVRAAGD</span>' : ''}</button>`;
+  const wens = gevraagd ? gevraagd === 'best' : G.s.wensen.includes(P.wens), tag = gevraagd ? 'HELPT HET MEEST' : 'GEVRAAGD';   // op de wenskaart is alles gevraagd: daar toont de tag wat het meest helpt
+  return `<button class="optie${wens ? ' gevraagd' : ''}" data-plan="${k}" ${ok ? '' : 'disabled'}><span><b>${P.naam}</b><small>${P.per ? 'Teken de lijn of de vlakken' : 'Kies de plek'}${mats ? ' · ' + mats : ''}${ok ? '' : ` · eerst een ${BW.AMBACHT[P.ambacht].naam.toLowerCase()} nodig`}</small></span>${wens ? `<span class="tag">${tag}</span>` : ''}</button>`;
 }
 function bindOpties() { document.querySelectorAll('[data-plan]').forEach(b => b.onclick = () => startPlaatsen(b.dataset.plan)); }
 $('plannen').onclick = () => {
