@@ -537,6 +537,7 @@ export function maakIngrepen({ THREE, V, wereld, scene, herbouwCellen, bomen, ge
       const pts = r.cellen.map(c => [w.cx(c), w.cz(c)]), mid = pts.length >> 1;
       for (let k = 0; k + 1 < pts.length; k++) { const [xa, za] = pts[k], [xb, zb] = pts[k + 1], L = Math.hypot(xb - xa, zb - za), an = Math.atan2(zb - za, xb - xa), n = Math.max(1, Math.round(L / .6));
         for (let q = 0; q < n; q++) { const t = (q + .5) / n, x = xa + (xb - xa) * t, z = za + (zb - za) * t, yb = gy(x, z) - .4, f = (k + t) / pts.length;
+          if (yb + .4 < Math.min(gy(xa, za), gy(xb, zb)) - 1.6) continue;   // waar de grond wegvalt (kloof, wand) is de muur mee naar beneden gestort: geen muur van de kloofbodem op
           const ruis = Math.sin(f * 17 + r0) * .5 + .5, bres = hh(r0 + k * 13 + q) < .12 || Math.sin(f * 7.3 + r0 * .3) > .82;
           let h = bres ? .3 + hh(q) * .4 : (.8 + ruis * 2.6 + (1 - f) * 1.2) * (1 - af * .8); h = Math.round(h / .35) * .35 + .1;
           g.box(x, z, yb, gy(x, z) + h, L / n + .04, 1.5, an, steen.clone().multiplyScalar(.86 + hh(k * 31 + q) * .16), M.DROOG, [0, 99], { topCol: hh(q * 7 + k) < .6 ? C('#9a9468') : kern, topMat: hh(q * 7 + k) < .6 ? M.GRAS : M.DROOG }); } }
