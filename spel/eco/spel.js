@@ -154,6 +154,7 @@ export function plekFout(s, soort, i, ctx = {}) {
       const vrij = w.nb[i].filter(j => !vast(j) && w.kind[j] !== K.ZEE && w.kind[j] !== K.RIVIER).length;
       if (vrij < 2) return 'Zo zit het huis helemaal ingesloten. Laat aan minstens één kant een doorgang.';
       if (w.nb[i].some(j => s.projecten.some(p => (VUIL.has(p.soort) || BW.PLAN[p.soort]?.werk) && p.werf === j))) return 'In de kern mag een huis tegen een ander huis, maar niet tegen een oven of werkplaats.';
+      if (w.nb[i].some(j => s.projecten.some(p => (p.soort === 'huis' || p.soort === 'hut') && p.werf === j))) return 'Zo staan de huizen op elkaar. Eén cel verder kan het huis met een muur tegen het buurhuis aansluiten.';   // een huis van 5,8 × 4,7 m beslaat ook zijn buurcellen: aansluiten = 2 cellen tussen de middens
       if (teDicht(s, i, vast)) return 'Hier wordt het te dicht. Laat open ruimte voor een pleintje, een boom of een tuin.'; }
     else if (soort === 'huis' && zn !== 'kern' && s.projecten.some(p => (p.soort === 'huis' || p.soort === 'hut') && p.werf !== i && hd(p.werf, i) <= OPEN.randAfstand - 1)) return 'Aan de rand krijgt elk huis een eigen erf met een tuin. Zet het iets verder van het buurhuis.';
     else if (soort === 'huis' && w.nb[i].some(j => vast(j) || s.pleinVrij?.includes(j) || j === s.boom)) return 'Aan de rand van het dorp heeft een huis ruimte rond zich nodig: een erf en een tuin. Dichter bij het plein mogen huizen tegen elkaar.';
@@ -229,7 +230,7 @@ export function ontdekking(s) {
    Kern: binnen 2 cellen rond een nieuw huis blijft minstens OPEN.kern van het land open (straatjes, pleintjes, bomen, hoven).
    Rand: huizen staan minstens OPEN.randAfstand cellen uit elkaar, zodat elk huis een eigen ring van erf en tuin heeft.
    erf(s, p) = de vrije buurcellen van een huis: daar tekent de wereld het erf, de tuin en een boom. */
-export const OPEN = { kern: .4, randAfstand: 3 };
+export const OPEN = { kern: .4, randAfstand: 6 };   // Thomas 16:21: rand 6 cellen, testen in de dorpsplanner
 function teDicht(s, i, vast) {
   const w = s.w, rond = []; for (const j of w.nb[i]) for (const k of [j, ...w.nb[j]]) if (!rond.includes(k)) rond.push(k);
   const land = rond.filter(j => w.kind[j] !== K.ZEE && w.kind[j] !== K.RIVIER);

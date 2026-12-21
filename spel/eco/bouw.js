@@ -120,7 +120,7 @@ export function plan(s, soort, cellen, opt = {}) {
   const ruine = soort === 'huis' ? cellen.find(c => s.ruines?.has(c)) ?? null : null, opRuine = ruine != null ? .65 : 1;
   for (const [m, a] of Object.entries(P.per || {})) nodig[m] = +(a * n).toFixed(2);
   // gedeelde muren: een huis tegen een ander huis spaart per gedeelde zijde een vijfde steen en werk (hoogstens twee zijden)
-  const buren = soort === 'huis' ? [...new Set(cellen.flatMap(c => s.w.nb[c]).filter(j => !cellen.includes(j)).flatMap(j => s.projecten.filter(p => (p.soort === 'huis' || p.soort === 'hut') && (p.werf === j || p.cellen.includes(j))).map(p => p.id)))] : [], deel = 1 - .2 * Math.min(2, buren.length);
+  const buren = soort === 'huis' ? s.projecten.filter(p => (p.soort === 'huis' || p.soort === 'hut') && cellen.some(c => s.w.hexDist(c, p.werf) === 2)).map(p => p.id) : [], deel = 1 - .2 * Math.min(2, buren.length);
   for (const [m, a] of Object.entries(P.vast || {})) nodig[m] = (nodig[m] || 0) + +(a * groot * (m === 'raapsteen' ? (ruine != null ? .5 : 1) * deel : 1)).toFixed(2);
   const arbeid = P.arbeid * (P.per ? n : 1) * groot * opRuine * deel * (s.ambacht[P.beter] ? .8 : 1);
   // op een plek met onzeker water helpen de bewoners de eerste jaren extra bij een put
