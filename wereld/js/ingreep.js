@@ -157,7 +157,7 @@ export function maakIngrepen({ THREE, V, wereld, scene, herbouwCellen, bomen, ge
   function kuiltje(x, z, r) { const g = new V.Geo(), y = gy(x, z);
     g.prism(Array.from({ length: 7 }, (_, k) => [x + Math.cos(k / 7 * 6.283) * r * (.8 + hh(k * 3 + x) * .4), z + Math.sin(k / 7 * 6.283) * r * (.8 + hh(k * 5 + z) * .4)]), y - .05, y + .025, AARDEC.clone(), M.AARDE, [0, 99], {});
     const m = new THREE.Mesh(g.geometry(), mat); m.receiveShadow = true; groep.add(m); kuilen.push({ m, x, z, r }); return m; }
-  const kuilen = [], stapels = [], propsCel = new Set();   // voor bewaren: kuiltjes, gestapelde stamstukken, cellen zonder gras
+  const kuilen = [], stapels = [], propsCel = { get s() { const w = W(); return w.propsWeg || (w.propsWeg = new Set()); } };   // voor bewaren: kuiltjes, gestapelde stamstukken; cellen zonder gras staan in W.propsWeg (overleeft een nieuwe opbouw van de weergave)
   function trek(b, opt = {}) {
     const w = W(), T = bomen(), t = zoekPlant(b); if (!t || !T || !T.boom) return null;
     const info = T.boom(t); if (!info) return null;
@@ -302,7 +302,7 @@ export function maakIngrepen({ THREE, V, wereld, scene, herbouwCellen, bomen, ge
       F.teken(j.takken, { x, y: gy(x, z), z, ang, t: tt, ...pose }); }
   }
   // gras, bloemen en steentjes van bepaalde cellen weghalen (hun plek wordt een lege matrix)
-  function propsWeg(cellen) { const set = new Set(cellen); for (const c of cellen) propsCel.add(c); const nul = new THREE.Matrix4().makeScale(0, 0, 0);
+  function propsWeg(cellen) { const set = new Set(cellen); for (const c of cellen) propsCel.s.add(c); const nul = new THREE.Matrix4().makeScale(0, 0, 0);
     for (const m of props()) { const cl = m.userData.cel; if (!cl) continue; let ok = false; for (let k = 0; k < cl.length; k++) if (set.has(cl[k])) { m.setMatrixAt(k, nul); ok = true; } if (ok) m.instanceMatrix.needsUpdate = true; } }
   function ruim(cellen, opt = {}) {
     const w = W(), set = new Set(cellen), cel = t => V.heightAt(w, terr(), t.x, t.z).i;
@@ -638,7 +638,7 @@ export function maakIngrepen({ THREE, V, wereld, scene, herbouwCellen, bomen, ge
       stronken: stronken.map(q => [r3(q.x), r3(q.z), r3(q.r0), q.jaar0]),
       kuilen: kuilen.map(q => [r3(q.x), r3(q.z), r3(q.r)]),
       stapels: stapels.map(q => [r3(q.d.position.x), r3(q.d.position.y), r3(q.d.position.z), r3(q.d.rotation.y), r3(q.r), r3(q.pl)]),
-      props: [...propsCel],
+      props: [...propsCel.s],
       vers: [...versJaar].map(([c, [j0, duur, f0]]) => [c, j0, duur, r3(f0)]),
       ruines: (w.ruines || []).filter(r => r.af).map(r => [r.id, r3(r.af)]), puin: r3(puinV),
       verkeer: w.verkeer ? { n: w.verkeer.length, l: vk } : null };
@@ -659,33 +659,32 @@ export function maakIngrepen({ THREE, V, wereld, scene, herbouwCellen, bomen, ge
   }
   function herstel(st) {
     const w = W(); if (!st) return false;
+    const fouten = [], deel = (naam, f) => { try { f(); } catch (e) { fouten.push(naam + ': ' + e.message); console.warn('ingreep.herstel', naam, e); } };
     const terug = allesWeg(); JAAR = st.jaar ?? 0;
+    deel('props', () => { propsCel.s.clear(); if (st.props?.length) propsWeg(st.props); });
     // terrein: eerst wat afgerond is, dan de lopende werven (die tekenen hun resten opnieuw)
     const cellen = new Set(terug);
-    for (const [c, lev, hm, kind, lv] of st.terrein || []) { onthoud(w, [c]); w.lev[c] = lev; w.hm[c] = hm; w.kind[c] = kind; w.leveled[c] = lv; cellen.add(c); }
-    for (const q of st.werven || []) {
+    deel('terrein', () => { for (const [c, lev, hm, kind, lv] of st.terrein || []) { onthoud(w, [c]); w.lev[c] = lev; w.hm[c] = hm; w.kind[c] = kind; w.leveled[c] = lv; cellen.add(c); } });
+    for (const q of st.werven || []) deel('werf ' + q.id, () => {
       const o = { soort: q.soort, cellen: q.cellen.slice(), lev: q.lev, kind: q.kind, hm: q.hm, lv: q.lv, niveau: q.niveau, diepte: q.diepte, d: -1, v: -1, rest: null };
       for (let k = 0; k < o.cellen.length; k++) { const c = o.cellen[k]; if (!orig.has(c)) orig.set(c, [q.lev[k], q.hm ? q.hm[k] : w.hm[c], q.kind ? q.kind[k] : w.kind[c], q.lv ? q.lv[k] : w.leveled[c]]); }
       werven.set(q.id, o); (q.soort === 'hak' ? hak : effen)(q.id, o.cellen, { voortgang: q.v, stil: true });
-      for (const c of o.cellen) cellen.delete(c); }
-    if (cellen.size) herbouwCellen(rondom(w, [...cellen]));
-    for (const q of st.grachten || []) { const o = graaf(q.id, q.cellen, { ...(q.opt || {}), voortgang: q.v, water: q.water, stil: true }); o.jaar0 = q.jaar0;
-      graaf(q.id, q.cellen, { ...(q.opt || {}), voortgang: q.v, water: q.water, stil: true, opnieuw: true }); if (q.water) o.vul = 1; }
-    for (const [x, z, r0, j0] of st.stronken || []) maakStronk(x, gy(x, z), z, r0, j0);
-    for (let k = stronken.length - 1; k >= 0; k--) stronkVerweer(k, JAAR);
-    for (const [x, z, r] of st.kuilen || []) kuiltje(x, z, r);
-    for (const [x, y, z, ry, r, pl] of st.stapels || []) { const g = new V.Geo();
+      for (const c of o.cellen) cellen.delete(c); });
+    deel('herbouw', () => { if (cellen.size) herbouwCellen(rondom(w, [...cellen])); });
+    for (const q of st.grachten || []) deel('gracht ' + q.id, () => { const o = graaf(q.id, q.cellen, { ...(q.opt || {}), voortgang: q.v, water: q.water, stil: true }); o.jaar0 = q.jaar0;
+      graaf(q.id, q.cellen, { ...(q.opt || {}), voortgang: q.v, water: q.water, stil: true, opnieuw: true }); if (q.water) o.vul = 1; });
+    deel('stronken', () => { for (const [x, z, r0, j0] of st.stronken || []) maakStronk(x, gy(x, z), z, r0, j0); for (let k = stronken.length - 1; k >= 0; k--) stronkVerweer(k, JAAR); });
+    deel('kuilen', () => { for (const [x, z, r] of st.kuilen || []) kuiltje(x, z, r); });
+    deel('stapels', () => { for (const [x, y, z, ry, r, pl] of st.stapels || []) { const g = new V.Geo();
       g.prism(Array.from({ length: 7 }, (_, j) => [Math.cos(j / 7 * 6.283) * r, Math.sin(j / 7 * 6.283) * r]), 0, pl - .05, C('#6b5038'), M.HOUT, [0, 99], { topCol: C('#d8c296') });
       const m = new THREE.Mesh(g.geometry(), mat); m.castShadow = true; m.rotation.z = -Math.PI / 2; m.position.set(-pl / 2, 0, 0);
-      const d = new THREE.Group(); d.add(m); d.position.set(x, y, z); d.rotation.y = ry; groep.add(d); stapels.push({ d, r, pl }); }
-    propsCel.clear(); if (st.props?.length) propsWeg(st.props);
-    if (!w.vers) w.vers = new Float32Array(w.N);
-    for (const [c, j0, duur, f0] of st.vers || []) { const f = Math.max(0, f0 * (1 - (JAAR - j0) / duur)); if (f <= 0) continue; versJaar.set(c, [j0, duur, f0]); w.vers[c] = f; }
-    if (st.verkeer) { const a = new Float32Array(st.verkeer.n); for (let k = 0; k < st.verkeer.l.length; k += 2) a[st.verkeer.l[k]] = st.verkeer.l[k + 1]; w.verkeer = a; }
+      const d = new THREE.Group(); d.add(m); d.position.set(x, y, z); d.rotation.y = ry; groep.add(d); stapels.push({ d, r, pl }); } });
+    deel('vers', () => { if (!w.vers) w.vers = new Float32Array(w.N);
+      for (const [c, j0, duur, f0] of st.vers || []) { const f = Math.max(0, f0 * (1 - (JAAR - j0) / duur)); if (f <= 0) continue; versJaar.set(c, [j0, duur, f0]); w.vers[c] = f; } });
+    deel('verkeer', () => { if (st.verkeer) { const a = new Float32Array(st.verkeer.n); for (let k = 0; k < st.verkeer.l.length; k += 2) a[st.verkeer.l[k]] = st.verkeer.l[k + 1]; w.verkeer = a; } });
     w.verkeerV = (w.verkeerV || 0) + 1;
-    const af = new Map(st.ruines || []); for (const r of w.ruines || []) r.af = af.get(r.id) || 0;
-    if (w.fort) w.fort.puin = 1 - (st.puin || 0); ruinesTekenen();
-    return true;
+    deel('ruines', () => { const af = new Map(st.ruines || []); for (const r of w.ruines || []) r.af = af.get(r.id) || 0; if (w.fort) w.fort.puin = 1 - (st.puin || 0); ruinesTekenen(); });
+    return fouten.length ? { ok: false, fouten } : true;
   }
   function update(dt) { if (getrokken.length) trekUpdate(dt); if (zaagwerk.length) zaagUpdate(dt); figurenTekenen(dt); if (vallend.length) bomenUpdate(dt); if (grachten.size) grachtWater(dt); if (deel.length || wolk.length) deeltjes(dt); }
   return { groep, vel, trek, ruim, propsWeg, hak, effen, graaf, grachtWeg, klaar, bomenBij, update, ruinesTekenen, puin, ruineAf, jaar, staat, herstel, get jaarNu() { return JAAR; }, get vallend() { return vallend.length; } };

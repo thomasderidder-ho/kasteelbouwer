@@ -94,7 +94,7 @@ async function build(seed) {
   SPEL = V.makeSpelTex(W); verkeerV = -1; spelTex();
   ingrepen = maakIngrepen({ THREE, V, wereld: { get W() { return W; }, get terr() { return terr; } }, scene: world, herbouwCellen: l => herbouwCellen(l), bomen: () => trees, geluid: () => audio, camera, props: () => props, meld: (wat, t) => groei?.meld(wat, t) });
   groei = maakGroei(W);
-  ingrepen.ruinesTekenen();
+  ingrepen.ruinesTekenen(); if (W.propsWeg?.size) ingrepen.propsWeg([...W.propsWeg]);   // gras en steentjes die al weg waren, blijven weg
   V.makeMistTex(W, terr.top); TOPY = 10; for (let i = 0; i < W.N; i++) if (terr.top[i] > TOPY) TOPY = terr.top[i];
   KEN = V.makeKenTex(W); V.U.uKenOn.value = 0; if (tekenG) { tekenG.removeFromParent(); tekenG = null; }
   fauna = V.buildFauna(W, terr, R); world.add(fauna.group); window.__fauna = fauna;
@@ -783,7 +783,7 @@ const groeiAPI = {
 };
 // bewaren: B.staat() → { groei, ingreep } (gewone data, JSON-baar); B.herstel(staat) zet beide meteen terug, eerst de planten, dan de ingrepen
 function wereldStaat() { return { v: 1, seed: W?.seed, groei: groei?.staat() || null, ingreep: ingrepen?.staat() || null }; }
-function wereldHerstel(st) { if (!st) return false; if (st.groei) groeiAPI.herstel(st.groei); if (st.ingreep) ingrepen?.herstel(st.ingreep); SHADOW_DIRTY = true; return true; }
+function wereldHerstel(st) { if (!st) return false; if (st.groei) groeiAPI.herstel(st.groei); const r = st.ingreep ? ingrepen?.herstel(st.ingreep) : true; SHADOW_DIRTY = true; return r === true ? true : r; }   // bij een fout: { ok: false, fouten: ['stapels: …'] } (de rest is wel hersteld)
 const API = { staat: wereldStaat, herstel: wereldHerstel, get groei() { return groeiAPI; }, get W() { return W; }, hoogteOp, grondOnder, begaanbaar, celOp: (x, z) => V.heightAt(W, terr, x, z).i, get terr() { return terr; }, scene, camera, controls, renderer, V, state, get lopers() { return lopers; }, get boot() { return schipB; }, get bouwplaats() { return plaatsen; }, get ingreep() { return ingrepen; }, get dorpsboom() { return dorpsboomAPI; }, verkeer: arr => { W.verkeer = Float32Array.from(arr); W.verkeerV = (W.verkeerV || 0) + 1; spelTex(); }, puin: (id, v) => ingrepen?.puin(id, v), ruineAf: (c, v) => ingrepen?.ruineAf(c, v), ontdekt, voorvertoning,
   get uitsnede() { return UITS; }, zetUitsnede: o => { opts.uitsnede = o; }, forceer: o => { for (const k in o) { if (o[k] == null) delete OVR[k]; else OVR[k] = o[k]; } return { ...OVR }; },
   zetJaar: yt => { state.year = false; state.yt = ((yt % 4) + 4) % 4; state.season = Math.round(state.yt) % 4; applySeason(); }, dichtheid, kapRond, groeiJaren, verkeerRond,
