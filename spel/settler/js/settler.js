@@ -1052,8 +1052,8 @@ window.KS.grot = id => { const g = GROTTEN.find(x => x.id === id); if (g) { g.ge
 
 /* ---------- de dorpsboom: bij het stichten plant het dorp een eikje dat uitgroeit tot schaduwboom ---------- */
 function boomPlek(s) {
-  const kand = LAND.filter(i => hexD(i, s.c) >= 2 && hexD(i, s.c) <= 4 && R.bouwbaar[i] && R.helling[i] <= 1 && !VAST.has(W.kind[i]) && !s.cellen.has(i) && !s.projecten.some(p => (p.cellen || [p.werf]).includes(i))).sort((a, b) => R.helling[a] - R.helling[b] || hexD(a, s.c) - hexD(b, s.c) || a - b).slice(0, 8);
-  let best = null; for (const c of kand) { const pl = B.dorpsboom?.plein?.(c, 46)?.filter(j => !s.projecten.some(p => (p.cellen || [p.werf]).includes(j))) || []; if (!best || pl.length > best.pl.length) best = { c, pl }; }
+  const kand = LAND.filter(i => hexD(i, s.c) >= 2 && hexD(i, s.c) <= 6 && R.bouwbaar[i] && R.helling[i] <= 1 && !VAST.has(W.kind[i]) && !s.cellen.has(i) && !s.projecten.some(p => (p.cellen || [p.werf]).includes(i))).sort((a, b) => R.helling[a] - R.helling[b] || hexD(a, s.c) - hexD(b, s.c) || a - b).slice(0, 24);
+  let best = null; for (const c of kand) { const pl = B.dorpsboom?.plein?.(c, 46)?.filter(j => hexD(j, c) <= 5 && !s.projecten.some(p => (p.cellen || [p.werf]).includes(j))) || []; const sc = pl.filter(j => hexD(j, c) <= 3).length * 1.5 + pl.length * .5 - hexD(c, s.c) * .5; if (!best || sc > best.sc) best = { c, pl, sc }; }   // samenhangend rond de boom, geen smalle strook
   return best;
 }
 function plantBoom(s, soort = 'steeneik') {

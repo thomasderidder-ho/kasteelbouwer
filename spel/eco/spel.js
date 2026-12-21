@@ -126,6 +126,11 @@ export function plekFout(s, soort, i, ctx = {}) {
   if (s.dist[i] > 26) return 'Te ver van het dorp.';
   if (s.projecten.some(p => (p.fase !== 'klaar' || BW.PLAN[p.soort].vast) && (p.cellen.includes(i) || p.werf === i))) return 'Daar wordt al gebouwd.';
   if (i === s.c) return 'Dat is het plein.';
+  // een huis (5,8 × 4,7 m) reikt tot in de buurcellen: daar mag geen ander bouwwerk of plein staan, en omgekeerd
+  if (!BW.PLAN[soort]?.land && !['weg', 'pad'].includes(soort)) { const vast = j => s.projecten.some(p => !BW.PLAN[p.soort]?.land && p.soort !== 'weg' && (p.werf === j || (p.soort !== 'plein' && p.cellen.includes(j))));
+    const huisBij = j => s.projecten.some(p => p.soort === 'huis' && p.werf === j);
+    if (soort === 'huis' && w.nb[i].some(j => vast(j) || s.pleinVrij?.includes(j) || j === s.boom)) return 'Een huis heeft ruimte rond zich nodig. Hier staat het te dicht bij iets anders.';
+    if (soort !== 'huis' && w.nb[i].some(huisBij)) return 'Te dicht bij een huis. Laat er wat ruimte rond.'; }
   if (ctx.start && soort === 'hut' && hd(i, s.c) > 4) return 'Dichter bij het plein: de eerste hutten staan dicht bij elkaar.';
   const PL = BW.PLAN[soort];
   if (PL.win) {
