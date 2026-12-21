@@ -175,7 +175,9 @@ vec3 surf(vec3 base, float m, vec3 p, vec3 n, float baseY){
   vec3 dp = fwidth(p); float fw = max(max(dp.x, dp.y), dp.z) * uDetail;
   vec3 c = base;
   float big = vn(p.xz*.045 + p.y*.03) * .6 + vn(p.xz*.17) * .4;
-  bool vert = abs(n.y) < .55;
+  // wilde bodem (baseY > 999: de gladde helling zit erin) is nooit 'wand': anders sprong de textuur op een harde lijn waar de helling
+  // steiler werd dan 57° (donkere, gladde vlekken met een scherpe rand); de steilte loopt daar zacht in via de steenkleur (nyS)
+  bool vert = abs(n.y) < .55 && baseY < 999.;
   if (m < .5 || (m > .5 && m < 1.5)) { // gras en phrygana volgen het seizoen
     c = mix(c, uGrass * (m > .5 ? .86 : 1.), m > .5 ? .62 : .78);
     // na de eerste regens schiet het groen op, eerst in de holtes en op de noordflanken
@@ -582,8 +584,12 @@ export function patch(material, { terrain = false, fade = null, tree = false, in
           ${terrain ? `if (vBl.x < -.5) { float e = abs(vCol2.r); if (e > .7 + .3 * vn(vWP.xz * 1.4)) discard; }
             else if (vBl.y != 0.) { float sB = abs(vBl.y) * 2.;
             vec2 q = vWP.xz * .5 + vec2(vn(vWP.xz * .23), vn(vWP.zx * .23 + 7.)) * 1.6;
-            float nB = vn(q) * .62 + vn(vWP.xz * 1.7) * .26 + vn(vWP.xz * 5.1) * .12, thr = .5 * smoothstep(.05, 1., sB);
-            if (vBl.y > 0. ? nB < thr : nB > 1. - thr) { base = vCol2; m = vBl.x; } }` : ''}
+            float nB = vn(q) * .62 + vn(vWP.xz * 1.7) * .26 + vn(vWP.xz * 5.1) * .12; if (m < 2.5 && vBl.x < 2.5) nB = mix(nB, vn(vWP.xz * 2.3), .4);   // kale rots en begroeiing: fijner verweven
+            float thr = .5 * smoothstep(-.7, 1., sB);   // de tongen van de buur reiken tot ver in de cel
+            // zachte overgang: de kleur van de buur loopt geleidelijk in (grillig, met tongen die over de andere laag schuiven),
+            // alleen het materiaal wisselt op de grens zelf
+            float e = vBl.y > 0. ? thr - nB : nB - (1. - thr), wS = smoothstep(-.3, .3, e + .12 * (vn(vWP.xz * .37) - .5));
+            base = mix(base, vCol2, wS); if (e > 0.) m = vBl.x; }` : ''}
           ${terrain ? 'if (uGen < vGR.x - .5 + bayer(gl_FragCoord.xy)) base = vAlt;' : ''}
           ${terrain ? 'if (uGen < vGR.x - .5 + bayer(gl_FragCoord.xy)) m = (vWN.y > .55) ? 1. : 12.;' : ''}
           // plantenkalender: niet elke plant op dezelfde dag; een trage ruis per plek verschuift bloei, uitlopen en verkleuren
@@ -857,7 +863,8 @@ export function cellTop(w, i) {
 function dirIndex(w, i, j) { const a = Math.atan2(w.cz(j) - w.cz(i), w.cx(j) - w.cx(i)); return ((Math.round(a / (Math.PI / 3)) % 6) + 6) % 6; }
 
 // de kleur van de rots volgt de laag die aan de oppervlakte komt
-export const rockCol = g => g === 1 ? PAL.basalt.clone().lerp(PAL.rots, .38).lerp(PAL.aarde, .08) : g === 3 ? PAL.zandsteen.clone() : g === 2 ? PAL.mergel.clone() : PAL.rots.clone();
+// basalt: donker maar niet zwart, warm grijs met wat aarde erin (Thomas 21 dec: de donkerste rotsen minder hard)
+export const rockCol = g => g === 1 ? PAL.basalt.clone().lerp(PAL.rots, .55).lerp(PAL.aarde, .14).multiplyScalar(1.16) : g === 3 ? PAL.zandsteen.clone() : g === 2 ? PAL.mergel.clone() : PAL.rots.clone();
 const SCHAT_KLEUR = { marmer: '#F1EFE9', ijzer: '#9A4A2E', oker: '#C8873A', zwavel: '#D9C24A', koper: '#5E9A86', obsidiaan: '#2E2C31', puimsteen: '#DCD6CA', klei: '#B9764E', 'lood en zilver': '#8A8D95' };
 function topStyle(w, i, R) {
   const st = topStyle0(w, i, R);
@@ -976,7 +983,11 @@ function glad(w, d, i) {
 // op een steile wilde helling volstaat één ring niet: de rijen gelijke hoogte bleven als golving zichtbaar (lichte en donkere
 // tanden in de steenkleur). Daar middelen we nog een ring verder; elders blijft het bij glad().
 const _lm = new THREE.Color();
-function laagMix(w, x, z, y) { const c = new THREE.Color(0, 0, 0); for (const dy of [-2.4, -1.2, 0, 1.2, 2.4]) { _lm.copy(rockCol(w.layerAt(x, z, y + dy).type)); c.r += _lm.r / 5; c.g += _lm.g / 5; c.b += _lm.b / 5; } return c; }
+// de laagkleur gemengd over een stuk rots (hoogte en een paar meter opzij, met wat toeval per plek): de grens tussen twee gesteenten
+// wordt zo een zachte, grillige overgang waar de ene laag hier en daar over de andere schuift, geen harde lijn
+const LM = [[0, 0, 0], [0, 0, -1.6], [0, 0, 1.6], [3, 0, 0], [-3, 0, 0], [0, 3, 0], [0, -3, 0], [2.2, 2.2, .8], [-2.2, -2.2, -.8], [2.2, -2.2, 2.4], [-2.2, 2.2, -2.4]];
+function laagMix(w, x, z, y) { const c = new THREE.Color(0, 0, 0), j = Math.sin(x * 1.7 + z * 2.3) * 1.4, k = Math.cos(x * 2.1 - z * 1.3) * 1.4;
+  for (const [dx, dz, dy] of LM) { _lm.copy(rockCol(w.layerAt(x + dx * 1.3 + j, z + dz * 1.3 + k, y + dy).type)); c.r += _lm.r / LM.length; c.g += _lm.g / LM.length; c.b += _lm.b / LM.length; } return c; }
 function steil(w, d, i) { const top = d.top; for (let m = 0; m < 6; m++) { const j = d.dirN[i * 6 + m]; if (j >= 0 && Math.abs(top[j] - top[i]) > 2.2 && natuurlijk(w, j)) return true; } return false; }
 function glad2(w, d, i) {
   const g = glad(w, d, i); if (!HELLING.has(w.kind[i]) || !natuurlijk(w, i) || !steil(w, d, i)) return g;
@@ -1101,7 +1112,7 @@ export function terreinTegel(w, d, cellen) {
       if (mat === M.ROTSTOP && w.layerAt && w.kind[i] === K.ROTS) { const cc = geo.c, ca = geo.a, n0 = cc.length - 9, P = geo.p, eig = new THREE.Color(col.r, col.g, col.b);
         // gemiddeld over een paar meter hoogte: met één staal per hoekpunt sprong de laaggrens tussen de hoekpunten van rij naar
         // rij heen en weer en las ze als een zaagtand van lichte en donkere tanden
-        for (let q = 0; q < 3; q++) { const o = n0 + q * 3, lc = laagMix(w, P[o], P[o + 2], P[o + 1] - .4).lerp(eig, .5);
+        for (let q = 0; q < 3; q++) { const o = n0 + q * 3, lc = laagMix(w, P[o], P[o + 2], P[o + 1] - .4).lerp(eig, .5); if (w.geo[i] === 1) lc.lerp(PAL.phrygana, .22);   // kale basalt: minder hard tegen de begroeide grond
           cc[o] = ca[o] = lc.r; cc[o + 1] = ca[o + 1] = lc.g; cc[o + 2] = ca[o + 2] = lc.b; } }
     }
     geo.smoothNext(false);
@@ -1157,7 +1168,7 @@ export function terreinTegel(w, d, cellen) {
     const flatOK = (i, j) => !natuurlijk(w, i) && !natuurlijk(w, j) && Math.abs(top[i] - top[j]) < .05;
     for (const [i, ts] of topStart) for (let k = 0; k < 6; k++) {
       const j = dirN[i * 6 + (k + 1) % 6], t = ts + k; if (j < 0) continue;
-      const ok = ((natuurlijk(w, i) && natuurlijk(w, j) && joinsD(w, d, i, j) && joinsD(w, d, j, i)) || flatOK(i, j)) && !(w.kind[i] === K.ROTS && w.kind[j] === K.ROTS && d.mat[i] === M.ROTSTOP && d.mat[j] === M.ROTSTOP); if (!ok) continue;
+      const ok = ((natuurlijk(w, i) && natuurlijk(w, j) && joinsD(w, d, i, j) && joinsD(w, d, j, i)) || flatOK(i, j)) && !(w.kind[i] === K.ROTS && w.kind[j] === K.ROTS && d.mat[i] === M.ROTSTOP && d.mat[j] === M.ROTSTOP && w.geo[i] === w.geo[j]); if (!ok) continue;   // tussen twee gesteenten (basalt naast kalk) wel mengen: geen harde lijn
       const sg = j > i ? .5 : -.5;
       for (let v = 0; v < 3; v++) { const q = t * 3 + v; c2[q * 3] = d.col[j * 3]; c2[q * 3 + 1] = d.col[j * 3 + 1]; c2[q * 3 + 2] = d.col[j * 3 + 2]; bl[q * 2] = d.mat[j]; bl[q * 2 + 1] = v === 0 ? 0 : sg; }
     }
@@ -2163,7 +2174,7 @@ export function buildHouses(w, terr, R, alleen = null) {
   for (const h of w.houses) {
     if (!h.rooms || !h.rooms.length || !geo.at(h.rooms[0].cell, h.id)) continue;
     const tint = .92 + R() * .14;
-    const wallCol = (h.white ? PAL.wit : h.geo === 1 ? PAL.basalt : h.geo === 2 ? PAL.leem : h.geo === 3 ? PAL.zandsteen.clone().lerp(PAL.kalk, .35) : PAL.kalk).clone().multiplyScalar(tint);
+    const wallCol = (h.white ? PAL.wit : h.geo === 1 ? PAL.basalt.clone().lerp(PAL.rots, .45).lerp(PAL.leem, .12) : h.geo === 2 ? PAL.leem : h.geo === 3 ? PAL.zandsteen.clone().lerp(PAL.kalk, .35) : PAL.kalk).clone().multiplyScalar(tint);
     const wallMat = h.white ? M.KALKWIT : h.geo === 1 ? M.BASALT : h.geo === 2 ? M.PLEISTER : M.METSEL;
     const roofCol = h.white ? PAL.wit.clone().multiplyScalar(.97) : PAL.dak.clone().multiplyScalar(.95 + R() * .1);
     const until = h.ruin || 99, born = h.born;

@@ -102,6 +102,7 @@ async function build(seed) {
   if (W.grotten?.length) { const gm = V.buildGrotten(W, terr, hMat); world.add(gm); }
   SPEL = V.makeSpelTex(W); verkeerV = -1; spelTex(); EROS = V.makeErosTex(W); JR = 0; JTS = null; W.erosie = null; W.afzet = null;
   ingrepen = maakIngrepen({ THREE, V, wereld: { get W() { return W; }, get terr() { return terr; } }, scene: world, herbouwCellen: l => herbouwCellen(l), bomen: () => trees, geluid: () => audio, camera, props: () => props, meld: (wat, t) => groei?.meld(wat, t) });
+  if (plaatsen) plaatsen.ruineHook = ids => ingrepen?.ruineBebouwd(ids);
   groei = maakGroei(W);
   ingrepen.ruinesTekenen(); if (W.propsWeg?.size) ingrepen.propsWeg([...W.propsWeg]);   // gras en steentjes die al weg waren, blijven weg
   V.makeMistTex(W, terr.top); TOPY = 10; for (let i = 0; i < W.N; i++) if (terr.top[i] > TOPY) TOPY = terr.top[i];
