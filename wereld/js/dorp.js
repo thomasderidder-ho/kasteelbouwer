@@ -4,18 +4,19 @@
    genoeg buren bebouwd zijn. In de kern sluiten huizen aan (gedeelde muren), aan de rand staan ze vrij met een erf.
    Een huis neemt zijn cel en de 6 buurcellen in (5,8 × 4,7 m op cellen van 3 m): 'aansluiten' = twee huizen op 2 cellen afstand. */
 import { maakWereldBeeld } from './beeld.js';
-import { spelLaag, applySpelLaag, K } from './world.js';
+import { spelLaag, applySpelLaag, K, resourceMap } from './world.js';
+import { bouwwijze, bouwwijzeVoor, DAKEN } from './bouwwijze.js';
 
 const q = new URLSearchParams(location.search);
-let seed = +(q.get('seed') || 11);
+let seed = +(q.get('seed') || 12);
 const nr = d => v => (+v).toFixed(d), aanuit = v => +v ? 'aan' : 'uit', pct = v => Math.round(v * 100) + ' %';
 const GROEPEN = [
   { naam: 'Groei', open: true, uitleg: 'Het dorp wordt huis per huis opgebouwd, het oudste eerst. Hetzelfde zaad geeft hetzelfde dorp.', sch: [
-    { id: 'huizen', prim: 1, label: 'Aantal woningen', min: 3, max: 70, step: 1, waarde: 28, fmt: nr(0) },
+    { id: 'huizen', prim: 1, label: 'Aantal woningen', min: 3, max: 70, step: 1, waarde: 20, fmt: nr(0) },
     { id: 'zaad', label: 'Toeval (zaad)', min: 1, max: 30, step: 1, waarde: 1, fmt: nr(0) },
   ] },
   { naam: 'Plein en dorpsboom', open: true, sch: [
-    { id: 'plein', prim: 1, label: 'Grootte van het plein (cellen van 3 m)', min: 6, max: 70, step: 1, waarde: 34, fmt: v => `${v} cellen · ±${Math.round(v * 7.8)} m²` },
+    { id: 'plein', prim: 1, label: 'Grootte van het plein (cellen van 3 m)', min: 6, max: 70, step: 1, waarde: 32, fmt: v => `${v} cellen · ±${Math.round(v * 7.8)} m²` },
     { id: 'boomvrij', label: 'Open ruimte rond de dorpsboom', min: 0, max: 3, step: 1, waarde: 1, fmt: v => +v ? `${v} cel${+v > 1 ? 'len' : ''} rondom` : 'geen' },
     { id: 'toegang', prim: 1, label: 'Toegangen tot het plein', min: 1, max: 4, step: 1, waarde: 2, fmt: v => `≥ ${v}` },
     { id: 'dubbel', label: 'Een opening telt dubbel vanaf', min: 2, max: 6, step: 1, waarde: 4, fmt: v => `${v} cellen` },
@@ -23,18 +24,18 @@ const GROEPEN = [
   ] },
   { naam: 'Kern', open: true, uitleg: 'Kernstraal = de rand van het plein + a + √woningen × b, hoogstens + m cellen; pas vanaf 6 woningen. Wie in de kern bouwt, mag aansluiten op de buren (gedeelde muur, 20 % minder steen en werk per zijde).', sch: [
     { id: 'ka', label: 'a: vaste breedte van de kern', min: 0, max: 4, step: .1, waarde: .5, fmt: v => nr(1)(v) + ' cel' },
-    { id: 'kb', prim: 1, label: 'Hoe snel de kern groeit (b)', min: 0, max: 1.5, step: .05, waarde: .55, fmt: nr(2) },
+    { id: 'kb', prim: 1, label: 'Hoe snel de kern groeit (b)', min: 0, max: 1.5, step: .05, waarde: 0.5, fmt: nr(2) },
     { id: 'km', label: 'm: grootste kernstraal buiten het plein', min: 1, max: 12, step: 1, waarde: 7, fmt: v => `+${v} cellen` },
     { id: 'drempel', label: 'Ook kern bij zoveel bebouwde buren', min: 1, max: 6, step: 1, waarde: 3, fmt: v => `≥ ${v} van 6` },
     { id: 'aansluiten', prim: 1, label: 'Aansluiten in de kern', min: 0, max: 1, step: 1, waarde: 1, fmt: aanuit },
     { id: 'uitlijnen', label: 'Rijen uitlijnen (zelfde richting als de buur)', min: 0, max: 1, step: 1, waarde: 1, fmt: aanuit },
     { id: 'doorgang', label: 'Vrije cellen rond een huis (doorgang)', min: 0, max: 10, step: 1, waarde: 4, fmt: v => `≥ ${v} van 12` },
-    { id: 'open', prim: 1, label: 'Open land binnen 2 cellen rond een kernhuis', min: 0, max: .8, step: .05, waarde: .4, fmt: v => `≥ ${Math.round(v * 100)} %` },
+    { id: 'open', prim: 1, label: 'Open land binnen 2 cellen rond een kernhuis', min: 0, max: .8, step: .05, waarde: 0.3, fmt: v => `≥ ${Math.round(v * 100)} %` },
     { id: 'naarplein', label: 'Gevel naar het plein', min: 0, max: 1, step: 1, waarde: 1, fmt: aanuit },
   ] },
   { naam: 'Rand', open: true, sch: [
     { id: 'randafst', prim: 1, label: 'Afstand tussen randhuizen', min: 2, max: 10, step: 1, waarde: 6, fmt: v => `${v} cellen · ±${v * 3} m` },
-    { id: 'erf', prim: 1, label: 'Diepte van het erf (tuin voor het huis)', min: 2, max: 12, step: .5, waarde: 6.5, fmt: v => nr(1)(v) + ' m' },
+    { id: 'erf', prim: 1, label: 'Diepte van het erf (tuin voor het huis)', min: 2, max: 12, step: .5, waarde: 6, fmt: v => nr(1)(v) + ' m' },
     { id: 'spreid', label: 'Hoe ver de rand uitzwermt', min: 0, max: 3, step: .1, waarde: 1.2, fmt: nr(1) },
   ] },
   { naam: 'Publieke terrassen', open: true, uitleg: 'Een geplaveid terras met borstwering op een plek waar het land wegvalt: een vergezicht voor iedereen.', sch: [
@@ -49,14 +50,18 @@ const GROEPEN = [
   ] },
   { naam: 'Bewoners', open: true, uitleg: 'Elk huis heeft een huishouden (gezin, generaties, beroep, karakter). De vorm volgt daaruit: een koppel begint met één leefkamer, een gezin met twee, een boer met een leefkamer en een stal onder één dak. Met de jaren groeien de huizen: eerst wat nodig is (kamers voor kinderen en grootouders), dan het beroep (oven, atelier, smidse, stal), dan wensen (pergola, tuinmuur).', sch: [
     { id: 'bewoners', prim: 1, label: 'Huizen volgen hun bewoners', min: 0, max: 1, step: 1, waarde: 1, fmt: aanuit },
-    { id: 'jaren', prim: 1, label: 'Jaren dat het dorp bestaat', min: 0, max: 40, step: 1, waarde: 12, fmt: v => `${v} jaar` },
+    { id: 'jaren', prim: 1, label: 'Jaren dat het dorp bestaat', min: 0, max: 40, step: 1, waarde: 14, fmt: v => `${v} jaar` },
     { id: 'boeren', prim: 1, label: 'Boeren en herders', min: 0, max: 1, step: .05, waarde: .35, fmt: pct },
     { id: 'ambacht', label: 'Ambachtslui (de rest: dagloners)', min: 0, max: 1, step: .05, waarde: .45, fmt: pct },
   ] },
+  { naam: 'Bouwwijze', open: true, uitleg: 'Eén methode voor het gros van de huizen, uit de grondstoffen en wat men kent. Afwijken met een reden: de oudste huizen hebben nog de vorige techniek, de nieuwste al de volgende; stal en afdak zijn eenvoudiger; in de kern wordt meer gewit.', sch: [
+    { id: 'dak', prim: 1, label: 'Dak van het gros', min: 0, max: 5, step: 1, waarde: 0, fmt: v => ['volgens het eiland', 'plat (aarde)', 'zadeldak riet', 'zadeldak leien', 'zadeldak pannen', 'tongewelf'][+v] },
+    { id: 'oud', label: 'Nog met de vorige techniek (oudste huizen)', min: 0, max: .5, step: .05, waarde: .15, fmt: pct },
+    { id: 'nieuw', label: 'Al met de volgende techniek (nieuwste huizen)', min: 0, max: .5, step: .05, waarde: .1, fmt: pct },
+    { id: 'wit', prim: 1, label: 'Gewit (de kern meer dan de rand)', min: 0, max: 1, step: .05, waarde: 0.5, fmt: pct },
+    { id: 'schouw', label: 'Schouwen', min: 0, max: 3, step: 1, waarde: 0, fmt: v => ['volgens het dorp', 'gewit', 'zandsteen', 'terracotta'][+v] },
+  ] },
   { naam: 'Huizen', open: false, sch: [
-    { id: 'wit', label: 'Gewit', min: 0, max: 1, step: .05, waarde: .5, fmt: pct },
-    { id: 'zadel', label: 'Zadeldaken', min: 0, max: 1, step: .05, waarde: .3, fmt: pct },
-    { id: 'gewelf', label: 'Tongewelven', min: 0, max: 1, step: .05, waarde: .15, fmt: pct },
     { id: 'groei', label: 'Generaties (aanbouw, verdieping)', min: 0, max: 4, step: 1, waarde: 1, fmt: nr(0) },
   ] },
 ];
@@ -77,13 +82,13 @@ for (const g of GROEPEN) {
   for (const s of g.sch) {
     const w = document.createElement('div'); w.className = 'sl vast' + (s.prim ? '' : ' sec');
     const lb = document.createElement('label'); lb.textContent = s.label; lb.htmlFor = 'in-' + s.id;
-    const out = document.createElement('output'), inp = document.createElement('input'); Object.assign(inp, { type: 'range', id: 'in-' + s.id, min: s.min, max: s.max, step: s.step, value: s.waarde });
+    const out = document.createElement('output'), inp = document.createElement('input'); Object.assign(inp, { type: 'range', id: 'in-' + s.id, min: s.min, max: s.max, step: s.step, value: q.get(s.id) ?? s.waarde });   // ?dak=4 enz. zet een schuif bij het openen
     const au = document.createElement('button'); au.className = 'auto'; au.textContent = '↺'; au.title = 'Terug naar de beginwaarde'; au.setAttribute('aria-label', au.title);
     s.el = { w, out, inp };
     inp.addEventListener('input', () => { out.textContent = s.fmt(+inp.value); });
     inp.addEventListener('change', () => groei());
     au.addEventListener('click', () => { inp.value = s.waarde; out.textContent = s.fmt(s.waarde); groei(); });
-    w.append(lb, out, au, inp); d.append(w); out.textContent = s.fmt(s.waarde);
+    w.append(lb, out, au, inp); d.append(w); out.textContent = s.fmt(+inp.value);
   }
   paneel.append(d);
 }
@@ -120,7 +125,12 @@ function groei(nieuwBeeld) {
     for (const c of vrij) { if (seen.has(c)) continue; let m = 0; const st = [c]; seen.add(c); while (st.length) { const a = st.pop(); m++; for (const q2 of nb[a]) if (ring.has(q2) && !seen.has(q2) && bezet[q2] !== 1 && !extra.has(q2)) { seen.add(q2); st.push(q2); } } n += m >= P('dubbel') ? 2 : 1; }
     return n; };
   // 2. de woningen, één voor één
-  const bezet = new Int32Array(N).fill(0), erfV = new Uint8Array(N), huizen = [], wit = P('wit');   // bezet: 1 = huis + voet, 2 = erf
+  const bezet = new Int32Array(N).fill(0), erfV = new Uint8Array(N), huizen = [], wit = P('wit');   // bezet
+  // de bouwwijze van dit dorp: grondstoffen rond het plein (resourceMap) + alles gekend in het proefdorp; of de schuif
+  const RM = resourceMap(W), rond = []; for (let i = 0; i < N; i++) if (inU[i] && d3(i, boom) < 40) rond.push(i);
+  const gem = a => rond.reduce((t, i) => t + a[i], 0) / Math.max(1, rond.length), nat = rond.filter(i => W.kind[i] === K.RIVIER || W.kind[i] === K.BEDDING).length / Math.max(1, rond.length);
+  const BW = bouwwijze({ grond: { steen: Math.min(1, gem(RM.steenKwaliteit) * 1.6), hout: gem(RM.hout), kalk: gem(RM.kalk), klei: Math.min(1, gem(RM.klei) * 2), riet: Math.min(1, nat * 8) }, kent: ['zadeldak', 'pannen', 'gewelf', 'kalk'], dak: P('dak') ? DAKEN[P('dak') - 1] : null });
+  const SCHOUW = [null, 'kalk', 'steen', 'klei'][P('schouw')]; window.__bouwwijze = BW;   // bezet: 1 = huis + voet, 2 = erf
   const vrijRond = new Set(); { let fr = [boom]; vrijRond.add(boom); for (let d = 0; d < P('boomvrij'); d++) { const nf = []; for (const c of fr) for (const j of nb[c]) if (!vrijRond.has(j)) { vrijRond.add(j); nf.push(j); } fr = nf; } }
   const ring2 = c => { const r1 = new Set([c, ...nb[c]]), out = new Set(); for (const j of nb[c]) for (const k of nb[j]) if (!r1.has(k)) out.add(k); return [...out]; };
   const centra = new Map();   // cel → huis
@@ -153,8 +163,8 @@ function groei(nieuwBeeld) {
     let pc = boom, pd = 1e9; for (const j of plein) { const d = d3(j, c); if (d < pd) { pd = d; pc = j; } }
     const dx = cx(pc) - cx(c), dz = cz(pc) - cz(c); let an = P('naarplein') ? Math.atan2(dx, -dz) : R() * 6.283;
     if (bZone === 'kern' && P('uitlijnen') && bur.length) { const b0 = bur[0].hoek; let bA = an, bd = 9; for (let m = 0; m < 4; m++) { const a = b0 + m * Math.PI / 2, dd = Math.abs(Math.atan2(Math.sin(a - an), Math.cos(a - an))); if (dd < bd) { bd = dd; bA = a; } } an = bA; }
-    const id = 2000 + k, r = R(), dak = r < P('gewelf') ? { dakvorm: 'gewelf' } : r < P('gewelf') + P('zadel') ? { dakvorm: 'zadel', dak: R() < .6 ? 'pannen' : 'riet' } : { dakvorm: 'plat', dak: 'aarde' };
-    const h = { id, soort: 'huis', cel: c, cellen: [c], hoek: an, fase: 'klaar', zone: bZone, buren: bZone === 'kern' && P('aansluiten') ? bur.map(b => b.id) : [], wit: R() < wit ? .55 + R() * .45 : R() * .2, kunde: .7, groei: Math.min(P('groei'), Math.floor(R() * (P('groei') + 1))), erfDiep: P('erf'), ...dak };
+    const id = 2000 + k, bwH = bouwwijzeVoor(BW, { ouderdom: k / Math.max(1, nHuizen - 1), zone: bZone, kans: R(), oud: P('oud'), nieuw: P('nieuw'), wit }), { dakNaam, bouw: _b, ...dak } = bwH; dak.schouw = SCHOUW || BW.schouw;
+    const h = { id, soort: 'huis', cel: c, cellen: [c], hoek: an, fase: 'klaar', zone: bZone, buren: bZone === 'kern' && P('aansluiten') ? bur.map(b => b.id) : [], kunde: .7, groei: Math.min(P('groei'), Math.floor(R() * (P('groei') + 1))), erfDiep: P('erf'), ...dak };
     { const mag = bZone === 'kern' ? P('lagenK') : P('lagenR'), kans = P('hoogK') * (P('pleinHoog') && dP[c] <= 2 ? 1.8 : P('pleinHoog') ? .6 : 1);
       h.lagenMax = mag; h.lagen = 1; if (mag >= 2 && R() < kans) { h.upgrades = ['verdieping']; h.lagen = 2; } }
     huizen.push(h); centra.set(c, h); bezet[c] = 1; for (const j of nb[c]) bezet[j] = 1;
