@@ -936,8 +936,13 @@ export function generateWorld(seed = 1, over = {}) {
       for (let k = 0; k < cells.length && cells.length < 6; k++) for (const j of nb[cells[k]]) if (!done[j] && wetC(j) && w.path[j] >= 2) { done[j] = 1; cells.push(j); }
       const dry = [...new Set(cells.flatMap(c => nb[c]).filter(j => !wetC(j) && w.path[j] && w.kind[j] !== K.HUIS))];
       if (dry.length < 1) continue;
-      let a = dry[0], b = dry[dry.length - 1], bd = -1;
-      for (const x of dry) for (const y of dry) { const d = (cx(x) - cx(y)) ** 2 + (cz(x) - cz(y)) ** 2; if (d > bd) { bd = d; a = x; b = y; } }
+      // de twee landhoofden: aan weerszijden van het water, waar het pad echt verder loopt (geen doodlopend stukje oever)
+      const dS = new Set(dry), mxC = cells.reduce((q, c) => q + cx(c), 0) / cells.length, mzC = cells.reduce((q, c) => q + cz(c), 0) / cells.length;
+      const verder = j => nb[j].some(k => !wetC(k) && !dS.has(k) && w.path[k] >= 1) ? 1 : 0;
+      let a = dry[0], b = dry[dry.length - 1], bd = -1, bS = -1e9;
+      for (const x of dry) for (const y of dry) { if (x >= y) continue; const d = (cx(x) - cx(y)) ** 2 + (cz(x) - cz(y)) ** 2, tegen = (cx(x) - mxC) * (cx(y) - mxC) + (cz(x) - mzC) * (cz(y) - mzC) < 0;
+        if (!tegen) continue; const sc = (verder(x) + verder(y)) * 20 + Math.min(w.path[x], w.path[y]) * 2 - Math.abs(Math.sqrt(d) - 7) * .3; if (sc > bS) { bS = sc; bd = d; a = x; b = y; } }
+      if (bd < 0) for (const x of dry) for (const y of dry) { const d = (cx(x) - cx(y)) ** 2 + (cz(x) - cz(y)) ** 2; if (d > bd) { bd = d; a = x; b = y; } }
       if (a === b) { const c0 = cells[0]; b = nb[c0].find(j => j !== a && (cx(j) - cx(c0)) * (cx(a) - cx(c0)) + (cz(j) - cz(c0)) * (cz(a) - cz(c0)) < -4) ?? a; }
       const river = cells.some(c => w.kind[c] === K.RIVIER), use = Math.max(...cells.map(c => w.path[c])), route = cells.some(c => w.route[c]);
       const g0 = Math.max(1, ...cells.map(c => w.gen[c] || 1)), vel = Math.max(...cells.map(c => w.vel[c] || 0)), span = Math.sqrt(bd);
@@ -1089,15 +1094,25 @@ function waterWorks(w, R, H) {
     // de watermolen: snel water in de hoofdgeul, niet in de val zelf, op loopafstand
     { let best = -1, bs = -1e9;
       for (let i = 0; i < N; i++) { if (w.kind[i] !== K.RIVIER || w.chan[i] >= 0 || w.fall[i] || w.pool[i] || w.vel[i] < .3) continue; const d = hexDist(i, v.well); if (d > 22) continue; const bank = dryBank(i, j => slopeMax(j) <= 4); if (bank === undefined) continue; const sc = w.vel[i] * 3 - d * .15 + R() * .3; if (sc > bs) { bs = sc; best = i; } }
-      if (best >= 0) { const bank = dryBank(best, j => slopeMax(j) <= 4), g = cl(v.founded + R.int(3, 6)); w.works.push({ type: 'molen', cell: bank, river: best, gen: g, village: v.id, vel: w.vel[best] }); w.busy[bank] = 1; info.mill = bank;
+      // een watermolen is duur en laat: hoogstens twee op het eiland, alleen bij een dorp van enige omvang, en alleen waar het rad vrij
+      // in de stroom hangt (de rivier loopt stroomop en stroomaf door, de oever is niet hoger dan het rad)
+      const vrij = i => { const up = nb[i].filter(j => w.kind[j] === K.RIVIER).length; const bank = dryBank(i, j => slopeMax(j) <= 4); return up >= 2 && bank !== undefined && w.lev[bank] - w.lev[i] <= 2; };
+      if (best >= 0 && !vrij(best)) best = -1;
+      if (best >= 0 && ((w._molen = w._molen || 0) >= 2 || v.houses.length < 10)) best = -1;
+      if (best >= 0) { w._molen++; const bank = dryBank(best, j => slopeMax(j) <= 4), g = cl(v.founded + R.int(3, 6)); w.works.push({ type: 'molen', cell: bank, river: best, gen: g, village: v.id, vel: w.vel[best] }); w.busy[bank] = 1; info.mill = bank;
         C.push({ gen: g, village: v.id, title: `De watermolen van ${v.name}, ${y(g)}`, text: 'Tot dan maalden de vrouwen het graan met de handmolen, elke ochtend een uur.', fix: 'Waar de stroom het snelst loopt, bouwde het dorp een molen met een houten schoepenrad. De molenaar neemt een deel van het meel als loon.' }); } }
     // de noria: een groot schepradwiel in breed, traag water tilt het water in een goot op bogen naar de velden
     const fieldCells = w.fields.filter(f => f.village === v.id && f.kind !== 'weide').flatMap(f => f.cells).concat(v.houses.flatMap(id => w.houses[id].terraces || []));
     { let best = -1, bs = -1e9;
       for (let i = 0; i < N; i++) { if (w.kind[i] !== K.RIVIER || w.vel[i] > .35 || w.acc[i] < 900 || w.fall[i]) continue; const d = hexDist(i, v.well); if (d > 18) continue; const bank = dryBank(i); if (bank === undefined) continue; const sc = Math.log(w.acc[i]) - d * .12 + R() * .3; if (sc > bs) { bs = sc; best = i; } }
-      if (best >= 0 && fieldCells.length && (w._noria = (w._noria || 0)) < 3 && fieldCells.some(f => w.lev[f] >= w.lev[best] + 2)) { w._noria++; const bank = dryBank(best), g = cl(v.founded + R.int(5, 9));
+      if (best >= 0 && fieldCells.length && (w._noria = (w._noria || 0)) < 1 && v.houses.length >= 12 && fieldCells.some(f => w.lev[f] >= w.lev[best] + 2)) { w._noria++; const bank = dryBank(best), g = cl(v.founded + R.int(5, 9));
         // de goot op de bogen: rechtdoor van de oever naar het dichtstbijzijnde veld (zoals in Hama), hooguit 9 cellen
-        let tgt = -1, td = 1e9; for (const f of fieldCells) { const d = hexDist(f, bank); if (d < td) { td = d; tgt = f; } }
+        // het veld moet lager liggen dan de top van het rad (de goot daalt), en tussen rad en veld mag de grond niet boven de goot uitsteken
+        const cx = i => ((i % w.W) + 0.5 * ((i / w.W | 0) & 1)) * CELL, cz = i => (i / w.W | 0) * SQ3 / 2 * CELL;
+        const LV = LEVEL, wy0 = w.lev[best] * LV + .55, tops = f => w.lev[f] * LV;
+        const gootOk = f => { const rr = Math.min(6, Math.max(3, (tops(f) - wy0) / 2 + 1.2)), y0 = wy0 + 2 * rr - .85, d = hexDist(f, bank); if (tops(f) + .3 > y0 - d * 3 * .01) return false;
+          for (let t = .1; t < 1; t += .1) { const x = cx(bank) + (cx(f) - cx(bank)) * t, z = cz(bank) + (cz(f) - cz(bank)) * t, c = cellAt(w, x, z); if (c >= 0 && w.lev[c] * LV > y0 - .6 - (y0 - tops(f)) * t) return false; } return true; };
+        let tgt = -1, td = 1e9; for (const f of fieldCells) { const d = hexDist(f, bank); if (d < td && gootOk(f)) { td = d; tgt = f; } }
         if (tgt >= 0 && td <= 9) { w.works.push({ type: 'noria', cell: bank, river: best, to: tgt, gen: g, village: v.id }); w.busy[bank] = 1; info.noria = bank;
           C.push({ gen: g, village: v.id, title: `Het schepradwiel van ${v.name}, ${y(g)}`, text: 'De akkers boven de rivier droogden elke zomer uit; het water stroomde er vlak onder voorbij.', fix: 'Timmerlui uit het zuiden bouwden een noria: een wiel zo hoog als drie huizen dat met de stroom meedraait en het water in een goot op bogen giet. Het kreunt dag en nacht.' }); } } }
     // irrigatiekanalen: van de rivier stroomopwaarts of de bron, langs de helling naar de akkers en tuinen

@@ -15,7 +15,7 @@ export const PAL = {
   gras: C('#B8B07E'), weide: C('#A3A874'), pad: C('#D2C2A0'), plein: C('#D6C9AE'),
 };
 // materiaalnummers voor de shader
-export const M = { GRAS: 0, PHRY: 1, ROTSTOP: 2, AARDE: 3, PAD: 4, PLAVEI: 5, GRIND: 6, ZAND: 7, HOFVLOER: 8, ROTSWAND: 10, DROOG: 11, BERM: 12, METSEL: 13, BOSSAGE: 14, BASALT: 15, PLEISTER: 16, KALKWIT: 17, LEEMDAK: 18, HOUT: 19, GAT: 20, AKKER: 9, GROEF: 21, BRAAK: 22, TUIN: 23, ZOUT: 24, WEIDE: 25, GAARD: 26, KUSSEN: 36, LOOF: 30, STAM: 31, BLOEI_Z: 32, BLOEI_L: 33, BLAD_VAL: 35 };
+export const M = { GRAS: 0, PHRY: 1, ROTSTOP: 2, AARDE: 3, PAD: 4, PLAVEI: 5, GRIND: 6, ZAND: 7, HOFVLOER: 8, ROTSWAND: 10, DROOG: 11, BERM: 12, METSEL: 13, BOSSAGE: 14, BASALT: 15, PLEISTER: 16, KALKWIT: 17, LEEMDAK: 18, HOUT: 19, GAT: 20, AKKER: 9, GROEF: 21, BRAAK: 22, TUIN: 23, ZOUT: 24, WEIDE: 25, GAARD: 26, HOOI: 27, KUSSEN: 36, LOOF: 30, STAM: 31, BLOEI_Z: 32, BLOEI_L: 33, BLAD_VAL: 35 };
 
 /* ---------- gedeelde uniforms en shaderpatch ---------- */
 const PAL0 = Object.fromEntries(Object.entries(PAL).map(([k, v]) => [k, v.clone()]));
@@ -316,6 +316,12 @@ vec3 surf(vec3 base, float m, vec3 p, vec3 n, float baseY){
     }
     else if (m > 21.5 && m < 22.5) { c = mix(c, uGrass*.95, .45 + .3*vn(p.xz*.5)); c *= mix(1., .85 + .3*vn(p.xz*3.), f); }
     else if (m > 17.5 && m < 18.5) { c *= mix(1., .9 + .12*vn(p.xz*4.) - .1*smoothstep(.7, .73, vn(p.xz*2.)), f); }
+    else if (m > 26.5 && m < 27.5) {   // hooi: overlappende lagen (elke laag werpt een smalle schaduw op de volgende), fijne halmen schuin naar beneden
+      float hs = p.y * 3.6 + .35*vn(p.xz*2.3) + .2*vn(p.xz*7.1), lg = fract(hs), ri = floor(hs);
+      float halm = vn(vec2((p.x - p.z) * 23. + p.y * 4., (p.x + p.z) * 3.1)) * .6 + vn(vec2((p.x + p.z) * 41., p.y * 9.)) * .4;
+      c *= (.76 + .3 * smoothstep(.0, .55, lg) - .06 * smoothstep(.85, 1., lg)) * (.86 + .26 * halm) * (.93 + .14 * h11(ri + 7.));
+      c = mix(c, c * vec3(.9, .95, .78), .35 * vn(p.xz * .9 + ri));   // hier en daar wat groener of vergrijsd hooi
+    }
     if (m > 12.5 && m < 19.5) c *= mix(1., .84 + .2*vn(p.xz*2.7), f*gAge);
     float nyS = baseY > 999. ? baseY - 1000. : n.y;
     if (m < 2.5) { float st = smoothstep(.95, .35, nyS + .12*(vn(p.xz*.5) - .5));   // steil: kale steen in de kleur van de eigen rots, wat lichter; zacht verloop, geen harde grens
@@ -1314,7 +1320,12 @@ export function buildWorks(w, terr, R, alleen = null) {
       const rv = o.river, rx = cx(rv), rz = cz(rv), wy = top[rv] + .55, a = Math.atan2(rz - z, rx - x), fa = flowA(rv);
       const big = o.type === 'noria', tgt = big && o.to >= 0 ? o.to : -1;
       const r = big ? Math.min(6, Math.max(3, (tgt >= 0 ? Math.max(top[tgt], y) - wy : 3) / 2 + 1.2)) : 1.5;
-      const dd = Math.hypot(rx - x, rz - z) || 1, off = big ? Math.min(dd * .62, 2.2) : 2.7, hx = x + (rx - x) / dd * off, hz = z + (rz - z) / dd * off, hy = wy + r - (big ? .5 : .55);
+      const dd = Math.hypot(rx - x, rz - z) || 1, hy = wy + r - (big ? .5 : .55);
+      // het rad moet vrij draaien: geen grond of rots binnen de velg (in het vlak van het rad, langs de stroom); anders verder het water in
+      const vrij = (px, pz) => { for (let q = -1; q <= 1.001; q += .2) { const gx = px + Math.cos(fa) * q * r, gz = pz + Math.sin(fa) * q * r; for (const s2 of [-1, 1]) { const g2 = ground(gx - Math.sin(fa) * s2 * .4, gz + Math.cos(fa) * s2 * .4); if (g2 > hy - Math.sqrt(Math.max(0, 1 - q * q)) * r + .05) return false; } } return true; };
+      let off = big ? Math.min(dd * .62, 2.2) : 2.7, hx = x + (rx - x) / dd * off, hz = z + (rz - z) / dd * off;
+      for (let t = 0; t < 4 && !vrij(hx, hz); t++) { off += .6; hx = x + (rx - x) / dd * off; hz = z + (rz - z) / dd * off; }
+      if (!vrij(hx, hz)) { o.geenRad = true; continue; }
       const vel = Math.max(.12, w.vel[rv] || .2), spd = (.6 + vel * 2.6) / r;
       wheels.push({ x: hx, y: hy, z: hz, fa, r, wd: big ? .9 : .7, spd, gen: o.gen, big });
       // as op twee stenen pijlers, aan weerszijden van het rad
@@ -1329,14 +1340,17 @@ export function buildWorks(w, terr, R, alleen = null) {
         // de molengoot: een houten trog die het water op het rad stuurt
       } else if (tgt >= 0) {
         // aquaduct: een goot op bogen van de top van het rad naar de akker
-        const tx = cx(tgt), tz = cz(tgt), Lq = Math.hypot(tx - hx, tz - hz), qa = Math.atan2(tz - hz, tx - hx), y0 = hy + r - .3, y1 = Math.max(top[tgt] + .3, y0 - Lq * .02), n = Math.max(3, Math.round(Lq / 2.2));
+        // de goot begint naast de top van het rad (de kruiken gieten erin) en daalt dan gelijkmatig naar het veld
+        const tx0 = cx(tgt), tz0 = cz(tgt), sd = Math.sign(-Math.sin(fa) * (tx0 - hx) + Math.cos(fa) * (tz0 - hz)) || 1, gx0 = hx - Math.sin(fa) * sd * .95, gz0 = hz + Math.cos(fa) * sd * .95;
+        const tx = tx0, tz = tz0, Lq = Math.hypot(tx - gx0, tz - gz0), qa = Math.atan2(tz - gz0, tx - gx0), y0 = hy + r - .55, y1 = Math.min(y0 - Lq * .012, Math.max(top[tgt] + .3, y0 - Lq * .04)), n = Math.max(3, Math.round(Lq / 2.2));
+        const hx2 = gx0, hz2 = gz0;
         for (let k = 0; k < n; k++) {
-          const t = (k + .5) / n, qx = hx + (tx - hx) * t, qz = hz + (tz - hz) * t, qy = y0 + (y1 - y0) * t, gy = ground(qx, qz), f = (t * n) % 1;
+          const t = (k + .5) / n, qx = hx2 + (tx - hx2) * t, qz = hz2 + (tz - hz2) * t, qy = y0 + (y1 - y0) * t, gy = ground(qx, qz), f = (t * n) % 1;
           const u = Math.abs(2 * f - 1), soff = qy - .5 - Math.max(0, (qy - .5 - gy) * .55) * Math.sqrt(Math.max(0, 1 - u * u * 1.4));
           box(qx, qz, Math.max(gy - .3, Math.min(soff, qy - .5)), qy, Lq / n + .02, .9, qa, wallC0, M.METSEL, g, c);
           for (const s of [1, -1]) geo.box(qx - Math.sin(qa) * s * .38, qz + Math.cos(qa) * s * .38, qy, qy + .3, Lq / n + .02, .14, qa, wallC0, M.METSEL, g, { tag: c, baseY: qy });
         }
-        o.aq = { x0: hx, z0: hz, x1: tx, z1: tz, y0: y0 + .22, y1: y1 + .22 };
+        o.aq = { x0: hx2, z0: hz2, x1: tx, z1: tz, y0: y0 + .22, y1: y1 + .22 };
       }
     } else if (o.type === 'sluis') {
       const nx = (w.channels || []).find(ch => ch.cells.includes(c)), k = nx ? nx.cells.indexOf(c) : -1, n2 = nx && nx.cells[Math.max(0, k - 1)];
