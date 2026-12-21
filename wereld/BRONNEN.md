@@ -424,3 +424,11 @@ Schuif 'Diepte' (uDiepte, standaard 1, B.beeldTechniek({diepte})). Alles per hoe
 - Bomen: onderkant en binnenkant van de kruin donkerder (normaal t.o.v. de as van de boom), stam donkerder.
 - Grond onder bladerdak ingebakken 20 % donkerder (was 6 %).
 Echte raytracing of GTAO kan niet betrouwbaar op iPhone in de browser.
+
+## Huizen: stand, generaties, boomgaarden (21 dec middag)
+Thomas' afvinklijst (21 dec): witten (geen zeer donkere tinten; zwart gesteente gewit behalve ovens en details), tien upgrades, huizen die over generaties groeien in een ruime plot, netjes of slordig, boomgaarden en vijgen tegen de gevel.
+- bouwplaats huis (klaar): `wit` 0..1 (voorgevel eerst, achtergevel laatst, plint vaak steen; slordig = rafelige kalk), `upgrades` ['pannendak','luiken','pergola','dakgoot','verdieping','mozaiek','oven','kruiken','duiventil'], `groei` 0..5 (aanbouw, erfmuur met vijg/citroen/granaat, verdieping met buitentrap, loggia, moestuin), `karakter` 'netjes'|'slordig'. Pannen in de kleur van de klei van het gesteente. Oven blijft leembruin (houdt warmte vast). Basalt: woning ≥ 85 % gewit; geen muur donkerder dan ~#8c8478.
+- Nieuwe soort `windmolen`: ronde gewitte toren, rieten kegeldak, acht roeden met driehoekige zeilen (Egeïsch type).
+- `api.bouwplaats.plot(p)`: de cellen die een huis op termijn nodig heeft (± 31 cellen), om vrij te houden.
+- `api.boomgaard.zet(id, {cellen, soort, leeftijd, hoek, terras})`: olijf, amandel, vijg, johannesbrood, granaat, wijnstok; rijen langs de hoogtelijn met terrasmuurtjes op een helling, kwinkunx voor olijf en johannesbrood, steunpaal en gietkom bij jonge bomen; echte bomen (plantenkalender). `geschikt(cel)` rangschikt soorten volgens gesteente, vocht, hoogte en kust. `api.vijg.zet(k, {huis, leeftijd, kant})`: vijg pal tegen de voorgevel.
+- Balken krijgen geen donkere voet meer (die was voor muren bedoeld).

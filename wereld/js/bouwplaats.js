@@ -2,7 +2,8 @@
    Geen vaste animaties maar regels: elk soort bouwwerk weet uit welke delen het bestaat en in welke volgorde die
    ontstaan. De voortgang (0..1) zegt hoe ver het werk is; de regels tekenen wat er op dat moment staat.
      api.bouwplaats.zet([{ id, soort, cellen | lijn, cel, hoek, voortgang, fase, materiaal, wacht, werkers }])
-       soort: hut, huis, tuinmuur, veldmuur, omheining, put, terras, graanschuur, stortbak, kalkoven, stadsmuur, toren, kade, trap, zigzag
+       soort: hut, huis, tuinmuur, veldmuur, omheining, put, terras, graanschuur, stortbak, kalkoven, stadsmuur, toren, kade, trap, zigzag, windmolen
+         huis (klaar): wit, upgrades, groei, karakter: zie 'het huis groeit' verderop; windmolen: hoek = waar de wieken naar kijken (standaard de wind), zeilen 0/1
          trap: cellen = een rij cellen met hoogteverschil; treden van onder naar boven, in rots uitgehakt of gestapeld (wangen vanaf kunde .5)
          zigzag: cellen = een rij cellen de helling op; een pad in haarspeldbochten met keermuurtjes, plaveisel vanaf kunde .7
        cellen: de cellen (een lijn van cellen voor muren, een vlak voor terras); lijn: [[x, z], …] in plaats van cellen
@@ -33,7 +34,7 @@ export function maakBouwplaatsen({ THREE, V, W, terr, scene, mat }) {
     const o = (P, a, b) => [P[0] + (ux * a + vx * b) * d / 2, P[1] + vy * b * d / 2, P[2] + (uz * a + vz * b) * d / 2];
     const ring = [[1, 1], [-1, 1], [-1, -1], [1, -1]];
     g.ref = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2, (A[2] + B[2]) / 2];
-    for (let k = 0; k < 4; k++) { const [a1, b1] = ring[k], [a2, b2] = ring[(k + 1) % 4]; g.quad(o(A, a1, b1), o(A, a2, b2), o(B, a2, b2), o(B, a1, b1), col, m, gr, col, Math.min(A[1], B[1])); }
+    for (let k = 0; k < 4; k++) { const [a1, b1] = ring[k], [a2, b2] = ring[(k + 1) % 4]; g.quad(o(A, a1, b1), o(A, a2, b2), o(B, a2, b2), o(B, a1, b1), col, m, gr, col, -99); }   // geen donkere voet: een balk is geen muur
     g.ref = null;
   }
   // de voet: waar de grond onder de voetafdruk lager ligt dan de vloer, komt een geëffende sokkel van aarde en raapsteen,
@@ -234,6 +235,29 @@ export function maakBouwplaatsen({ THREE, V, W, terr, scene, mat }) {
       if (fs > 0) for (let l = 0; l < Math.ceil(fs * 3); l++) for (let k = 0; k < 10; k++) { const a = (k + (l % 2) * .5) / 10 * 6.283; g.box(mx + Math.cos(a) * 1.0, mz + Math.sin(a) * 1.0, y + l * .27 - .05, y + l * .27 + .25, .62, .38, a + Math.PI / 2, KL.steen.clone().multiplyScalar(.88 + R() * .2), M.DROOG, [0, 99]); }
       if (fw > 0) { for (const s of [-1, 1]) if (fw > (s < 0 ? 0 : .3)) paal(g, mx + s * 1.15, mz, 1.9, .14); if (fw > .6) balk(g, [mx - 1.2, y + 1.6, mz], [mx + 1.2, y + 1.6, mz], .16, KL.hout); if (fw >= 1) { balk(g, [mx, y + 1.6, mz], [mx, y + .9, mz], .02, KL.touw); g.box(mx, mz, y + .6, y + .9, .3, .3, 0, KL.hout, M.HOUT, [0, 99]); } }
       if (v > 0 && v < 1) for (let k = 0; k < Math.min(2, p.werkers ?? 2); k++) werk.push([mx + (k ? -1.7 : 1.7), mz + .3, k ? 0 : Math.PI, v < .3 ? 'graven' : 'metselen']);
+    } else if (S === 'windmolen') {
+      // windmolen op een kaap of rug: een ronde, gewitte toren van breuksteen, een kegeldak van riet op een draaikrans, acht roeden met driehoekige zeilen
+      const y = gy(mx, mz), an = p.hoek ?? Math.atan2(-(W.wind?.[1] ?? 1), -(W.wind?.[0] ?? 0)), r = 2.1, Ht = 5.6, fm = Math.min(1, v / .7), fdak = Math.max(0, Math.min(1, (v - .7) / .15)), fz = Math.max(0, (v - .85) / .15);
+      const steen = (V.rockCol ? V.rockCol(W.geo[p.cel ?? V.heightAt(W, terr, mx, mz).i]) : KL.raap.clone()).lerp(C('#c9b48e'), .35), kalk = KL.kalk;
+      if (uitzet) for (let k = 0; k < 8; k++) { const a = k / 8 * 6.283; paal(g, mx + Math.cos(a) * r, mz + Math.sin(a) * r, .6, .07); }
+      if (v > 0) voet(g, ring(mx, mz, r + .4), y);
+      const lagen = Math.round(Ht / .3), nl = Math.ceil(fm * lagen);
+      for (let l = 0; l < nl; l++) { const rr = r - l / lagen * .35; for (let k = 0; k < 14; k++) { const a = (k + (l % 2) * .5) / 14 * 6.283; if (Math.abs(((a - an + 9.42) % 6.283) - 3.14) < .3 && l < 7) continue;   // deur aan de lijzijde
+        g.box(mx + Math.cos(a) * rr, mz + Math.sin(a) * rr, y + l * .3 - .1, y + l * .3 + .28, .95, .55, a + Math.PI / 2, steen.clone().multiplyScalar(.86 + R() * .2), M.DROOG, [0, 99]); } }
+      if (fm > .3 && fm < 1) steiger(g, mx - r - .2, mz - 1.2, mx - r - .2, mz + 1.2, fm * Ht, [-1, 0]);
+      if (v >= .92 && (p.wit ?? 1) > 0) g.prism(ring(mx, mz, r + .3, 16), y - .1, y + Ht, kalk, M.PLEISTER, [0, 99], {});
+      if (fdak > 0) { const yb = y + Ht, top = yb + 2.1 * fdak; g.prism(ring(mx, mz, r - .05, 16), yb - .05, yb + .2, KL.hout, M.HOUT, [0, 99], {});
+        if (fdak > .4) for (let q = 0; q < 16; q++) { const a0 = q / 16 * 6.283, a1 = (q + 1) / 16 * 6.283, c = KL.riet.clone().multiplyScalar(.86 + R() * .2); g.ref = [mx, yb - 2, mz];
+          g.tri([mx + Math.cos(a0) * (r + .25), yb + .15, mz + Math.sin(a0) * (r + .25)], [mx + Math.cos(a1) * (r + .25), yb + .15, mz + Math.sin(a1) * (r + .25)], [mx, top, mz], c, M.LEEMDAK, [0, 99], c, yb); g.ref = null; } }
+      if (fz > 0) { const ax = Math.cos(an), az = Math.sin(an), hx = mx + ax * (r + .6), hz = mz + az * (r + .6), hy = y + Ht + .6, rot = (p.id * .7) % 1, L = 4.6 * Math.min(1, fz * 1.5);
+        balk(g, [mx, hy, mz], [hx, hy, hz], .3, KL.hout);
+        const px = -az, pz = ax;   // in het vlak van de roeden: horizontaal loodrecht op de as, en verticaal
+        for (let k = 0; k < 8; k++) { const t = (k / 8 + rot / 8) * 6.283, dx = Math.cos(t), dy = Math.sin(t), tip = [hx + px * dx * L, hy + dy * L, hz + pz * dx * L];
+          balk(g, [hx, hy, hz], tip, .09, KL.hout);
+          if (fz >= 1 && (p.zeilen ?? 1) > 0) { const t2 = t + .38, mid = [hx + px * Math.cos(t2) * L * .82, hy + Math.sin(t2) * L * .82, hz + pz * Math.cos(t2) * L * .82], bas = [hx + px * dx * .7, hy + dy * .7, hz + pz * dx * .7], zl = C('#ece4d0').multiplyScalar(.92 + R() * .08);
+            g.tri(bas, tip, mid, zl, M.HOUT, [0, 99], zl); g.tri(bas, mid, tip, zl.clone().multiplyScalar(.85), M.HOUT, [0, 99], zl); } }
+        for (let k = 0; k < 8; k++) { const t = (k / 8 + rot / 8) * 6.283, t2 = ((k + 1) / 8 + rot / 8) * 6.283; balk(g, [hx + px * Math.cos(t) * L, hy + Math.sin(t) * L, hz + pz * Math.cos(t) * L], [hx + px * Math.cos(t2) * L, hy + Math.sin(t2) * L, hz + pz * Math.cos(t2) * L], .025, KL.touw); } }
+      if (v > 0 && v < 1) for (let k = 0; k < (p.werkers ?? 3); k++) { const a = an + Math.PI + (k - 1) * .8; werk.push([mx + Math.cos(a) * (r + 1.2), mz + Math.sin(a) * (r + 1.2), a + Math.PI, v > .7 ? 'hakken' : 'metselen']); }
     } else {
       // gebouwen: huis, graanschuur, stortbak, kalkoven, toren
       const T = { huis: [5.8, 4.7, 2.8], graanschuur: [6, 4.4, 3.2], stortbak: [4, 3, 1.3], toren: [3.2, 3.2, 7], kalkoven: [3.2, 3.2, 2.6] }[S] || [4, 3.4, 2.6];
@@ -247,6 +271,8 @@ export function maakBouwplaatsen({ THREE, V, W, terr, scene, mat }) {
         if (v > .1 && v < 1) steiger(g, ...P(-1.6, -1.9), ...P(1.6, -1.9), Math.max(.6, fm * 2.6), [-sa, ca].map(q => -q));
       } else {
         const lagen = Math.round(H / .32), nl = Math.ceil(fm * lagen), cel0 = p.cel ?? V.heightAt(W, terr, mx, mz).i, steenLok = (V.rockCol ? V.rockCol(W.geo[cel0]) : KL.raap.clone()).lerp(C('#c9b48e'), .35), wcol = S === 'stortbak' ? KL.steen : steenLok;   // steen van de plek zelf, iets warmer
+        { const lum = steenLok.r * .3 + steenLok.g * .55 + steenLok.b * .15; if (lum < .16 && S !== 'kalkoven') steenLok.lerp(C('#8c8478'), .4); }   // geen zeer donkere muren
+        const geoT = W.geo[cel0], st = S === 'huis' && v >= .999 ? huisStand(p, wcol, geoT) : null, panHuis = !!st && st.ups.has('pannendak') && !st.ups.has('verdieping');
         for (let k = 0; k < 4; k++) {
           const [ax, az] = hoeken[k], [bx, bz] = hoeken[(k + 1) % 4], L = Math.hypot(bx - ax, bz - az), a2 = Math.atan2(bz - az, bx - ax), n = Math.max(2, Math.round(L / .65));
           for (let l = 0; l < nl; l++) { const yy = y - .2 + l * .32, h = l * .32;
@@ -266,24 +292,26 @@ export function maakBouwplaatsen({ THREE, V, W, terr, scene, mat }) {
           if (fdak > .45) g.box(mx, mz, y + H + .15, y + H + .25, fw + .3, fd + .3, an, KL.riet, M.LEEMDAK, [0, 99]);
           if (fdak > .75) { if (S === 'graanschuur') { const roof = PAL.dak; g.ref = [mx, y, mz]; const A = P(-fw / 2 - .3, -fd / 2 - .3), B = P(fw / 2 + .3, -fd / 2 - .3), Cc = P(fw / 2 + .3, fd / 2 + .3), D = P(-fw / 2 - .3, fd / 2 + .3), E = P(-fw / 2 - .3, 0), F = P(fw / 2 + .3, 0), yr = y + H + .25, yt = yr + 1.3;
               g.quad([A[0], yr, A[1]], [B[0], yr, B[1]], [F[0], yt, F[1]], [E[0], yt, E[1]], roof, M.LEEMDAK, [0, 99], roof, yr); g.quad([D[0], yr, D[1]], [Cc[0], yr, Cc[1]], [F[0], yt, F[1]], [E[0], yt, E[1]], roof, M.LEEMDAK, [0, 99], roof, yr); g.ref = null; }
-            else { // plat dak van aangestampte leem op balken: de balkkoppen steken uit de gevel, een lage borstwering, een schoorsteen
+            else if (!panHuis) { // plat dak van aangestampte leem op balken: de balkkoppen steken uit de gevel, een lage borstwering, een schoorsteen
               const leem = PAL.dak.clone().lerp(KL.leem, .55);
               g.box(mx, mz, y + H + .25, y + H + .45, fw + .35, fd + .35, an, leem, M.LEEMDAK, [0, 99]);
               for (const [u0, w0, u1, w1] of [[-fw / 2 - .17, -fd / 2 - .17, fw / 2 + .17, -fd / 2 - .17], [fw / 2 + .17, -fd / 2 - .17, fw / 2 + .17, fd / 2 + .17], [fw / 2 + .17, fd / 2 + .17, -fw / 2 - .17, fd / 2 + .17], [-fw / 2 - .17, fd / 2 + .17, -fw / 2 - .17, -fd / 2 - .17]]) {
                 const A = P(u0, w0), B = P(u1, w1); g.box((A[0] + B[0]) / 2, (A[1] + B[1]) / 2, y + H + .45, y + H + .62, Math.hypot(B[0] - A[0], B[1] - A[1]) + .1, .16, Math.atan2(B[1] - A[1], B[0] - A[0]), leem.clone().multiplyScalar(.93), M.LEEMDAK, [0, 99]); }
               for (let q = 0; q < 6; q++) { const u = -fw / 2 + .45 + q * (fw - .9) / 5; for (const sd of [-1, 1]) { const A = P(u, sd * (fd / 2 + .42)); g.box(A[0], A[1], y + H + .02, y + H + .2, .17, .3, an + Math.PI / 2, KL.hout.clone().multiplyScalar(.85 + R() * .2), M.HOUT, [0, 99]); } }
-              if (S === 'huis') { const [cx2, cz2] = P(fw / 2 - .55, fd / 2 - .5); g.box(cx2, cz2, y + H + .45, y + H + 1.25, .5, .5, an, wcol.clone().multiplyScalar(.95), M.DROOG, [0, 99]); g.box(cx2, cz2, y + H + 1.25, y + H + 1.32, .62, .62, an, KL.steen, M.DROOG, [0, 99]); }
+              if (S === 'huis' && !st?.ups.has('verdieping')) { const [cx2, cz2] = P(fw / 2 - .55, fd / 2 - .5); g.box(cx2, cz2, y + H + .45, y + H + 1.25, .5, .5, an, wcol.clone().multiplyScalar(.95), M.DROOG, [0, 99]); g.box(cx2, cz2, y + H + 1.25, y + H + 1.32, .62, .62, an, KL.steen, M.DROOG, [0, 99]); }
             } }
         }
         // af: een houten deur in de opening, een luik voor het raam, een stenen bank naast de deur, gekalkte omlijsting
         if (v >= .999 && S !== 'stortbak') { const deurK = C(['#6b4a30', '#4f5e6e', '#6e5a3a', '#5a6a4a'][Math.floor(hh(p.id * 13) * 4)]);
           { const [x, z] = P(0, -fd / 2 + .12); g.box(x, z, y - .05, y + 1.8, .86, .07, an, deurK, M.HOUT, [0, 99]); const [x2, z2] = P(0, -fd / 2 - .02); g.box(x2, z2, y + 1.8, y + 1.86, 1.15, .12, an, KL.kalk, M.PLEISTER, [0, 99]); g.box(x2, z2, y - .1, y + .04, 1.1, .45, an, KL.steen, M.DROOG, [0, 99]); }
           if (S === 'huis') { const [x, z] = P(fw / 2 - .1, 0); g.box(x, z, y + 1.15, y + 1.7, .07, .6, an, deurK.clone().multiplyScalar(1.1), M.HOUT, [0, 99]); const [bx2, bz2] = P(-fw / 2 + .7, -fd / 2 - .45); g.box(bx2, bz2, y - .1, y + .42, 1.2, .42, an, wcol.clone().multiplyScalar(.9), M.DROOG, [0, 99]); g.box(bx2, bz2, y + .42, y + .48, 1.25, .48, an, KL.steen, M.DROOG, [0, 99]); }
+          if (st) huisMeer(g, p, { y, fw, fd, H, an, P, hoeken, wcol, st, geoT });
           if (S === 'graanschuur') for (const u of [-fw / 2 - .25, fw / 2 + .25]) { const [x, z] = P(u, -fd / 2 + .6); g.box(x, z, y - .1, y + H * .7, .5, .7, an, wcol.clone().multiplyScalar(.9), M.DROOG, [0, 99]); }   // steunberen
         }
         if (fpl > 0 && (p.kunde == null || ri === 'pleister')) {   // pleister: de muren worden laag na laag gepleisterd (alleen wie pleisteren kent; zonder kunde-gegeven zoals vroeger); kalk = gemetseld met zichtbare voegen
           const ph = (S === 'stortbak' ? H : H) * fpl;
-          for (let k = 0; k < 4; k++) { const [ax, az] = hoeken[k], [bx, bz] = hoeken[(k + 1) % 4], a2 = Math.atan2(bz - az, bx - ax), out = [Math.sin(a2), -Math.cos(a2)]; g.box((ax + bx) / 2 + out[0] * .3, (az + bz) / 2 + out[1] * .3, y - .1, y + ph, Math.hypot(bx - ax, bz - az) + .62, .04, a2, ri === 'pleister' && ku < .6 ? KL.leem.clone().lerp(KL.kalk, .45) : KL.kalk, M.PLEISTER, [0, 99]); }
+          if (S === 'huis') for (let k = 0; k < 4; k++) gevelLagen(g, hoeken, y, fw, fd, H, k, ri === 'pleister' && ku < .6 ? KL.leem.clone().lerp(KL.kalk, .45) : KL.kalk, R, -.1, 0, ph);   // deur en raam blijven open
+          else for (let k = 0; k < 4; k++) { const [ax, az] = hoeken[k], [bx, bz] = hoeken[(k + 1) % 4], a2 = Math.atan2(bz - az, bx - ax), out = [Math.sin(a2), -Math.cos(a2)]; g.box((ax + bx) / 2 + out[0] * .3, (az + bz) / 2 + out[1] * .3, y - .1, y + ph, Math.hypot(bx - ax, bz - az) + .62, .04, a2, ri === 'pleister' && ku < .6 ? KL.leem.clone().lerp(KL.kalk, .45) : KL.kalk, M.PLEISTER, [0, 99]); }
         }
       }
       if (v > 0 && v < 1) for (let k = 0; k < (p.werkers ?? 3); k++) { const [ax, az] = hoeken[k % 4], [bx, bz] = hoeken[(k + 1) % 4], a2 = Math.atan2(bz - az, bx - ax), out = [Math.sin(a2), -Math.cos(a2)]; werk.push([(ax + bx) / 2 + out[0] * 1.2, (az + bz) / 2 + out[1] * 1.2, a2 - Math.PI / 2, v > .72 && v < .92 ? 'hakken' : 'metselen']); }
@@ -292,8 +320,176 @@ export function maakBouwplaatsen({ THREE, V, W, terr, scene, mat }) {
     return { geo: g.geometry(), werk, werf: werfXZ };
   }
 
+  /* ---------- het huis groeit en krijgt de stand van het dorp ----------
+     Op een afgewerkt huis (fase 'klaar') leest de wereld uit het plan:
+       wit: 0..1 hoeveel er gewit is (eerst de voorgevel, dan de zijgevels, de achtergevel het laatst; de plint blijft vaak steen);
+            op zwart gesteente (basalt) is een woning altijd grotendeels gewit, zeer donkere tinten komen niet voor
+       upgrades: ['pannendak', 'luiken', 'pergola', 'dakgoot', 'verdieping', 'mozaiek', 'oven', 'kruiken', 'duiventil']
+       groei: 0..5 generaties: 1 aanbouw, 2 muurtje rond het erf met een boom, 3 bovenverdieping met buitentrap, 4 loggia, 5 moestuin
+       karakter: 'netjes' | 'slordig' (anders vast per huis): netjes = strakke kalk, kruiken op een rij; slordig = houtstapel, ladder, hoop stenen
+     De plot die een huis op termijn nodig heeft: api.bouwplaats.plot(p) (cellen), zodat het spel die ruimte vrijhoudt. */
+  const VERF = ['#3f6f8f', '#4f7a5a', '#8a3a2e', '#c9a23a', '#5f8fa6', '#6a4f7a'].map(C);
+  const KLEI = { 0: C('#b4583a'), 1: C('#9a4a34'), 2: C('#c58a4e'), 3: C('#b8693e') };
+  function huisStand(p, wcol, geoT) {
+    const ups = new Set(p.upgrades || []), groei = Math.max(0, Math.min(5, p.groei | 0));
+    if (groei >= 3) ups.add('verdieping');
+    const kar = p.karakter || (hh(p.id * 97 + 5) < .5 ? 'netjes' : 'slordig');
+    let wit = Math.max(0, Math.min(1, p.wit ?? 0));
+    const lum = wcol.r * .3 + wcol.g * .55 + wcol.b * .15;
+    if (geoT === 1 || lum < .16) wit = Math.max(wit, .85);   // zwart gesteente wordt gewit
+    return { ups, groei, kar, wit };
+  }
+  // een kalklaag op een stuk gevel: van hoek k naar k+1, tussen de fracties t0..t1 en de hoogtes h0..h1 boven de vloer
+  function laagOp(g, hoeken, y, k, t0, t1, h0, h1, col, R, rafel = 0) {
+    if (h1 <= h0 + .01) return; const [ax, az] = hoeken[k], [bx, bz] = hoeken[(k + 1) % 4], L = Math.hypot(bx - ax, bz - az), a2 = Math.atan2(bz - az, bx - ax), out = [Math.sin(a2), -Math.cos(a2)];
+    const u0 = t0 * L - (t0 <= 0 ? .31 : 0), u1 = t1 * L + (t1 >= 1 ? .31 : 0);
+    if (!rafel) { const um = (u0 + u1) / 2; g.box(ax + Math.cos(a2) * um + out[0] * .3, az + Math.sin(a2) * um + out[1] * .3, y + h0, y + h1, u1 - u0, .04, a2, col, M.PLEISTER, [0, 99]); return; }
+    // slordig of half: de kalk in stroken met een rafelige onderrand
+    const n = Math.max(2, Math.round((u1 - u0) / .7));
+    for (let q = 0; q < n; q++) { const ua = u0 + (u1 - u0) * q / n, ub = u0 + (u1 - u0) * (q + 1) / n, um = (ua + ub) / 2, hb = h0 + R() * rafel;
+      g.box(ax + Math.cos(a2) * um + out[0] * .3, az + Math.sin(a2) * um + out[1] * .3, y + hb, y + h1 - R() * rafel * .3, ub - ua + .02, .04, a2, col.clone().multiplyScalar(.97 + R() * .05), M.PLEISTER, [0, 99]); }
+  }
+  // de gevels zonder deur en raam: voorgevel (0) met deur in het midden, rechter zijgevel (1) met raam
+  function gevelLagen(g, hoeken, y, fw, fd, H, k, col, R, h0 = -.1, rafel = 0, hTop = H) {
+    if (k === 0) { const d = .5 / fw; laagOp(g, hoeken, y, 0, 0, .5 - d, h0, hTop, col, R, rafel); laagOp(g, hoeken, y, 0, .5 + d, 1, h0, hTop, col, R, rafel); laagOp(g, hoeken, y, 0, .5 - d, .5 + d, 1.9, hTop, col, R, 0); }
+    else if (k === 1) { const d = .62 / fd; laagOp(g, hoeken, y, 1, 0, .5 - d, h0, hTop, col, R, rafel); laagOp(g, hoeken, y, 1, .5 + d, 1, h0, hTop, col, R, rafel); laagOp(g, hoeken, y, 1, .5 - d, .5 + d, h0, 1.1, col, R, rafel); laagOp(g, hoeken, y, 1, .5 - d, .5 + d, 1.75, hTop, col, R, 0); }
+    else laagOp(g, hoeken, y, k, 0, 1, h0, hTop, col, R, rafel);
+  }
+  // een laag schilddak van pannen over een rechthoek (breedte bw langs u, diepte bd), met overstek, rijen pannen en een nok
+  function pannenDak(g, P2, y0, bw, bd, col, R) {
+    if (bw < bd) return pannenDak(g, (u, w2) => P2(-w2, u), y0, bd, bw, col, R);
+    const o = .35, hw = bw / 2 + o, hd = bd / 2 + o, rise = hd * .4, nk = Math.max(0, hw - hd), top = y0 + rise;
+    const A = P2(-hw, -hd), B = P2(hw, -hd), Cc = P2(hw, hd), D = P2(-hw, hd), E = P2(-nk, 0), F = P2(nk, 0);
+    const v3 = (q, yy) => [q[0], yy, q[1]], mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+    const strook = (a, b, e, f, n) => { for (let s = 0; s < n; s++) { const t0 = s / n, t1 = (s + 1) / n, c = col.clone().multiplyScalar(.86 + R() * .2 - (s % 2) * .05);
+      g.quad(v3(mix(a, e, t0), y0 + rise * t0), v3(mix(b, f, t0), y0 + rise * t0), v3(mix(b, f, t1), y0 + rise * t1), v3(mix(a, e, t1), y0 + rise * t1), c, M.LEEMDAK, [0, 99], c, y0); } };
+    g.ref = [(A[0] + Cc[0]) / 2, y0 - 2, (A[1] + Cc[1]) / 2];
+    strook(A, B, E, F, 6); strook(Cc, D, F, E, 6);
+    for (let s = 0; s < 6; s++) { const t0 = s / 6, t1 = (s + 1) / 6, c = col.clone().multiplyScalar(.84 + R() * .2);
+      g.tri(v3(mix(B, F, t0), y0 + rise * t0), v3(mix(Cc, F, t0), y0 + rise * t0), v3(mix(Cc, F, t1), y0 + rise * t1), c, M.LEEMDAK, [0, 99], c, y0); if (t1 < 1) g.tri(v3(mix(B, F, t0), y0 + rise * t0), v3(mix(Cc, F, t1), y0 + rise * t1), v3(mix(B, F, t1), y0 + rise * t1), c, M.LEEMDAK, [0, 99], c, y0);
+      g.tri(v3(mix(D, E, t0), y0 + rise * t0), v3(mix(A, E, t0), y0 + rise * t0), v3(mix(A, E, t1), y0 + rise * t1), c, M.LEEMDAK, [0, 99], c, y0); if (t1 < 1) g.tri(v3(mix(D, E, t0), y0 + rise * t0), v3(mix(A, E, t1), y0 + rise * t1), v3(mix(D, E, t1), y0 + rise * t1), c, M.LEEMDAK, [0, 99], c, y0); }
+    g.ref = null;
+    if (nk > .05) balk(g, [E[0], top + .06, E[1]], [F[0], top + .06, F[1]], .2, col.clone().multiplyScalar(.8), M.LEEMDAK);
+    return top;
+  }
+  const kruikJe = (g, x, z, y, s, R) => { const r = .16 * s, h = .34 * s, klei = C('#b0643c').multiplyScalar(.85 + R() * .25);
+    g.prism(Array.from({ length: 8 }, (_, k) => [x + Math.cos(k * .785) * r, z + Math.sin(k * .785) * r]), y - .02, y + h, klei, M.HOUT, [0, 99], {});
+    const bl = C(['#c8283a', '#e0607a', '#f0ece0', '#d84a2a'][Math.floor(R() * 4)]), gr = C('#4f6e34');
+    for (let k = 0; k < 5; k++) { const a = k * 1.25 + R(), d = R() * r; g.box(x + Math.cos(a) * d, z + Math.sin(a) * d, y + h, y + h + .16 * s + R() * .1, .14 * s, .14 * s, a, gr.clone().multiplyScalar(.85 + R() * .3), M.HOUT, [0, 99]);
+      if (k % 2 === 0) g.box(x + Math.cos(a) * d, z + Math.sin(a) * d, y + h + .16 * s, y + h + .24 * s, .1 * s, .1 * s, a, bl, M.HOUT, [0, 99]); } };
+  const kruin = (g, x, z, y, r, col, R, n = 7) => { for (let k = 0; k < n; k++) { const a = R() * 6.28, d = R() * r * .55, s = r * (.45 + R() * .35);
+    g.prism(Array.from({ length: 6 }, (_, q) => [x + Math.cos(a) * d + Math.cos(q * 1.047) * s, z + Math.sin(a) * d + Math.sin(q * 1.047) * s]), y + R() * r * .5, y + r * .5 + R() * r * .6, col.clone().multiplyScalar(.82 + R() * .3), M.LOOF, [0, 99], {}); } };
+  function huisMeer(g, p, c) {
+    const { y, fw, fd, H, an, P, hoeken, wcol, st } = c, { ups, groei, kar, wit } = st;
+    let a0 = (p.id * 7919 + 101) >>> 0; const R = () => { a0 = a0 + 0x6D2B79F5 | 0; let t = Math.imul(a0 ^ a0 >>> 15, 1 | a0); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+    const kalk = KL.kalk.clone().multiplyScalar(kar === 'netjes' ? 1 : .95), verf = VERF[Math.floor(hh(p.id * 13 + 7) * VERF.length)], slordig = kar === 'slordig';
+    const geoT = c.geoT, klei = (KLEI[geoT] || KLEI[0]).clone(), dakY = y + H + .25;
+    const P3 = (u, w2, yy) => { const q = P(u, w2); return [q[0], yy, q[1]]; };
+    // gewit: eerst de voorgevel, dan de zijgevels, de achtergevel het laatst; tot onder of met een stenen plint
+    if (wit > 0) { const orde = [0, 1, 3, 2], n = wit >= .95 ? 4 : Math.max(1, Math.round(wit * 4)), plint = wit < .9 || hh(p.id * 3) < .4 ? .3 + hh(p.id * 5) * .25 : -.1;
+      const hT = ups.has('pannendak') && !ups.has('verdieping') ? H + .28 : H + .62; for (let q = 0; q < n; q++) gevelLagen(g, hoeken, y, fw, fd, hT, orde[q], kalk, R, plint, slordig || (wit < .6 && q === n - 1) ? .5 : 0);
+      if (wit > .6 && !ups.has('pannendak')) { /* de borstwering ook gewit */ const s = .05; for (let k = 0; k < 4; k++) laagOp(g, hoeken, y, k, 0, 1, H + .42, H + .66 + s, kalk, R); } }
+    else { // ongewit: alleen een kalkrand rond deur en raam (vanaf de eerste generatie)
+      const [x2, z2] = P(0, -fd / 2 - .3); g.box(x2, z2, y + 1.84, y + 2.02, 1.3, .05, an, kalk, M.PLEISTER, [0, 99]); }
+    // deur en luiken in kleur
+    if (ups.has('luiken')) { const [x, z] = P(0, -fd / 2 + .1); g.box(x, z, y - .02, y + 1.82, .88, .08, an, verf, M.HOUT, [0, 99]);
+      for (const s of [-1, 1]) { const [lx, lz] = P(fw / 2 + .2, s * .58); g.box(lx, lz, y + 1.08, y + 1.78, .06, .34, an + s * .35, verf.clone().multiplyScalar(1.05), M.HOUT, [0, 99]); }
+      const [bx, bz] = P(fw / 2 + .28, 0); g.box(bx, bz, y + 1.04, y + 1.1, .14, 1.3, an, kalk, M.PLEISTER, [0, 99]); }   // vensterbank
+    // aanbouw (generatie 1): een lager vertrek tegen de linker zijgevel
+    if (groei >= 1) { const u0 = -fw / 2 - 2.7, u1 = -fw / 2 - .02, w0 = -fd / 2 + .4, w1 = fd / 2 - .2, h2 = 2.25, um = (u0 + u1) / 2, wm = (w0 + w1) / 2, [ax, az] = P(um, wm);
+      voet(g, [P(u0 - .2, w0 - .2), P(u1, w0 - .2), P(u1, w1 + .2), P(u0 - .2, w1 + .2)], y);
+      for (const [A, B] of [[[u0, w0], [u1, w0]], [[u0, w1], [u0, w0]], [[u1, w1], [u0, w1]]]) { const a = P(...A), b = P(...B); muurStuk(g, a[0], a[1], b[0], b[1], 1, h2, .5, wcol, false, R, M.DROOG, slordig ? .55 : .3); }
+      const [dx, dz] = P(um, w0 - .02); g.box(dx, dz, y - .05, y + 1.65, .8, .08, an, ups.has('luiken') ? verf : KL.hout, M.HOUT, [0, 99]);
+      g.box(ax, az, y + h2 - .1, y + h2 + .12, u1 - u0 + .4, w1 - w0 + .4, an, PAL.dak.clone().lerp(KL.leem, .55).multiplyScalar(.97), M.LEEMDAK, [0, 99]);
+      if (wit > .5) laagOp(g, [P(u0, w0), P(u1, w0), P(u1, w1), P(u0, w1)], y, 0, 0, 1, .3, h2 - .1, kalk, R, slordig ? .4 : 0); }
+    // erfmuurtje met een boom (generatie 2): een laag muurtje rond het voorerf, met een opening voor de deur
+    if (groei >= 2) { const w0 = -fd / 2 - 5, u0 = -fw / 2 - (groei >= 1 ? 2.9 : 1.2), u1 = fw / 2 + 1.4, h2 = slordig ? .9 : 1.05, col = wit > .7 && !slordig ? kalk.clone().multiplyScalar(.97) : wcol;
+      const seg = [[[u0, -fd / 2 + .2], [u0, w0]], [[u0, w0], [-.9, w0]], [[.9, w0], [u1, w0]], [[u1, w0], [u1, -fd / 2 + .2]]];
+      for (const [A, B] of seg) { const a = P(...A), b = P(...B); muurStuk(g, a[0], a[1], b[0], b[1], slordig ? .85 + R() * .15 : 1, h2, .45, col, !slordig, R, M.DROOG, slordig ? .6 : .25); }
+      const [tx, tz] = P(u1 - 1.3, w0 + 1.4), ty = gy(tx, tz), boomS = ['vijg', 'citroen', 'granaat'][Math.floor(hh(p.id * 17) * 3)];
+      balk(g, [tx, ty - .1, tz], [tx + .2, ty + 1.5, tz + .1], .18, KL.hout.clone().multiplyScalar(.8));
+      kruin(g, tx + .2, tz + .1, ty + 1.2, boomS === 'vijg' ? 1.6 : 1.1, C(boomS === 'vijg' ? '#76825a' : boomS === 'citroen' ? '#5c6e48' : '#6b7650'), R, 8);
+      if (boomS !== 'vijg') for (let k = 0; k < 7; k++) { const a = R() * 6.28, d = R() * .9; g.box(tx + .2 + Math.cos(a) * d, tz + .1 + Math.sin(a) * d, ty + 1.5 + R() * .9, ty + 1.62 + R() * .9, .12, .12, a, C(boomS === 'citroen' ? '#e2c23a' : '#a8322a'), M.HOUT, [0, 99]); } }
+    // bovenverdieping met buitentrap (generatie 3 of upgrade), loggia (generatie 4)
+    let bovenTop = 0;
+    if (ups.has('verdieping')) { const u0 = 0, u1 = fw / 2, w0 = -fd / 2, w1 = fd / 2, yb = dakY + .2, h2 = 2.5, Hk = [P(u0, w0), P(u1, w0), P(u1, w1), P(u0, w1)], loggia = groei >= 4;
+      for (let k = 0; k < 4; k++) { const a = Hk[k], b = Hk[(k + 1) % 4]; if (loggia && k === 0) continue;
+        const L = Math.hypot(b[0] - a[0], b[1] - a[1]), a2 = Math.atan2(b[1] - a[1], b[0] - a[0]), nl = Math.round(h2 / .32), n = Math.max(2, Math.round(L / .65));
+        for (let l = 0; l < nl; l++) for (let q = 0; q < n; q++) { const t = (q + .5 + (l % 2) * .3) / n; if (t > 1) continue; if (k === 3 && Math.abs(t - .45) < .16 && l * .32 < 1.9) continue;   // deur naar het dakterras
+          if (k === 1 && Math.abs(t - .5) < .12 && l * .32 > 1 && l * .32 < 1.7) continue;
+          g.box(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, yb + l * .32 - .1, yb + l * .32 + .22, L / n * .96, .45, a2, wcol.clone().multiplyScalar(.88 + R() * .14), M.DROOG, [0, 99]); } }
+      if (loggia) { for (const u of [u0 + .25, (u0 + u1) / 2, u1 - .25]) { const [x, z] = P(u, w0 + .2); g.box(x, z, yb - .1, yb + h2 - .45, .32, .32, an, wit > .4 ? kalk : wcol, M.PLEISTER, [0, 99]); }
+        const [x, z] = P((u0 + u1) / 2, w0 + .2); g.box(x, z, yb + h2 - .45, yb + h2 + .02, u1 - u0 + .2, .4, an, wit > .4 ? kalk : wcol, M.PLEISTER, [0, 99]);
+        const [rx, rz] = P((u0 + u1) / 2, w0 + .25); g.box(rx, rz, yb + .7, yb + .8, u1 - u0 - .3, .08, an, KL.hout, M.HOUT, [0, 99]); }
+      if (wit > .3) for (const k of loggia ? [1, 2, 3] : [0, 1, 2, 3]) laagOp(g, Hk, yb - .1, k, 0, 1, 0, h2 + .1, kalk, R, slordig ? .3 : 0);
+      if (ups.has('luiken')) for (const s of [-1, 1]) { const [lx, lz] = P(u1 + .2, s * .55); g.box(lx, lz, yb + 1.05, yb + 1.7, .06, .32, an + s * .35, verf, M.HOUT, [0, 99]); }
+      const [cx2, cz2] = P((u0 + u1) / 2, 0); g.box(cx2, cz2, yb + h2 - .1, yb + h2 + .12, u1 - u0 + .35, fd + .35, an, PAL.dak.clone().lerp(KL.leem, .55), M.LEEMDAK, [0, 99]);
+      bovenTop = yb + h2 + .12;
+      if (ups.has('pannendak')) bovenTop = pannenDak(g, (u, w2) => P((u0 + u1) / 2 + u, w2), yb + h2 + .1, u1 - u0, fd, klei, R);
+      else for (let k = 0; k < 4; k++) { const a = Hk[k], b = Hk[(k + 1) % 4]; g.box((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, yb + h2 + .1, yb + h2 + .35, Math.hypot(b[0] - a[0], b[1] - a[1]) + .3, .18, Math.atan2(b[1] - a[1], b[0] - a[0]), wit > .3 ? kalk : wcol, M.DROOG, [0, 99]); }
+      // buitentrap langs de rechter... linker zijgevel naar het dakterras (of langs de voorgevel als er een aanbouw staat)
+      const nT = 10, lijnT = groei >= 1 ? [[-fw / 2 + .4, fd / 2 + .55], [-.3, fd / 2 + .55]] : [[-fw / 2 - .55, fd / 2 - .3], [-fw / 2 - .55, -fd / 2 + .6]];
+      for (let s = 0; s < nT; s++) { const t = (s + .5) / nT, u = lijnT[0][0] + (lijnT[1][0] - lijnT[0][0]) * t, w2 = lijnT[0][1] + (lijnT[1][1] - lijnT[0][1]) * t, [x, z] = P(u, w2), yy = y + (s + 1) * (H + .45) / nT, L = Math.hypot(lijnT[1][0] - lijnT[0][0], lijnT[1][1] - lijnT[0][1]) / nT;
+        g.box(x, z, y - .1, yy, L + .02, .8, an + (groei >= 1 ? 0 : Math.PI / 2), wit > .5 ? kalk.clone().multiplyScalar(.95) : wcol.clone().multiplyScalar(.95), M.DROOG, [0, 99]); } }
+    // pannendak op het huis zelf (zonder verdieping) of op het lage deel naast de verdieping blijft een dakterras
+    if (ups.has('pannendak') && !ups.has('verdieping')) pannenDak(g, (u, w2) => P(u, w2), y + H + .3, fw, fd, klei, R);
+    // pergola met een druif voor de deur: vier palen, liggers vanaf de gevel, latten, een kronkelende stam en een losse bladerkap
+    if (ups.has('pergola')) { const w0 = -fd / 2 - .3, w1 = -fd / 2 - 2.9, hP = 2.35, hout = KL.hout.clone().multiplyScalar(slordig ? .85 : 1);
+      for (const u of [-1.6, 1.6]) { const [x, z] = P(u, w1), yy = gy(x, z); g.box(x, z, yy - .1, y + hP, .14, .14, an, wit > .7 && !slordig ? kalk : hout, wit > .7 && !slordig ? M.PLEISTER : M.HOUT, [0, 99]); balk(g, P3(u, w0, y + hP), P3(u, w1 - .2, y + hP), .13, hout); }
+      balk(g, P3(-2, w1, y + hP + .08), P3(2, w1, y + hP + .08), .12, hout);
+      for (let q = 0; q < 7; q++) { const u = -1.8 + q * .6; balk(g, P3(u, w0, y + hP + .16), P3(u, w1 - .1, y + hP + .16), .06, KL.riet.clone().multiplyScalar(.8)); }
+      const [sx, sz] = P(1.75, w1 + .15), sy = gy(sx, sz); let q0 = [sx, sy - .1, sz]; for (let k = 1; k <= 5; k++) { const q1 = [sx + Math.sin(k * 1.7) * .12, sy + k * hP / 5 + .1, sz + Math.cos(k * 1.3) * .12]; balk(g, q0, q1, .1 - k * .01, C('#5a4632')); q0 = q1; }
+      const blad = C('#5f7d38'); for (let k = 0; k < 22; k++) { if (R() < .25) continue; const u = -1.9 + R() * 3.8, w2 = w0 - R() * (w0 - w1 + .1), [x, z] = P(u, w2), s2 = .35 + R() * .35;
+        g.prism(Array.from({ length: 5 }, (_, q) => [x + Math.cos(q * 1.257 + k) * s2, z + Math.sin(q * 1.257 + k) * s2]), y + hP + .12, y + hP + .3 + R() * .25, blad.clone().multiplyScalar(.8 + R() * .35), M.LOOF, [0, 99], {});
+        if (R() < .3) g.box(x, z, y + hP - .2, y + hP + .1, .16, .16, R() * 3, C('#4a2c4a'), M.HOUT, [0, 99]); } }   // trossen
+    // dakgoot naar de stortbak: een gootsteen (spuwer) uit de borstwering, of een goot onder de pannen; een gemetselde bak met deksel
+    if (ups.has('dakgoot')) { const [bx, bz] = P(fw / 2 + .9, fd / 2 + .9), by = gy(bx, bz);
+      g.prism(Array.from({ length: 10 }, (_, q) => [bx + Math.cos(q * .628) * .75, bz + Math.sin(q * .628) * .75]), by - .1, by + .8, wit > .4 ? kalk : wcol, M.PLEISTER, [0, 99], {});
+      g.prism(Array.from({ length: 10 }, (_, q) => [bx + Math.cos(q * .628) * .6, bz + Math.sin(q * .628) * .6]), by + .8, by + .86, KL.hout, M.HOUT, [0, 99], {});
+      if (ups.has('pannendak') && !ups.has('verdieping')) { const A = P3(-fw / 2 - .35, fd / 2 + .4, y + H + .25), B = P3(fw / 2 + .35, fd / 2 + .4, y + H + .25); balk(g, A, B, .12, klei.clone().multiplyScalar(.85)); balk(g, B, [bx, by + .9, bz], .1, klei.clone().multiplyScalar(.8)); }
+      else { const Sp = P3(fw / 2 + .1, fd / 2 - .1, y + H + .5), E = P3(fw / 2 + .65, fd / 2 + .65, y + H + .35); balk(g, Sp, E, .13, klei); balk(g, E, [bx, by + .95, bz], .08, KL.touw.clone().multiplyScalar(.6)); } }   // de straal: een ketting
+    // kiezelmozaïek op het voorerf: lichte kiezels met een donkere rand en een roos in het midden
+    if (ups.has('mozaiek')) { const [ex, ez] = P(0, -fd / 2 - 2), ey = gy(ex, ez), r = 1.9;
+      g.prism(Array.from({ length: 16 }, (_, q) => [ex + Math.cos(q * .3927) * r, ez + Math.sin(q * .3927) * r]), ey - .1, ey + .05, C('#d9d2c2'), M.PLAVEI, [0, 99], { topCol: C('#ddd6c6'), topMat: M.PLAVEI });
+      const dk = C('#4b4a4a'), rd = C('#9a5a3a');
+      for (let q = 0; q < 28; q++) { const a = q / 28 * 6.283; g.box(ex + Math.cos(a) * (r - .18), ez + Math.sin(a) * (r - .18), ey + .03, ey + .07, .16, .1, a + 1.57, dk, M.PLAVEI, [0, 99]); }
+      for (let q = 0; q < 8; q++) { const a = q / 8 * 6.283; for (let s = 1; s < 5; s++) { const d = s * .2; g.box(ex + Math.cos(a) * d, ez + Math.sin(a) * d, ey + .03, ey + .07, .12, .12 - s * .015, a, q % 2 ? rd : dk, M.PLAVEI, [0, 99]); } } }
+    // buitenoven: een koepel van leem op een stenen voet (blijft donker: hij moet de warmte vasthouden)
+    if (ups.has('oven')) { const [ox, oz] = P(fw / 2 + 1.5, -fd / 2 + .9), oy = gy(ox, oz);
+      g.box(ox, oz, oy - .1, oy + .75, 1.9, 1.7, an, KL.raap.clone().multiplyScalar(.85), M.DROOG, [0, 99]);
+      for (let l = 0; l < 6; l++) { const t = l / 6, rr = .78 * Math.cos(t * 1.45) + .02; g.prism(Array.from({ length: 10 }, (_, q) => [ox + Math.cos(q * .628) * rr, oz + Math.sin(q * .628) * rr]), oy + .75 + l * .16, oy + .75 + (l + 1) * .16, C('#a8825e').multiplyScalar(.9 + l * .02), M.PLEISTER, [0, 99], {}); }
+      const [mx2, mz2] = P(fw / 2 + 1.5, -fd / 2 + .12); g.box(mx2, mz2, oy + .8, oy + 1.2, .45, .1, an, C('#241c16'), M.GAT, [0, 99]);
+      if (!slordig || R() < .5) for (let k = 0; k < 5; k++) { const [hx, hz] = P(fw / 2 + 2.6, -fd / 2 + .3 + k * .1); balk(g, [hx - .4, oy + k * .12, hz], [hx + .4, oy + k * .12, hz], .1, KL.hout.clone().multiplyScalar(.9)); } }
+    // bloemen in kruiken bij de deur (netjes op een rij, slordig hier en daar)
+    if (ups.has('kruiken')) { const n = slordig ? 3 : 4; for (let k = 0; k < n; k++) { const u = slordig ? (R() - .5) * 4 : (k < 2 ? -1 - k * .45 : .95 + (k - 2) * .45), [x, z] = P(u, -fd / 2 - .45 - (slordig ? R() * .6 : 0)); kruikJe(g, x, z, gy(x, z), .85 + R() * .4, R); }
+      if (ups.has('luiken')) for (const s of [-1, 1]) { const [x, z] = P(fw / 2 + .32, s * .45); kruikJe(g, x, z, y + 1.06, .6, R); } }
+    // duiventil: een torentje op de dakhoek met rijen kleine openingen
+    if (ups.has('duiventil')) { const u = ups.has('verdieping') ? -fw / 2 + .7 : -fw / 2 + .7, w2 = fd / 2 - .7, [tx, tz] = P(u, w2), ty = ups.has('pannendak') && !ups.has('verdieping') ? y + H + .3 : dakY + .2, h2 = 1.7;
+      g.box(tx, tz, ty, ty + h2, 1.1, 1.1, an, wit > .3 ? kalk : wcol, M.PLEISTER, [0, 99]);
+      for (let r = 0; r < 3; r++) for (let q = 0; q < 3; q++) for (const s of [-1, 1]) { const [hx, hz] = P(u + (q - 1) * .3, w2 + s * .56); g.box(hx, hz, ty + .6 + r * .35, ty + .71 + r * .35, .08, .04, an, C('#3a302a'), M.GAT, [0, 99]); }
+      g.prism([P(u - .65, w2 - .65), P(u + .65, w2 - .65), P(u + .65, w2 + .65), P(u - .65, w2 + .65)], ty + h2, ty + h2 + .1, klei, M.LEEMDAK, [0, 99], {});
+      for (let k = 0; k < 3; k++) { const [bx, bz] = P(u + (R() - .5) * .8, w2 + (R() - .5) * .8); g.box(bx, bz, ty + h2 + .1, ty + h2 + .26, .16, .1, R() * 3, C('#c8c6c2'), M.HOUT, [0, 99]); } }   // duiven op het dak
+    // moestuin achter het huis (generatie 5): omgespitte bedden met rijen groen, een rietomheining
+    if (groei >= 5) { const w0 = fd / 2 + 1.2, w1 = fd / 2 + 5.2, u0 = -fw / 2, u1 = fw / 2 + .5;
+      for (let r = 0; r < 4; r++) { const wm = w0 + .5 + r * 1, [x, z] = P((u0 + u1) / 2, wm), yy = gy(x, z); g.box(x, z, yy - .1, yy + .1, u1 - u0, .7, an, PAL.aarde ? PAL.aarde.clone().multiplyScalar(.75) : C('#6b5440'), M.AKKER, [0, 99]);
+        for (let q = 0; q < 9; q++) { const [px, pz] = P(u0 + .3 + q * (u1 - u0 - .6) / 8, wm), py = gy(px, pz); g.box(px, pz, py + .08, py + .3 + R() * .15, .28, .28, R() * 3, C(['#5d7a3c', '#6f8a44', '#4f6a36'][r % 3]).multiplyScalar(.85 + R() * .3), M.LOOF, [0, 99]); } }
+      for (const [A, B] of [[[u0 - .3, w0], [u0 - .3, w1]], [[u0 - .3, w1], [u1 + .3, w1]], [[u1 + .3, w1], [u1 + .3, w0]]]) { const a = P(...A), b = P(...B), n = Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / .6);
+        for (let q = 0; q <= n; q++) { const x = a[0] + (b[0] - a[0]) * q / n, z = a[1] + (b[1] - a[1]) * q / n; paal(g, x, z, .9 + R() * .2, .06, KL.riet.clone().multiplyScalar(.9)); }
+        balk(g, [a[0], gy(a[0], a[1]) + .7, a[1]], [b[0], gy(b[0], b[1]) + .7, b[1]], .05, KL.riet); } }
+    // slordig: een houtstapel tegen de gevel, een ladder, een hoop stenen; netjes: een geveegd erf met een bank
+    if (slordig) { for (let k = 0; k < 7; k++) { const [x, z] = P(fw / 2 + .6, fd / 2 - 1.55 + k * .16), yy = gy(x, z); const [qa, qb] = [P(fw / 2 + .1, fd / 2 - 1.55 + k * .16), P(fw / 2 + 1.1, fd / 2 - 1.55 + k * .16)]; balk(g, [qa[0], yy + .1 + (k % 3) * .18, qa[1]], [qb[0], yy + .1 + (k % 3) * .18, qb[1]], .16, KL.takken.clone().multiplyScalar(.85 + R() * .3)); }
+      if (!ups.has('verdieping')) { const top = y + H + .5; for (const s2 of [-.22, .22]) { const [ax, az] = P(.9 + s2, fd / 2 + 1.0), [bx, bz] = P(.9 + s2, fd / 2 + .32); balk(g, [ax, gy(ax, az), az], [bx, top, bz], .06, KL.hout); }
+        for (let k = 1; k < 7; k++) { const t = k / 7, [ax, az] = P(.68, fd / 2 + 1.0 - .68 * t), [bx, bz] = P(1.12, fd / 2 + 1.0 - .68 * t), yy = gy(ax, az) + (top - gy(ax, az)) * t; balk(g, [ax, yy, az], [bx, yy, bz], .04, KL.hout); } }
+      hoop(g, ...P(fw / 2 + 1.6, fd / 2 + 1.4), 'steen', .35, R); }
+    else if (groei >= 2 || ups.size > 2) { const [x, z] = P(-1.6, -fd / 2 - .55), yy = gy(x, z); g.box(x, z, yy - .1, yy + .42, 1.1, .4, an, wit > .5 ? kalk : wcol, M.PLEISTER, [0, 99]); g.box(x, z, yy + .42, yy + .48, 1.15, .45, an, KL.hout, M.HOUT, [0, 99]); }
+  }
+  // de cellen die een huis op termijn nodig heeft: het huis, de aanbouw, het voorerf met muurtje, de oven, de moestuin erachter
+  function plot(p) { const an = p.hoek || 0, ca = Math.cos(an), sa = Math.sin(an), mx = W.cx(p.cel), mz = W.cz(p.cel), set = new Set();
+    for (let u = -2.9 - 3; u <= 2.9 + 3; u += 1.2) for (let w2 = -2.35 - 5.2; w2 <= 2.35 + 5.4; w2 += 1.2) { const x = mx + u * ca - w2 * sa, z = mz + u * sa + w2 * ca, i = V.heightAt(W, terr, x, z).i; if (i >= 0) set.add(i); }
+    return [...set]; }
+
   /* ---------- bijhouden ---------- */
-  function sleutel(p) { return [p.soort, p.fase, Math.round((p.voortgang || 0) * 80), Object.entries(p.materiaal || {}).map(([k, f]) => k + Math.round(f * 12)).join(','), (p.cellen || []).join('.'), (p.lijn || []).flat().map(x => x.toFixed(1)).join('.'), p.cel, p.hoek, p.werkers, Math.round((p.kunde ?? .6) * 10), p.richting || '', p.metKind || 0].join('|'); }
+  function sleutel(p) { return [p.soort, p.fase, Math.round((p.voortgang || 0) * 80), Object.entries(p.materiaal || {}).map(([k, f]) => k + Math.round(f * 12)).join(','), (p.cellen || []).join('.'), (p.lijn || []).flat().map(x => x.toFixed(1)).join('.'), p.cel, p.hoek, p.werkers, Math.round((p.kunde ?? .6) * 10), p.richting || '', p.metKind || 0, p.wit ?? '', (p.upgrades || []).join(','), p.groei || 0, p.karakter || '', p.zeilen ?? ''].join('|'); }
   function zet(nieuw) {
     lijst = nieuw.slice(); const ids = new Set(nieuw.map(p => p.id));
     for (const [id, o] of per) if (!ids.has(id)) { groep.remove(o.mesh); o.mesh.geometry.dispose(); per.delete(id); }
@@ -315,7 +511,7 @@ export function maakBouwplaatsen({ THREE, V, W, terr, scene, mat }) {
   function weg(id) { const o = per.get(id); if (!o) return; groep.remove(o.mesh); o.mesh.geometry.dispose(); per.delete(id); zet(lijst.filter(p => p.id !== id)); }
   function update(dt, t) { werkers.update(dt, t); }
   function wis() { zet([]); }
-  return { groep, zet, weg, wis, update, get lijst() { return lijst; }, werkers };
+  return { groep, zet, weg, wis, update, plot, get lijst() { return lijst; }, werkers };
 }
 
 /* De dorpsboom: een steeneik die bij het stichten geplant wordt en met het dorp meegroeit.
@@ -693,4 +889,90 @@ export function maakVersiering({ THREE, V, W, terr, scene, mat, plaatsen, boom }
     return { aantal: n };
   }
   return { zet, get lijst() { return laatst; }, opnieuw: () => zet(laatst), weg: () => zet([]) };
+}
+
+/* ---------- boomgaarden en vijgen tegen de gevel ----------
+   api.boomgaard.zet(id, { cellen, soort, leeftijd, hoek, terras })
+     soort: 'olijf' | 'amandel' | 'vijg' | 'johannesbrood' | 'granaat' | 'wijnstok'
+     leeftijd: 0..1 (0 = net geplante stekken met een steunpaal en een gietkom, .3 halfwas, 1 = volwassen; de spelkant kiest het tempo)
+     De rijen volgen de hoogtelijn (op een helling met lage stenen terrasmuurtjes, uit te zetten met terras: false); op vlak land de hoek
+     (radialen). Elke boom staat iets uit de lijn en is anders (vast per id). De bomen zijn echte bomen van de wereld: ze kleuren en
+     bloeien met de plantenkalender mee (amandel wit in Bloeitijd, granaat rood).
+   api.boomgaard.weg(id); api.boomgaard.geschikt(cel) → [{ soort, score, waarom }] best eerst, volgens gesteente, vocht, hoogte en zout
+   api.vijg.zet(sleutel, { huis: id van een bouwplaats-huis | cel, leeftijd, kant: 'rechts' | 'links' }) : een vijg pal tegen de voorgevel
+     die met de jaren breed over het erf uitgroeit; api.vijg.weg(sleutel). Bewaren: de spelkant onthoudt de opdrachten en zet ze opnieuw. */
+export function maakBoomgaarden({ THREE, V, W, terr, scene, mat, T, verfris, plaatsen }) {
+  const { Geo, PAL, M } = V, C = s => new THREE.Color(s), gy = (x, z) => V.terrainY(W, terr, x, z);
+  const hh = k => ((Math.imul((k | 0) + 1, 2654435761) >>> 0) % 10000) / 10000;
+  const hid = s => { let h = 2166136261; for (const ch of String(s)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return h >>> 0; };
+  // afstand in de rij (d) en tussen de rijen (rij), volgroeide maat, steunpaal voor jonge bomen
+  const SOORT = { olijf: { d: 6, rij: 6.5, max: 1.1, paal: 1, kwink: 1 }, amandel: { d: 5, rij: 5.5, max: 1, paal: 1 }, vijg: { d: 5.5, rij: 6, max: 1.15 }, johannesbrood: { d: 7.5, rij: 8, max: 1.2, paal: 1, kwink: 1 },
+    granaat: { d: 3.2, rij: 3.6, max: 1 }, wijnstok: { d: 1.5, rij: 2.2, max: 1.05, type: 'wijnrank', stok: 1 } };
+  const gaarden = new Map(), vijgen = new Map(); let mesh = null;
+  const aarde = (PAL.aarde || C('#b98e6a')).clone().multiplyScalar(.72), raap = PAL.rots.clone().lerp(PAL.kalk, .3), hout = PAL.hout.clone();
+  function geschikt(cel) {
+    const geo = W.geo[cel], m = W.moist?.[cel] ?? .4, z = W.zone?.[cel] ?? .3, kust = W.coastD ? W.coastD[cel] < 4 : z < .12, L = [];
+    const zet = (soort, score, waarom) => L.push({ soort, score: Math.round(Math.max(0, Math.min(1, score)) * 100) / 100, waarom });
+    zet('olijf', .55 + (geo === 0 ? .2 : 0) + (z < .45 ? .15 : -.3) - (m > .7 ? .15 : 0), 'kalkgrond en droge hellingen, verdraagt zeewind');
+    zet('johannesbrood', .45 + (z < .3 ? .25 : -.35) + (kust ? .1 : 0) + (geo === 0 ? .1 : 0), 'warm, laag bij de kust, armste rotsgrond');
+    zet('amandel', .5 + (m < .45 ? .15 : -.1) + (geo === 2 || geo === 3 ? .1 : 0) - (kust ? .15 : 0), 'droog en goed doorlatend; bloeit vroeg en wit');
+    zet('vijg', .4 + (m > .45 ? .25 : 0) + (z < .5 ? .1 : -.2), 'een vochtige voet bij een bron, muur of beek');
+    zet('granaat', .4 + (m > .4 ? .2 : 0) + (geo === 2 ? .1 : 0) - (z > .5 ? .2 : 0), 'zware, iets vochtige grond in de luwte');
+    zet('wijnstok', .45 + (geo === 1 ? .25 : 0) + (geo === 3 ? .15 : 0) + (z > .2 && z < .6 ? .15 : 0) - (m > .7 ? .2 : 0), 'zonnige hellingen, vulkanische of zanderige grond');
+    return L.sort((a, b) => b.score - a.score);
+  }
+  const boom = (type, x, z, s, sl, extra = {}) => ({ type, x, z, s, eind: 0, gen: 0, rot: hh(sl) * 6.28, var: hh(sl * 3 + 1), lean: (hh(sl * 7) - .5) * .12, browse: 0, leeftijd: 0, jong: s < .5 ? 1 : 0, geplant: 1, ...extra });
+  function punten(id, o) {
+    const set = new Set(o.cellen || []), sp = SOORT[o.soort] || SOORT.olijf; if (!set.size) return { P: [], a: 0, hel: 0, mx: 0, mz: 0 };
+    let gx = 0, gz = 0, mx = 0, mz = 0; for (const c of set) { const x = W.cx(c), z = W.cz(c); mx += x; mz += z; gx += gy(x + 1.5, z) - gy(x - 1.5, z); gz += gy(x, z + 1.5) - gy(x, z - 1.5); }
+    mx /= set.size; mz /= set.size; const hel = Math.hypot(gx, gz) / set.size / 3;
+    const a = hel > .08 ? Math.atan2(gz, gx) + Math.PI / 2 : (o.hoek ?? 0), ca = Math.cos(a), sa = Math.sin(a);   // de rij loopt langs de hoogtelijn
+    let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9; for (const c of set) { const dx = W.cx(c) - mx, dz = W.cz(c) - mz, u = dx * ca + dz * sa, v = -dx * sa + dz * ca; u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v); }
+    const P = [], sl0 = hid(id);
+    for (let r = 0, v = v0 - 1; v <= v1 + 1; v += sp.rij, r++) for (let k = 0, u = u0 - 1 + (sp.kwink && r % 2 ? sp.d / 2 : 0); u <= u1 + 1; u += sp.d, k++) {
+      const sl = sl0 + r * 131 + k * 7, ju = (hh(sl) - .5) * sp.d * .12, jv = (hh(sl + 5) - .5) * sp.rij * .1;
+      const x = mx + (u + ju) * ca - (v + jv) * sa, z = mz + (u + ju) * sa + (v + jv) * ca, i = V.heightAt(W, terr, x, z).i;
+      if (i < 0 || !set.has(i) || W.kind[i] === K.ZEE || W.kind[i] === K.HUIS) continue; P.push({ x, z, r, sl, i });
+    }
+    return { P, a, hel, mx, mz };
+  }
+  function teken() {
+    if (mesh) { scene.remove(mesh); mesh.geometry.dispose(); mesh = null; }
+    const g = new Geo(); let n = 0;
+    for (const [id, gd] of gaarden) { const { o, ligging } = gd, sp = SOORT[o.soort] || SOORT.olijf, L = Math.max(0, Math.min(1, o.leeftijd ?? 0));
+      for (const p of ligging.P) { const y = gy(p.x, p.z);
+        // gietkom: een ringetje aarde rond de stam (bij jonge bomen vers en donker)
+        if (!sp.stok) { const r = .45 + L * .5; g.prism(Array.from({ length: 8 }, (_, q) => [p.x + Math.cos(q * .785) * r, p.z + Math.sin(q * .785) * r]), y - .06, y + .04, aarde.clone().multiplyScalar(L < .3 ? .85 : 1.05), M.AARDE, [0, 99], {}); n++; }
+        if (sp.paal && L < .45) { g.box(p.x + .18, p.z, y - .2, y + 1.5, .05, .05, 0, hout, M.HOUT, [0, 99]); g.box(p.x + .1, p.z, y + .9, y + .95, .16, .04, 0, C('#d8c8a0'), M.HOUT, [0, 99]); }
+        if (sp.stok && L > .2) g.box(p.x + .08, p.z + .05, y - .1, y + .55 + L * .5, .04, .04, hh(p.sl) * 3, hout.clone().multiplyScalar(.85), M.HOUT, [0, 99]); }
+      // terrasmuurtjes: op een helling krijgt elke rij aan de dalkant een lage muur van geraapte steen
+      if (o.terras !== false && ligging.hel > .08) { const rijen = new Map(); for (const p of ligging.P) { const q = rijen.get(p.r) || []; q.push(p); rijen.set(p.r, q); }
+        const ca = Math.cos(ligging.a), sa = Math.sin(ligging.a), dal = [-sa, ca];   // loodrecht op de rij; de kant waar de grond daalt
+        const zin = gy(ligging.mx + dal[0] * 3, ligging.mz + dal[1] * 3) < gy(ligging.mx - dal[0] * 3, ligging.mz - dal[1] * 3) ? 1 : -1, off = (SOORT[o.soort] || SOORT.olijf).rij * .45 * zin;
+        for (const [r, q] of rijen) { if (q.length < 1) continue; q.sort((a, b) => (a.x * ca + a.z * sa) - (b.x * ca + b.z * sa)); const A = q[0], B = q[q.length - 1], ext = 1.6;
+          const ax = A.x - ca * ext + dal[0] * off, az = A.z - sa * ext + dal[1] * off, bx = B.x + ca * ext + dal[0] * off, bz = B.z + sa * ext + dal[1] * off, Ln = Math.hypot(bx - ax, bz - az), m = Math.max(2, Math.round(Ln / .6));
+          for (let k = 0; k < m; k++) { const t = (k + .5) / m, x = ax + (bx - ax) * t, z = az + (bz - az) * t, yb = gy(x, z), yt = Math.max(yb + .35, gy(x - dal[0] * zin * .8, z - dal[1] * zin * .8)), sl = hid(id) + r * 17 + k;
+            for (let l = 0; yb - .1 + l * .25 < yt; l++) g.box(x, z, yb - .15 + l * .25, yb + .08 + l * .25, Ln / m * (.85 + hh(sl + l) * .2), .42, ligging.a + (hh(sl * 3 + l) - .5) * .25, raap.clone().multiplyScalar(.82 + hh(sl + l * 5) * .25), M.DROOG, [0, 99]); } n++; } } }
+    if (n) { mesh = new THREE.Mesh(g.geometry(), mat); mesh.castShadow = mesh.receiveShadow = true; mesh.userData.kind = 'boomgaard'; scene.add(mesh); }
+  }
+  function bomen() {   // alle gaard- en vijgbomen opnieuw in W.trees
+    W.trees = W.trees.filter(t => t.gaard == null);
+    for (const [id, gd] of gaarden) { const sp = SOORT[gd.o.soort] || SOORT.olijf, L = Math.max(0, Math.min(1, gd.o.leeftijd ?? 0)), type = T[sp.type || gd.o.soort];
+      if (type == null) continue; const s = .16 + (sp.max - .16) * Math.pow(L, .85);
+      for (const p of gd.ligging.P) W.trees.push(boom(type, p.x, p.z, s * (.93 + hh(p.sl + 9) * .14), p.sl, { gaard: id, leeftijd: Math.round(L * 40) })); }
+    for (const [k, v] of vijgen) { const s = .2 + 1.2 * Math.pow(Math.max(0, Math.min(1, v.leeftijd)), .8); W.trees.push(boom(T.vijg, v.x, v.z, s, hid(k), { gaard: 'vijg:' + k, lean: v.lean, leeftijd: Math.round(v.leeftijd * 60) })); }
+    verfris?.();
+  }
+  function vijgPlek(o) {
+    const p = o.huis != null ? (plaatsen?.lijst || []).find(q => q.id === o.huis) : null;
+    if (p && p.cel != null) { const an = p.hoek || 0, ca = Math.cos(an), sa = Math.sin(an), x = W.cx(p.cel), z = W.cz(p.cel), u = (o.kant === 'links' ? -1 : 1) * (5.8 / 2 - .9), w2 = -4.7 / 2 - .75;
+      return { x: x + u * ca - w2 * sa, z: z + u * sa + w2 * ca, lean: .08 }; }
+    const c = o.cel ?? -1; return c >= 0 ? { x: W.cx(c), z: W.cz(c), lean: 0 } : null;
+  }
+  return {
+    boomgaard: { zet(id, o = {}) { const ligging = punten(id, o); gaarden.set(id, { o: { ...o }, ligging }); bomen(); teken(); return { bomen: ligging.P.length, terras: o.terras !== false && ligging.hel > .08 }; },
+      weg(id) { if (gaarden.delete(id)) { bomen(); teken(); } }, geschikt, get lijst() { return [...gaarden.keys()]; }, soorten: Object.keys(SOORT) },
+    vijg: { zet(k, o = {}) { const pl = vijgPlek(o); if (!pl) return null; vijgen.set(k, { ...pl, leeftijd: o.leeftijd ?? 0 }); bomen(); return pl; },
+      weg(k) { if (vijgen.delete(k)) bomen(); }, get lijst() { return [...vijgen.keys()]; } },
+  };
 }
