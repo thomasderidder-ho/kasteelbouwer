@@ -30,7 +30,7 @@ const GROEPEN = [
     { id: 'naarplein', label: 'Gevel naar het plein', min: 0, max: 1, step: 1, waarde: 1, fmt: aanuit },
   ] },
   { naam: 'Rand', open: true, sch: [
-    { id: 'randvrij', label: 'Extra vrije ring rond een randhuis', min: 0, max: 3, step: 1, waarde: 1, fmt: v => +v ? `${v} cel${+v > 1 ? 'len' : ''}` : 'geen' },
+    { id: 'randafst', label: 'Afstand tussen randhuizen', min: 3, max: 10, step: 1, waarde: 6, fmt: v => `${v} cellen · ±${v * 3} m` },
     { id: 'erf', label: 'Diepte van het erf (tuin voor het huis)', min: 2, max: 12, step: .5, waarde: 6.5, fmt: v => nr(1)(v) + ' m' },
     { id: 'spreid', label: 'Hoe ver de rand uitzwermt', min: 0, max: 3, step: .1, waarde: 1.2, fmt: nr(1) },
   ] },
@@ -75,9 +75,9 @@ function kopieer() { const o = { seed }; for (const s of Object.values(SCH)) o[s
 let mT = 0; function melding(t, ms = 3500) { const m = document.getElementById('melding'); m.textContent = t; m.hidden = false; clearTimeout(mT); mT = setTimeout(() => { m.hidden = true; }, ms); }
 
 /* ---------- de wereld ---------- */
-const B = maakWereldBeeld({ seed, natuur: true, uitsnede: { soort: 'bouwgrond', breed: 52, diep: 46 }, lopers: 60 });
+const B = maakWereldBeeld({ seed, natuur: true, uitsnede: { soort: 'bouwgrond', breed: 68, diep: 60 }, lopers: 60 });
 let midden = null;
-function kijk(pitch) { if (!midden) return; window.__view(midden[0], midden[1], 95, pitch, 1.1); }
+function kijk(pitch) { if (!midden) return; window.__view(midden[0], midden[1], 125, pitch, 1.1); }
 const rng = s => { let a = s >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
 
 function groei(nieuwBeeld) {
@@ -103,7 +103,7 @@ function groei(nieuwBeeld) {
     const kernR = k >= 6 ? Math.min(P('km'), P('ka') + Math.sqrt(k) * P('kb')) : 0;
     let best = -1, bS = 1e9, bZone = 'rand';
     for (let c = 0; c < N; c++) {
-      if (dP[c] < 1 || dP[c] > kernR + 6 + P('spreid') * 4 || !bouwbaar(c) || bezet[c] === 1) continue;
+      if (dP[c] < 1 || dP[c] > kernR + 4 + P('spreid') * 4 + P('randafst') || !bouwbaar(c) || bezet[c] === 1) continue;
       const r1 = nb[c]; if (centra.has(c) || r1.some(j => centra.has(j) || plein.has(j) || !inU[j] || vrijRond.has(j))) continue;
       const bur = burenVan(c), nB = Math.min(6, bur.length);
       const kern = (k >= 6 && dP[c] <= kernR) || (nB >= P('drempel') && dP[c] <= kernR + 3);
@@ -111,7 +111,7 @@ function groei(nieuwBeeld) {
       const sluit = kern && P('aansluiten');
       if (!sluit && r1.some(j => bezet[j] === 1)) continue;   // wie niet aansluit, deelt geen voetcel
       // wie niet aansluit, houdt afstand: geen ander huis binnen 2 + extra ring; erven blijven vrij van andere huizen
-      if (!sluit && huizen.some(h => d3(h.cel, c) < 2.6 + (kern ? 0 : P('randvrij')))) continue;
+      if (!sluit && huizen.some(h => d3(h.cel, c) < (kern ? 2.6 : P('randafst') - .3))) continue;
       if (!kern && (erfV[c] || r1.some(j => erfV[j]))) continue;
       if (sluit) { const vrij = ring2(c).filter(j => !bezet[j] || bezet[j] === 2).length; if (vrij < P('doorgang')) continue; }
       const s = kern ? dP[c] - nB * .8 + R() * .7 : dP[c] * (1.5 - Math.min(1.2, P('spreid') * .4)) + 3 + R() * (1 + P('spreid'));
@@ -126,7 +126,7 @@ function groei(nieuwBeeld) {
     const id = 2000 + k, r = R(), dak = r < P('gewelf') ? { dakvorm: 'gewelf' } : r < P('gewelf') + P('zadel') ? { dakvorm: 'zadel', dak: R() < .6 ? 'pannen' : 'riet' } : { dakvorm: 'plat', dak: 'aarde' };
     const h = { id, soort: 'huis', cel: c, cellen: [c], hoek: an, fase: 'klaar', zone: bZone, buren: bZone === 'kern' && P('aansluiten') ? bur.map(b => b.id) : [], wit: R() < wit ? .55 + R() * .45 : R() * .2, kunde: .7, groei: Math.min(P('groei'), Math.floor(R() * (P('groei') + 1))), erfDiep: P('erf'), ...dak };
     huizen.push(h); centra.set(c, h); bezet[c] = 1; for (const j of nb[c]) bezet[j] = 1;
-    if (bZone === 'rand') { const ring = new Set(nb[c]); for (let d = 0; d < P('randvrij') + 1; d++) for (const j of [...ring]) for (const q2 of nb[j]) ring.add(q2); h.erf = []; for (const j of ring) if (!bezet[j]) { bezet[j] = 2; erfV[j] = 1; if (d3(j, c) < 2.2 && inU[j] && !L0weg(j)) h.erf.push(j); } }
+    if (bZone === 'rand') { const ring = new Set(nb[c]); for (let d = 0; d < Math.max(1, Math.floor(P('randafst') / 2) - 1); d++) for (const j of [...ring]) for (const q2 of nb[j]) ring.add(q2); h.erf = []; for (const j of ring) if (!bezet[j]) { bezet[j] = 2; erfV[j] = 1; if (d3(j, c) < 2.2 && inU[j] && !L0weg(j)) h.erf.push(j); } }
   }
   // de rand schuift op: wie nu binnen de kernstraal staat of genoeg buren heeft, hoort bij de kern (zijn erf mag verdichten)
   { const kR = huizen.length >= 6 ? Math.min(P('km'), P('ka') + Math.sqrt(huizen.length) * P('kb')) : 0;
