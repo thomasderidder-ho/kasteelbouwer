@@ -94,9 +94,14 @@ function maakSchip() {
 }
 // aanleggen kan alleen op een strand met een zachte helling landinwaarts: een pad van minstens 4 stappen zonder grote sprongen
 function zachtLand(cel) { const q = [cel], d = new Map([[cel, 0]]); for (let k = 0; k < q.length; k++) { const i = q[k], di = d.get(i); if (di >= 4 && R.bouwbaar[i] && R.helling[i] <= 1) return true; if (di > 8) continue; for (const j of W.nb[i]) if (!d.has(j) && W.kind[j] !== K.ZEE && W.kind[j] !== K.RIVIER && Math.abs(W.lev[j] - W.lev[i]) <= 1) { d.set(j, di + 1); q.push(j); } } return false; }
-const landing = (() => { for (const l of R.landingen) if (W.kind[l.cel] === K.STRAND && zachtLand(l.cel)) return l.cel;
-  for (let i = 0; i < W.N; i++) if (W.kind[i] === K.STRAND && W.nb[i].some(j => W.kind[j] === K.ZEE) && zachtLand(i)) return i;
-  return (R.landingen[0]?.cel ?? R.uitgang?.[0]) ?? 0; })();
+// hoeveel land je te voet bereikt vanaf een aanlegplaats (geen klif, geen rots waar je niet over kan): een baai tussen kliffen telt niet
+function achterland(cel, max = 1500) { const q = [cel], gezien = new Set(q); for (let k = 0; k < q.length && gezien.size < max; k++) { const i = q[k];
+  for (const j of W.nb[i]) if (!gezien.has(j) && W.kind[j] !== K.ZEE && W.kind[j] !== K.RIVIER && Math.abs(W.lev[j] - W.lev[i]) <= 1 && (!B.begaanbaar || B.begaanbaar(j, { water: true }))) { gezien.add(j); q.push(j); } } return gezien.size; }
+const landing = (() => { const kand = [];
+  for (const l of R.landingen) if (W.kind[l.cel] === K.STRAND && zachtLand(l.cel)) kand.push(l.cel);
+  for (let i = 0; i < W.N && kand.length < 40; i++) if (W.kind[i] === K.STRAND && W.nb[i].some(j => W.kind[j] === K.ZEE) && zachtLand(i) && !kand.includes(i)) kand.push(i);
+  let best = kand[0], bn = -1; for (const c of kand) { const n = achterland(c); if (n >= 1500) return c; if (n > bn) { bn = n; best = c; } }
+  return best ?? (R.landingen[0]?.cel ?? R.uitgang?.[0]) ?? 0; })();
 function zeeVoor(cel, stappen = 4) { // een zeecel een paar stappen uit de kust, weg van het land
   let c = cel; for (let k = 0; k < stappen; k++) { const n = W.nb[c].filter(j => W.kind[j] === K.ZEE); if (!n.length) break; c = n.sort((a, b) => (W.shore[b] || 0) - (W.shore[a] || 0))[0]; } return c;
 }
@@ -118,9 +123,13 @@ function opFrame(dt) {
   if (G.fase === 'kamp') { verkennerStap(dt); kampStapCheck(); } else if (G.fase === 'spel' && G.verkenners.length) verkennerStap(dt);
   if (G.loopt) { G.t += dt; if (G.t >= dagS()) { G.t = 0; dagTik(); } }
   if (G.volg != null) volgStap(dt);
-  labels();
+  labels(); plaatsAdvies();
 }
 
+/* op een smal scherm staan advies en melding allebei onderaan: het advies schuift boven de melding (testreeks 21 dec) */
+function plaatsAdvies() { const a = $('advies'), m = $('melding'); if (innerWidth > 900 || a.classList.contains('weg')) return;
+  const mb = m.classList.contains('weg') ? null : m.getBoundingClientRect(), dock = $('dock').getBoundingClientRect();
+  const onder = mb ? innerHeight - mb.top + 8 : innerHeight - dock.top + 8; a.style.bottom = Math.max(160, onder) + 'px'; }
 /* ---------- de eilandkaart en het volgen van de verkenners ---------- */
 const VNAAM = { bron: 'Een bron', rivier: 'Een rivier', steen: 'Goede bouwsteen', klei: 'Klei', bos: 'Dicht bos', ruine: 'Een ruïne', grot: 'Een grot', burcht: 'De oude burcht' };
 function vindLijst() {
@@ -181,7 +190,6 @@ zetSchip(zeeVoor(landing, 14)); zetSchip(zeeVoor(landing, 14), ankerplaats, 9); 
 window.KS.landing = landing; window.KS.zacht = zachtLand;
 B.naar(landing, 90, true); B.zetTijd({ uur: 9.5, seizoen: WR.SEIZOEN_SPEL[2] });
 // het kamp: de eerste droge, vlakke cel landinwaarts van het strand
-const kamp = (() => { const q = [landing], d = new Map([[landing, 0]]); for (let k = 0; k < q.length; k++) { const i = q[k]; if (W.kind[i] !== K.STRAND && W.kind[i] !== K.ZEE && R.bouwbaar[i] && R.helling[i] <= 1 && d.get(i) >= 2) return i; if (d.get(i) > 8) continue; for (const j of W.nb[i]) if (!d.has(j) && W.kind[j] !== K.ZEE) { d.set(j, d.get(i) + 1); q.push(j); } } return landing; })();
 const LAND = (() => { const l = []; for (let i = 0; i < W.N; i++) if (W.kind[i] !== K.ZEE) l.push(i); return l; })();
 G.ontdekt = new Uint8Array(W.N); G.vondsten = new Set(); G.vondstT = new Map(); G.toonVind = (() => { try { return localStorage.getItem('kasteelbouwer-vind') === '1'; } catch { return false; } })(); G.verkenners = []; G.vaart = null; G.kampDag = 0;
 /* routes voor figuren: te voet, hoogstens 1 niveau per stap (2 is een klif), niet door huizen, muren of dicht bos.
@@ -196,6 +204,14 @@ function loopveld(bron, maxD = 900, staat = WG.wegenStaat(R)) {
     for (const j of W.nb[i]) { if (Math.abs(R.lev[j] - R.lev[i]) > 1) continue; const c = WG.stap(R, staat, i, j, 'voet'); if (c === Infinity) continue; const nk = k + c; if (nk < d[j]) { d[j] = nk; prev[j] = i; push(nk, j); } } }
   return { d, prev };
 }
+/* het kamp: op vaste grond vlak bij de aanlegplaats, te voet bereikbaar (geen sprongen van meer dan één niveau) en met een open
+   achterland: een kamp op een rotspunt waar je niet weg kan, liet de verkenners nergens heen gaan (testreeks 21 dec, eiland 23) */
+const kamp = (() => { const q = [landing], d = new Map([[landing, 0]]), kand = [];
+  for (let k = 0; k < q.length && kand.length < 12; k++) { const i = q[k]; if (W.kind[i] !== K.STRAND && W.kind[i] !== K.ZEE && R.bouwbaar[i] && R.helling[i] <= 1 && d.get(i) >= 2) kand.push(i); if (d.get(i) > 10) continue;
+    for (const j of W.nb[i]) if (!d.has(j) && W.kind[j] !== K.ZEE && W.kind[j] !== K.RIVIER && Math.abs(W.lev[j] - W.lev[i]) <= 1) { d.set(j, d.get(i) + 1); q.push(j); } }
+  let best = kand[0] ?? landing, bn = -1;
+  for (const c of kand) { const v = loopveld(c, 300).d; let n = 0; for (let x = 0; x < v.length; x++) n += v[x] < Infinity; if (n >= 1500) return c; if (n > bn) { bn = n; best = c; } }
+  return best; })();
 const reisKamp = loopveld(kamp);
 // de beste woonplekken van het eiland (verborgen tot ze ontdekt zijn)
 const TOP = (() => { const c = []; for (const i of LAND) { const p = plekScore(W, R, i); if (p.score > -1e9) c.push([i, p.score]); } c.sort((a, b) => b[1] - a[1]); const o = []; for (const [i] of c) { if (o.length >= 10) break; if (o.every(j => hexD(i, j) > 14)) o.push(i); } return o; })();

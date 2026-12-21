@@ -10,7 +10,7 @@ const t0 = Date.now();
 await p.goto(`http://localhost:${process.env.PORT || 8150}/?eiland=${eiland}`, { waitUntil: 'load' });
 await p.waitForFunction(() => window.__klaar || window.__fout, { timeout: 240000 }).catch(() => fouten.push('timeout bij laden'));
 const laad = (Date.now() - t0) / 1000;
-await p.addScriptTag({ path: '/home/user/kasteel/settler/tools/agent.js' });
+await p.addScriptTag({ path: new URL('./agent.js', import.meta.url).pathname });
 await p.evaluate(([t, z]) => SPELER.start(t, +z), [type, zaad]);
 const punten = [...[1, 5, 15, 30, 45].filter(m => m < +min), +min]; let stand;
 for (const m of punten) { if (m > +min) break; try { stand = await p.evaluate(m => SPELER.minuut(m), m); } catch (e) { fouten.push('runner: ' + e.message.slice(0, 300)); break; } await p.screenshot({ path: `${uit}/m${String(m).padStart(2, '0')}.jpg`, quality: 70 }); const tl = await p.evaluate(() => SPELER.log()).catch(() => null); if (tl) fs.writeFileSync(uit + '/log.json', JSON.stringify({ type, eiland, zaad, laad, echt: (Date.now() - t0) / 1000, stand, fouten, deels: m, ...tl }, null, 1)); }
