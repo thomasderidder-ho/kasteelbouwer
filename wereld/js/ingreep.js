@@ -465,8 +465,8 @@ export function maakIngrepen({ THREE, V, wereld, scene, herbouwCellen, bomen, ge
   function ruineGeo(w, r) {
     const g = new V.Geo(), x0 = w.cx(r.cel), z0 = w.cz(r.cel), y0 = V.cellTop(w, r.cel), a = r.hoek || 0, ca = Math.cos(a), sa = Math.sin(a), af = r.af || 0;
     const P = (u, v) => [x0 + ca * u - sa * v, z0 + sa * u + ca * v];
-    const steen = V.rockCol(w.geo[r.cel]).lerp(PAL.kalk, .45).multiplyScalar(.9), r0 = r.id * 101 + 7, oud = r.ouder ?? .5, mt = r.maat ?? .5;
-    const kern = steen.clone().multiplyScalar(.74).lerp(C('#8a7458'), .25);
+    const steen = V.rockCol(w.geo[r.cel]).lerp(C('#cdb790'), .6).multiplyScalar(.92), r0 = r.id * 101 + 7, oud = r.ouder ?? .5, mt = r.maat ?? .5;
+    const kern = steen.clone().multiplyScalar(.86).lerp(C('#a8957a'), .25);   // de blote kern: iets donkerder, niet zwart
     // een vrij gedraaid blok (gevallen stukken muur, boogstenen): midden, maten, draaiing om y, kanteling om de lengte- en dwarsas
     const blok = (cx, cy, cz, sx, sy, sz, yaw, rx, rz, col, m = M.DROOG) => {
       const cy_ = Math.cos(yaw), sy_ = Math.sin(yaw), cxr = Math.cos(rx), sxr = Math.sin(rx), czr = Math.cos(rz), szr = Math.sin(rz);
@@ -482,7 +482,8 @@ export function maakIngrepen({ THREE, V, wereld, scene, herbouwCellen, bomen, ge
       for (let k = 0; k < n; k++) {
         const t = (k + .5) / n, u = u0 + (u1 - u0) * t, v = v0 + (v1 - v0) * t, [x, z] = P(u, v);
         let h = Math.max(.15, hoogte(t, k) * (1 - af * .85) + (hh(r0 + k * 13 + Math.round(u0 * 7)) - .5) * .45); h = Math.max(.15, Math.round(h / .3) * .3 + (hh(r0 + k * 3) - .5) * .08);
-        const yb = gy(x, z) - .3, yt = (o.basis ?? y0) + h, c1 = kol.clone().multiplyScalar(.88 + hh(r0 + k * 7) * .16);
+        const yb = gy(x, z) - .3, yt = (o.basis ?? y0) + h; if (yb < (o.basis ?? y0) - 1.9) continue;   // aan een kloofrand is de muur mee naar beneden gestort
+        const c1 = kol.clone().multiplyScalar(.88 + hh(r0 + k * 7) * .16);
         const top = hh(r0 + k * 17) < oud * .7 ? { topCol: C('#9a9468'), topMat: M.GRAS } : { topCol: kern.clone().multiplyScalar(.95 + hh(k) * .1), topMat: M.DROOG };
         const deur = o.deur && t > o.deur[0] && t < o.deur[1], raam = o.raam && t > o.raam[0] && t < o.raam[1];
         if (deur) { if (yt > (o.basis ?? y0) + 2.4) { g.box(x, z, (o.basis ?? y0) + 2.0, yt, L / n + .02, dik, an, c1, M.DROOG, [0, 99], top); if (k === Math.ceil(o.deur[0] * n)) g.box(x, z, (o.basis ?? y0) + 1.85, (o.basis ?? y0) + 2.05, (o.deur[1] - o.deur[0]) * L + .5, dik + .04, an, C('#6a5a48'), M.HOUT, [0, 99]); } continue; }

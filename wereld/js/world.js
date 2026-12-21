@@ -696,8 +696,11 @@ export function generateWorld(seed = 1, over = {}) {
     kand.sort((a, b) => b[0] - a[0]); const kernen = [];
     for (const [, i] of kand) { if (kernen.length >= nGeh) break; if (!vrij(i) || kernen.some(c => hexDist(c, i) < 24)) continue; kernen.push(i);
       const g = 'gehucht' + kernen.length; huis(i, g);
-      const rond = []; for (let r = 2; r <= 4; r++) for (let j = 0; j < N; j += 1) if (hexDist(i, j) === r && vrij(j) && Math.abs(w.lev[j] - w.lev[i]) <= 2) rond.push(j);
-      const nH = 1 + Math.floor(RR() * 3); for (let k = 0; k < nH && rond.length; k++) { const j = rond.splice(Math.floor(RR() * rond.length), 1)[0]; if (vrij(j) && !bezet.has(j)) huis(j, g); }
+      const rond = []; for (let r = 2; r <= 4; r++) for (let j = 0; j < N; j += 1) if (hexDist(i, j) === r && vrij(j) && Math.abs(w.lev[j] - w.lev[i]) <= 1 && !w.kloof?.[j]) rond.push(j);   // dezelfde regels als een levend dorp: zelfde plateau, niet over een kloof
+      const nH = 1 + Math.floor(RR() * 3), h0 = lijst[lijst.length - 1];
+      for (let k = 0; k < nH && rond.length; k++) { const j = rond.splice(Math.floor(RR() * rond.length), 1)[0]; if (!vrij(j) || bezet.has(j)) continue; const r2 = huis(j, g);
+        // de gevel naar het hart van het gehucht, in de richting van het eerste huis (rechte hoeken): zoals de kern van een dorp
+        const naar = Math.atan2(w.cz(i) - w.cz(j), w.cx(i) - w.cx(j)); let best = h0.hoek, bd = 9; for (let m = 0; m < 4; m++) { const a2 = h0.hoek + m * Math.PI / 2, d = Math.abs(Math.atan2(Math.sin(a2 - naar), Math.cos(a2 - naar))); if (d < bd) { bd = d; best = a2; } } r2.hoek = best; }
       const df = rond.find(j => !bezet.has(j) && slopeMax(j) <= 1 && hexDist(i, j) >= 3); if (df != null) voeg('dorsvloer', df, { groep: g, steen: 20, hoek: 0 });
       if (w.waterDist[i] > 2) { const sb = rond.find(j => !bezet.has(j)); if (sb != null) voeg('stortbak', sb, { groep: g, steen: 25 }); }
       for (const j of rond) { if (lijst.filter(r => r.groep === g && r.soort === 'terras').length >= 3) break; if (!bezet.has(j) && slopeMax(j) >= 1) terras(j, g); } }
