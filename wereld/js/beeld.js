@@ -670,6 +670,8 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && au
    kaart, vooral voor dunne lijnen (takken, touwen, gras). GTAO: zwaar, enkel op krachtige toestellen. */
 if (mobile) V.zetBoomDetail(.7);   // gsm: volle boomvorm minder ver
 const NABEW = { gloed: mobile ? 0 : .3, smaa: false, ao: false };
+// lichtbundels in de nevel (8 tikken in de schaduwkaart per beeldpunt: op de gsm standaard uit) en doorschijnend blad (goedkoop, overal aan)
+V.U.uSchMat.value = sun.shadow.matrix; V.U.uVolum.value = mobile ? 0 : .6; V.U.uTrans.value = .4;
 let nabewBouw = 0;
 async function bouwNabewerking() {
   const k = ++nabewBouw, aan = NABEW.gloed > 0 || NABEW.smaa || NABEW.ao;
@@ -692,7 +694,8 @@ async function bouwNabewerking() {
   if (NABEW.smaa) c.addPass(new SMAAPass());
   composer?.dispose?.(); composer = c;
 }
-function beeldTechniek(o = {}) {   // { gloed 0..1, smaa, ao }: alleen de sterkte van de gloed wijzigen vraagt geen nieuwe keten
+function beeldTechniek(o = {}) {   // { gloed 0..1, smaa, ao, bundels 0..1, blad 0..1 }: alleen sterktes wijzigen vraagt geen nieuwe keten
+  if (o.bundels != null) V.U.uVolum.value = +o.bundels; if (o.blad != null) V.U.uTrans.value = +o.blad; o = { ...o }; delete o.bundels; delete o.blad; if (!Object.keys(o).length) return { ...NABEW, bundels: V.U.uVolum.value, blad: V.U.uTrans.value };
   const oud = { ...NABEW }; Object.assign(NABEW, o);
   if (composer?.gloed && oud.gloed > 0 && NABEW.gloed > 0 && oud.smaa === NABEW.smaa && oud.ao === NABEW.ao) { composer.gloed.strength = NABEW.gloed * .55; return { ...NABEW }; }
   bouwNabewerking(); return { ...NABEW };

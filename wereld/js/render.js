@@ -38,7 +38,10 @@ export const U = {
   uDroog: { value: 0 }, uOuder: { value: 0 },
   // uitsnede (proefscène): alleen wat binnen x0..x1, z0..z1 ligt wordt getekend
   uKlem: { value: new THREE.Vector4(-1e9, 1e9, -1e9, 1e9) }, uKlemOn: { value: 0 },
-  uEros: { value: null }, uErosOn: { value: 0 },   // afspoeling per cel: R = geulen op de helling, G = afgezette grond aan de voet (zie erosieLaag)
+  uEros: { value: null }, uErosOn: { value: 0 },
+  // sfeer: uVolum = lichtbundels in de nevel (zonlicht dat door bomen en langs kliffen valt; 0 = uit), uSchMat = schaduwmatrix van de zon,
+  // uTrans = licht dat door blad en kussens schijnt als je tegen de zon in kijkt
+  uVolum: { value: 0 }, uVolumD: { value: 160 }, uSchMat: { value: new THREE.Matrix4() }, uTrans: { value: .5 },   // afspoeling per cel: R = geulen op de helling, G = afgezette grond aan de voet (zie erosieLaag)
 };
 export function makeErosTex(w) {
   const t = new THREE.DataTexture(new Uint8Array(w.W * w.H * 4), w.W, w.H, THREE.RGBAFormat, THREE.UnsignedByteType); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true;
@@ -90,7 +93,7 @@ const int BVOLG[8] = int[8](1, 4, 2, 0, 3, 5, 7, 6); const int BBRAAK[3] = int[3
 const float BHGRAS[8] = float[8](1., 1., 1., 1., 1., .15, .4, 1.); const float BHPHRY[8] = float[8](.6, .35, .3, .7, .4, 1., 1., 1.);
 uniform sampler2D uWeer; uniform vec2 uWeerMap; uniform float uWeerOn, uFrost;
 uniform sampler2D uKen; uniform float uKenOn, uKenKleur;
-uniform sampler2D uEros; uniform float uErosOn; uniform sampler2D uSpel; uniform float uSpelOn, uDroog, uOuder, uKlemOn; uniform vec4 uKlem;
+uniform sampler2D uEros; uniform float uErosOn; uniform float uVolum, uVolumD, uTrans; uniform mat4 uSchMat; uniform sampler2D uSpel; uniform float uSpelOn, uDroog, uOuder, uKlemOn; uniform vec4 uKlem;
 uniform float uMist, uMistTop, uMistBank; uniform vec3 uMistCol; uniform sampler2D uMistMap;
 float gAge = 1.; float gOcc = 1.;
 float h21(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p+45.32); return fract(p.x*p.y); }
@@ -430,10 +433,28 @@ const FOG_AP = /* glsl */`
   hf = .4 + 1.25*hf;
   float od = fogDensity * d * hf;
   float fogF = 1. - exp(-od*od);
-  float ap = (1. - exp(-d * uAP)) * .5;
-  float lum = dot(gl_FragColor.rgb, vec3(.299, .587, .114));
-  vec3 far = mix(vec3(lum), uSkyTop * (.55 + lum), .4);
-  gl_FragColor.rgb = mix(gl_FragColor.rgb, far, ap);
+  // luchtperspectief per kleur: blauw licht wordt het sterkst verstrooid, dus verre dingen worden blauwer en vlakker (Rayleigh);
+  // rond de zon een warme gloed van stof en vocht (Mie, sterk voorwaarts). Laag in de dalen hangt meer waas dan op de toppen (hf).
+  { vec3 T = exp(-d * uAP * hf * vec3(.62, .86, 1.3));
+    float mu = dot(dir, uSunDir), g = .7, mie = (1. - g*g) / pow(1. + g*g - 2.*g*mu, 1.5);
+    float zon = smoothstep(-.05, .15, uSunDir.y);
+    vec3 inS = uSkyTop * .75 * (1. + .35 * mu * mu) + uSunHaze * mie * .06 * zon;
+    float lum = dot(gl_FragColor.rgb, vec3(.299, .587, .114));
+    vec3 ver = mix(gl_FragColor.rgb, vec3(lum), .25 * (1. - T.g));   // verre kleuren verbleken iets
+    gl_FragColor.rgb = mix(gl_FragColor.rgb, ver * T + inS * (1. - T), .62); }
+  // lichtbundels: langs de kijklijn wordt de schaduwkaart van de zon afgetast; waar de lucht in de zon ligt, licht het stof op,
+  // waar een kruin of klif schaduw werpt, blijft het donker: zo vallen bundels door de bomen en langs de rotsen
+  #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
+  if (uVolum > 0.) {
+    float L = min(d, uVolumD), j = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))), lit = 0.;
+    for (int k = 0; k < 8; k++) { vec3 q = cameraPosition + dir * L * (float(k) + j) / 8.; vec4 sc = uSchMat * vec4(q, 1.);
+      lit += (sc.x > 0. && sc.x < 1. && sc.y > 0. && sc.y < 1. && sc.z < 1.) ? texture(directionalShadowMap[0], vec3(sc.xy, sc.z - .0015)) : 1.; }
+    lit /= 8.;
+    float mu2 = dot(dir, uSunDir), g2 = .55, ph = (1. - g2*g2) / pow(1. + g2*g2 - 2.*g2*mu2, 1.5);
+    float dens = (1. - exp(-L * .006 * hf)) * smoothstep(-.02, .12, uSunDir.y);
+    gl_FragColor.rgb += uSunHaze * uVolum * dens * ph * .22 * (lit - .35);
+  }
+  #endif
   float sunF = pow(max(dot(dir, uSunDir), 0.), 4.);
   vec3 haze = mix(fogColor, fogColor * .85 + uSunHaze * .3, sunF);
   gl_FragColor.rgb = mix(gl_FragColor.rgb, haze, fogF);
@@ -549,7 +570,12 @@ export function patch(material, { terrain = false, fade = null, tree = false, in
           float side = .45 + .55*max(0., -dot(nx, sx));
           float facing = (1. - max(n.y, 0.)) * side + max(-n.y, 0.)*.6;
           totalEmissiveRadiance += diffuseColor.rgb * uBounce * facing * gOcc;
-        }`);
+        }
+        ${tree ? `if (uTrans > 0. && vMat > 29.5 && vMat < 36.5 && !(vMat > 30.5 && vMat < 31.5)) {   // doorschijnend blad: tegen de zon in licht het blad geelgroen op, het sterkst aan de randen
+          vec3 Vc = normalize(cameraPosition - vWP), n = normalize(vWN);
+          float t = pow(max(0., dot(Vc, -normalize(uSunDir + n * .35))), 4.) * smoothstep(-.02, .2, uSunDir.y);
+          totalEmissiveRadiance += diffuseColor.rgb * vec3(1.05, 1.25, .55) * uSunHaze * t * uTrans * (.35 + .65 * (1. - abs(dot(n, Vc)))) * (.3 + .9 * smoothstep(.3, .75, vn(vWP.xz * 2.7 + vWP.y * 2.1)));   // vlekkerig: dunne plekken in de kruin lichten op
+        }` : ''}`);
   };
   const prev = material.onBeforeCompile;
   material.onBeforeCompile = sh => { prev(sh); sh.fragmentShader = sh.fragmentShader.replace('#include <fog_fragment>', FOG_AP); };

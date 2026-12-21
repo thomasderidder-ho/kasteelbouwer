@@ -404,3 +404,9 @@ Thomas: de bloemen leken 'Perzische verspetters'. Oorzaak: overal stippen in vie
 - buildProps: de 7-halmenplukjes 'gras' zijn weg. Phrygana: groepjes van 2-5 kussens (M.KUSSEN 36, gespikkelde textuur in de shader), zelfde grens als de grondsoort. Grasland: enkel textuur.
 - Nevel van het onbekende land: uKenKleur, API B.nevelKleur(v) 0 grijswit … .5 standaard … 1 bijna volle kleur.
 - Woningen (bouwplaats 'huis' en versiering): 5,8 × 4,7 m (was 4,4 × 3,6), hoogte 2,8 m blijft. Een huis reikt tot ~3,7 m van het midden: de 6 buurcellen vrijhouden.
+
+## De tijd in de proefscène, afspoeling, sfeer (21 dec)
+- Proefscène, groep 'De tijd' bovenaan: Week van het jaar (48 weerweken, met het weer van die week), Jaren 0-150 (enkel vooruit rekenen; terug = eiland opnieuw opbouwen), Tempo + '▶ Laat de tijd lopen'. Vervangt de oude Seizoen-schuif en de +1/+10-knoppen.
+- beeld.js `B.tijd`: jaar, type(j) ('nat'|'normaal'|'droog'|'droogte', keten uit weer.jaarType), verder(o), naar(j, o{begrazing}). Per jaar: groei.jaar({regen uit het jaartype}), erosieJaar, ingreep.jaar(j); verwering muren uOuder += jaren/25; het weer van elke week volgt het jaar (weerJaar). In de proefscène blijven nieuwe planten binnen de uitsnede.
+- Afspoeling (eigen inschatting, niet gemeten): per cel W.erosie/W.afzet 0..1; snelheid ∝ regen^1.6 × helling × kaalheid² × (1 + begrazing/betreding/vers werk); gras, kruiden, kussens (.72) en terrassen (×.1) houden grond vast; herstel als het land dichtgroeit. Shader erosieLaag: geultjes de helling af, terra rossa, afzetwaaier aan de voet (textuur uEros).
+- Luchtperspectief: extinctie per kleur (Rayleigh, blauw sterkst) + voorwaartse Mie-gloed rond de zon, sterker in de dalen. Lichtbundels uVolum: 8 tikken in de schaduwkaart van de zon langs de kijklijn (desktop .6, gsm 0). Doorschijnend blad uTrans .4: tegen de zon in licht blad en kussens vlekkerig geelgroen op. API B.beeldTechniek({bundels, blad}).
