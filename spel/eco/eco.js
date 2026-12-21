@@ -182,7 +182,19 @@ export const WENS = {
 };
 export const MAXWENS = 3;
 /* koelte: gespaard bos dicht bij het dorp (hoogstens +0,08 rust) */
-export function koelte(s) { let n = 0; for (const [i, u] of s.cellen) if (u === 'gespaard' && s.dist[i] <= 8) n++; return Math.min(.08, n * .01); }
+/* de dorpsboom: elke soort geeft iets anders, en pas als hij groot genoeg is (jaren = waar het voordeel vol is)
+   koelte = schaduw op het plein (rust), eten = vruchten of peulen per oogst (per mens), munten = olie of zijde voor de handel per herfst */
+export const BOOM = {
+  steeneik: { koelte: .05, jaren: 25, gunst: 'Schaduw het hele jaar, ook in de winter groen.' },
+  plataan: { koelte: .07, jaren: 12, water: true, gunst: 'Groeit snel en geeft de meeste schaduw: goed voor een jaarmarkt. Wil water dichtbij.' },
+  moerbei: { koelte: .03, eten: .06, munten: 1, jaren: 8, gunst: 'Bessen in de zomer, en blad voor zijderupsen: wat zijde voor de handel.' },
+  johannesbrood: { koelte: .04, eten: .08, jaren: 20, gunst: 'Traag, maar dan peulen voor mens en dier, ook in droge jaren.' },
+  olijf: { koelte: .02, munten: 3, jaren: 15, gunst: 'Weinig schaduw, maar olie om te ruilen. Kan tegen droogte.' },
+};
+export function boomJaren(s) { return s.boom == null ? 0 : Math.max(0, s.jaar + (s.seizoen - 2) / 4 - (s.boomJaar ?? s.jaar)); }
+export function boomGunst(s) { const B = BOOM[s.boomSoort || 'steeneik']; if (s.boom == null || !B) return { koelte: 0, eten: 0, munten: 0 }; const f = Math.min(1, boomJaren(s) / B.jaren);
+  return { koelte: (B.koelte || 0) * f, eten: (B.eten || 0) * Math.max(0, f - .3) / .7, munten: (B.munten || 0) * (f >= .5 ? f : 0) }; }
+export function koelte(s) { let n = 0; for (const [i, u] of s.cellen) if (u === 'gespaard' && s.dist[i] <= 8) n++; return Math.min(.08, n * .01) + boomGunst(s).koelte; }
 export function wensen(s) {
   // de dringendste eerst; de bewoners vragen hoogstens MAXWENS dingen tegelijk
   const o = [], m = s.mensen, v = s.voorraad, wz = s.welzijn, plein = s.mem?.plein || s.gebouwen.plein;

@@ -102,6 +102,7 @@ export function seizoenEinde(s, opt = {}) {
   if (s.seizoen === 2) s.wensen = E.wensen(s);
   for (const k of s.kroniek.slice(k0)) gebeurt.push({ soort: 'kroniek', wat: k.wat, aard: soortVan(k.wat) });
   if (z === 3) gebeurt.push({ soort: 'oogst' });
+  { const bg = E.boomGunst(s); if (z === 3 && bg.eten > 0) s.voorraad.graan = (s.voorraad.graan || 0) + bg.eten * s.mensen; if (z === 0 && bg.munten > 0) s.munten = (s.munten || 0) + bg.munten; }
   const bij = Math.round(s.mensen) - Math.round(mensen0); if (bij > 0) gebeurt.push({ soort: 'groei', n: bij });
   if (s.seizoen === 3) H.weg(s);   // het schip vaart weg met de handelaars
   if (s.seizoen === 2) { const sch = lenteSchip(s); gebeurt.push({ soort: 'schip', ...sch, handel: H.komen(s) }); if (sch.wil > sch.n) gebeurt.push({ soort: 'geenPlaats', n: sch.wil - sch.n });
@@ -121,6 +122,7 @@ export function plekFout(s, soort, i, ctx = {}) {
   if (i < 0 || k === K.ZEE || k === K.RIVIER || VAST.has(k)) return 'Daar staat al iets of het is water.';
   if ((ctx.ruines || []).includes(i)) return 'Daar liggen de oude muren.';
   if (s.boom != null && hd(s.boom, i) <= 1 && !BW.PLAN[soort]?.land) return 'Daar groeit de dorpsboom: hij heeft ruimte nodig.';
+  if (s.pleinVrij?.includes(i) && !BW.PLAN[soort]?.land && !['plein', 'kapel', 'fontein', 'markt', 'weg', 'pad'].includes(soort)) return 'Hier blijft het plein rond de dorpsboom vrij. Daar komen later de jaarmarkten.';
   if (s.dist[i] > 26) return 'Te ver van het dorp.';
   if (s.projecten.some(p => (p.fase !== 'klaar' || BW.PLAN[p.soort].vast) && (p.cellen.includes(i) || p.werf === i))) return 'Daar wordt al gebouwd.';
   if (i === s.c) return 'Dat is het plein.';
