@@ -2,7 +2,8 @@
    Geen vaste animaties maar regels: elk soort bouwwerk weet uit welke delen het bestaat en in welke volgorde die
    ontstaan. De voortgang (0..1) zegt hoe ver het werk is; de regels tekenen wat er op dat moment staat.
      api.bouwplaats.zet([{ id, soort, cellen | lijn, cel, hoek, voortgang, fase, materiaal, wacht, werkers }])
-       soort: hut, huis, tuinmuur, veldmuur, omheining, put, terras, graanschuur, stortbak, kalkoven, stadsmuur, toren, kade, trap, zigzag, windmolen
+       soort: hut, huis, tuinmuur, veldmuur, omheining, put, terras, graanschuur, stortbak, kalkoven, stadsmuur, toren, kade, trap, zigzag, windmolen, smidse
+         smidse: half open, esse met gloed (vuur: false dooft ze). Rituelen: eerste steen met buren (begin van 'bouwen' of ritueel: 'eerste steen'), krans op het dak bij het afwerken (blijft bij 'klaar' met krans: true); ritueel: false zet ze uit
          huis (klaar): wit, upgrades, groei, karakter: zie 'het huis groeit' verderop; windmolen: hoek = waar de wieken naar kijken (standaard de wind), zeilen 0/1
          trap: cellen = een rij cellen met hoogteverschil; treden van onder naar boven, in rots uitgehakt of gestapeld (wangen vanaf kunde .5)
          zigzag: cellen = een rij cellen de helling op; een pad in haarspeldbochten met keermuurtjes, plaveisel vanaf kunde .7
@@ -22,6 +23,11 @@ export function maakBouwplaatsen({ THREE, V, W, terr, scene, mat }) {
   const groep = new THREE.Group(); groep.name = 'bouwplaatsen'; scene.add(groep);
   const werkers = V.buildLopers(W, terr, 80); groep.add(werkers.group);
   const per = new Map(); let lijst = [];
+  // zachte gloed: een radiaal verloop als textuur (geen harde bol), als sprite in de esse en boven de schouw, als vlek op de grond
+  const ZACHT = (() => { const cv = document.createElement('canvas'); cv.width = cv.height = 64; const cx = cv.getContext('2d'), gr = cx.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.35, 'rgba(255,255,255,.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); cx.fillStyle = gr; cx.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(cv); })();
+  const GLOED_MAT = new THREE.SpriteMaterial({ map: ZACHT, color: 0xff7a2a, transparent: true, opacity: .8, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
+  const VLEK_GEO = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), VLEK_MAT = new THREE.MeshBasicMaterial({ map: ZACHT, color: 0xff8a3a, transparent: true, opacity: .3, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
   const gy = (x, z) => V.terrainY(W, terr, x, z);
   const KL = { steen: PAL.kalk.clone().lerp(PAL.rots, .4), raap: PAL.rots.clone().lerp(PAL.kalk, .3), hout: PAL.hout.clone(), riet: C('#c2a865'), leem: C('#b07a52'), kalk: C('#efebe2'), takken: C('#8a6a44'), zand: C('#d8c49a'), touw: C('#efe2c2'), aarde: PAL.aarde.clone() };
   const hh = k => ((Math.imul((k | 0) + 1, 2654435761) >>> 0) % 10000) / 10000;
@@ -135,7 +141,7 @@ export function maakBouwplaatsen({ THREE, V, W, terr, scene, mat }) {
     const g = new Geo(), R = (() => { let a = (p.id * 7919 + 17) >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; })();
     const ku = Math.max(0, Math.min(1, p.kunde ?? .6)), ruw = 1 - ku, ri = p.richting || '', mortel = ri === 'kalk' && ku > .3;
     const fase = p.fase || 'bouwen', v = fase === 'klaar' ? 1 : fase === 'bouwen' ? Math.max(0, Math.min(1, p.voortgang || 0)) : 0, mat = p.materiaal || {};
-    const [mx, mz] = middenVan(p), werk = [];   // werk: plekken waar iemand staat te werken [x, z, hoek, soort]
+    const [mx, mz] = middenVan(p), werk = []; let gloedPlek = null;   // werk: plekken waar iemand staat te werken [x, z, hoek, soort]
     const lijn = lijnVan(p), uitzet = fase === 'uitzetten' || fase === 'aanvoer';
     // hopen op de werf: naast het werk, weg van de lijn
     const werfXZ = p.werf != null ? [W.cx(p.werf), W.cz(p.werf)] : [mx + 3.2 * Math.cos(p.id), mz + 3.2 * Math.sin(p.id)];
@@ -235,6 +241,37 @@ export function maakBouwplaatsen({ THREE, V, W, terr, scene, mat }) {
       if (fs > 0) for (let l = 0; l < Math.ceil(fs * 3); l++) for (let k = 0; k < 10; k++) { const a = (k + (l % 2) * .5) / 10 * 6.283; g.box(mx + Math.cos(a) * 1.0, mz + Math.sin(a) * 1.0, y + l * .27 - .05, y + l * .27 + .25, .62, .38, a + Math.PI / 2, KL.steen.clone().multiplyScalar(.88 + R() * .2), M.DROOG, [0, 99]); }
       if (fw > 0) { for (const s of [-1, 1]) if (fw > (s < 0 ? 0 : .3)) paal(g, mx + s * 1.15, mz, 1.9, .14); if (fw > .6) balk(g, [mx - 1.2, y + 1.6, mz], [mx + 1.2, y + 1.6, mz], .16, KL.hout); if (fw >= 1) { balk(g, [mx, y + 1.6, mz], [mx, y + .9, mz], .02, KL.touw); g.box(mx, mz, y + .6, y + .9, .3, .3, 0, KL.hout, M.HOUT, [0, 99]); } }
       if (v > 0 && v < 1) for (let k = 0; k < Math.min(2, p.werkers ?? 2); k++) werk.push([mx + (k ? -1.7 : 1.7), mz + .3, k ? 0 : Math.PI, v < .3 ? 'graven' : 'metselen']);
+    } else if (S === 'smidse') {
+      // smidse: half open (achter- en zijmuren van steen, voorkant op twee palen), een lessenaarsdak, de esse met een stenen kap en schouw,
+      // een aambeeld op een eikenstronk, een blaasbalg van leer en een waterbak; 's avonds gloeit de esse (zie gloed)
+      const y = gy(mx, mz), an = p.hoek || 0, ca = Math.cos(an), sa = Math.sin(an), P = (u, w2) => [mx + u * ca - w2 * sa, mz + u * sa + w2 * ca], fw = 4.8, fd = 3.8, H = 2.5;
+      const fm = Math.min(1, v / .65), fdak = Math.max(0, Math.min(1, (v - .65) / .2)), af = v >= .999;
+      const cel0 = p.cel ?? V.heightAt(W, terr, mx, mz).i, steen = (V.rockCol ? V.rockCol(W.geo[cel0]) : KL.raap.clone()).lerp(C('#c9b48e'), .35);
+      { const lum = steen.r * .3 + steen.g * .55 + steen.b * .15; if (lum < .16) steen.lerp(C('#8c8478'), .4); }
+      const hk = [P(-fw / 2, -fd / 2), P(fw / 2, -fd / 2), P(fw / 2, fd / 2), P(-fw / 2, fd / 2)];
+      if (uitzet) { for (const [x, z] of hk) paal(g, x, z, .6, .07); for (let k = 0; k < 4; k++) touw(g, hk[k], hk[(k + 1) % 4], .45); }
+      if (v > 0) voet(g, [P(-fw / 2 - .3, -fd / 2 - .3), P(fw / 2 + .3, -fd / 2 - .3), P(fw / 2 + .3, fd / 2 + .3), P(-fw / 2 - .3, fd / 2 + .3)], y);
+      for (const [A, B, h] of [[hk[1], hk[2], H], [hk[2], hk[3], H + .5], [hk[3], hk[0], H]]) muurStuk(g, A[0], A[1], B[0], B[1], fm, h, .5, steen, false, R, M.DROOG, ruw * .8, mortel);
+      if (fdak > 0) { for (const u of [-fw / 2 + .15, fw / 2 - .15]) { const [x, z] = P(u, -fd / 2 + .1); g.box(x, z, y - .1, y + H - .05, .2, .2, an, KL.hout, M.HOUT, [0, 99]); }
+        balk(g, [...P(-fw / 2 - .3, -fd / 2 + .1)].flatMap((q, i) => i === 0 ? [q, y + H] : [q]), [...P(fw / 2 + .3, -fd / 2 + .1)].flatMap((q, i) => i === 0 ? [q, y + H] : [q]), .2, KL.hout);
+        const nb = Math.ceil(fdak * 6); for (let q = 0; q < nb; q++) { const u = -fw / 2 + .25 + q * (fw - .5) / 5, A = P(u, -fd / 2 - .5), B = P(u, fd / 2 + .3); balk(g, [A[0], y + H + .05, A[1]], [B[0], y + H + .55, B[1]], .14, KL.hout); }
+        if (fdak > .6) { const roof = PAL.dak.clone().lerp(KL.leem, .4), A = P(-fw / 2 - .4, -fd / 2 - .6), B = P(fw / 2 + .4, -fd / 2 - .6), Cc = P(fw / 2 + .4, fd / 2 + .4), D = P(-fw / 2 - .4, fd / 2 + .4); g.ref = [mx, y, mz];
+          g.quad([A[0], y + H + .14, A[1]], [B[0], y + H + .14, B[1]], [Cc[0], y + H + .66, Cc[1]], [D[0], y + H + .66, D[1]], roof, M.LEEMDAK, [0, 99], roof, y + H); g.ref = null; } }
+      // de esse in de achterhoek, met een kap en een schouw door het dak
+      if (fm >= 1) { const [ex, ez] = P(fw / 2 - .85, fd / 2 - .8);
+        g.box(ex, ez, y - .1, y + .85, 1.3, 1.2, an, steen.clone().multiplyScalar(.9), M.DROOG, [0, 99]);
+        g.box(ex, ez, y + .85, y + .9, 1.0, .9, an, C('#2a221d'), M.GAT, [0, 99]);   // as en kolen (de gloed komt erbovenop)
+        g.prism([P(fw / 2 - .15, fd / 2 - .1), P(fw / 2 - 1.55, fd / 2 - .1), P(fw / 2 - 1.3, fd / 2 - 1.45), P(fw / 2 - .25, fd / 2 - 1.45)], y + 1.75, y + 2.05, steen.clone().multiplyScalar(.85), M.DROOG, [0, 99], {});
+        const [sx, sz] = P(fw / 2 - .7, fd / 2 - .5); g.box(sx, sz, y + 2.05, y + H + 1.6, .55, .55, an, steen.clone().multiplyScalar(.8), M.DROOG, [0, 99]);
+        if (af) { const [bx, bz] = P(fw / 2 - 1.9, fd / 2 - .6); g.box(bx, bz, y + .5, y + .85, .8, .5, an + .3, C('#6a4a32'), M.HOUT, [0, 99]); balk(g, [bx, y + .7, bz], [...P(fw / 2 - 1.45, fd / 2 - .7)].flatMap((q, i) => i === 0 ? [q, y + .8] : [q]), .08, KL.hout);   // blaasbalg
+          const [ax, az] = P(.2, -.1), ay = gy(ax, az); g.prism(Array.from({ length: 8 }, (_, q) => [ax + Math.cos(q * .785) * .32, az + Math.sin(q * .785) * .32]), ay - .05, ay + .55, C('#6b5440'), M.HOUT, [0, 99], {});
+          g.box(ax, az, ay + .55, ay + .8, .62, .22, an, C('#3a3a3c'), M.HOUT, [0, 99]); g.box(ax + ca * .38, az + sa * .38, ay + .68, ay + .8, .2, .1, an, C('#3a3a3c'), M.HOUT, [0, 99]);   // aambeeld met hoorn
+          const [tx, tz] = P(-fw / 2 + .9, fd / 2 - .55); g.box(tx, tz, y - .05, y + .55, 1.2, .55, an, steen.clone().multiplyScalar(.9), M.DROOG, [0, 99]); g.box(tx, tz, y + .5, y + .52, 1.0, .38, an, C('#4a6470'), M.HOUT, [0, 99]);   // waterbak
+          for (let k = 0; k < 4; k++) { const [rx, rz] = P(-fw / 2 + .45 + k * .18, fd / 2 - .3); g.box(rx, rz, y + 1.2, y + 1.9 - k * .1, .04, .04, 0, C('#4a4a4c'), M.HOUT, [0, 99]); }   // gereedschap aan de muur
+          for (let k = 0; k < 6; k++) { const [hx, hz] = P(-fw / 2 - .9, -fd / 2 + .8 + k * .3); balk(g, [hx - .5, y + .1 + (k % 2) * .2, hz], [hx + .5, y + .1 + (k % 2) * .2, hz], .14, KL.hout.clone().multiplyScalar(.7)); }   // houtskool en hout
+          const [vx, vz] = P(fw / 2 - 1.2, -fd / 2 - 1.2), [cx3, cz3] = P(fw / 2 - .7, fd / 2 - .5);
+          gloedPlek = [[ex, y + 1.05, ez, 1.6, 'bol'], [vx, gy(vx, vz) + .12, vz, 2.6, 'vlek'], [cx3, y + H + 1.8, cz3, .7, 'bol']]; } }
+      if (v > 0 && v < 1) for (let k = 0; k < (p.werkers ?? 3); k++) { const [x, z] = P(-fw / 2 + k * 1.6, -fd / 2 - 1.3); werk.push([x, z, an + Math.PI / 2, fm < 1 ? 'metselen' : 'hakken']); }
     } else if (S === 'windmolen') {
       // windmolen op een kaap of rug: een ronde, gewitte toren van breuksteen, een kegeldak van riet op een draaikrans, acht roeden met driehoekige zeilen
       const y = gy(mx, mz), an = p.hoek ?? Math.atan2(-(W.wind?.[1] ?? 1), -(W.wind?.[0] ?? 0)), r = 2.1, Ht = 5.6, fm = Math.min(1, v / .7), fdak = Math.max(0, Math.min(1, (v - .7) / .15)), fz = Math.max(0, (v - .85) / .15);
@@ -317,7 +354,21 @@ export function maakBouwplaatsen({ THREE, V, W, terr, scene, mat }) {
       if (v > 0 && v < 1) for (let k = 0; k < (p.werkers ?? 3); k++) { const [ax, az] = hoeken[k % 4], [bx, bz] = hoeken[(k + 1) % 4], a2 = Math.atan2(bz - az, bx - ax), out = [Math.sin(a2), -Math.cos(a2)]; werk.push([(ax + bx) / 2 + out[0] * 1.2, (az + bz) / 2 + out[1] * 1.2, a2 - Math.PI / 2, v > .72 && v < .92 ? 'hakken' : 'metselen']); }
     }
     if (fase === 'uitzetten' && !werk.length) werk.push([mx + 1.5, mz + 1.5, 0, 'graven']);
-    return { geo: g.geometry(), werk, werf: werfXZ };
+    // bouwrituelen (gebouwen met een dak): bij de eerste steen staan de buren rond de hoek, met brood en een kruik wijn op de steen;
+    // als het dak dicht is, komt er een groene tak met linten op de nok (de krans), tot het spel krans: false zet of het huis afhaalt
+    const RIT = { huis: 1, graanschuur: 1, smidse: 1, kalkoven: 0, toren: 1, windmolen: 1, stortbak: 0 };
+    if (RIT[S] && p.cel != null && (p.ritueel ?? true)) { const y0 = gy(mx, mz), an0 = p.hoek || 0;
+      if ((fase === 'bouwen' && v < .06) || p.ritueel === 'eerste steen') { const hx = mx + Math.cos(an0) * 2.2 - Math.sin(an0) * -1.6, hz = mz + Math.sin(an0) * 2.2 + Math.cos(an0) * -1.6, hy = gy(hx, hz);
+        g.box(hx, hz, hy - .1, hy + .35, .6, .45, an0, KL.steen.clone().multiplyScalar(1.05), M.DROOG, [0, 99]);
+        g.prism(Array.from({ length: 8 }, (_, q) => [hx + .12 + Math.cos(q * .785) * .1, hz + Math.sin(q * .785) * .1]), hy + .35, hy + .62, C('#b0643c'), M.HOUT, [0, 99], {});
+        g.prism(Array.from({ length: 8 }, (_, q) => [hx - .14 + Math.cos(q * .785) * .13, hz + Math.sin(q * .785) * .13]), hy + .35, hy + .44, C('#c89a5a'), M.HOUT, [0, 99], {});
+        for (let k = 0; k < 4; k++) { const a = k * 1.5 + .4; werk.unshift([hx + Math.cos(a) * 1.5, hz + Math.sin(a) * 1.5, a + Math.PI, 'praten']); } }
+      const hDak = { huis: 3.4, graanschuur: 4.8, smidse: 3.3, toren: 7.4, windmolen: 7.9 }[S] + (S === 'huis' && (p.upgrades || []).includes('verdieping') ? 2.7 : 0);
+      if (v >= .93 && (fase !== 'klaar' || p.krans)) { const kx = mx, kz = mz, ky = y0 + hDak, tak = C('#5f7a3a');
+        g.box(kx, kz, ky - .3, ky + 1.1, .06, .06, 0, KL.hout, M.HOUT, [0, 99]);
+        for (let k = 0; k < 7; k++) { const a = k * .9, r = .25 + (k % 3) * .08; g.box(kx + Math.cos(a) * r * .6, kz + Math.sin(a) * r * .6, ky + .55 + k * .07, ky + .75 + k * .07, .3, .12, a, tak.clone().multiplyScalar(.85 + (k % 3) * .12), M.LOOF, [0, 99]); }
+        for (let k = 0; k < 3; k++) { const a = k * 2.1 + .3, col = C(['#c8283a', '#e8d070', '#3f6f8f'][k]); g.box(kx + Math.cos(a) * .12, kz + Math.sin(a) * .12, ky + .35, ky + 1.0, .03, .08, a, col, M.HOUT, [0, 99]); } } }
+    return { geo: g.geometry(), werk, werf: werfXZ, gloed: gloedPlek };
   }
 
   /* ---------- het huis groeit en krijgt de stand van het dorp ----------
@@ -489,15 +540,17 @@ export function maakBouwplaatsen({ THREE, V, W, terr, scene, mat }) {
     return [...set]; }
 
   /* ---------- bijhouden ---------- */
-  function sleutel(p) { return [p.soort, p.fase, Math.round((p.voortgang || 0) * 80), Object.entries(p.materiaal || {}).map(([k, f]) => k + Math.round(f * 12)).join(','), (p.cellen || []).join('.'), (p.lijn || []).flat().map(x => x.toFixed(1)).join('.'), p.cel, p.hoek, p.werkers, Math.round((p.kunde ?? .6) * 10), p.richting || '', p.metKind || 0, p.wit ?? '', (p.upgrades || []).join(','), p.groei || 0, p.karakter || '', p.zeilen ?? ''].join('|'); }
+  function sleutel(p) { return [p.soort, p.fase, Math.round((p.voortgang || 0) * 80), Object.entries(p.materiaal || {}).map(([k, f]) => k + Math.round(f * 12)).join(','), (p.cellen || []).join('.'), (p.lijn || []).flat().map(x => x.toFixed(1)).join('.'), p.cel, p.hoek, p.werkers, Math.round((p.kunde ?? .6) * 10), p.richting || '', p.metKind || 0, p.wit ?? '', (p.upgrades || []).join(','), p.groei || 0, p.karakter || '', p.zeilen ?? '', p.krans ? 1 : 0, p.ritueel ?? '', p.vuur ?? ''].join('|'); }
   function zet(nieuw) {
     lijst = nieuw.slice(); const ids = new Set(nieuw.map(p => p.id));
-    for (const [id, o] of per) if (!ids.has(id)) { groep.remove(o.mesh); o.mesh.geometry.dispose(); per.delete(id); }
+    for (const [id, o] of per) if (!ids.has(id)) { groep.remove(o.mesh); if (o.gloed) groep.remove(o.gloed); o.mesh.geometry.dispose(); per.delete(id); }
     for (const p of nieuw) {
       const k = sleutel(p), oud = per.get(p.id); if (oud && oud.k === k) { oud.p = p; continue; }
       const r = teken(p);
       if (oud) { oud.mesh.geometry.dispose(); oud.mesh.geometry = r.geo; Object.assign(oud, { k, p, werk: r.werk, werf: r.werf }); }
       else { const mesh = new THREE.Mesh(r.geo, mat); mesh.castShadow = mesh.receiveShadow = true; mesh.userData.pick = 'bouwplaats'; mesh.userData.id = p.id; groep.add(mesh); per.set(p.id, { k, p, mesh, werk: r.werk, werf: r.werf }); }
+      const o2 = per.get(p.id); if (o2.gloed) { groep.remove(o2.gloed); o2.gloed = null; }
+      if (r.gloed && (p.vuur ?? true)) { const gg = new THREE.Group(); for (const [x, yy, z, sch, vorm] of r.gloed) { const gm = vorm === 'vlek' ? new THREE.Mesh(VLEK_GEO, VLEK_MAT) : new THREE.Sprite(GLOED_MAT); gm.position.set(x, yy, z); gm.userData.s = sch; gm.scale.setScalar(sch); gg.add(gm); } gg.userData.zaad = p.id; groep.add(gg); o2.gloed = gg; }
     }
     // werkers: aan het werk op het front, of bij de hopen als het werk stilligt
     const L = []; let n = 0;
@@ -508,8 +561,10 @@ export function maakBouwplaatsen({ THREE, V, W, terr, scene, mat }) {
     }
     werkers.zet(L);
   }
-  function weg(id) { const o = per.get(id); if (!o) return; groep.remove(o.mesh); o.mesh.geometry.dispose(); per.delete(id); zet(lijst.filter(p => p.id !== id)); }
-  function update(dt, t) { werkers.update(dt, t); }
+  function weg(id) { const o = per.get(id); if (!o) return; groep.remove(o.mesh); if (o.gloed) groep.remove(o.gloed); o.mesh.geometry.dispose(); per.delete(id); zet(lijst.filter(p => p.id !== id)); }
+  // de gloed van de esse: een zachte, flakkerende bol licht (opgeteld bij wat erachter ligt, dus 's avonds het sterkst zichtbaar)
+  function update(dt, t) { werkers.update(dt, t);
+    for (const o of per.values()) if (o.gloed) { const z = o.gloed.userData.zaad, f = .75 + .18 * Math.sin(t * 7.3 + z) + .1 * Math.sin(t * 17.1 + z * 3) + (Math.sin(t * .9 + z) > .7 ? .25 : 0); for (const m of o.gloed.children) m.scale.setScalar(m.userData.s * (.6 + .4 * f)); } }
   function wis() { zet([]); }
   return { groep, zet, weg, wis, update, plot, get lijst() { return lijst; }, werkers };
 }
