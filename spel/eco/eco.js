@@ -333,7 +333,7 @@ export function seizoen(s) {
   s.seizoen = (z + 1) % 4; if (s.seizoen === 0) s.jaar++;
   // lente: het schip komt; wie wilde vertrekken, gaat mee. Ging het intussen beter, dan blijft een deel.
   s.vertrokken = 0;
-  if (s.seizoen === 2 && s.wilWeg > .5) { const blijft = (s.honger || 0) < .02 && (s.dorst || 0) < .02 && (s.koud || 0) < .1 ? .5 : 0, n = Math.round(s.wilWeg * (1 - blijft)); s.wilWeg = 0;
+  if (s.seizoen === 2 && s.wilWeg > .5) { const blijft = (s.honger || 0) < .02 && (s.dorst || 0) < .02 && (s.koud || 0) < .1 ? .5 : 0, n = Math.min(Math.round(s.wilWeg * (1 - blijft)), Math.max(1, Math.round(s.mensen * .2))); s.wilWeg = 0; // hoogstens een vijfde per schip: een slecht jaar moet je te boven kunnen komen
     if (n > 0) { s.mensen = Math.max(1, s.mensen - n); s.weg += n; s.vertrokken = n; s.kroniek.push({ jaar: s.jaar, wat: `${n} mensen vertrekken met het schip (${s.wegReden || 'te zwaar leven'})` }); } }
 }
 const akkers = s => { let n = 0; for (const u of s.cellen.values()) n += u === 'akker'; return n; };

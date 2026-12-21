@@ -725,7 +725,7 @@ function verwerk(gebeurt) {
       const nh = g.handel?.lijst.length || 1, wieH = nh === 1 ? 'een handelaar' : `${nh} handelaars`;
       melding(g.n ? `Het schip is terug, met nieuws, ${wieH} en ${g.n} nieuwe mensen.` : `Het schip is terug. Het brengt nieuws van de overkant en ${wieH}.`);
       zetKramen(s); advies('handel', 'De handelaars staan aan de kade. Tik op ⚖ om te ruilen of iets te verkopen.', landing); }
-    else if (g.soort === 'vertrek') { G.vertrek = { n: g.n, dagen: 4 }; melding(`${g.n === 1 ? 'Eén bewoner neemt' : `${g.n} bewoners nemen`} afscheid en vaart mee terug naar de overkant.`); }
+    else if (g.soort === 'vertrek') { G.vertrek = { n: g.n, dagen: 4 }; melding(`${g.n === 1 ? 'Eén bewoner neemt' : `${g.n} bewoners nemen`} afscheid en ${g.n === 1 ? 'vaart' : 'varen'} mee terug naar de overkant.`); }
   }
 }
 /* een nieuw van de zes seizoenen: even stil, zeggen wat er nu te doen is, en dan plannen */
