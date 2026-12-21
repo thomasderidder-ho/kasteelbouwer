@@ -15,7 +15,7 @@ export const PAL = {
   gras: C('#B8B07E'), weide: C('#A3A874'), pad: C('#D2C2A0'), plein: C('#D6C9AE'),
 };
 // materiaalnummers voor de shader
-export const M = { GRAS: 0, PHRY: 1, ROTSTOP: 2, AARDE: 3, PAD: 4, PLAVEI: 5, GRIND: 6, ZAND: 7, HOFVLOER: 8, ROTSWAND: 10, DROOG: 11, BERM: 12, METSEL: 13, BOSSAGE: 14, BASALT: 15, PLEISTER: 16, KALKWIT: 17, LEEMDAK: 18, HOUT: 19, GAT: 20, AKKER: 9, GROEF: 21, BRAAK: 22, TUIN: 23, ZOUT: 24, LOOF: 30, STAM: 31, BLOEI_Z: 32, BLOEI_L: 33, BLAD_VAL: 35 };
+export const M = { GRAS: 0, PHRY: 1, ROTSTOP: 2, AARDE: 3, PAD: 4, PLAVEI: 5, GRIND: 6, ZAND: 7, HOFVLOER: 8, ROTSWAND: 10, DROOG: 11, BERM: 12, METSEL: 13, BOSSAGE: 14, BASALT: 15, PLEISTER: 16, KALKWIT: 17, LEEMDAK: 18, HOUT: 19, GAT: 20, AKKER: 9, GROEF: 21, BRAAK: 22, TUIN: 23, ZOUT: 24, KUSSEN: 36, LOOF: 30, STAM: 31, BLOEI_Z: 32, BLOEI_L: 33, BLAD_VAL: 35 };
 
 /* ---------- gedeelde uniforms en shaderpatch ---------- */
 const PAL0 = Object.fromEntries(Object.entries(PAL).map(([k, v]) => [k, v.clone()]));
@@ -31,7 +31,7 @@ export const U = {
   // het weer op het land (weer.js): R sneeuw, G overstroomd water, B verse modder, A groen (bodemvocht + slib); per cel, één texel per cel
   uWeer: { value: null }, uWeerMap: { value: new THREE.Vector2(1, 1) }, uWeerOn: { value: 0 }, uFrost: { value: 0 }, uStorm: { value: 0 },
   // wat de bewoners van het eiland kennen (spel): R 0 onbekend, 128 gezien, 255 goed gekend; één texel per cel
-  uKen: { value: null }, uKenOn: { value: 0 },
+  uKen: { value: null }, uKenOn: { value: 0 }, uKenKleur: { value: .5 },
   // het spel op de grond: R verkeer (vertrapt gras, 0..1), G nat rond een bron (blijft groen, ook in de zomer), B vers werk dat verweert (ingreep.jaar)
   uSpel: { value: null }, uSpelOn: { value: 0 }, uZomerDroog: { value: 0 },
   // droogte 0..1: de grond verdort en barst open (klei en aarde, uSpel A = barstgevoeligheid per cel); uOuder = extra ouderdom (generaties) voor de verwering
@@ -82,7 +82,7 @@ const float BVER[8] = float[8](.55, .75, .6, .55, .3, .4, .15, .25);
 const int BVOLG[8] = int[8](1, 4, 2, 0, 3, 5, 7, 6); const int BBRAAK[3] = int[3](2, 1, 4);
 const float BHGRAS[8] = float[8](1., 1., 1., 1., 1., .15, .4, 1.); const float BHPHRY[8] = float[8](.6, .35, .3, .7, .4, 1., 1., 1.);
 uniform sampler2D uWeer; uniform vec2 uWeerMap; uniform float uWeerOn, uFrost;
-uniform sampler2D uKen; uniform float uKenOn;
+uniform sampler2D uKen; uniform float uKenOn, uKenKleur;
 uniform sampler2D uSpel; uniform float uSpelOn, uDroog, uOuder, uKlemOn; uniform vec4 uKlem;
 uniform float uMist, uMistTop, uMistBank; uniform vec3 uMistCol; uniform sampler2D uMistMap;
 float gAge = 1.; float gOcc = 1.;
@@ -122,6 +122,45 @@ vec3 rubble(vec3 c, vec2 q, float sz, float m, float fw, float stretch){
   shade *= .94 + .1*smoothstep(.1, .5, edge);
   return c * mix(1., mix(shade, .64, joint), fade);
 }
+// lage massa (phrygana, droog grasland): geen losse sprieten maar kussens en pollen die tegen elkaar aan groeien, met kale grond
+// en grind ertussen. Zoals in de garrigue en de tuinen van Olivier Filippi: een mozaïek van bolle vormen in grijsgroen, olijf en brons,
+// dicht in de holtes en op de noordflank, open op de ruggen. Van ver blijft de afwisseling over als een gevlekte textuur.
+vec3 kussens(vec3 c, vec3 p, vec3 n, float m, float fw){
+  bool ph = m > .5;
+  float S = ph ? 1.1 : .5;
+  float D = clamp((ph ? .62 : .7) + (vn(p.xz * .045 + 4.) - .5) * 1.1 + (vn(p.xz * .21 + 8.) - .5) * .4 + max(0., -n.z) * .18 - max(0., n.z) * .12 - (1. - n.y) * .25, .08, .95);
+  float zomer = 1. - uGreenUp;
+  vec3 grond = (ph ? mix(c, vec3(.43, .37, .26), .7) : c * vec3(.9, .86, .8)) * (.92 + .16 * vn(p.xz * .9 + 2.));   // kale grond: grijsbruin met grind, in het gras wat donkerder
+  vec3 kGem = ph ? mix(vec3(.17, .20, .10), vec3(.24, .22, .14), zomer) : c * vec3(1.02, 1.03, .96);
+  float bedekt = D * (ph ? .78 : .85);
+  vec3 ver = mix(grond, kGem * .9, bedekt);                                 // gemiddelde: wat er veraf overblijft
+  float fd = 1. - smoothstep(.12, .45, fw / S);
+  if (fd <= 0.) return mix(c, ver, ph ? .9 : .5);
+  vec2 g = p.xz / S, i = floor(g), f = fract(g);
+  vec2 zon = normalize(uSunDir.xz + 1e-4); float sch = .45 / max(uSunDir.y, .35);
+  float top = -1., inS = 0.; vec2 rel = vec2(0.); float hid = 0.;
+  for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+    vec2 o = vec2(float(x), float(y)), id = i + o; float h = h21(id + 5.3);
+    if (h > D + .12) continue;                                              // hier groeit niets: open plek
+    vec2 cc = o + .15 + .7 * vec2(h21(id + 1.7), h21(id + 9.1)) - f;
+    float r = (.48 + .4 * h21(id + 3.3) * h21(id + 6.1)) * mix(.8, 1.3, D);
+    vec2 q = -cc / r; float t = 1. - dot(q, q) + (vn(p.xz * 2.6 / S + h * 30.) - .5) * .7;   // grillige rand: kussens groeien in elkaar over
+    if (t > top) { top = t; rel = q; hid = h21(id + 7.7); }
+    vec2 qs = (-cc + zon * sch * r) / r; inS = max(inS, smoothstep(.15, -.1, dot(qs, qs) - 1.));   // slagschaduw op de grond, weg van de zon
+  }
+  vec3 uit = grond * (1. - (ph ? .3 : .12) * inS);
+  if (ph) uit *= .9 + .16 * step(.72, h21(floor(p.xz * 5.)));             // grind: lichte steentjes
+  vec3 kc;
+  if (ph) { kc = hid < .3 ? vec3(.25, .30, .19) : hid < .55 ? vec3(.16, .19, .08) : hid < .75 ? vec3(.09, .12, .05) : hid < .9 ? vec3(.26, .20, .10) : vec3(.32, .33, .26);   // lineaire kleur (sRGB #8a957a, #6f7849, #545f3b, #8c7b57, #9a9c8c)   // salie-grijs, olijf, donker, brons, zilver
+    kc = mix(kc, vec3(dot(kc, vec3(.33))) * vec3(1.12, 1., .8), zomer * .35); }
+  else kc = c * mix(vec3(.94, .97, .9), vec3(1.05, 1.03, .97), hid);
+  vec3 nn = normalize(vec3(rel.x, sqrt(max(0., top)) * 1.4 + .05, rel.y));
+  float licht = ph ? .7 + .3 * max(0., dot(nn, normalize(uSunDir))) : .86 + .2 * max(0., dot(nn, normalize(uSunDir)));
+  float fijn = vn(p.xz * 9. + hid * 40.) * .55 + vn(p.xz * 23. - hid * 17.) * .45;   // takjes en blad: geen gladde koepel maar een korrelige, donker gespikkelde massa
+  kc *= licht * (.72 + .28 * smoothstep(0., .45, top)) * mix(.95, .62 + .62 * fijn, 1. - smoothstep(.015, .07, fw));   // takjes en blad van dichtbij
+  vec3 dicht = mix(uit, kc, ph ? smoothstep(-.06, .06, top) : smoothstep(-.35, .35, top));
+  return mix(c, mix(ver, dicht, fd), ph ? .9 : .5);
+}
 vec3 surf(vec3 base, float m, vec3 p, vec3 n, float baseY){
   vec3 dp = fwidth(p); float fw = max(max(dp.x, dp.y), dp.z) * uDetail;
   vec3 c = base;
@@ -134,6 +173,7 @@ vec3 surf(vec3 base, float m, vec3 p, vec3 n, float baseY){
     c = mix(c, vec3(.50, .62, .32) * (.9 + .2*vn(p.xz*2.3)), gu * (m > .5 ? .45 : .7));
   }
   c *= .84 + .3*big;
+  if (!vert && m < 1.5) c = kussens(c, p, n, m, fw);
   // bodembloei: geen gemengde stippen maar vlekken van één soort (tientallen meters), dicht in de kern en dunner naar de rand.
   // Welke soort waar groeit, hangt af van de plek (grasland, phrygana, braakliggende akker); wanneer, van de plantenkalender.
   // Dichtbij losse bloemen in de kleur van die soort, veraf een zachte waas: de grond blijft groen of grijs, de kleur ligt erover.
@@ -161,7 +201,6 @@ vec3 surf(vec3 base, float m, vec3 p, vec3 n, float baseY){
       c = mix(c, fc, cov * BVER[sp] * (1. - nr * .7));   // veraf: de waas; dichtbij een vleugje tussen de bloemen
     }
   }
-  if (!vert && m < 1.5) { float fd = 1. - smoothstep(.3, 1.6, fw); c *= 1. - .16*smoothstep(.6, .72, vn(p.xz*.42 + 3.)) * fd - .08*smoothstep(.55, .7, vn(p.xz*1.1)) * fd; }
   if (vert && m >= 9.5 && m < 21.5) {
     vec2 t = normalize(vec2(-n.z, n.x) + 1e-5); float u = dot(p.xz, t), v = p.y;
     if (m < 10.5) { // rotswand: lagen en spleten
@@ -264,8 +303,9 @@ vec3 kenLaag(vec3 c, vec3 p){
   float u = clamp(1. - k * 1.15 + (n - .5) * .35, 0., 1.);
   vec3 g = vec3(dot(c, vec3(.3, .55, .15)));
   vec3 mist = vec3(.86, .84, .79) * (.75 + .25 * max(uSunDir.y, 0.));
-  c = mix(c, g * vec3(1.03, 1., .95), smoothstep(.15, .6, u) * .85);
-  return mix(c, mist, smoothstep(.45, 1., u) * (.55 + .25 * n));
+  // uKenKleur 0 = grijswit (zoals vroeger), .5 = de kleur van begroeiing en gesteente schemert door, 1 = bijna volle kleur onder een lichte sluier
+  c = mix(c, g * vec3(1.03, 1., .95), smoothstep(.15, .6, u) * max(.05, .85 - uKenKleur));
+  return mix(c, mist, smoothstep(.45, 1., u) * (max(.08, .55 - .6 * uKenKleur) + (.25 - .2 * uKenKleur) * n));
 }
 // het weer op elk oppervlak: sneeuw op wat naar boven kijkt (ook daken en kruinen), rijp in de ochtend, water en modder na een overstroming,
 // en het land dat groener blijft waar de bodem vocht houdt (dalen, slib) en verdort op de kammen
@@ -463,12 +503,13 @@ export function patch(material, { terrain = false, fade = null, tree = false, in
           // bloei op de kruin: de struik kleurt in trossen (brem geel, tamarisk roze, amandel wit), niet als losse stippen
           if (uBloeiDek > 0. && ((m > 29.5 && m < 30.5) || (m > 34.5 && m < 35.5))) { float tros = smoothstep(.38, .62, vn(vWP.xz * 2.2 + vWP.y * 1.9) * .6 + vn(vWP.xz * 6.1 - vWP.y * 5.3) * .4);
             base = mix(base, uBloeiKl * (.84 + .3 * vn(vWP.xz * 9. + vWP.y * 7.)), uBloeiDek * fasL * tros); }
+          if (m > 35.5 && m < 36.5) base = mix(base, vec3(dot(base, vec3(.33))) * vec3(1.12, 1., .8), (1. - uGreenUp) * .3);   // kussens: in de zomer grijzer en bruiner (zomerrust), na de regens weer groen
           if ((m > 29.5 && m < 30.5) || (m > 31.5 && m < 33.5) || (m > 34.5 && m < 35.5)) base *= uLeaf;
           // occlusie: ingebakken per hoekpunt, plus de donkere voet van elke wand (de hoek met de grond)
           float occ = vAO;
           if (m < 29.5 && abs(vWN.y) < .55) occ *= mix(.6, 1., smoothstep(0., 1.5, vWP.y - vBase));
           occ = mix(1., occ, uAOStr); gOcc = occ;
-          diffuseColor.rgb = m < 29.5 ? surf(base, m, vWP, normalize(vWN), vBase) : base * ((m > 29.5 && m < 30.5) || (m > 34.5 && m < 35.5) ? .8 + .28*smoothstep(.2, .8, vn(vWP.xz*2.3 + vWP.y*1.7)*.6 + vn(vWP.xz*6.5 - vWP.y*4.1)*.4) + .08*max(vWN.y, 0.) : m > 30.5 && m < 31.5 ? .82 + .3*vn(vec2((vWP.x + vWP.z)*7., vWP.y*1.3)) : 1.);   // blad: klompjes licht en schaduw; schors: lengtegroeven
+          diffuseColor.rgb = m < 29.5 ? surf(base, m, vWP, normalize(vWN), vBase) : base * (m > 35.5 && m < 36.5 ? (.66 + .5*smoothstep(.25, .75, vn(vWP.xz*11. + vWP.y*9.)*.55 + vn(vWP.xz*27. - vWP.y*23.)*.45)) * (.8 + .25*smoothstep(-.2, .8, vWN.y)) : (m > 29.5 && m < 30.5) || (m > 34.5 && m < 35.5) ? .8 + .28*smoothstep(.2, .8, vn(vWP.xz*2.3 + vWP.y*1.7)*.6 + vn(vWP.xz*6.5 - vWP.y*4.1)*.4) + .08*max(vWN.y, 0.) : m > 30.5 && m < 31.5 ? .82 + .3*vn(vec2((vWP.x + vWP.z)*7., vWP.y*1.3)) : 1.);   // blad: klompjes licht en schaduw; schors: lengtegroeven
           ${terrain ? 'diffuseColor.rgb = spelLaag(diffuseColor.rgb, vWP, normalize(vWN), m); diffuseColor.rgb = droogLaag(diffuseColor.rgb, vWP, normalize(vWN), m);' : ''}
           diffuseColor.rgb = weerLaag(diffuseColor.rgb, vWP, normalize(vWN), m, ${terrain ? '1.' : '0.'}, 0.);
           diffuseColor.rgb *= occ;
@@ -2677,8 +2718,9 @@ export function buildProps(w, terr, R, mobile) {
   const out = [];
   const CH = 6, cw = Math.ceil(w.W / CH), chh = Math.ceil(w.H / CH);
   const kinds = {
-    gras: { geo: () => { const g = new Geo(); for (let k = 0; k < 7; k++) { const a = k * 2.39 + .3, r = .035 + (k % 3) * .012, d = .04 + (k % 4) * .035, tx = Math.cos(a) * d, tz = Math.sin(a) * d, h = .26 + ((k * 5) % 7) * .045, uit = .35 + (k % 3) * .25, wc = C('#ffffff').multiplyScalar(.82 + (k % 4) * .07);   // zeven halmen: elk eigen lengte, breedte en hoe ver hij overhelt; de korte zijn donkerder (onderin de pol)
-      g.tri([tx - Math.sin(a) * r, 0, tz + Math.cos(a) * r], [tx + Math.sin(a) * r, 0, tz - Math.cos(a) * r], [tx + Math.cos(a) * h * uit, h, tz + Math.sin(a) * h * uit], wc, M.GRAS); } return g.geometry(); }, fade: [26, 62], double: 1 },
+    // lage massa in plaats van losse sprieten: een kussen (phrygana: tijm, doornige pimpernel, salie) is een platte bol uit een paar
+    // samengegroeide klompen, in groepjes tegen elkaar aan. Grasland krijgt geen losse vormen meer, enkel textuur in de grond.
+    kussen: { geo: () => shape([{ ico: 1, det: 1, s: [.5, .3, .48], t: [0, .04, 0], c: '#ffffff', m: M.KUSSEN }, { ico: 1, s: [.34, .24, .32], t: [.3, .02, .14], c: '#f2f2f2', m: M.KUSSEN }, { ico: 1, s: [.28, .2, .3], t: [-.24, .01, -.2], c: '#e8e8e8', m: M.KUSSEN }]), fade: [55, 115] },
     steen: { geo: () => shape([{ oct: 1, s: [.55, .3, .45], t: [0, .08, 0], c: '#ffffff', m: M.LOOF }]), fade: [45, 110] },
     // karst: uitgevreten kalk, een tros scherpe pieken op een gekloofde voet (hoekig: harde normalen)
     karst: { geo: () => shape([{ oct: 1, hard: 1, s: [.9, .35, .75], t: [0, .1, 0], c: '#ffffff', m: M.LOOF }, { cyl: 1, rt: .12, seg: 5, s: [.32, 1.1, .28], t: [.15, .5, .05], rot: .18, c: '#f2f0ea', m: M.LOOF },
@@ -2689,7 +2731,7 @@ export function buildProps(w, terr, R, mobile) {
       for (let k = 0; k < 5; k++) { const a = k / 5 * 6.283, b2 = a + .55, c2 = a - .55; g.tri([0, .34, 0], [Math.cos(c2) * .07, .35, Math.sin(c2) * .07], [Math.cos(a) * .1, .37, Math.sin(a) * .1], wc, M.LOOF); g.tri([0, .34, 0], [Math.cos(a) * .1, .37, Math.sin(a) * .1], [Math.cos(b2) * .07, .35, Math.sin(b2) * .07], wc, M.LOOF); }
       g.tri([-.02, .375, -.02], [.02, .375, -.02], [0, .39, .025], hart, M.LOOF); return g.geometry(); }, fade: [18, 40], double: 1 },
   };
-  const per = { gras: [], steen: [], bloem: [], karst: [] };
+  const per = { kussen: [], steen: [], bloem: [], karst: [] };
   const dens = mobile ? .6 : 1;
   // rond de dorpen zijn de losse stenen al lang opgeraapt: ze zitten in de veldmuren en de huizen
   const vd = new Int16Array(w.N).fill(99); { let fr = []; for (const v of w.villages) if (!v.ruin) { vd[v.well] = 0; fr.push(v.well); }
@@ -2699,8 +2741,12 @@ export function buildProps(w, terr, R, mobile) {
     const k = w.kind[i], x0 = w.cx(i), z0 = w.cz(i), top = terr.top[i];
     if (vd[i] <= 6 && k !== K.BEDDING && k !== K.STRAND && R() < .85 - vd[i] * .08) { if (k === K.NAT || k === K.WEIDE) { /* enkel gras */ } else continue; }
     const put = (t, n, col, s0, s1) => { for (let q = 0; q < n; q++) { if (R() > dens) continue; const x = x0 + (R() - .5) * 2.6, z = z0 + (R() - .5) * 2.6; per[t].push({ x, z, y: terrainY(w, terr, x, z), col, s: s0 + R() * (s1 - s0), cell: i }); } };
-    if (k === K.NAT || k === K.WEIDE || k === K.PAD) put('gras', k === K.PAD ? 2 : w.zone[i] > .7 ? 2 : 5, k === K.WEIDE ? '#a3a874' : w.zone[i] < .3 ? '#cdbb8a' : '#a4a07e', .7, 1.4);
-    if (k === K.TERRAS) put('gras', 3, '#d2bc7d', .8, 1.2);
+    if (k === K.NAT && w.zone[i] >= .3 && w.zone[i] <= .82 && !(w.moist[i] < .25 && w.zone[i] < .45)) {   // phrygana (zelfde grens als de grondsoort): groepjes kussens; gras is enkel textuur
+      const D = Math.max(.08, Math.min(.95, .62 + (vnJ(x0 * .045 + 4, z0 * .045 + 4) - .5) * 1.1 + (vnJ(x0 * .21 + 8, z0 * .21 + 8) - .5) * .4)), ng = w.zone[i] > .7 ? 1 : Math.round(D * 2.4);
+      for (let gq = 0; gq < ng; gq++) { if (R() > dens) continue; const gx = x0 + (R() - .5) * 2.2, gz = z0 + (R() - .5) * 2.2, n = 2 + Math.floor(R() * 4), groot = .7 + R() * .6;
+        for (let q = 0; q < n; q++) { const a = R() * 6.283, d = q ? .55 + R() * .6 : 0, x = gx + Math.cos(a) * d, z = gz + Math.sin(a) * d, sc = groot * (q ? .6 + R() * .45 : 1), h = R();
+          per.kussen.push({ x, z, y: terrainY(w, terr, x, z), col: h < .3 ? '#7f8f66' : h < .55 ? '#6b7a45' : h < .75 ? '#55663c' : h < .9 ? '#8f8158' : '#949684', s: sc * .8, sy: sc * .8 * (.8 + R() * .4), cell: i }); } }
+    }
     if (k === K.ROTS || k === K.BEDDING || k === K.GRACHT || k === K.STRAND || w.cliff[i]) put('steen', k === K.BEDDING ? 7 : 4, k === K.BEDDING ? '#c9bfae' : w.geo[i] === 1 ? '#7a736b' : '#c4b59c', .4, 1.6);
     if (w.karst && w.karst[i]) put('karst', w.karst[i] === 2 ? 3 : 1, w.geo[i] === 3 ? '#b89c80' : '#a9a397', .7, w.karst[i] === 2 ? 2.2 : 1.4);   // grijs verweerd, niet het verse wit
     if ((k === K.NAT || k === K.WEIDE || (k === K.AKKER && w.crop[i] === 1)) && w.zone[i] < .75) {   // losse bloemen enkel in de kern van een bloeivlek, in de kleur van die soort
@@ -2713,12 +2759,12 @@ export function buildProps(w, terr, R, mobile) {
     const chunks = new Map();
     const CK = name === 'karst' ? 24 : CH, cwk = Math.ceil(w.W / CK);   // karst is ver zichtbaar: grote brokken, weinig tekenbeurten
     for (const p of list) { const ci = Math.floor((p.cell % w.W) / CK) + Math.floor((p.cell / w.W | 0) / CK) * cwk; if (!chunks.has(ci)) chunks.set(ci, []); chunks.get(ci).push(p); }
-    const mat = patch(new THREE.MeshLambertMaterial({ vertexColors: true, side: kinds[name].double ? THREE.DoubleSide : THREE.FrontSide }), { fade: kinds[name].fade, instGen: true, tree: name === 'gras' });
+    const mat = patch(new THREE.MeshLambertMaterial({ vertexColors: true, side: kinds[name].double ? THREE.DoubleSide : THREE.FrontSide }), { fade: kinds[name].fade, instGen: true, tree: name === 'kussen' });
     if (name === 'bloem') { mat.userData.bloom = 1; mat.onBeforeCompile = null; patch(mat, { fade: kinds[name].fade, instGen: true, bloei: true }); }
     for (const [, ps] of chunks) {
       const mesh = new THREE.InstancedMesh(base, mat, ps.length), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
       let sx = 0, sz = 0;
-      ps.forEach((p, k) => { e.set((R() - .5) * .3, R() * 6.28, (R() - .5) * .3); q.setFromEuler(e); m4.compose(new THREE.Vector3(p.x, p.y - .05, p.z), q, new THREE.Vector3(p.s, p.s, p.s)); mesh.setMatrixAt(k, m4); const c = C(p.col).multiplyScalar(.9 + R() * .2); mesh.setColorAt(k, c); sx += p.x; sz += p.z; });
+      ps.forEach((p, k) => { e.set((R() - .5) * .3, R() * 6.28, (R() - .5) * .3); q.setFromEuler(e); m4.compose(new THREE.Vector3(p.x, p.y - .05, p.z), q, new THREE.Vector3(p.s, p.sy ?? p.s, p.s)); mesh.setMatrixAt(k, m4); const c = C(p.col).multiplyScalar(.9 + R() * .2); mesh.setColorAt(k, c); sx += p.x; sz += p.z; });
       base.setAttribute('igr', new THREE.InstancedBufferAttribute(new Float32Array(ps.length * 2).map((_, k) => k % 2 ? 99 : 0), 2));
       mesh.geometry = base.clone(); mesh.geometry.setAttribute('igr', new THREE.InstancedBufferAttribute(new Float32Array(ps.length * 2).map((_, k) => k % 2 ? 99 : 0), 2));
       if (name === 'bloem') mesh.geometry.setAttribute('aSoort', new THREE.InstancedBufferAttribute(Float32Array.from(ps, p => p.soort ?? 1), 1));
