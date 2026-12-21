@@ -114,7 +114,7 @@ function opFrame(dt) {
   const S = G.schip; if (S?.naar && S.t < 1) { S.t = Math.min(1, S.t + dt / S.duur); const e = S.t * S.t * (3 - 2 * S.t); schip.position.lerpVectors(S.van, S.naar, e); schip.lookAt(S.naar.x, schip.position.y, S.naar.z); schip.rotateY(Math.PI / 2); if (S.t >= 1 && S.verdwijn) schip.visible = false; }
   if (schip.visible && !BOOT) schip.position.y = -.05 + Math.sin(performance.now() / 900) * .12;
   if (tekenGroep.children.length) tekenStap();
-  if (G.fase === 'kamp') { verkennerStap(dt); kampStapCheck(); }
+  if (G.fase === 'kamp') { verkennerStap(dt); kampStapCheck(); } else if (G.fase === 'spel' && G.verkenners.length) verkennerStap(dt);
   if (G.loopt) { G.t += dt; if (G.t >= dagS()) { G.t = 0; dagTik(); } }
   if (G.volg != null) volgStap(dt);
   labels();
@@ -277,7 +277,7 @@ function grotDag() {
 }
 // wat de verkenners vinden, meldt het spel één keer per soort en plek
 function vondst(i) {
-  const zeg = (sleutel, tekst) => { if (G.fase === 'spel') return; if ([...G.vondsten].some(v => v.startsWith(sleutel.split('@')[0] + '@') && hexD(+v.split('@')[1], i) < (sleutel.startsWith('bos') || sleutel.startsWith('steen') ? 22 : 12))) return; G.vondsten.add(sleutel.split('@')[0] + '@' + i); G.vondstT.set(sleutel.split('@')[0] + '@' + i, performance.now()); melding(tekst); };
+  const zeg = (sleutel, tekst) => { if (G.fase === 'spel' && !G.verkenners.length) return; if ([...G.vondsten].some(v => v.startsWith(sleutel.split('@')[0] + '@') && hexD(+v.split('@')[1], i) < (sleutel.startsWith('bos') || sleutel.startsWith('steen') ? 22 : 12))) return; G.vondsten.add(sleutel.split('@')[0] + '@' + i); G.vondstT.set(sleutel.split('@')[0] + '@' + i, performance.now()); melding(tekst); };
   const b = R.bronnen.find(b => b.cel === i); if (b) zeg('bron@', b.zeker > .6 ? 'De verkenners vinden een bron die ook in de zomer loopt.' : 'De verkenners vinden een kleine bron. In droge zomers geeft ze weinig.');
   if (W.kind[i] === K.RIVIER && R.stroom[i] > .2) zeg('rivier@', 'De verkenners volgen een rivier: water, het hele jaar.');
   if (R.steenKwaliteit[i] > .9) zeg('steen@', 'De verkenners zien goede bouwsteen in de rotsen.');
@@ -362,13 +362,16 @@ function startVerkennen(bij = null) {
   tekst($('banner'), `<span>${bij ? 'Tik nog een punt voor dit groepje.' : 'Tik waar de verkenners heen moeten. Daarna kun je nog punten toevoegen.'}</span><button class="knop licht" id="ps">Klaar</button>`); $('ps').onclick = () => { G.kiesDoel = null; G.kiesGroep = null; $('banner').hidden = true; };
   B.naar(kamp, 220);
 }
+// waar de verkenners vertrekken: het kamp, of later het dorp (kleine tochten tijdens het voorbereiden van een seizoen)
+const thuis = () => G.fase === 'spel' && G.s ? G.s.c : kamp;
+function reis() { if (thuis() === kamp) return reisKamp; if (G.reisDorp?.van !== G.s.c || G.reisDorp.jaar !== G.s.jaar) G.reisDorp = { van: G.s.c, jaar: G.s.jaar, ...loopveld(G.s.c) }; return G.reisDorp; }
 // het pad tussen twee cellen te voet
 // WG.pad(prev, x) geeft het pad van de bron naar x; padTussen(a, b) loopt van a naar b
-function padTussen(a, b) { if (a === kamp) return WG.pad(reisKamp.prev, b); const rv = loopveld(b); return rv.d[a] < Infinity ? WG.pad(rv.prev, a).reverse() : []; }
+function padTussen(a, b) { if (a === thuis()) return WG.pad(reis().prev, b); const rv = loopveld(b); return rv.d[a] < Infinity ? WG.pad(rv.prev, a).reverse() : []; }
 function stuurVerkenners(doel) {
-  if (!(reisKamp.d[doel] < Infinity)) { melding('Daar kunnen ze niet komen.'); return; }
+  if (!(reis().d[doel] < Infinity)) { melding('Daar kunnen ze niet komen.'); return; }
   let v = G.kiesGroep || (G.verkenners.length >= 2 ? G.verkenners[0] : null);
-  if (!v) { v = { id: (G.vkTel = (G.vkTel || 0) + 1), pad: [kamp], pos: 0, eind: kamp, doelen: [], terug: false }; G.verkenners.push(v);
+  if (!v) { v = { id: (G.vkTel = (G.vkTel || 0) + 1), pad: [thuis()], pos: 0, eind: thuis(), doelen: [], terug: false }; G.verkenners.push(v);
     melding('Twee verkenners vertrekken. Ze lopen rustig; onderweg leren ze het land kennen. Tik gerust nog meer punten.'); }
   else melding('De verkenners gaan daarna ook naar dat punt.');
   if (v.terug) { v.pad = v.pad.slice(0, Math.floor(v.pos) + 1); v.eind = v.pad.at(-1); v.terug = false; }
@@ -381,7 +384,8 @@ function stuurVerkenners(doel) {
    bij elke nieuwe opdracht vooruit: 'teleporteren', Thomas 21 dec 22:02). Spel en wereld lopen met dezelfde snelheid v.sp. */
 function vkLopers() { const o = []; for (const v of G.verkenners) { if (v.pos >= v.pad.length - 1) continue; v.sp = loopHier(v.pad[Math.floor(v.pos)]) * SNEL; v.snel = SNEL; v.zetD = v.pos;
   for (let k = 0; k < 2; k++) o.push({ id: `vk${v.id}#${k}`, soort: 'mens', wie: wie('verkenner', `vk${v.id}#${k}`), route: v.pad, blijf: true, snelheid: v.sp * (1 - k * .03), last: k ? undefined : 'bagage', kleur: k ? '#3e5a6e' : '#6e3e3e' }); } return o; }
-function zetVerkenners() { ontdekLangs([...(G.kampLopers || []), ...(G.los || [])]); B.lopers.zet(hashIds([...vkLopers(), ...(G.kampLopers || []), ...(G.kampWerk || [])])); }
+function zetVerkenners() { if (G.fase === 'spel') { B.lopers.zet([...(G.dorpLopers || []), ...hashIds(vkLopers())], { stemming: G.stem ?? .6 }); return; }
+  ontdekLangs([...(G.kampLopers || []), ...(G.los || [])]); B.lopers.zet(hashIds([...vkLopers(), ...(G.kampLopers || []), ...(G.kampWerk || [])])); }
 // elke beeldfrequentie: de verkenners schuiven op, het land achter hen wordt bekend
 /* de verkenners vertellen onderweg wat ze van een plek vinden: een kleine ballon met een kleur (groen goed, oranje matig, rood slecht) */
 G.ballonnen = [];
@@ -401,8 +405,8 @@ function verkennerStap(dt) {
     const p0 = Math.floor(v.pos); if (v.snel !== SNEL) { v.snel = SNEL; nieuwZet = true; } loopLangs(v, (v.sp ?? loopHier(v.pad[p0]) * SNEL) * dt);
     for (let k = p0 + 1; k <= Math.floor(v.pos); k++) { ontdek(v.pad[k], 5, 11); nieuw = true; ballon(v.pad[k]); }
     if (v.pos >= v.pad.length - 1) {
-      if (!v.terug && v.eind !== kamp) { const t = padTussen(kamp, v.eind).reverse(); v.pad.push(...t.slice(1)); v.eind = kamp; v.terug = true; wissel = true; melding('De verkenners hebben alles bekeken en keren terug naar het kamp.'); }
-      else { v.klaar = true; wissel = true; melding('De verkenners zijn terug in het kamp en vertellen wat ze zagen.'); }
+      if (!v.terug && v.eind !== thuis()) { const t = padTussen(thuis(), v.eind).reverse(); v.pad.push(...t.slice(1)); v.eind = thuis(); v.terug = true; wissel = true; melding(`De verkenners hebben alles bekeken en keren terug naar ${G.fase === 'spel' ? 'het dorp' : 'het kamp'}.`); }
+      else { v.klaar = true; wissel = true; if (G.fase === 'spel' && G.s) G.s.verkendNa = G.s.jaar * 4 + G.s.seizoen; melding(`De verkenners zijn terug in ${G.fase === 'spel' ? 'het dorp' : 'het kamp'} en vertellen wat ze zagen.`); }
     }
   }
   if (wissel || nieuwZet) { G.verkenners = G.verkenners.filter(v => !v.klaar); if (G.kiesGroep?.klaar) G.kiesGroep = null; zetVerkenners(); }
@@ -575,7 +579,7 @@ const dagNr = () => G.s ? (G.s.jaar * 4 + G.s.seizoen) * BW.DAGEN + G.dag : 0;
 function toonQueeste(q) {
   const naam = q.wie || RAADNAMEN[(SEED * 3 + QS.QUEESTEN.indexOf(q) * 7) % RAADNAMEN.length]; G.queesteKaart = q.id;
   kaart(`<div class="tag">EEN VRAAG VAN ${naam.toUpperCase()}</div><h2>${esc(q.vraag)}</h2><div class="rij"><button class="knop hoofd" id="qja">Ja, we helpen</button><button class="knop licht" id="qlater">Later</button></div>`, 'zij');
-  $('qja').onclick = () => { QS.aanvaard(G.s, q.id); G.s.queeste.naam = naam; G.queesteKaart = null; sluitKaart(); G.laatstePlan = dagNr(); startPlaatsen(q.plan); };
+  $('qja').onclick = () => { QS.aanvaard(G.s, q.id); G.s.queeste.naam = naam; G.queesteKaart = null; sluitKaart(); G.laatstePlan = dagNr(); if (q.plan === 'verken') startVerkennen(); else startPlaatsen(q.plan); };
   $('qlater').onclick = () => { QS.later(G.s, q.id); G.queesteKaart = null; G.laatstePlan = dagNr(); sluitKaart(); };
 }
 /* de dorpsraad: in de lente, vanaf genoeg mensen, kiest het dorp één opdracht */
@@ -708,6 +712,7 @@ function zesdeBegin(k) {
   if (k === 4 && G.bootTerug) { G.bootTerug = false; BOOT?.zet({ fase: 'vertrekt' }); }
   if (k === 4 && !BOOT && schip.visible && G.schip.t >= 1 && !G.schip.verdwijn) { zetSchip(ankerplaats, zeeVoor(landing, 40), 30); G.schip.verdwijn = true; }
   if (!s.handel && G.kramen?.length) zetKramen(s);
+  { let n = 0; for (const i of LAND) n += G.ontdekt[i] < 2; s.onbekend = n / LAND.length; }
   { const qa = QS.aanbod(s, { alleenAltijd: true }); if (qa && !G.queesteKaart) setTimeout(() => toonQueeste(qa), 2500); }
   burchtKijk();
   if (s.boom == null && !G.boomPlek) setTimeout(() => { if ($('kaart').hidden) boomKeuze(); }, 5000);
@@ -845,7 +850,8 @@ function lopers(hand, nieuw = []) {
   if (G.vertrek?.dagen > 0) { const rt = route(s.c, landing); if (rt) for (let k = 0; k < Math.min(6, G.vertrek.n); k++) lijst.push({ id: 'vertrek' + k, soort: 'mens', wie: wie(k === 2 ? 'kind' : 'boer', 'vertrek' + k), route: rt, last: k % 2 ? 'bagage' : undefined, snelheid: .8 + k * .07 }); G.vertrek.dagen--; }
   slijt(lijst); ontdekLangs(lijst);
   for (const l of lijst) { let h = 7; for (const ch of String(l.id)) h = (h * 31 + ch.charCodeAt(0)) % 1000003; l.id = h; }
-  let stem = .6; try { stem = E.welzijn(s).totaal; } catch {} B.lopers.zet(lijst, { stemming: Math.max(0, Math.min(1, stem - ((s.honger || 0) + (s.dorst || 0)) * 2)) });
+  let stem = .6; try { stem = E.welzijn(s).totaal; } catch {} G.stem = Math.max(0, Math.min(1, stem - ((s.honger || 0) + (s.dorst || 0)) * 2)); G.dorpLopers = lijst;
+  B.lopers.zet([...lijst, ...hashIds(vkLopers())], { stemming: G.stem });
 }
 
 
@@ -942,7 +948,8 @@ function bindOpties() { document.querySelectorAll('[data-plan]').forEach(b => b.
 $('plannen').onclick = () => {
   if (G.fase === 'kamp') { kampKaart(); return; }
   if (G.plaatsen) return;
-  kaart(`<h2>Wat wil je plannen?</h2><p>Plannen gaat meteen. Bouwen doen de bewoners, en dat duurt even.</p><div class="lijst">${Object.entries(BW.PLAN).filter(([k, P]) => (k !== 'burchtpuin' || burchtKan()) && (!P.werk || G.s.ambacht[P.ambacht])).map(([k, P]) => optieHtml(k, P)).join('')}</div><div class="rij"><button class="knop licht" id="sluit">Sluiten</button></div>`, 'zij');
+  kaart(`<h2>Wat wil je plannen?</h2><p>Plannen gaat meteen. Bouwen doen de bewoners, en dat duurt even.</p><div class="lijst">${Object.entries(BW.PLAN).filter(([k, P]) => (k !== 'burchtpuin' || burchtKan()) && (!P.werk || G.s.ambacht[P.ambacht])).map(([k, P]) => optieHtml(k, P)).join('')}</div><div class="rij">${G.ritme === 'voorbereiden' && G.verkenners.length < 2 ? '<button class="knop licht" id="pverken">⚑ Verkenners uitsturen</button>' : ''}<button class="knop licht" id="sluit">Sluiten</button></div>`, 'zij');
+  if ($('pverken')) $('pverken').onclick = () => startVerkennen();
   bindOpties(); $('sluit').onclick = sluitKaart;
 };
 const markers = new THREE.Group(); B.scene.add(markers);

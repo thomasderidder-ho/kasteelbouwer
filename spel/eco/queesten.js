@@ -17,6 +17,9 @@ export const QUEESTEN = [
   // de houthakker stelt dit zelf voor, ook aan wie veel doet (altijd: true)
   { id: 'bos', plan: 'bosrust', kleur: 'bosrand', altijd: true, wie: 'De houthakker', vraag: 'We kappen veel. Zullen we een stuk bos sparen? Voor onze kinderen later, en voor koelte in de zomer. Teken vier vlakken bos of meer.', klaarZin: 'Het gespaarde bos krijgt een rand van stenen. Niemand kapt er nog: de bomen worden oud en geven schaduw.',
     wanneer: s => heeftWin(s, 'houthakker') && telCellen(s, 'gespaard') === 0 && (s.jaar >= 3 || Object.values(s.winGebruik || {}).reduce((a, b) => a + b, 0) > 40), doel: s => telCellen(s, 'gespaard') >= 4 },
+  // een kleine tocht tijdens het voorbereiden: geen werkdagen, de wereld leeft door (Thomas 21 dec 12:43: kleine queesten bij het plannen)
+  { id: 'verken', plan: 'verken', kleur: 'stapel', altijd: true, wie: 'De oudste', vraag: 'Wat ligt er achter de heuvels? Nu we het seizoen voorbereiden, kunnen twee jonge mensen gaan kijken. Het kost geen werkdagen.', klaarZin: 'De verkenners zijn terug met verhalen. Op de hoogste plek die ze zagen, stapelden ze een steenmannetje.',
+    wanneer: s => s.ritme === 'voorbereiden' && s.jaar >= 1 && (s.onbekend ?? 0) > .35, doel: (s, q) => (s.verkendNa ?? -1) >= q.start },
   { id: 'moestuin', plan: 'tuin', kleur: 'kruiken', vraag: 'Mag er een klein moestuintje komen, bij het water? Twee vakjes is genoeg.', klaarZin: 'Het moestuintje groeit. Bij de deuren staan nu bloemen in oude kruiken.',
     wanneer: s => telCellen(s, 'tuin') === 0 && s.mensen >= 10, doel: (s, q) => telCellen(s, 'tuin') >= 2, beloning: { groente: 3 } },
   { id: 'stenen', plan: 'raapplaats', kleur: 'stapel', vraag: 'In de weide liggen zoveel stenen. Zullen we ze rapen? Dan hebben we ze om mee te bouwen.', klaarZin: 'De kinderen rapen mee. Langs het pad ligt een nette stapel stenen.',
