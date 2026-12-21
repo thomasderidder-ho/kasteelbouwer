@@ -1031,3 +1031,123 @@ export function maakBoomgaarden({ THREE, V, W, terr, scene, mat, T, verfris, pla
       weg(k) { if (vijgen.delete(k)) bomen(); }, get lijst() { return [...vijgen.keys()]; } },
   };
 }
+
+/* ---------- het seizoenswerk: levende taferelen per seizoen (naar Bruegels reeks; Thomas 21 dec) ----------
+   api.seizoenswerk.zet({ zes, fase, velden, rook, intensiteit })
+     zes: 0 Zaaitijd .. 5 Droge tijd (zonder: uit de maand van de wereld)
+     fase: 'voorbereiden' (de wereld leeft: rook uit de schouwen, mensen die kijken en praten bij het werk dat komt, gereedschap klaar)
+           | 'uitvoeren' (het grote seizoenswerk: ploegen en zaaien, olijven slaan, enten, wieden en water dragen, maaien en dorsen, drogen)
+     velden: { akkers: [cel], gaarden: [cel], weiden: [cel], moestuinen: [cel], dorsvloer: cel } (wat er niet is, valt weg)
+     rook: [cel] extra rookbronnen (kalkoven, houtskoolmeiler, een vuur dat het spel wil); de schouwen van afgewerkte huizen roken vanzelf
+           als het koud is (Regentijd, Zaaitijd, 's avonds) of in de Droge tijd bij de oven
+     intensiteit: 0..1 hoeveel volk er werkt (standaard .6; ten hoogste ~36 figuren)
+   Per seizoen: Zaaitijd: ploeger met ezel, zaaiers in een rij, stoppels die smeulen; Regentijd: netten onder de olijven, slaan en rapen,
+   snoeivuurtjes, rook uit elke schouw; Bloeitijd: enten en snoeien, bijenkorven, spitten in de moestuin; Groeitijd: wieden, water dragen,
+   schapen scheren bij de weide; Oogsttijd: maaiers en schoven, de ezel draait over de dorsvloer, wannen, strohopen; Droge tijd: druiven
+   en vijgen drogen op matten en daken, de oven rookt, water halen. api.seizoenswerk.weg(). */
+export function maakSeizoenswerk({ THREE, V, W, terr, scene, mat, plaatsen }) {
+  const { Geo, PAL, M } = V, C = s => new THREE.Color(s), gy = (x, z) => V.terrainY(W, terr, x, z);
+  const hh = k => ((Math.imul((k | 0) + 1, 2654435761) >>> 0) % 10000) / 10000;
+  const groep = new THREE.Group(); groep.name = 'seizoenswerk'; scene.add(groep);
+  const volk = V.buildLopers(W, terr, 40); groep.add(volk.group);
+  let mesh = null, rook = null, vuren = [], laatst = null;
+  const ZACHT = (() => { const cv = document.createElement('canvas'); cv.width = cv.height = 64; const cx = cv.getContext('2d'), gr = cx.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.4, 'rgba(255,255,255,.5)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); cx.fillStyle = gr; cx.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(cv); })();
+  const VUUR = new THREE.SpriteMaterial({ map: ZACHT, color: 0xff7a2a, transparent: true, opacity: .85, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
+  // rook: per bron een pluim van zachte deeltjes die opstijgen, uitzetten, met de wind meedrijven en vervagen
+  const PER = 34;
+  // rooktextuur: een wolkje uit een tiental zachte vlekken, zodat de pluim niet uit ronde bolletjes lijkt te bestaan
+  const WOLK = (() => { const cv = document.createElement('canvas'); cv.width = cv.height = 64; const cx = cv.getContext('2d'); let r = 7;
+    const R = () => (r = (r * 16807) % 2147483647) / 2147483647;
+    for (let k = 0; k < 12; k++) { const x = 32 + (R() - .5) * 22, y = 32 + (R() - .5) * 22, rad = 8 + R() * 14, gr = cx.createRadialGradient(x, y, 0, x, y, rad);
+      gr.addColorStop(0, 'rgba(255,255,255,.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); cx.fillStyle = gr; cx.fillRect(0, 0, 64, 64); }
+    return new THREE.CanvasTexture(cv); })();
+  function maakRook(bronnen) {
+    if (rook) { groep.remove(rook); rook.geometry.dispose(); rook = null; } if (!bronnen.length) return;
+    const n = bronnen.length * PER, pos = new Float32Array(n * 3), zaad = new Float32Array(n * 4);
+    bronnen.forEach((b, i) => { for (let k = 0; k < PER; k++) { const j = i * PER + k; pos.set([b.x, b.y, b.z], j * 3); zaad.set([k / PER, hh(i * 31 + k), b.sterk, b.donker || 0], j * 4); } });
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('zaad', new THREE.BufferAttribute(zaad, 4));
+    const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uT: { value: 0 }, uWind: { value: new THREE.Vector2(.6, .2) }, uMap: { value: WOLK }, uSchaal: { value: 600 }, uLicht: { value: 1 } },
+      vertexShader: `attribute vec4 zaad; uniform float uT, uSchaal; uniform vec2 uWind; varying float vA; varying float vD;
+        void main(){ float f = fract(zaad.x + uT * (.05 + .03 * zaad.y)); vec3 p = position; float h = f * (7. + 6. * zaad.z);
+          p.y += h; p.xz += uWind * h * h * .06 + vec2(sin(uT * .7 + zaad.y * 9.), cos(uT * .6 + zaad.y * 7.)) * f * 1.4 + (vec2(fract(zaad.y * 13.), fract(zaad.y * 29.)) - .5) * (.3 + f * 1.6);
+          vec4 mv = modelViewMatrix * vec4(p, 1.); gl_Position = projectionMatrix * mv;
+          gl_PointSize = min(220., (1.2 + f * 5.) * (.6 + .6 * zaad.z) * uSchaal / -mv.z); vA = smoothstep(0., .1, f) * (1. - f) * (1. - f) * .9 * (.55 + .45 * zaad.z) * (1. - smoothstep(250., 600., -mv.z)) * smoothstep(3., 12., -mv.z); vD = zaad.w; }`,
+      fragmentShader: `uniform sampler2D uMap; uniform float uLicht; varying float vA; varying float vD; void main(){ float a = texture2D(uMap, gl_PointCoord).a * vA; if (a < .01) discard; gl_FragColor = vec4(mix(vec3(.86, .85, .82), vec3(.45, .43, .41), vD) * uLicht, a); }` });
+    rook = new THREE.Points(g, m); rook.frustumCulled = false; rook.renderOrder = 4; groep.add(rook);
+  }
+  const huizen = () => (plaatsen?.lijst || []).filter(p => p.fase === 'klaar' && p.cel != null && (p.soort === 'huis' || p.soort === 'hut' || p.soort === 'kalkoven' || p.soort === 'smidse'));
+  function schouw(p) { const x = W.cx(p.cel), z = W.cz(p.cel), y = gy(x, z), an = p.hoek || 0, ca = Math.cos(an), sa = Math.sin(an), P = (u, w2) => [x + u * ca - w2 * sa, z + u * sa + w2 * ca];
+    if (p.soort === 'hut') return [x, y + 2.6, z]; if (p.soort === 'kalkoven') return [x, y + 2.8, z]; if (p.soort === 'smidse') { const q = P(4.8 / 2 - .7, 3.8 / 2 - .5); return [q[0], y + 4.1, q[1]]; }
+    const q = P(5.8 / 2 - .55, 4.7 / 2 - .5); return [q[0], y + 2.8 + 1.35 + ((p.upgrades || []).includes('verdieping') ? 0 : 0), q[1]]; }
+  function zet(o = {}) {
+    laatst = { ...o }; if (mesh) { groep.remove(mesh); mesh.geometry.dispose(); mesh = null; } for (const v of vuren) groep.remove(v); vuren = [];
+    const zes = o.zes ?? V.SEASON?.zes ?? 3, uit = (o.fase || 'uitvoeren') === 'uitvoeren', I = Math.max(0, Math.min(1, o.intensiteit ?? .6)), Vd = o.velden || {};
+    const g = new Geo(), L = [], bronnen = []; let id = 0, rr = 1 + zes * 977;
+    const R = () => { rr = rr + 0x6D2B79F5 | 0; let t = Math.imul(rr ^ rr >>> 15, 1 | rr); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+    const max = Math.round(6 + I * 30), mens = (x, z, hoek, soort, extra = {}) => { if (L.length < max) L.push({ id: 700000 + (id++), soort: 'mens', werk: { x, z, hoek, soort }, ...extra }); };
+    const kies = (arr, n) => { const a = (arr || []).slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a.slice(0, n); };
+    const XZ = c => [W.cx(c) + (R() - .5) * 1.6, W.cz(c) + (R() - .5) * 1.6];
+    const vuurtje = (x, z, s = 1) => { const y = gy(x, z); for (let k = 0; k < 4; k++) { const a = k * 1.57 + R(); g.box(x + Math.cos(a) * .25, z + Math.sin(a) * .25, y, y + .12, .6, .1, a, C('#4a3a2a'), M.HOUT, [0, 99]); }
+      const sp = new THREE.Sprite(VUUR); sp.position.set(x, y + .35, z); sp.scale.setScalar(.9 * s); sp.userData.s = .9 * s; sp.userData.z = R() * 9; groep.add(sp); vuren.push(sp); bronnen.push({ x, y: y + .4, z, sterk: .7 * s, donker: .1 }); };
+    const mandje = (x, z, col = '#8a6a44') => { const y = gy(x, z); g.prism(Array.from({ length: 7 }, (_, q) => [x + Math.cos(q * .9) * .22, z + Math.sin(q * .9) * .22]), y - .02, y + .3, C(col), M.HOUT, [0, 99], {}); };
+    // een schoof: smalle bundel halmen, gebonden, met de aren breder bovenaan
+    const schoof = (x, z, a) => { const y = gy(x, z), k = C('#d6b56c').multiplyScalar(.88 + R() * .2), ring = (r, n = 6) => Array.from({ length: n }, (_, q) => [x + Math.cos(q * 6.283 / n + a) * r, z + Math.sin(q * 6.283 / n + a) * r]);
+      g.prism(ring(.13), y - .05, y + .5, k, M.HOUT, [0, 99], {}); g.prism(ring(.15), y + .3, y + .36, C('#9a7a44'), M.HOUT, [0, 99], {}); g.prism(ring(.22), y + .5, y + .78, k.clone().multiplyScalar(1.06), M.HOUT, [0, 99], {}); };
+    // een strohoop: getrapt naar boven toe smaller, zoals een mijt
+    const mijt = (x, z, r, h, col = '#d6b56c') => { const y = gy(x, z) - .1, n = 7, m = 12, ring = [];
+      for (let k = 0; k <= n; k++) { const t = k / n, rr = r * Math.sqrt(Math.max(0, 1 - Math.pow(t, 1.8))) * (k < n ? .95 + R() * .1 : 0); ring.push(Array.from({ length: m }, (_, q) => [x + Math.cos(q * 6.283 / m) * rr, y + t * h, z + Math.sin(q * 6.283 / m) * rr])); }
+      for (let k = 0; k < n; k++) { const kk = C(col).multiplyScalar(.9 + k * .02 + R() * .03); for (let q = 0; q < m; q++) { const q2 = (q + 1) % m; g.quad(ring[k][q2], ring[k][q], ring[k + 1][q], ring[k + 1][q2], kk, M.HOUT, [0, 99], kk, -99); } } };
+    const mat2 = (x, z, a, col, w2 = 1.6, d = 1) => { const y = gy(x, z) + .03; g.box(x, z, y, y + .03, w2, d, a, C('#cdb98e'), M.HOUT, [0, 99]); for (let k = 0; k < 14; k++) { const u = (R() - .5) * (w2 - .2), v = (R() - .5) * (d - .2); g.box(x + Math.cos(a) * u - Math.sin(a) * v, z + Math.sin(a) * u + Math.cos(a) * v, y + .03, y + .08, .1, .1, R() * 3, C(col).multiplyScalar(.8 + R() * .3), M.HOUT, [0, 99]); } };
+    const akkers = Vd.akkers || [], gaarden = Vd.gaarden || [], weiden = Vd.weiden || [], tuinen = Vd.moestuinen || [], dv = Vd.dorsvloer;
+    // de schouwen: koud seizoen of avond → rook; in de Droge tijd rookt de oven (bakken)
+    const koud = zes === 1 || zes === 0 || (V.SEASON?.uur ?? 12) > 18;
+    for (const p of huizen()) { if (!(koud || p.soort === 'kalkoven' || p.soort === 'smidse' || (zes === 5 && (p.upgrades || []).includes('oven')))) continue; const [x, y, z] = schouw(p); bronnen.push({ x, y, z, sterk: p.soort === 'kalkoven' ? 1.4 : p.soort === 'smidse' ? .9 : .55, donker: p.soort === 'kalkoven' ? .5 : .2 }); }
+    for (const c of o.rook || []) bronnen.push({ x: W.cx(c), y: gy(W.cx(c), W.cz(c)) + 1, z: W.cz(c), sterk: 1.3, donker: .45 });
+    if (!uit) {   // voorbereiden: een paar mensen bij het werk dat komt, wijzen en praten; het gereedschap ligt klaar
+      for (const c of kies(zes === 1 ? gaarden : zes === 4 ? akkers.concat(dv != null ? [dv] : []) : zes === 5 ? gaarden.concat(tuinen) : akkers.concat(tuinen), 4)) { const [x, z] = XZ(c); mens(x, z, R() * 6, 'wijzen'); mens(x + 1.2, z + .4, R() * 6, 'praten'); mandje(x + .6, z - .9); } }
+    else if (zes === 0) {   // Zaaitijd: ploegen met de ezel, zaaiers in een rij, smeulende stoppels
+      const A = kies(akkers, 6 + Math.round(I * 8)); A.forEach((c, k) => { const [x, z] = XZ(c), a = W.fieldAng ? W.fieldAng[c] || 0 : 0; if (k < 2) { mens(x, z, a, 'trekken'); const ex = x + Math.cos(a) * 1.8, ez = z + Math.sin(a) * 1.8; L.push({ id: 700500 + k, soort: 'ezel', snelheid: 0, pad: [[ex, ez], [ex + Math.cos(a) * .05, ez + Math.sin(a) * .05]] }); balk(g, [x + Math.cos(a) * .4, gy(x, z) + .5, z + Math.sin(a) * .4], [ex, gy(ex, ez) + .6, ez], .07, PAL.hout); }
+        else mens(x, z, a, 'zaaien', { wie: { rol: 'boer' } }); });
+      for (const c of kies(akkers, 1 + Math.round(I * 2))) { const [x, z] = XZ(c); vuurtje(x + 1, z, .6); } }
+    else if (zes === 1) {   // Regentijd: olijven slaan en rapen op netten, snoeivuurtjes
+      const bomen = W.trees.filter(t => gaarden.length ? gaarden.includes(V.heightAt(W, terr, t.x, t.z).i) : false).slice(0, 4 + Math.round(I * 6));
+      for (const t of bomen) { const y = gy(t.x, t.z), r = 1.6 + t.s; g.prism(Array.from({ length: 8 }, (_, q) => [t.x + Math.cos(q * .785) * r, t.z + Math.sin(q * .785) * r]), y + .02, y + .05, C('#a29880'), M.HOUT, [0, 99], {});
+        mens(t.x + r * .7, t.z, Math.PI, 'slaan'); mens(t.x - r * .5, t.z + r * .4, 0, 'rapen'); mandje(t.x, t.z - r * .8, '#7a5a3c'); }
+      for (const c of kies(gaarden, 1 + Math.round(I * 2))) { const [x, z] = XZ(c); vuurtje(x, z, .8); for (let k = 0; k < 5; k++) balk(g, [x + 1.2, gy(x + 1.2, z) + .1 + k * .07, z - .6 + k * .2], [x + 2.6, gy(x + 2.6, z) + .1 + k * .07, z - .3 + k * .1], .06, C('#7a6a50')); } }
+    else if (zes === 2) {   // Bloeitijd: enten en snoeien, bijenkorven, spitten
+      for (const t of W.trees.filter(t => gaarden.length && gaarden.includes(V.heightAt(W, terr, t.x, t.z).i)).slice(0, 3 + Math.round(I * 4))) mens(t.x + .9, t.z + .3, Math.PI, 'hakken');
+      for (const c of kies(gaarden.length ? gaarden : weiden, 2)) { const [x, z] = XZ(c); for (let k = 0; k < 4; k++) { const bx = x + k * .7, by = gy(bx, z); g.prism(Array.from({ length: 8 }, (_, q) => [bx + Math.cos(q * .785) * .26, z + Math.sin(q * .785) * .26]), by + .3, by + .75, C('#c2a865'), M.HOUT, [0, 99], {}); g.box(bx, z, by, by + .3, .5, .5, 0, PAL.rots, M.DROOG, [0, 99]); } }
+      for (const c of kies(tuinen.length ? tuinen : akkers, 3 + Math.round(I * 4))) { const [x, z] = XZ(c); mens(x, z, R() * 6, 'graven'); } }
+    else if (zes === 3) {   // Groeitijd: wieden, water dragen, schapen scheren
+      for (const c of kies(akkers.concat(tuinen), 4 + Math.round(I * 8))) { const [x, z] = XZ(c); mens(x, z, R() * 6, 'rapen'); }
+      for (const c of kies(tuinen, 2)) { const [x, z] = XZ(c); mens(x + 1, z, R() * 6, 'dragen', { last: 'water' }); }
+      for (const c of kies(weiden, 1)) { const [x, z] = XZ(c), y = gy(x, z); mens(x, z, 0, 'kneden'); mens(x + 1.1, z + .4, Math.PI, 'praten'); g.prism(Array.from({ length: 7 }, (_, q) => [x + .9 + Math.cos(q * .9) * .5, z - .8 + Math.sin(q * .9) * .5]), y - .05, y + .45, C('#ece4d0'), M.HOUT, [0, 99], {}); } }
+    else if (zes === 4) {   // Oogsttijd: maaien en binden, schoven; dorsen met de ezel op de vloer, wannen, stro
+      const A = kies(akkers, 6 + Math.round(I * 10)); A.forEach((c, k) => { const [x, z] = XZ(c), a = W.fieldAng ? W.fieldAng[c] || 0 : 0; mens(x, z, a, k % 3 === 2 ? 'stapelen' : 'maaien', { wie: { rol: 'boer' } }); for (let q = 0; q < 3; q++) schoof(x - 1.4 + q * .7, z + 1.2, a); });
+      if (dv != null) { const x = W.cx(dv), z = W.cz(dv), y = gy(x, z); L.push({ id: 700600, soort: 'ezel', snelheid: .55, pad: Array.from({ length: 25 }, (_, q) => [x + Math.cos(q * Math.PI / 12) * 1.9, z + Math.sin(q * Math.PI / 12) * 1.9]) });
+        mens(x + 2.6, z, Math.PI, 'hoeden'); mens(x - 3, z + 1.2, 0, 'slaan'); mens(x - 3, z - 1, 0, 'zaaien');
+        g.prism(Array.from({ length: 10 }, (_, q) => [x + Math.cos(q * .628) * 2.4, z + Math.sin(q * .628) * 2.4]), y + .01, y + .1, C('#d6b56c'), M.HOUT, [0, 99], {});
+        mijt(x + 4.2, z, 1.3, 1.9); } }
+    else {   // Droge tijd: druiven en vijgen drogen op matten en daken, water halen
+      for (const c of kies(gaarden.length ? gaarden : akkers, 2 + Math.round(I * 3))) { const [x, z] = XZ(c); mat2(x, z, R() * 3, R() < .5 ? '#5a2e4a' : '#8a6a3a'); mens(x + 1.2, z, Math.PI, 'rapen'); }
+      for (const p of huizen().filter(p => p.soort === 'huis').slice(0, 4)) { const x = W.cx(p.cel), z = W.cz(p.cel), y = gy(x, z) + 2.8 + .48; g.box(x - .8, z, y, y + .03, 1.6, 1.1, p.hoek || 0, C('#cdb98e'), M.HOUT, [0, 99]); for (let k = 0; k < 12; k++) g.box(x - .8 + (R() - .5) * 1.3, z + (R() - .5) * .9, y + .03, y + .08, .1, .1, 0, C(R() < .5 ? '#5a2e4a' : '#8a6a3a'), M.HOUT, [0, 99]); }
+      for (const c of kies(tuinen.concat(akkers), 2)) { const [x, z] = XZ(c); mens(x, z, R() * 6, 'dragen', { last: 'water' }); } }
+    if (g.p.length) { mesh = new THREE.Mesh(g.geometry(), mat); mesh.castShadow = mesh.receiveShadow = true; mesh.userData.kind = 'seizoenswerk'; groep.add(mesh); }
+    // ezels met een eigen pad (staan aan de ploeg, draaien rond op de dorsvloer): de lopers kennen alleen routes over cellen, dus het pad wordt hier ingevuld
+    volk.zet(L.map(l => l.pad ? { ...l, route: [0], pad: undefined } : l));
+    for (const l of volk.lijst) { const o = L.find(q => q.id === l.id); if (!o?.pad) continue;
+      l.pts = o.pad.map(([x, z]) => [x, gy(x, z), z]); l.acc = [0]; let len = 0; for (let i = 1; i < l.pts.length; i++) { len += Math.hypot(l.pts[i][0] - l.pts[i - 1][0], l.pts[i][2] - l.pts[i - 1][2]); l.acc.push(len); } l.len = len; l.d = 0; l.dir = 1; l.sp = o.snelheid ?? .9; }
+    maakRook(bronnen);
+    return { figuren: L.length, rook: bronnen.length, vuren: vuren.length };
+  }
+  function balk(g, A, B, d, col) { const L = Math.hypot(B[0] - A[0], B[2] - A[2]); g.box((A[0] + B[0]) / 2, (A[2] + B[2]) / 2, Math.min(A[1], B[1]) - d / 2, Math.max(A[1], B[1]) + d / 2, L, d, Math.atan2(B[2] - A[2], B[0] - A[0]), col, M.HOUT, [0, 99]); }
+  let tt = 0;
+  function update(dt, t) { tt = t; volk.update(dt, t);
+    if (rook) { const u = rook.material.uniforms; u.uT.value = t; u.uSchaal.value = (window.innerHeight || 700) * .9; u.uLicht.value = 1 - (V.U?.uNight?.value ?? 0) * .7;
+      const wd = V.U?.uWindDir?.value; if (wd) u.uWind.value.set(wd.x, wd.y); }
+    for (const v of vuren) v.scale.setScalar(v.userData.s * (.8 + .15 * Math.sin(t * 9 + v.userData.z) + .08 * Math.sin(t * 23 + v.userData.z * 2)));
+  }
+  function weg() { laatst = null; if (mesh) { groep.remove(mesh); mesh.geometry.dispose(); mesh = null; } for (const v of vuren) groep.remove(v); vuren = []; maakRook([]); volk.zet([]); }
+  return { zet, weg, update, get laatst() { return laatst; }, get figuren() { return volk.lijst; } };
+}

@@ -9,12 +9,12 @@ import * as V from './render.js';
 import { createAudio } from './audio.js';
 import * as WX from './weer.js';
 import { maakBoot } from './boot.js';
-import { maakBouwplaatsen, maakDorpsboom, maakKramen, maakBossen, maakVersiering, maakBoomgaarden } from './bouwplaats.js';
+import { maakBouwplaatsen, maakDorpsboom, maakKramen, maakBossen, maakVersiering, maakBoomgaarden, maakSeizoenswerk } from './bouwplaats.js';
 import { maakIngrepen } from './ingreep.js';
 import { maakGroei } from './groei.js';
 
 const MESH = {};
-let gaardM = null, kramen = null, versiering = null, versierSl = '', versierT = 0, bossen = null, groei = null, lopers = null, plaatsen = null, dorpsboom = null, SPEL = null, verkeerV = -1, ingrepen = null, tijdT = 0, schipB = null, KEN = null, tekenG = null;
+let gaardM = null, seizM = null, kramen = null, versiering = null, versierSl = '', versierT = 0, bossen = null, groei = null, lopers = null, plaatsen = null, dorpsboom = null, SPEL = null, verkeerV = -1, ingrepen = null, tijdT = 0, schipB = null, KEN = null, tekenG = null;
 function rngVoor(seed, deel) { let a = (seed * 2654435761 + deel * 97531) >>> 0; const R = () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; R.int = (x, y) => x + Math.floor(R() * (y - x + 1)); R.pick = l => l[Math.floor(R() * l.length)]; return R; }
 export function maakWereldBeeld(opts = {}) {
 const STUB = new Map();
@@ -91,6 +91,7 @@ async function build(seed) {
   if (schipB) schipB.group.removeFromParent(); schipB = maakBoot({ THREE, V, W, terr, scene: world });
   plaatsen = maakBouwplaatsen({ THREE, V, W, terr, scene: world, mat: hMat });
   gaardM = maakBoomgaarden({ THREE, V, W, terr, scene: world, mat: hMat, T, plaatsen, verfris: () => groeiAPI.verfris() });
+  seizM = maakSeizoenswerk({ THREE, V, W, terr, scene: world, mat: hMat, plaatsen });
   dorpsboom = maakDorpsboom({ THREE, V, W, terr, scene: world, mat: hMat });
   kramen = maakKramen({ THREE, V, W, terr, scene: world, mat: hMat });
   bossen = maakBossen({ THREE, V, W, terr, scene: world, mat: hMat });
@@ -608,6 +609,7 @@ function frame() {
   if (lopers) lopers.update(dt, t);
   if (schipB) schipB.update(dt, t);
   if (plaatsen) plaatsen.update(dt, t);
+  if (seizM) seizM.update(dt, t);
   if (ingrepen) ingrepen.update(dt, t);
   if (SPEL && W && (W.verkeerV || 0) !== verkeerV) spelTex();
   if (spook) { const a = .34 + .14 * Math.sin(t * 3); spook.traverse(m => { if (m.material && m.material.opacity !== undefined && m.isMesh) m.material.opacity = a; }); }
@@ -921,7 +923,7 @@ const kraamAPI = { zet: (id, o) => { const r = kramen?.zet(id, o); SHADOW_DIRTY 
 // beschermd bos: de groei laat de bomen oud worden (api.groei.bos) en het bos krijgt een rand, een pad en een kapelletje
 const bosAPI = { zet: (id, cellen) => { const n = groei?.bos(cellen, true) || 0; const r = bossen?.zet(id, cellen); if (n) groeiAPI.verfris(); SHADOW_DIRTY = true; return r; },
   weg: (id, ookGroei = true) => { const c = bossen?.cellen(id); if (c && ookGroei) groei?.bos(c, false); bossen?.weg(id); SHADOW_DIRTY = true; }, alle: () => bossen?.alle() || [], info: id => bossen?.info(id) };
-const API = { get versiering() { return versieringAPI; }, get bos() { return bosAPI; }, get kraam() { return kraamAPI; }, staat: wereldStaat, herstel: wereldHerstel, get groei() { return groeiAPI; }, get W() { return W; }, hoogteOp, grondOnder, begaanbaar, celOp: (x, z) => V.heightAt(W, terr, x, z).i, get terr() { return terr; }, scene, camera, controls, renderer, V, state, get lopers() { return lopers; }, get boot() { return schipB; }, get bouwplaats() { return plaatsen; }, get boomgaard() { return gaardM?.boomgaard; }, get vijg() { return gaardM?.vijg; }, get ingreep() { return ingrepen; }, get dorpsboom() { return dorpsboomAPI; }, verkeer: arr => { W.verkeer = Float32Array.from(arr); W.verkeerV = (W.verkeerV || 0) + 1; spelTex(); }, puin: (id, v) => ingrepen?.puin(id, v), ruineAf: (c, v) => ingrepen?.ruineAf(c, v), ontdekt, voorvertoning,
+const API = { get versiering() { return versieringAPI; }, get bos() { return bosAPI; }, get kraam() { return kraamAPI; }, staat: wereldStaat, herstel: wereldHerstel, get groei() { return groeiAPI; }, get W() { return W; }, hoogteOp, grondOnder, begaanbaar, celOp: (x, z) => V.heightAt(W, terr, x, z).i, get terr() { return terr; }, scene, camera, controls, renderer, V, state, get lopers() { return lopers; }, get boot() { return schipB; }, get bouwplaats() { return plaatsen; }, get boomgaard() { return gaardM?.boomgaard; }, get vijg() { return gaardM?.vijg; }, get seizoenswerk() { return seizM; }, get ingreep() { return ingrepen; }, get dorpsboom() { return dorpsboomAPI; }, verkeer: arr => { W.verkeer = Float32Array.from(arr); W.verkeerV = (W.verkeerV || 0) + 1; spelTex(); }, puin: (id, v) => ingrepen?.puin(id, v), ruineAf: (c, v) => ingrepen?.ruineAf(c, v), ontdekt, voorvertoning,
   get uitsnede() { return UITS; }, zetUitsnede: o => { opts.uitsnede = o; }, forceer: o => { for (const k in o) { if (o[k] == null) delete OVR[k]; else OVR[k] = o[k]; } return { ...OVR }; },
   beeldTechniek, get tijd() { return tijdAPI; },
   nevelKleur: v => { if (v != null) V.U.uKenKleur.value = Math.max(0, Math.min(1, +v)); return V.U.uKenKleur.value; },   // kleur in de nevel van het onbekende land: 0 grijswit, .5 standaard, 1 bijna volle kleur
