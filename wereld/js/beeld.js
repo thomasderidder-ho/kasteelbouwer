@@ -775,7 +775,8 @@ const dorpsboomAPI = { zet: o => { const r = dorpsboom?.zet(o); SHADOW_DIRTY = t
 // plantengroei: één stap per jaar (het spel roept het op, bv. bij de lente); daarna worden de bomen opnieuw opgebouwd
 const groeiAPI = {
   jaar: (o = {}) => { if (!groei) return null; const r = groei.jaar(o); const t0 = performance.now(); for (const m of trees) world.remove(m); trees = V.buildTrees(W, terr); world.add(...trees); trees.update(camera.position, true); SHADOW_DIRTY = true; r.bouwMs = +(performance.now() - t0).toFixed(1); return r; },
-  blok: a => groei?.blok(a), bescherm: (c, a) => groei?.bescherm(c, a), hakhout: (c, a) => groei?.hakhout(c, a), toestand: c => groei?.toestand(c), hout: () => groei?.hout(), get draag() { return groei?.draag; },
+  doodHout: () => groei?.doodHout(), dood: c => groei?.dood(c) || [], raap: t => { const h = groei?.raap(t) || 0; if (h) groeiAPI.verfris(); return h; },
+    blok: a => groei?.blok(a), bescherm: (c, a) => groei?.bescherm(c, a), hakhout: (c, a) => groei?.hakhout(c, a), toestand: c => groei?.toestand(c), hout: () => groei?.hout(), get draag() { return groei?.draag; },
   plant: (c, s, n) => { const k = groei?.plant(c, s, n); if (k) groeiAPI.verfris(); return k; },
   verfris: () => { for (const m of trees) world.remove(m); trees = V.buildTrees(W, terr); world.add(...trees); trees.update(camera.position, true); SHADOW_DIRTY = true; },
 };

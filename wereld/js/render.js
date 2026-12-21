@@ -147,6 +147,15 @@ vec3 surf(vec3 base, float m, vec3 p, vec3 n, float baseY){
       float st = vn(vec2(u*.35, v*2.2)); float cr = smoothstep(.64, .72, vn(vec2(u*1.3, v*.5)));
       c *= mix(1., (.86 + .24*st) * (1. - .2*cr), f);
       c *= .85 + .15*smoothstep(0., 1.4, v - baseY);
+      // begroeiing op de rotswand naar de ligging: op de zonkant korstmos in oranje-gele en grijze vlekken, op de schaduwkant
+      // groen mos onderaan en donkere sijpelstrepen waar water langs de wand loopt
+      float zonK = smoothstep(-.1, .6, n.z), f3 = 1. - smoothstep(.05, .5, fw);
+      float lic = smoothstep(.62, .7, vn(vec2(u, v) * 7.3 + 11.)) * smoothstep(.5, .8, vn(vec2(u, v) * .35 + 3.)) * f3;
+      c = mix(c, mix(vec3(.74, .58, .34), vec3(.70, .70, .65), smoothstep(.4, .6, vn(vec2(u, v) * .6))), lic * (.08 + .2 * zonK));
+      float strk = smoothstep(.6, .8, vn(vec2(u * 2.2, v * .12))) * smoothstep(0., 3., v - baseY);
+      c *= 1. - strk * (.08 + .26 * (1. - zonK));
+      float mos = smoothstep(.42, .72, vn(vec2(u, v) * .9 + 4.)) * (1. - zonK) * (1. - smoothstep(0., 2.6, v - baseY - vn(vec2(u * .5, 1.)) * 1.5));
+      c = mix(c, vec3(.36, .44, .24) * (.8 + .3 * vn(vec2(u, v) * 4.)), mos * .55 * (.45 + uGreenUp * .55));
     } else if (m < 11.5) { c = rubble(c, vec2(u, v), .42, m, fw, 1.7); }
     else if (m < 12.5) { c *= .9 + .2*vn(vec2(u*2., v*3.)); }
     else if (m < 13.5) { c = courses(c, u, v, .32, .7, .045, m, fw, 0.); }
@@ -178,7 +187,12 @@ vec3 surf(vec3 base, float m, vec3 p, vec3 n, float baseY){
   } else if (!vert) {
     float f = 1. - smoothstep(.03, .25, fw);
     if (m < 1.5) { c *= mix(1., .84 + .3*vn(p.xz*3.1), f); if (m > .5) c *= mix(1., .8 + .25*smoothstep(.5, .8, vn(p.xz*1.7)), f); }
-    else if (m < 2.5) { c *= mix(1., .8 + .3*vn(p.xz*1.3) - .2*smoothstep(.68, .72, vn(p.xz*.9)), f); }
+    else if (m < 2.5) { c *= mix(1., .8 + .3*vn(p.xz*1.3) - .2*smoothstep(.68, .72, vn(p.xz*.9)), f);
+      // korstmos op kale rots: rozetten in grijs en oranje-geel, meer op de zonkant; mos in de holtes van de schaduwkant
+      vec2 gq = p.xz * 1.7; vec2 gid = floor(gq); float gr = h21(gid), gd = length(fract(gq) - .5 - (vec2(h21(gid + 3.), h21(gid + 7.)) - .5) * .7);
+      float on = step(.86, gr) * smoothstep(.45, .7, vn(p.xz * .4 + 9.)) * (1. - smoothstep(.06, .2 + .14 * h21(gid + 5.), gd)) * f;
+      c = mix(c, gr > .92 ? vec3(.78, .6, .34) : vec3(.74, .73, .68), on * .32);
+      c = mix(c, vec3(.4, .47, .27), smoothstep(.55, .8, vn(p.xz * .6 + 2.)) * smoothstep(.1, .5, -n.z) * .4 * f); }
     else if (m < 3.5) { c *= mix(1., .86 + .14*sin((p.x*.8 + p.z*.6)*7.), f); c *= .92 + .1*vn(p.xz*4.); }
     else if (m < 4.5) { c *= mix(1., .9 + .16*vn(p.xz*6.) - .12*step(.85, h21(floor(p.xz*5.))), f); }
     else if (m < 5.5 || (m > 7.5 && m < 8.5)) { c = rubble(c, p.xz, m > 7.5 ? .55 : .7, m, fw, 1.); }
@@ -2439,6 +2453,17 @@ export function boomVorm(type, v = 1) {
   const naam = TREES[type]; if (!SOORT[naam]) return null; const k = type * 8 + v;
   if (!BOOM_VORM.has(k)) BOOM_VORM.set(k, groeiBoom(naam, v)); return BOOM_VORM.get(k);
 }
+// verdord (1): ijl, bruin blad, donkere stam; skelet (2): geen blad meer, de stam en takken zilvergrijs gebleekt door zon en wind
+export function verdor(parts, d) {
+  if (!d) return parts;
+  const stam = p => p.m === M.STAM || (p.cyl && !p.ico && !p.oct), heeftStam = parts.some(stam), bruin = ['#8b7a55', '#7a6748', '#9b8b63'];
+  return parts.flatMap((p, k) => {
+    if (stam(p)) return [{ ...p, c: d === 2 ? '#a7a095' : '#6b5846', m: M.STAM }];
+    if (!heeftStam) return [{ ...p, s: p.s.map(v => v * .8), c: d === 2 ? '#a49a86' : bruin[k % 3] }];   // kussen of kruid: verdroogd tot een grijsbruine pol
+    if (d === 2 || k % 2) return [];
+    return [{ ...p, s: p.s.map(v => v * .72), c: bruin[k % 3] }];
+  });
+}
 export function buildTrees(w, terr) {
   // twee detailniveaus per soort: dichtbij de volle vorm, veraf één bol per kruin. Wissel gebeurt ver genoeg (LOD_D) dat je het niet ziet,
   // en alleen als de camera een stuk verschoven is. Wat veraf staat, kost zo een kwart tot een tiende van de driehoeken.
@@ -2446,11 +2471,12 @@ export function buildTrees(w, terr) {
   // variant: oude of uitzonderlijk grote bomen groeien als variant 0 (knoestig, meer stammen), de rest kiest 1 of 2 uit zijn plek
   const EEN = new Set([T.kussen, T.tijm, T.asfodel, T.kapper, T.wijnrank, T.ferula, T.struik, T.brem, T.mirte, T.wegedoorn, T.mastiek, T.riet]);   // kleine soorten: één vorm (het verschil zit in maat, stand en kleur)
   const variant = t => { if (!SOORT[TREES[t.type]] || EEN.has(t.type)) return 1; if (t.old || t.hak || t.s > 1.32) return 0; const h = Math.sin(t.x * 7.13 + t.z * 3.71) * 9631.7; return 1 + ((h - Math.floor(h)) < .5 ? 0 : 1); };
-  for (const t of w.trees) { const key = t.type * 8 + variant(t); if (!groups.has(key)) groups.set(key, []); groups.get(key).push(t); }
+  for (const t of w.trees) { const key = t.type * 32 + (t.dood || 0) * 8 + variant(t); if (!groups.has(key)) groups.set(key, []); groups.get(key).push(t); }
   const meshes = [], sets = [], REF = new Map();
   for (const [key, list] of groups) {
-    const type = key >> 3, parts = boomVorm(type, key & 7) || TREE_SHAPES[type]().userData.parts, small = [T.kussen, T.wijnrank, T.struik, T.tijm, T.asfodel, T.kapper, T.ferula].includes(type);
-    const gHi = shape(parts), gLo = small ? shapeLo(TREE_SHAPES[type]().userData.parts) : shapeLo(parts);   // kleine planten veraf: de eenvoudige oude vorm (ze vervagen daar toch)
+    const type = key >> 5, dd = (key >> 3) & 3, small = [T.kussen, T.wijnrank, T.struik, T.tijm, T.asfodel, T.kapper, T.ferula].includes(type);
+    const parts = verdor(boomVorm(type, key & 7) || TREE_SHAPES[type]().userData.parts, dd);
+    const gHi = shape(parts), gLo = small ? shapeLo(verdor(TREE_SHAPES[type]().userData.parts, dd)) : shapeLo(parts);   // kleine planten veraf: de eenvoudige oude vorm (ze vervagen daar toch)
     const fade = [T.kussen, T.wijnrank, T.tijm, T.asfodel].includes(type) ? [140, 260] : [T.struik, T.brem, T.kapper, T.riet, T.mastiek, T.mirte, T.wegedoorn, T.ferula].includes(type) ? [260, 420] : null;
     const mat = patch(new THREE.MeshLambertMaterial({ vertexColors: true }), { tree: true, instGen: true, fade });
     const n = list.length, M16 = new Float32Array(n * 16), COL = new Float32Array(n * 3), IGR = new Float32Array(n * 2), POS = new Float32Array(n * 2);

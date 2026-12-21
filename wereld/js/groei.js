@@ -14,7 +14,11 @@
    G.meld('vel'|'trek'|'rooi', boom)   de ingrepen melden wat er gebeurt: na vellen kan de stronk uitlopen, na trekken of rooien niet
    G.toestand(cel) → { opbouw, draag, stadium, soorten }   stadium: 'kaal' | 'phrygana' | 'garrigue' | 'matorral' | 'bos'
    G.hout() → Float32Array(N)  staand hout per cel (voor resourceMap/sim)
-   G.draag → Float32Array(N)   wat elke cel ten hoogste aan begroeiing draagt (het klimaatplafond) */
+   G.draag → Float32Array(N)   wat elke cel ten hoogste aan begroeiing draagt (het klimaatplafond)
+   Dood hout: een boom die door droogte of ouderdom sterft, blijft eerst verdord staan (t.dood = 1, bruin en ijl), wordt na 3-6 jaar een
+   skelet (t.dood = 2, kaal en zilvergrijs) en valt na nog 10-18 jaar om. Kleine planten verdrogen en verdwijnen na 2-3 jaar.
+   G.doodHout() → Float32Array(N)   brandhout per cel (verdord + skeletten); rapen schaadt het bos niet
+   G.dood(cellen?) → [boom]          de dode bomen (in die cellen); G.raap(boom) → hout: weghalen zonder stronk (er loopt niets uit) */
 import { K, T, TREES, CELL } from './world.js';
 
 // soorten: z = hoogtezone (0 kust .. 1 top), m = minimum vocht, zout = verdraagt zeewind, uit = loopt uit de stronk uit,
@@ -78,7 +82,7 @@ export function maakGroei(w) {
   // stand per boom: leeftijd (bij de start willekeurig, de oude wereld is al oud), jong = groeit nog naar zijn eindmaat
   for (const t of w.trees) if (t.leeftijd == null) { const s = S[NAAM[t.type]]; t.leeftijd = s ? Math.floor(R() * s.leeft * .7) : 50; if (t.eind == null) t.eind = t.s; }
   const stronken = [];   // { type, x, z, jaar }
-  const meld = (wat, t) => { if (!t) return; const n = NAAM[t.type]; if (wat === 'vel' && S[n]?.uit) stronken.push({ type: t.type, x: t.x, z: t.z, jaar: JAAR, s: t.s, i: cel(t.x, t.z) });
+  const meld = (wat, t) => { if (!t) return; const n = NAAM[t.type]; if (wat === 'vel' && S[n]?.uit && !t.dood) stronken.push({ type: t.type, x: t.x, z: t.z, jaar: JAAR, s: t.s, i: cel(t.x, t.z) });
     if (wat === 'rooi') { const k = stronken.findIndex(s => Math.hypot(s.x - t.x, s.z - t.z) < .5); if (k >= 0) stronken.splice(k, 1); } };
   const nieuw = (type, x, z, s, o = {}) => ({ type, x, z, s, eind: 0, gen: 0, rot: R() * 6.28, var: R(), lean: (R() - .5) * .15, browse: 0, leeftijd: 0, jong: 1, ...o });
 
@@ -87,19 +91,23 @@ export function maakGroei(w) {
     JAAR++;
     // opbouw per cel en zaadbronnen in de buurt
     const B = new Float32Array(N), NC = new Uint8Array(N), per = new Map();
-    for (const t of w.trees) { const i = cel(t.x, t.z); if (i < 0) continue; t._c = i; const s = S[NAAM[t.type]]; const sz = t.jong ? Math.max(t.s, t.eind * .6) : t.s; B[i] += (s ? s.w : .5) * sz * sz; NC[i]++;
-      if (s && !t.jong) { let m = per.get(i); if (!m) per.set(i, m = {}); m[NAAM[t.type]] = (m[NAAM[t.type]] || 0) + t.s; } }
+    for (const t of w.trees) { const i = cel(t.x, t.z); if (i < 0) continue; t._c = i; const s = S[NAAM[t.type]]; const sz = t.jong ? Math.max(t.s, t.eind * .6) : t.s; B[i] += (s ? s.w : .5) * sz * sz * (t.dood ? .3 : 1); NC[i]++;
+      if (s && !t.jong && !t.dood) { let m = per.get(i); if (!m) per.set(i, m = {}); m[NAAM[t.type]] = (m[NAAM[t.type]] || 0) + t.s; } }
     const druk = i => Math.min(1, (graas ? graas[i] : 0) + (w.graze[i] ? .35 : 0) + (w.verkeer ? w.verkeer[i] * .8 : 0)) * (schut[i] ? 0 : 1);
     // 1. groei en ouderdom: jong groeit naar zijn eindmaat zolang de plek het draagt; begrazing remt; oud sterft (laat een gat)
     const weg = new Set();
+    const klein = s => s.w < .4, sterf = (t, s) => { if (!klein(s) && t.s > .5) { t.dood = 1; t.doodJaar = JAAR; uit.verdord = (uit.verdord || 0) + 1; } else if (klein(s) && !t.dood) { t.dood = 1; t.doodJaar = JAAR; } else weg.add(t); };
     for (const t of w.trees) { const n = NAAM[t.type], s = S[n]; if (!s) continue; t.leeftijd++;
+      if (t.dood) { const jr = JAAR - (t.doodJaar ?? 0), v = t.var ?? .5;   // dood hout: verdord → skelet → valt om
+        if (klein(s)) { if (jr > 2 + v) weg.add(t); } else if (t.dood === 1 && jr > 3 + v * 3) t.dood = 2; else if (t.dood === 2 && jr > 13 + v * 8) weg.add(t); continue; }
       const i = t._c, vol = i >= 0 && draag[i] > 0 ? B[i] / draag[i] : 2;
       if (t.jong) { const p = druk(i) * s.graas, g = s.groei * (hak[i] && t.hak ? 1.5 : 1) * Math.min(1.3, regen) * (vol > 1 ? .25 : 1) * (1 - p * .8);
         if (p > .3 && R() < p * .35 * (t.s < .35 ? 1 : .3)) { weg.add(t); continue; }   // afgevreten
         t.s = Math.min(t.eind, t.s + g); t.browse = p > .3 ? 1 : 0; uit.gegroeid++;
         if (t.s >= t.eind - .01) t.jong = 0; }
-      if (t.leeftijd > s.leeft * (.8 + (t.var || .5) * .4) && R() < .2) weg.add(t);
-      else if (regen < .7 && s.m > .3 && R() < (.7 - regen) * .04) weg.add(t);   // droogte: wat veel water vraagt, valt soms uit
+      if (t.leeftijd > s.leeft * (.8 + (t.var || .5) * .4) && R() < .2) sterf(t, s);
+      else if (regen < .7 && s.m > .3 && R() < (.7 - regen) * .04) sterf(t, s);   // droogte: wat veel water vraagt, verdort
+      else if (regen < .8 && i >= 0 && (w.moist[i] || 0) * KR.regen * regen < .18 && R() < .02) sterf(t, s);   // op de droogste plekken het eerst
       else if (vol > 1.35 && t.jong && R() < .3) weg.add(t);   // te vol: de jongste delven het onderspit
     }
     // 2. uitlopen: een gevelde loofboom of struik zet na een jaar scheuten uit de stronk (meerstammig hakhout)
@@ -127,13 +135,17 @@ export function maakGroei(w) {
   }
   function toestand(i) {
     let opbouw = 0, bomen = 0; const soorten = {};
-    for (const t of w.trees) { if (cel(t.x, t.z) !== i) continue; const n = NAAM[t.type], s = S[n]; opbouw += (s ? s.w : .5) * t.s * t.s; soorten[n] = (soorten[n] || 0) + 1; if (s && s.w >= 1 && t.s > .6) bomen++; }
+    for (const t of w.trees) { if (cel(t.x, t.z) !== i) continue; const n = NAAM[t.type], s = S[n]; opbouw += (s ? s.w : .5) * t.s * t.s; soorten[n] = (soorten[n] || 0) + 1; if (t.dood) { soorten.dood = (soorten.dood || 0) + 1; continue; } if (s && s.w >= 1 && t.s > .6) bomen++; }
     const stadium = opbouw < .1 ? 'kaal' : bomen >= 2 ? 'bos' : opbouw > 1.2 ? 'matorral' : opbouw > .45 ? 'garrigue' : 'phrygana';
     return { opbouw: +opbouw.toFixed(2), draag: +draag[i].toFixed(2), stadium, soorten };
   }
-  function hout() { const H = new Float32Array(N); for (const t of w.trees) { const s = S[NAAM[t.type]]; if (!s || s.w < .4) continue; const i = cel(t.x, t.z); if (i >= 0) H[i] += s.w * t.s * t.s; } return H; }
+  const doodW = t => { const s = S[NAAM[t.type]]; return (s ? s.w : .5) * t.s * t.s * (t.dood === 2 ? .8 : .6); };
+  function doodHout() { const H = new Float32Array(N); for (const t of w.trees) { if (!t.dood) continue; const i = cel(t.x, t.z); if (i >= 0) H[i] += doodW(t); } return H; }
+  function dood(cellen) { const C = cellen ? new Set(cellen) : null; return w.trees.filter(t => t.dood && (!C || C.has(cel(t.x, t.z)))); }
+  function raap(t) { const k = w.trees.indexOf(t); if (k < 0 || !t.dood) return 0; w.trees.splice(k, 1); return +doodW(t).toFixed(2); }
+  function hout() { const H = new Float32Array(N); for (const t of w.trees) { const s = S[NAAM[t.type]]; if (!s || s.w < .4 || t.dood) continue; const i = cel(t.x, t.z); if (i >= 0) H[i] += s.w * t.s * t.s; } return H; }
   return {
-    jaar, meld, toestand, hout, draag, get jaarNu() { return JAAR; },
+    jaar, meld, toestand, hout, doodHout, dood, raap, draag, get jaarNu() { return JAAR; },
     blok(arr) { blok.set(arr.subarray ? arr.subarray(0, N) : arr); },
     bescherm(cellen, aan = true) { for (const c of cellen) schut[c] = aan ? 1 : 0; },
     hakhout(cellen, aan = true) { for (const c of cellen) hak[c] = aan ? 1 : 0; },

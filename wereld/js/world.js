@@ -1488,6 +1488,29 @@ function plant(w, R, noise) {
   }
   // het fort: een paar oude cipressen bij de kapel
   if (w.fort) for (let k = 0; k < 3; k++) { const c = w.fort.inner[R.int(0, w.fort.inner.length - 1)]; }
+  // rotsplanten (chasmofyten): wat op kale rots groeit, hangt af van de ligging. In de schaduw (noordkant) blijft het vochtig: groene
+  // struiken, mirte, steenlinde, een taxus hoog in de bergen. Op de zonkant enkel wat hitte verdraagt: kapper, tijm, doornkussens,
+  // reuzenvenkel; jeneverbes op de kale kammen. Kalk heeft spleten en zakken met aarde (meer planten), basalt en tufsteen weinig,
+  // op zandsteen klampen dennen zich vast op de richels. In een klifwand: kapper, en een vijg waar water doorsijpelt.
+  const REG = w.karakter ? w.karakter.regen : 1;
+  for (let i = 0; i < N; i++) { if (w.kind[i] !== K.ROTS || w.busy[i] || (w.maquis && w.maquis[i] > 0)) continue;
+    const x0 = cx(i), z0 = cz(i), z = w.zone[i], m = Math.min(1, (w.moist[i] || 0) * REG), g = w.geo0 ? w.geo0[i] : w.geo[i], north = w.aspectN[i] > .15, south = w.aspectN[i] < -.1;
+    const ond = g === 0 ? 1.4 : g === 1 ? .45 : g === 3 ? 1 : .8, n = R() < (north ? .3 : .2) * ond * (.6 + m) ? 1 + (R() < .3 ? 1 : 0) : 0;
+    for (let q = 0; q < n; q++) { let t;
+      if (w.cliff[i]) t = w.waterDist[i] <= 3 && R() < .35 ? T.vijg : T.kapper;
+      else if (north && m > .25) t = z > .6 && R() < .1 ? T.taxus : R.pick([T.struik, T.mirte, T.steenlinde, T.struik, T.mastiek]);
+      else if (z > .55 && R() < .4) t = T.jeneverbes;
+      else if (g === 3 && R() < .12) t = T.aleppoden;
+      else t = R.pick(south ? [T.kapper, T.tijm, T.kussen, T.ferula, T.tijm] : [T.kussen, T.tijm, T.struik, T.brem]);
+      add(t, x0 + J() * .9, z0 + J() * .9, (t === T.vijg || t === T.aleppoden || t === T.taxus ? R.range(.5, .8) : R.range(.6, 1.05)), 0, { wind: kustD[i] <= 2 ? 1 : 0, rots: 1 }); } }
+  // verdroogd en dood: waar het het droogst is (weinig bodemvocht, zonkant, kammen, zoute kust) staan verdorde bomen en kale skeletten.
+  // Ze verraden waar weinig water is en zijn brandhout dat het bos niet schaadt. t.dood: 1 verdord (bruin, ijl blad), 2 skelet (kaal, zilvergrijs).
+  const KLEIN0 = new Set([T.kussen, T.tijm, T.asfodel, T.kapper, T.wijnrank, T.riet, T.ferula]);
+  for (const t of trees) { const r = Math.round(t.z / (CELL * Math.sqrt(3) / 2)), c = Math.round(t.x / CELL - .5 * (r & 1)), i = r * w.W + c; if (i < 0 || i >= N || t.gen > 0) continue;
+    const k = w.kind[i]; if (k !== K.NAT && k !== K.ROTS) continue;
+    const m = Math.min(1, (w.moist[i] || 0) * REG), droog = Math.max(0, Math.min(1, (.32 - m) / .32)), zon = w.aspectN[i] < -.1 ? 1 : 0;
+    let p = droog * .16 + zon * droog * .08 + (w.zone[i] > .5 ? .02 : 0) + (kustD[i] <= 1 ? .025 : 0); if (t.old || t.s > 1.25) p *= 1.6; if (KLEIN0.has(t.type)) p *= .5; if (t.type === T.cipres || t.type === T.olijf) p *= .5;
+    if (R() < p) { t.dood = KLEIN0.has(t.type) ? 1 : R() < .45 ? 2 : 1; t.doodJaar = -R.int(0, 8); } }
 }
 
 const SYL1 = ['Kal', 'Mar', 'Sef', 'Ar', 'Bet', 'Dei', 'Ka', 'Ras', 'Tel', 'Ain', 'Ber', 'Mi', 'Sa', 'Ka', 'Ze'];
@@ -1740,7 +1763,8 @@ export const STEEN = { 0: { naam: 'kalksteen', bouw: 1, kalk: 1 }, 1: { naam: 'b
 export function resourceMap(w) {
   const { N, nb } = w, wood = new Float32Array(N), cnt = new Uint16Array(N);
   const WOOD = { den: 1, aleppoden: 1, parasolden: .8, ceder: 1, eik: .9, steeneik: .8, plataan: .7, populier: .6, cipres: .5, esdoorn: .7, jeneverbes: .3, taxus: .5, steenlinde: .4, wegedoorn: .2, johannesbrood: .5, olijf: .4 };
-  for (const t of w.trees) { const nm = TREES[t.type], v = WOOD[nm]; if (!v) continue; const i = cellAt(w, t.x, t.z); if (i >= 0) { wood[i] += v * t.s; cnt[i]++; } }
+  const doodHout = new Float32Array(N);   // brandhout van verdorde bomen en skeletten: oogsten schaadt het bos niet
+  for (const t of w.trees) { const nm = TREES[t.type], v = WOOD[nm]; if (!v) continue; const i = cellAt(w, t.x, t.z); if (i < 0) continue; if (t.dood) { doodHout[i] += v * t.s * (t.dood === 2 ? .8 : .6); continue; } wood[i] += v * t.s; cnt[i]++; }
   const slope = i => { let m = 0; for (const j of nb[i]) m = Math.max(m, Math.abs(w.lev[j] - w.lev[i])); return m; };
   const out = { N, W: w.W, H: w.H, steen: new Uint8Array(N), steenKwaliteit: new Float32Array(N), kalk: new Float32Array(N), klei: new Float32Array(N), hout: new Float32Array(N),
     water: new Float32Array(N), waterZeker: new Float32Array(N), waterSoort: new Uint8Array(N), grond: new Float32Array(N), weide: new Float32Array(N), bouwbaar: new Uint8Array(N),
@@ -1782,6 +1806,7 @@ export function resourceMap(w) {
       for (let q = 0; q < cells.length; q++) for (const j of nb[cells[q]]) if (!seen.has(j)) { seen.add(j); if (hexD(w, j, c0) <= R0 && ok(j) && w.kind[j] !== K.ZEE) cells.push(j); }
       for (const c of cells) out.schat[c] = code; out.schatten.push({ soort, cel: c0, cells }); }
   }
+  out.doodHout = doodHout;
   return out;
 }
 function cellAt(w, x, z) { const r = Math.round(z / (CELL * Math.sqrt(3) / 2)); const c = Math.round(x / CELL - .5 * (r & 1)); if (r < 0 || c < 0 || r >= w.H || c >= w.W) return -1; return r * w.W + c; }

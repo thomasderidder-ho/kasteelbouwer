@@ -278,3 +278,37 @@ Gebaseerd op hoe echte burchtruïnes rond de Middellandse Zee eruitzien (Apaliro
   - `burcht`: een stortbak en de kapel in het hof;
   - `gehucht1..n`: op de goede woonplekken, met 2 tot 4 huizen, een dorsvloer, terrassen en een stortbak waar geen bron is.
   - Daarbuiten liggen 1 tot 2 torens op kapen en 1 tot 2 kapellen op heuveltoppen. Samen zijn het ongeveer 40 ruïnes per eiland.
+
+## Dode bomen en rotsbegroeiing
+
+Verdorde bomen en boomskeletten tonen waar het water ontbreekt. Het is brandhout dat je kunt oogsten zonder het levende bos aan te tasten.
+
+- **Ontstaan in de wereld** (`plant()` in world.js): de kans is groter op droge, zonnige en hoge plekken, en op eilanden met weinig regen. Het resultaat staat in `t.dood`:
+  - 1 = verdord: bruin, ijl blad, donkere stam;
+  - 2 = skelet: kaal, zilvergrijs gebleekt.
+  - `t.doodJaar` geeft aan hoe lang de boom al dood is. Kleine planten worden alleen verdord (een grijsbruine pol).
+- **In beeld** (`verdor(parts, d)` in render.js): dode bomen vormen een eigen groep per soort, dus elke soort sterft op zijn eigen manier.
+- **In resourceMap**:
+  - `doodHout[cel]` geeft het brandhout per cel;
+  - `wood` telt alleen levende bomen.
+- **Groei** (groei.js `api.groei`):
+  - In `jaar()` verdort een grote boom die door ouderdom of droogte sterft, in plaats van te verdwijnen. Op de droogste plekken sterft hij ook als het jaar droog is (regen < .8).
+  - Na 3 tot 6 jaar wordt een verdorde boom een skelet. Een skelet valt na 13 tot 21 jaar om en verdwijnt. Een dode kleine plant verdwijnt na 2 tot 3 jaar.
+  - Dode bomen zaaien niet en nemen weinig plaats in.
+- **API voor het spel** (via `B.groei`):
+  - `doodHout()` → Float32Array(N), het brandhout per cel;
+  - `dood(cellen?)` → de dode bomen zelf, eventueel beperkt tot een lijst cellen;
+  - `raap(t)` neemt een dode boom weg en geeft het hout terug (het beeld wordt bijgewerkt);
+  - `hout()` telt alleen levend hout.
+  - `ingreep.vel(t)` werkt ook op een skelet, maar laat geen stronk achter.
+- **Rotsbegroeiing op ROTS-cellen**:
+  - De hoeveelheid hangt van het gesteente af: kalksteen veel, zandsteen middelmatig, basalt weinig.
+  - Op een klifwand groeit een vijg bij water, anders kapper.
+  - Op de noordkant, in vocht: struik, mirte, steenlinde of mastiek, en hoog in de bergen taxus.
+  - Hoog in de bergen groeit jeneverbes. Op zandsteen groeit de aleppoden.
+  - Op de zuidkant: kapper, tijm, kussenplanten en ferula.
+  - Zulke planten krijgen de vlag `rots: 1`.
+- **Shader voor rotswanden en kale rots**:
+  - Korstmos (oranje-geel en grijs) in plekken, meer op de zonkant.
+  - Donkere sijpelstrepen, sterker op de schaduwkant.
+  - Groen mos onderaan de schaduwkant, en in holtes op het noorden. Het mos wordt groener na de eerste regens.
