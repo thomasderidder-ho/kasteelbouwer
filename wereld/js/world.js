@@ -657,25 +657,66 @@ export function generateWorld(seed = 1, over = {}) {
   // w.ruines = [{ id, cel, cellen, soort: 'kasteel'|'half'|'muren', steen, hoek, af }]
   function ruines() {
     const f = w.fort, RR = rng(seed * 977 + 41);
+    if (!f) { w.ruines = []; return; }
     f.vervallen = true; f.puin = 1;
     // de poort: de buitenste fortcel met de zachtste toegang van buiten (daar liep de weg naar binnen)
-    { let best = -1, bs = -1e9; for (const i of f.outer.length ? f.outer : f.inner) for (const j of nb[i]) { if (w.kind[j] === K.FORT || w.kind[j] === K.GRACHT || w.kind[j] === K.ZEE) continue; const s2 = -Math.abs(w.lev[j] - w.lev[i]) * 2 - slopeMax(j) - w.hm[j] * .02; if (s2 > bs) { bs = s2; best = j; } } f.gate = best; }
+    if (!(f.gate >= 0)) { let best = -1, bs = -1e9; for (const i of f.outer.length ? f.outer : f.inner) for (const j of nb[i]) { if (w.kind[j] === K.FORT || w.kind[j] === K.GRACHT || w.kind[j] === K.ZEE) continue; const s2 = -Math.abs(w.lev[j] - w.lev[i]) * 2 - slopeMax(j) - w.hm[j] * .02; if (s2 > bs) { bs = s2; best = j; } } f.gate = best; }
     const lijst = [{ id: 0, cel: f.top, cellen: [...f.inner, ...f.outer], soort: 'kasteel', steen: 3000 + f.inner.length * 40, hoek: 0, af: 0, poort: f.gate }];
-    const land = w.kind.reduce((a, k) => a + (k !== K.ZEE ? 1 : 0), 0), n = Math.max(4, Math.min(9, Math.round(land / 3000)));
-    const kand = [];
-    for (let i = 0; i < N; i++) { if (!buildable(i) || slopeMax(i) > 1 || fortDist[i] < 10) continue; const s2 = placeScore(i) + RR() * 1.5; if (s2 > 0) kand.push([s2, i]); }
-    kand.sort((a, b) => b[0] - a[0]);
-    for (const [, i] of kand) { if (lijst.length > n) break; if (lijst.some(r => hexDist(r.cel, i) < 22)) continue;
-      const soort = RR() < .45 ? 'half' : 'muren', hoek = Math.round((Math.atan2(w.cz(i) - w.cz(f.top), w.cx(i) - w.cx(f.top)) + RR() * .3) / (Math.PI / 6)) * Math.PI / 6;
-      const cellen = [i, ...(soort === 'half' ? nb[i].filter(j => buildable(j) && Math.abs(w.lev[j] - w.lev[i]) <= 1).slice(0, 2) : [])];
-      for (const c of cellen) { w.leveled[c] = 1; w.lev[c] = w.lev[i]; w.hm[c] = w.lev[i] * LEVEL + .6; }
-      lijst.push({ id: lijst.length, cel: i, cellen, soort, steen: soort === 'half' ? 140 + Math.round(RR() * 80) : 40 + Math.round(RR() * 50), hoek, af: 0 });
-    }
-    // geen bomen midden in een ruïne; wel een vijg of kapper die in de muren groeit
-    const vrij = new Set(lijst.slice(1).flatMap(r => r.cellen));
-    w.trees = w.trees.filter(t => { const c = cellAt(w, t.x, t.z); return !vrij.has(c); });
-    for (const r of lijst.slice(1)) { const x = w.cx(r.cel), z = w.cz(r.cel), a = RR() * 6.28;
-      w.trees.push({ type: RR() < .6 ? T.vijg : T.kapper, x: x + Math.cos(a) * 2.4, z: z + Math.sin(a) * 2.4, s: .7 + RR() * .4, gen: 0, rot: RR() * 6.28, var: RR(), lean: (RR() - .5) * .2, browse: 0 }); }
+    const bezet = new Set([...f.inner, ...f.outer]), vrij = i => buildable(i) && !w.busy?.[i] && !bezet.has(i) && w.kind[i] === K.NAT;
+    // bergaf: de richting van de steilste helling (daar volgen huizen en terrasmuren de hoogtelijn)
+    const bergaf = i => { let lo = i; for (const j of nb[i]) if (w.hm[j] < w.hm[lo]) lo = j; return lo === i ? RR() * 6.28 : Math.atan2(w.cz(lo) - w.cz(i), w.cx(lo) - w.cx(i)); };
+    const voeg = (soort, cel, o = {}) => { const r = { id: lijst.length, cel, cellen: o.cellen || [cel], soort, steen: o.steen ?? 60, hoek: o.hoek ?? bergaf(cel), af: 0, groep: o.groep || null, ouder: o.ouder ?? RR(), maat: o.maat ?? RR() };
+      for (const c of r.cellen) { bezet.add(c); for (const j of nb[c]) bezet.add(j); } lijst.push(r); return r; };
+    const huis = (cel, groep) => { const t = RR(), soort = t < .3 ? 'half' : t < .7 ? 'muren' : 'grond';
+      const cellen = [cel, ...(soort === 'half' ? nb[cel].filter(j => vrij(j) && Math.abs(w.lev[j] - w.lev[cel]) <= 1).slice(0, 1) : [])];
+      if (soort === 'half') for (const c of cellen) { w.leveled[c] = 1; w.lev[c] = w.lev[cel]; w.hm[c] = w.lev[cel] * LEVEL + .6; }
+      return voeg(soort, cel, { cellen, groep, steen: soort === 'half' ? 140 + Math.round(RR() * 80) : soort === 'muren' ? 40 + Math.round(RR() * 50) : 15 + Math.round(RR() * 20), hoek: Math.round(bergaf(cel) / (Math.PI / 6)) * Math.PI / 6 + Math.PI / 2 }); };
+    const terras = (cel, groep) => { const a = bergaf(cel); return voeg('terras', cel, { groep, hoek: a + Math.PI / 2, steen: 25 + Math.round(RR() * 25) }); };
+
+    // 2. een stuk van de buitenste ringmuur loopt nog de helling af, van de burcht naar beneden, met de stomp van een toren
+    { const rand = (f.outer.length ? f.outer : f.inner).filter(i => nb[i].some(j => w.kind[j] !== K.FORT && w.kind[j] !== K.GRACHT && w.kind[j] !== K.ZEE && j !== f.gate && hexDist(j, f.gate) > 3));
+      let c = rand.length ? rand[Math.floor(RR() * rand.length)] : f.top, pad = []; const zie = new Set(bezet);
+      for (let k = 0; k < 12; k++) { let nx = -1, bh = 1e9; for (const j of nb[c]) { if (zie.has(j) || w.kind[j] === K.ZEE || w.kind[j] === K.RIVIER || w.kind[j] === K.HUIS) continue; if (w.hm[j] < bh && w.hm[j] < w.hm[c] + .3) { bh = w.hm[j]; nx = j; } } if (nx < 0) break; pad.push(nx); zie.add(nx); c = nx; }
+      if (pad.length >= 4) voeg('muurlijn', pad[0], { cellen: pad, steen: 40 * pad.length, hoek: 0 }); }
+    // 1. de oude benedenstad: zoals bij de meeste burchten woonde men op de hellingen eronder, op terrassen (Apalirou op Naxos telde
+    //    zo'n 250 huizen binnen en onder de muur). Nu: funderingen, halve huizen, terrasmuren met bressen, een stortbak.
+    const onder = []; for (let i = 0; i < N; i++) if (fortDist[i] >= 2 && fortDist[i] <= 9 && vrij(i) && slopeMax(i) <= 2 && w.lev[i] < f.Lf) onder.push([fortDist[i] + RR() * 3, i]);
+    onder.sort((a, b) => a[0] - b[0]);
+    const nOnder = Math.min(onder.length, 6 + Math.round(RR() * 6)); let gekozen = 0;
+    for (const [, i] of onder) { if (gekozen >= nOnder) break; if (!vrij(i) || bezet.has(i)) continue; huis(i, 'benedenstad'); gekozen++; }
+    for (const [, i] of onder) { if (lijst.filter(r => r.soort === 'terras').length >= 6) break; if (bezet.has(i) || slopeMax(i) < 1) continue; terras(i, 'benedenstad'); }
+    { const c = onder.find(([, i]) => !bezet.has(i)); if (c) voeg('stortbak', c[1], { groep: 'benedenstad', steen: 30 }); }
+    // in het hof: de stortbak (het hydraulisch pleister houdt het langst stand) en de kapel van de burcht
+    { const hof = f.inner.filter(i => i !== f.top && !nb[f.top].includes(i)); if (hof.length) { const c = hof[Math.floor(RR() * hof.length)]; lijst.push({ id: lijst.length, cel: c, cellen: [c], soort: 'stortbak', steen: 20, hoek: RR() * 6.28, af: 0, groep: 'burcht', ouder: .6, maat: .8 });
+      const k = f.chapel >= 0 && f.chapel != null ? f.chapel : hof[(hof.indexOf(c) + Math.floor(hof.length / 2)) % hof.length]; if (k !== c) lijst.push({ id: lijst.length, cel: k, cellen: [k], soort: 'kapel', steen: 60, hoek: 0, af: 0, groep: 'burcht', ouder: .5, maat: .5 }); } }
+    // 3. gehuchten op de goede plekken van toen (water, zon, halverwege de helling): twee tot vier huizen, een dorsvloer, terrassen,
+    //    een stortbak waar geen bron is. Ze verraden waar men goed woonde.
+    const land = w.kind.reduce((a, k) => a + (k !== K.ZEE ? 1 : 0), 0), nGeh = Math.max(2, Math.min(5, Math.round(land / 5000)));
+    const kand = []; for (let i = 0; i < N; i++) { if (!vrij(i) || slopeMax(i) > 1 || fortDist[i] < 12) continue; const s2 = placeScore(i) + RR() * 1.5; if (s2 > 0) kand.push([s2, i]); }
+    kand.sort((a, b) => b[0] - a[0]); const kernen = [];
+    for (const [, i] of kand) { if (kernen.length >= nGeh) break; if (!vrij(i) || kernen.some(c => hexDist(c, i) < 24)) continue; kernen.push(i);
+      const g = 'gehucht' + kernen.length; huis(i, g);
+      const rond = []; for (let r = 2; r <= 4; r++) for (let j = 0; j < N; j += 1) if (hexDist(i, j) === r && vrij(j) && Math.abs(w.lev[j] - w.lev[i]) <= 2) rond.push(j);
+      const nH = 1 + Math.floor(RR() * 3); for (let k = 0; k < nH && rond.length; k++) { const j = rond.splice(Math.floor(RR() * rond.length), 1)[0]; if (vrij(j) && !bezet.has(j)) huis(j, g); }
+      const df = rond.find(j => !bezet.has(j) && slopeMax(j) <= 1 && hexDist(i, j) >= 3); if (df != null) voeg('dorsvloer', df, { groep: g, steen: 20, hoek: 0 });
+      if (w.waterDist[i] > 2) { const sb = rond.find(j => !bezet.has(j)); if (sb != null) voeg('stortbak', sb, { groep: g, steen: 25 }); }
+      for (const j of rond) { if (lijst.filter(r => r.groep === g && r.soort === 'terras').length >= 3) break; if (!bezet.has(j) && slopeMax(j) >= 1) terras(j, g); } }
+    // 4. uitkijktorens op een hoge kaap: van daar zag men de zeerovers komen (vuur bij dag, rook bij nacht naar de burcht)
+    { const top = []; for (let i = 0; i < N; i++) { if (!w.kustD || w.kustD[i] < 2 || w.kustD[i] > 4 || !buildable(i) || bezet.has(i) || fortDist[i] < 25) continue; let hoog = true; for (const j of nb[i]) for (const k of nb[j]) if (w.hm[k] > w.hm[i]) hoog = false; if (hoog) top.push([w.hm[i] + RR() * 3, i]); }
+      top.sort((a, b) => b[0] - a[0]); const torens = []; for (const [, i] of top) { if (torens.length >= 2) break; if (torens.some(c => hexDist(c, i) < 45)) continue; torens.push(i); voeg('toren', i, { steen: 220, hoek: RR() * 1.57 }); } }
+    // 5. een kapel op een heuveltop of bij een gehucht, eenzaam: vaak het laatste wat overeind blijft
+    { const kp = []; for (let i = 0; i < N; i++) { if (!vrij(i) || w.zone[i] > .7 || fortDist[i] < 15) continue; let hoog = true; for (const j of nb[i]) if (w.hm[j] > w.hm[i]) hoog = false; if (hoog) kp.push([RR() + (kernen.some(c => hexDist(c, i) < 10) ? 1 : 0), i]); }
+      kp.sort((a, b) => b[0] - a[0]); let n = 0; for (const [, i] of kp) { if (n >= 2) break; if (!vrij(i) || lijst.some(r => r.soort === 'kapel' && hexDist(r.cel, i) < 30)) continue; voeg('kapel', i, { steen: 90, hoek: 0 }); n++; } }
+
+    // begroeiing: geen bomen midden in een ruïne, wel vijg en kapper die uit de muren groeien; in het hof van de burcht
+    // olijf, johannesbrood en den die na eeuwen opschoten, en kapper op de muren
+    const binnen = new Set(lijst.slice(1).filter(r => r.soort !== 'terras' && r.soort !== 'muurlijn').flatMap(r => ['dorsvloer', 'kapel', 'toren', 'stortbak'].includes(r.soort) ? [...r.cellen, ...r.cellen.flatMap(c => nb[c])] : r.cellen));
+    w.trees = w.trees.filter(t => { const c = cellAt(w, t.x, t.z); return !binnen.has(c); });
+    const boom = (type, x, z, s) => w.trees.push({ type, x, z, s, gen: 0, rot: RR() * 6.28, var: RR(), lean: (RR() - .5) * .25, browse: 0 });
+    for (const r of lijst.slice(1)) { if (r.soort === 'dorsvloer') continue; const x = w.cx(r.cel), z = w.cz(r.cel), n = r.soort === 'terras' ? 1 : 1 + (RR() < .5 ? 1 : 0);
+      for (let k = 0; k < n; k++) { const a = RR() * 6.28; boom(RR() < .5 ? T.vijg : RR() < .6 ? T.kapper : T.mastiek, x + Math.cos(a) * 2.4, z + Math.sin(a) * 2.4, .6 + RR() * .45); } }
+    for (const c of f.inner) { if (c === f.top || RR() > .3) continue; const a = RR() * 6.28, d = RR() * 1.2; const soort = [T.olijf, T.johannesbrood, T.vijg, T.aleppoden, T.kapper, T.kapper][Math.floor(RR() * 6)]; boom(soort, w.cx(c) + Math.cos(a) * d, w.cz(c) + Math.sin(a) * d, soort === T.kapper ? .7 : .6 + RR() * .5); }
+    for (const c of f.outer) { if (RR() > .25) continue; const a = RR() * 6.28; boom(RR() < .6 ? T.kapper : T.vijg, w.cx(c) + Math.cos(a) * 1.3, w.cz(c) + Math.sin(a) * 1.3, .7); }
     w.ruines = lijst;
   }
   for (let g = 1; g <= P.generaties; g++) {
@@ -967,6 +1008,9 @@ export function generateWorld(seed = 1, over = {}) {
 
   /* ---------- begroeiing (N2) ---------- */
   plant(w, R, nC);
+
+  /* ---------- ruïnes: de burcht is vervallen, rond het eiland resten van wie er vroeger woonde ---------- */
+  if (P.burcht !== 'heel') ruines();
 
   /* ---------- bewoners (S2) ---------- */
   populate(w, R, { nb, hexDist, dijkstra });

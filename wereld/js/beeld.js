@@ -329,7 +329,7 @@ function kiesUitsnede(W, o) {
   const s = o.soort || 'dorp', P = new Float32Array((CW + 1) * (CH + 1));   // somtabel: elk venster in één keer opgeteld
   for (let r = 0; r < CH; r++) for (let c = 0; c < CW; c++) P[(r + 1) * (CW + 1) + c + 1] = f(r * CW + c, s) + P[r * (CW + 1) + c + 1] + P[(r + 1) * (CW + 1) + c] - P[r * (CW + 1) + c];
   const som = (r0, c0, r1, c1) => P[r1 * (CW + 1) + c1] - P[r0 * (CW + 1) + c1] - P[r1 * (CW + 1) + c0] + P[r0 * (CW + 1) + c0];
-  let best = o.cel ?? -1, bs = -Infinity;
+  let best = o.cel ?? (s === 'burcht' && W.fort ? W.fort.top : -1), bs = -Infinity;
   if (best < 0) for (let r = hd; r < CH - hd; r += 2) for (let c = hb; c < CW - hb; c += 2) { const i = r * CW + c; if (W.kind[i] === K.ZEE) continue;
     const v = som(r - hd, c - hb, r + hd, c + hb) + som(r - (hd >> 1), c - (hb >> 1), r + (hd >> 1), c + (hb >> 1)) * .8; if (v > bs) { bs = v; best = i; } }
   const x = W.cx(best), z = W.cz(best), hx = B * CELL / 2, hz = D * CELL * Math.sqrt(3) / 4, box = [x - hx, x + hx, z - hz, z + hz];

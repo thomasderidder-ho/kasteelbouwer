@@ -84,7 +84,7 @@ function maakPaneel() {
 function knop(t, f, id) { const b = document.createElement('button'); b.textContent = t; if (id) b.id = id; b.addEventListener('click', f); return b; }
 function knoppenUitsnede() {
   const f = document.createDocumentFragment(), r = document.createElement('div'); r.className = 'rij';
-  for (const [k, t] of [['dorp', 'Dorp'], ['akkers', 'Akkers'], ['kust', 'Kust'], ['kliffen', 'Kliffen en kloof'], ['rivier', 'Rivierdal'], ['bos', 'Struikgewas']]) {
+  for (const [k, t] of [['burcht', 'Burcht'], ['dorp', 'Dorp'], ['akkers', 'Akkers'], ['kust', 'Kust'], ['kliffen', 'Kliffen en kloof'], ['rivier', 'Rivierdal'], ['bos', 'Struikgewas']]) {
     const b = knop(t, () => { soort = k; bouw(); }); b.dataset.s = k; r.append(b); }
   const r2 = document.createElement('div'); r2.className = 'rij';
   r2.append(knop('Ander eiland', () => { seed++; bouw(); }), knop('Groter', () => { breed = Math.min(96, breed + 12); bouw(); }), knop('Kleiner', () => { breed = Math.max(32, breed - 12); bouw(); }));

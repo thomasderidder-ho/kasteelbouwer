@@ -260,3 +260,21 @@ Alleen in natuur-modus (`generateWorld(seed, { natuur: true })`, in de browser `
 - **Gebarsten aarde**: uniform `uDroog` (0..1). In de wereld volgt ze het seizoen (laat in de zomer het droogst, herfst de helft), droge eilanden meer, hitte +.25, regen en natte beddingen maken de grond weer zacht. Barstgevoeligheid per cel `W.barst` (0..1, uit klei en grond van resourceMap; akkers, tuinen en dorsvloeren +.25; zand, rots, zee, groeve 0) staat in kanaal A van de spellaag `uSpel`. Shader `droogLaag`: bleke korst, krimpscheuren in veelhoeken (30-90 cm; droger = kleiner en breder), bij grote droogte een tweede fijn net, opgekrulde randen. Akker (minder onder gewas), braak, aarde, weide (alleen kale plekken die meegroeien met de droogte), paden half, tuin weinig. Natte grond, bronnen en groen uit het weer remmen ze; opgedroogd slib na een overstroming barst sterk.
 - **Proefscène** (`proef.html`, `js/proef.js`; knop in het paneel van `index.html`): `maakWereldBeeld({ uitsnede: { soort, breed, diep } })` tekent alleen een uitsnede (soort `dorp`, `akkers`, `kust`, `kliffen`, `rivier`, `bos`; het venster met het meeste van dat soort), als maquette met een doorsnede van de gesteentelagen (`buildDoorsnede`) en water tot zeeniveau. Uniform `uKlem`/`uKlemOn` snijdt alles af in de eigen shaders, three.js-snijvlakken de rest. Bomen, kruid, huizen en werken worden alleen binnen de uitsnede gebouwd.
 - API (ook bruikbaar in het spel): `B.forceer({ droog, nat, groen, bloemen, bloeiL, herfst, kaal, gewas, wolk, wind, ao, beken, sneeuw, zon, hemel, kaats, ouder })` (null = de wereld beslist), `B.zetJaar(yt)` (0 lente … 3 winter, doorlopend), `B.dichtheid(f)`, `B.kapRond(straal)`, `B.groeiJaren(n, { begrazing })`, `B.verkeerRond(sterk)`. Uniform `uOuder` = extra ouderdom (generaties) voor de verwering van muren.
+
+## Ruïnes ingebed in het landschap (21 dec)
+
+Gebaseerd op hoe echte burchtruïnes rond de Middellandse Zee eruitzien (Apalirou en Apano Kastro op Naxos, Skaros op Santorini, al-Marqab, de restauratiegids van het Ierse Heritage Council): eerst verdwijnt het dak, dan brokkelt de muurkroon laag na laag af, de rommelkern komt bloot, hoekstenen en omlijstingen worden het eerst geroofd, lateien breken en bogen zakken. Aardbevingen laten V-vormige bressen en verschoven of gekantelde blokken achter. Op de kronen groeit gras, uit de voegen groeien vijg en kapper. Stortbakken (hydraulisch pleister), apsissen en torenhoeken blijven het langst staan. Onder de burcht lag een benedenstad op terrassen.
+- **De burcht is standaard een ruïne**, ook in de wereldweergave (`generateWorld(seed, { burcht: 'heel' })` houdt ze heel). Breuk per meter, getrapt per laag van ~42 cm. `f.bressen` = [[hoek, breedte]]: daar zakt de muur tot op de voet, met een puinwaaier en gekantelde brokken muur. `f.roofA` = de richting van de bewoning (dorpen of de aanlegplaats): daar is de muur lager en de deklaag tot borsthoogte weg, zodat de kern zichtbaar wordt. Daken, gevels en kegels zijn weg. De kroon is blote kern of gras. Het hof is voor ~60 % dichtgegroeid, met olijf, johannesbrood, vijg, den en kapper in het hof en op de muren.
+- **`w.ruines` nieuwe soorten** (velden `cel`, `cellen`, `soort`, `steen`, `hoek`, `af` blijven, nieuw zijn `groep`, `ouder` en `maat`):
+  - `half`, `muren`, `grond` (alleen de fundering, met een heuvel aarde erin): huizen;
+  - `terras` (een droge terrasmuur langs de hoogtelijn, met bressen);
+  - `muurlijn` (een stuk ringmuur de helling af, met een torenstomp; `cellen` = het pad);
+  - `toren` (uitkijktoren op een hoge kaap, met één hoge hoek);
+  - `kapel` (schip zonder dak, apsis met wit pleister en de aanzet van de koepel);
+  - `stortbak` (roze hydraulisch pleister, half ingestort gewelf);
+  - `dorsvloer` (ronde vloer met een rand van platen).
+- **Groepen**:
+  - `benedenstad`: 6 tot 12 huizen, terrassen en een stortbak op de hellingen onder de burcht;
+  - `burcht`: een stortbak en de kapel in het hof;
+  - `gehucht1..n`: op de goede woonplekken, met 2 tot 4 huizen, een dorsvloer, terrassen en een stortbak waar geen bron is.
+  - Daarbuiten liggen 1 tot 2 torens op kapen en 1 tot 2 kapellen op heuveltoppen. Samen zijn het ongeveer 40 ruïnes per eiland.

@@ -666,7 +666,7 @@ function topStyle0(w, i, R) {
     case K.PAD: { const [c0, m0] = nat(); return [jit(c0.clone().lerp(PAL.pad, .35)), m0 === M.ROTSTOP ? M.ROTSTOP : M.GRAS]; } // het pad zelf is een lint (buildPaths)
     case K.PLEIN: return [jit(PAL.plein), M.PLAVEI];
     case K.DORS: return [jit(PAL.wit.clone().lerp(PAL.kalk, .5)), M.PLAVEI];
-    case K.FORT: return [jit(PAL.plein.clone().lerp(PAL.kalk, .3)), M.HOFVLOER];
+    case K.FORT: if (w.fort && w.fort.vervallen && ((i * 2654435761 >>> 0) % 100) < 62) { const [c2, m2] = nat(); return [c2.lerp(PAL.plein, .25), m2]; } return [jit(PAL.plein.clone().lerp(PAL.kalk, .3)), M.HOFVLOER];   // vervallen: het hof groeit dicht
     case K.GRACHT: return [jit(rock.clone().multiplyScalar(.85)), M.ROTSTOP];
     case K.WEIDE: return [jit(PAL.weide), M.GRAS];
     case K.AKKER: return [jit(w.crop[i] === 1 ? PAL.stro.clone().lerp(PAL.gras, .4) : PAL.aarde), w.crop[i] === 1 ? M.BRAAK : M.AKKER];
@@ -2045,17 +2045,36 @@ export function buildFort(w, terr, R) {
       const n = (x2, z2) => { const ix = Math.floor(x2), iz = Math.floor(z2), fx = x2 - ix, fz = z2 - iz, sx = fx * fx * (3 - 2 * fx), sz = fz * fz * (3 - 2 * fz);
         return (h(ix, iz) * (1 - sx) + h(ix + 1, iz) * sx) * (1 - sz) + (h(ix, iz + 1) * (1 - sx) + h(ix + 1, iz + 1) * sx) * sz; };
       return n(x / 6, z / 6) * .7 + n(x / 1.8, z / 1.8) * .3; };
-    const tx0 = w.cx(f.top), tz0 = w.cz(f.top);
-    const breuk = (x, z) => { const d2 = (x - tx0) ** 2 + (z - tz0) ** 2, v = vh(x, z); return sample(x, z) + .6 + Math.pow(v, 1.6) * 9 + 9 * Math.exp(-d2 / 40) * (.55 + v * .5); };
+    const tx0 = w.cx(f.top), tz0 = w.cz(f.top), hR = (k) => { const t = Math.sin(k * 127.1 + f.top * .37) * 43758.5453; return t - Math.floor(t); };
+    // bressen: waar een stuk muur in één keer bezweek (aardbeving, een uitgespoelde voet op de steile kant) zakt de breuk V-vormig tot op
+    // de voet; aan de kant van de bewoning (dorpen, aanlegplaats) is de muur het laagst: daar werden eeuwenlang stenen weggehaald
+    const ad = (p, q) => { let d = Math.abs(p - q) % 6.2832; return d > 3.1416 ? 6.2832 - d : d; };
+    const BRES = Array.from({ length: 3 + Math.floor(hR(1) * 3) }, (_, k) => [hR(k * 7 + 2) * 6.2832, .16 + hR(k * 7 + 3) * .22]);
+    let roofA = null; { let sx = 0, sz = 0, n = 0; for (const v of w.villages || []) if (!v.ruin) { sx += w.cx(v.well) - tx0; sz += w.cz(v.well) - tz0; n++; } if (!n && w.landing >= 0) { sx = w.cx(w.landing) - tx0; sz = w.cz(w.landing) - tz0; n = 1; } if (n) roofA = Math.atan2(sz, sx); }
+    f.bressen = BRES; f.roofA = roofA;
+    const breuk = (x, z) => { const d2 = (x - tx0) ** 2 + (z - tz0) ** 2, v = vh(x, z), an = Math.atan2(z - tz0, x - tx0);
+      let h = .6 + Math.pow(v, 1.6) * 9 + 9 * Math.exp(-d2 / 40) * (.55 + v * .5);
+      for (const [ba, bw] of BRES) { const d = ad(an, ba); if (d < bw && d2 > 30) h = .35 + (h - .35) * Math.pow(d / bw, 1.6); }
+      if (roofA != null) { const d = ad(an, roofA); if (d < 1) h *= .5 + .5 * d; }
+      return sample(x, z) + Math.max(.3, Math.round(h / .42) * .42 + (vh(x * 3.1, z * 3.1) - .5) * .12); };
+    const kernC = stone.clone().multiplyScalar(.72).lerp(new THREE.Color('#8a7458'), .3), grasC = new THREE.Color('#9a9468');
+    const geroofd = (x, z, y0) => { if (roofA == null) return false; const an = Math.atan2(z - tz0, x - tx0); return ad(an, roofA) < .8 && y0 < sample(x, z) + 1.4 && vh(x * 2, z * 2) > .35; };
     const box0 = geo.box.bind(geo), tri0 = geo.tri.bind(geo), prism0 = geo.prism.bind(geo);
-    geo.box = (x, z, y0, y1, sx, sz, ang, col, mat, gr, opt = {}) => { if (mat === M.GAT && y0 > breuk(x, z) - 1) return; const top = breuk(x, z); if (y0 >= top) return; if (y1 > top) { y1 = top; opt = { ...opt, topCol: col.clone().multiplyScalar(.92), topMat: M.ROTSTOP }; } box0(x, z, y0, y1, sx, sz, ang, col.clone().multiplyScalar(.93), mat, gr, opt); };
-    geo.tri = (A, B, Cc, col, mat, gr, alt, baseY, tag) => { const x = (A[0] + B[0] + Cc[0]) / 3, z = (A[2] + B[2] + Cc[2]) / 3; if (Math.max(A[1], B[1], Cc[1]) > breuk(x, z) + .2 || Math.min(A[1], B[1], Cc[1]) > sample(x, z) + 1.6) return; tri0(A, B, Cc, col, mat, gr, alt, baseY, tag); };
+    geo.box = (x, z, y0, y1, sx, sz, ang, col, mat, gr, opt = {}) => { if (mat === M.GAT && y0 > breuk(x, z) - 1) return; const top = breuk(x, z); if (y0 >= top) return;
+      if ((opt.topMat === M.HOFVLOER || opt.topMat === M.PLAVEI || mat === M.HOFVLOER) && y1 < sample(x, z) + 1 && vh(x * .45 + 3, z * .45) > .38) opt = { ...opt, topMat: M.GRAS, topCol: grasC };
+      // gebroken kroon: blote rommelkern of een kam van gras en kruid
+      if (y1 > top) { y1 = top; const gr2 = vh(x * 4.3 + 7, z * 4.3) > .55; opt = { ...opt, topCol: gr2 ? grasC : kernC.clone().multiplyScalar(.95 + vh(x * 9, z * 9) * .12), topMat: gr2 ? M.GRAS : M.DROOG }; }
+      // de deklaag weggeroofd tot borsthoogte: daar staat de kern bloot
+      if (geroofd(x, z, y0) && (mat === M.METSEL || mat === M.BOSSAGE)) { box0(x, z, y0, Math.min(y1, sample(x, z) + 1.4), sx, sz * .86, ang, kernC, M.DROOG, gr, { ...opt, noTop: y1 > sample(x, z) + 1.4 }); if (y1 <= sample(x, z) + 1.4) return; y0 = sample(x, z) + 1.4; }
+      box0(x, z, y0, y1, sx, sz, ang, col.clone().multiplyScalar(.93), mat, gr, opt); };
+    geo.tri = (A, B, Cc, col, mat, gr, alt, baseY, tag) => { const x = (A[0] + B[0] + Cc[0]) / 3, z = (A[2] + B[2] + Cc[2]) / 3; if (Math.max(A[1], B[1], Cc[1]) > Math.min(breuk(x, z) + .2, sample(x, z) + .8)) return;   /* daken, gevels en kegels zijn weg; vloeren blijven */ if ((mat === M.HOFVLOER || mat === M.PLAVEI || mat === M.PAD) && vh(x * .45 + 3, z * .45) > .38) { mat = vh(x * 1.3, z * 1.3) > .5 ? M.GRAS : M.PHRY; col = grasC; }   /* het hof is dichtgegroeid: gras en struikjes tussen de vloerstenen */
+      tri0(A, B, Cc, col, mat, gr, alt, baseY, tag); };
     geo.prism = (pts, y0, y1, col, mat, gr, opt = {}) => { const x = pts.reduce((a, p) => a + p[0], 0) / pts.length, z = pts.reduce((a, p) => a + p[1], 0) / pts.length, top = breuk(x, z); if (y0 >= top) return; prism0(pts, y0, Math.min(y1, top), col, mat, gr, opt); };
   }
   const wall = (A, B, crown, thick, g, talus) => {
     const L = Math.hypot(B[0] - A[0], B[1] - A[1]), ang = Math.atan2(B[1] - A[1], B[0] - A[0]);
     // fundering zakt mee met het terrein (R/gebaar 'trek een muur'): stukken van ~3 m
-    const n = Math.max(1, Math.round(L / 3));
+    const n = Math.max(1, Math.round(L / (f.vervallen ? 1.1 : 3)));   // vervallen: fijner, zodat elke meter zijn eigen breuk heeft
     for (let k = 0; k < n; k++) {
       const t = (k + .5) / n, x = A[0] + (B[0] - A[0]) * t, z = A[1] + (B[1] - A[1]) * t;
       let low = Math.min(sample(x, z), sample(x - Math.sin(ang) * thick, z + Math.cos(ang) * thick), sample(x + Math.sin(ang) * thick, z - Math.cos(ang) * thick));
@@ -2168,6 +2187,23 @@ export function buildFort(w, terr, R) {
       for (let q = 0; q < 3; q++) { const hq = Math.sin((c * 3 + q) * 91.7) * 43758.5; const r1 = hq - Math.floor(hq), r2 = (r1 * 7.31) % 1, r3 = (r1 * 13.7) % 1;
         const x = x0 + (r1 - .5) * 2.6, z = z0 + (r2 - .5) * 2.6, y = sample(x, z), s2 = .25 + r3 * .45;
         rg.prism(Array.from({ length: 5 }, (_, v) => [x + Math.cos(v * 1.26 + r1 * 6) * s2, z + Math.sin(v * 1.26 + r1 * 6) * s2 * .8]), y - .1, y + s2 * .7, rc.clone().multiplyScalar(.9 + r2 * .15), M.ROTSTOP, [0, 99], { tag: tagF }); k++; } }
+    const tx0 = w.cx(f.top), tz0 = w.cz(f.top), ad = (p, q) => { let d = Math.abs(p - q) % 6.2832; return d > 3.1416 ? 6.2832 - d : d; };
+    // voor elke bres: een puinwaaier naar buiten en grote, gekantelde stukken muur die nog in verband liggen (zoals na een aardbeving)
+    const kantel = (cx, cy, cz, sx, sy, sz, yaw, rx, rz, col, m) => { const c1 = Math.cos(yaw), s1 = Math.sin(yaw), cxr = Math.cos(rx), sxr = Math.sin(rx), czr = Math.cos(rz), szr = Math.sin(rz);
+      const T = (u, v, q) => { const X = u * czr - v * szr, Y = u * szr + v * czr, Y2 = Y * cxr - q * sxr, Z2 = Y * sxr + q * cxr; return [cx + X * c1 - Z2 * s1, cy + Y2, cz + X * s1 + Z2 * c1]; };
+      const hx = sx / 2, hy = sy / 2, hz = sz / 2, P8 = [T(-hx, -hy, -hz), T(hx, -hy, -hz), T(hx, -hy, hz), T(-hx, -hy, hz), T(-hx, hy, -hz), T(hx, hy, -hz), T(hx, hy, hz), T(-hx, hy, hz)];
+      const ref = rg.ref; rg.ref = [cx, cy, cz]; for (const [a1, b1, c2, d1] of [[0, 1, 2, 3], [4, 7, 6, 5], [0, 4, 5, 1], [1, 5, 6, 2], [2, 6, 7, 3], [3, 7, 4, 0]]) rg.quad(P8[a1], P8[b1], P8[c2], P8[d1], col, m, [0, 99], col, -99, tagF); rg.ref = ref; };
+    const ringen = [hullIn, ...(hullOutG ? [hullOutG] : [])];
+    for (const [ba, bw] of f.bressen || []) for (const hl of ringen) {
+      // het muurpunt van deze ring in de richting van de bres
+      let best = null, bd = 9; for (let q = 0; q < hl.length; q++) { const A = hl[q], B = hl[(q + 1) % hl.length]; for (let t = 0; t <= 1; t += .1) { const x = A[0] + (B[0] - A[0]) * t, z = A[1] + (B[1] - A[1]) * t, d = ad(Math.atan2(z - tz0, x - tx0), ba); if (d < bd) { bd = d; best = [x, z]; } } }
+      if (!best || bd > bw) continue; const ox = Math.cos(ba), oz = Math.sin(ba);
+      for (let q = 0; q < 26; q++) { const hq = Math.sin((q + ba * 13) * 91.7) * 43758.5, r1 = hq - Math.floor(hq), r2 = (r1 * 7.31) % 1, r3 = (r1 * 13.7) % 1, d = 1 + r1 * 7, sp = (r2 - .5) * (3 + d * .8);
+        const x = best[0] + ox * d - oz * sp, z = best[1] + oz * d + ox * sp, y = sample(x, z), s2 = .3 + r3 * .55 * (1 - d / 10);
+        rg.prism(Array.from({ length: 5 }, (_, v) => [x + Math.cos(v * 1.26 + r1 * 6) * s2, z + Math.sin(v * 1.26 + r1 * 6) * s2 * .8]), y - .1, y + s2 * .7, rc.clone().multiplyScalar(.86 + r2 * .15), M.ROTSTOP, [0, 99], { tag: tagF }); }
+      for (let q = 0; q < 3; q++) { const r1 = (Math.sin((q + 1) * ba * 77.7) * 43758.5) % 1, u = Math.abs(r1), d = 2 + q * 1.8 + u * 1.5, sp = (u - .5) * 4, x = best[0] + ox * d - oz * sp, z = best[1] + oz * d + ox * sp;
+        kantel(x, sample(x, z) + .5, z, 2.2 + u * 1.6, 1.2, 1.6 + u, ba + Math.PI / 2 + (u - .5), (u - .5) * .9, .25 + u * .5, stone.clone().multiplyScalar(.88), M.METSEL); }
+    }
     return { geo: geo.geometry(), torches: [], flags: [], smoke: [], walks: [] };
   }
   return { geo: geo.geometry(), torches, flags, smoke, walks };
