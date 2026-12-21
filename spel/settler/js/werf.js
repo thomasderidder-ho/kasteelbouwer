@@ -139,7 +139,7 @@ export function maakWerf(B, opt = {}) {
   function update(s, skip = null) {
     for (const id of [...per.keys()]) if (!s.projecten.some(p => p.id === id)) weg(id);
     for (const pr of s.projecten) {
-      if (skip?.has(pr.soort)) { if (per.has(pr.id)) weg(pr.id); continue; }
+      if (skip?.has(pr.molen === 'wind' ? 'windmolen' : pr.soort)) { if (per.has(pr.id)) weg(pr.id); continue; }
       const sleutel = `${pr.fase}|${pr.laag}|${Object.values(pr.aanwezig).map(v => Math.round(v * 2)).join(',')}`;
       const oud = per.get(pr.id); if (oud && oud.userData.sleutel === sleutel) continue;
       if (oud) { groep.remove(oud); oud.traverse(o => { if (o.isLine) o.geometry.dispose(); }); }

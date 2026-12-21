@@ -113,7 +113,7 @@ export function zesdeOvergang(s, k) {
   if (k === 3) { const a = HA.aanbodArbeiders(s); if (a) { s.arbeidersAanbod = a; gebeurt.push({ soort: 'arbeiders', ...a }); } }
   if (k === 4) s.arbeidersAanbod = null;
   if (k === 0) { const o = ontdekking(s); if (o) gebeurt.push(o); if (DB.herdek(s)) gebeurt.push({ soort: 'herdekt' }); const g = GZ.jaar(s, lagenMax, erf); if (g.length) gebeurt.push({ soort: 'aanbouw', lijst: g }); }
-  if (k === 5) { gebeurt.push({ soort: 'oogst' }); HA.feest(s); GZ.renoveer(s); }   // het einde van de Oogsttijd: feest
+  if (k === 5) { gebeurt.push({ soort: 'oogst' }); HA.feest(s); { const up = GZ.renoveer(s, zone); if (up?.length) gebeurt.push({ soort: 'aanbouw', lijst: up }); } }   // het einde van de Oogsttijd: feest
   for (const x of s.kroniek.slice(k0)) if (!gebeurt.some(g => g.zin === x.wat)) gebeurt.push({ soort: 'kroniek', wat: x.wat, aard: soortVan(x.wat) });
   return gebeurt;
 }
@@ -215,6 +215,9 @@ const huizenKlaar = s => s.projecten.filter(p => p.soort === 'huis' && p.fase ==
 export const ONTDEK = {
   waterrad: { naam: 'het waterrad', zin: 'Een timmerman en een metselaar bedenken samen een waterrad: de beek kan de molensteen draaien. Het is duur en veel werk, maar een groeiend stadje heeft meer meel nodig dan een ezel kan malen.',
     kan: s => s.mensen >= 80 && s.ambacht.timmerman && s.ambacht.metselaar && s.ambacht.molenaar && (s.stand || 0) >= 5, kans: .25 },
+  // de windmolen op de kam: voor een groot dorp zonder beek voor een waterrad (upgrades, Thomas 21 dec)
+  windmolen: { naam: 'de windmolen', zin: 'Een timmerman en de molenaar bouwen een molen die de wind laat werken: wieken van zeildoek op een stenen toren. Op een kam boven het dorp maalt hij het graan, ook in de zomer als de beek droog staat.',
+    kan: s => s.mensen >= 60 && s.ambacht.timmerman && s.ambacht.molenaar && s.projecten.some(p => p.soort === 'watermolen' && p.fase === 'klaar') && s.ontdekking?.waterrad == null, kans: .3 },
   zadeldak: { naam: 'het zadeldak', zin: 'De timmerlui leren spanten zetten: een schuin dak met twee kanten. Het regenwater loopt beter af dan van een plat dak. Waar genoeg hout is, krijgen nieuwe huizen een zadeldak.',
     kan: s => (s.ambacht.timmerman || s.kunde?.keuze?.hout === 'timmer' || s.projecten.filter(p => p.soort === 'graanschuur' && p.fase === 'klaar').length >= 2) && (s.profiel?.hout ?? 0) > 6 && huizenKlaar(s) >= 2, kans: .4 },
   pannendak: { naam: 'dakpannen', zin: 'De pottenbakker bakt pannen van de klei van het eiland. Nieuwe zadeldaken krijgen pannen, en oude huizen worden stilaan opnieuw gedekt. De kleur volgt de klei.',

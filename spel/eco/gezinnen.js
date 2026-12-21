@@ -9,6 +9,7 @@
    Toeval komt uit een vaste hash (id, jaar), niet uit s.rng: de economie en het bewaren blijven exact gelijk. */
 
 import * as DB from './dorpsbouw.js';
+import * as UP from './upgrades.js';
 const NAMEN = ['Kalavri', 'Marou', 'Stellan', 'Peridi', 'Vasso', 'Thalen', 'Korre', 'Amaris', 'Lefka', 'Doran', 'Sifne', 'Melo', 'Ostra', 'Pirro', 'Galani', 'Ruvo', 'Teska', 'Nardi', 'Elio', 'Faros', 'Kimo', 'Lavra', 'Seri', 'Votan'];
 const h = (a, b = 0) => (((a * 2654435761) ^ (b * 40503 + 0x9e37)) >>> 0) % 1000 / 1000;
 // welke ambachten een eigen werkruimte aan huis vragen, en hoe die heet (voor de wereld)
@@ -143,7 +144,7 @@ export function vanHuis(s, p) {
 }
 
 /* lichte renovaties in de Droge tijd (de tijd van het witten, voor het feest); geen werkdagen, wel kalk uit de voorraad */
-export function renoveer(s) {
+export function renoveer(s, zone) {
   // lichte renovatie (Thomas 21 dec 21:01, 21:26; doc Bouwwijze goedgekeurd): de bewoners witten zelf, tijdens de planning, zonder
   // werkdagen, maar alleen met kalk uit de voorraad. Eerst de gebouwen van hoge rang, dan de netste gezinnen; slordige later of nooit.
   // Een gewit huis wordt om de 1-3 jaar opnieuw gewit; zonder kalk verbleekt het (de wereld leest witOud uit de laatste keer).
@@ -157,4 +158,5 @@ export function renoveer(s) {
     if (!wil) continue;
     if ((p.wit || 0) < 1 && h(g.id, jaar + 13) < .6) { if (neem(.3)) { p.wit = Math.min(1, (p.wit || 0) + .35); p.gewit = jaar; } }
     else if ((p.wit || 0) > .5 && jaar - (p.gewit ?? jaar) >= om) { if (neem(.2)) p.gewit = jaar; } }
+  return UP.jaar(s, zone);   // en de upgrades die de gezinnen zelf kiezen (upgrades.js)
 }
