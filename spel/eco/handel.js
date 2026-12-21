@@ -16,6 +16,7 @@ export const RUIL = {
   ezel:    { naam: 'Een jonge ezel', tekst: 'Een ezel draagt meer dan drie mensen.', kost: { munten: 9 }, effect: 'ezel' },
   nieuws:  { naam: 'Nieuws en een idee', tekst: 'Hij vertelt over een techniek van de overkant.', kost: { munten: 2 }, effect: 'nieuws' },
   zout:    { naam: 'Zout', tekst: 'Om vis en vlees te bewaren.', kost: { munten: 4 }, geeft: { zout: 3 } },
+  verf:    { naam: 'Blauwe verf', tekst: 'Indigo van de overkant: voor deuren en luiken.', kost: { munten: 4 }, effect: 'blauw' },
   graan:   { naam: 'Graan', tekst: 'Voor als de oogst tegenviel.', kost: { munten: 5 }, geeft: { graan: 6 } },
 };
 // wat de handelaar graag koopt: een bijzonder product van het dorp (hij betaalt goed)
@@ -44,6 +45,7 @@ export function ruil(s, hid, id) {
   if (r.effect === 'zaad') s.zaad = (s.zaad || 0) + 1;
   if (r.effect === 'stof') (s.kleur ||= []).push('stof');
   if (r.effect === 'ezel') s.ezels = (s.ezels || 1) + 1;
+  if (r.effect === 'blauw') (s.pigment ||= {}).blauw = true;
   if (r.effect === 'nieuws') s.kennis = (s.kennis || 0) + 1;
   h.gedaan = true; s.kroniek.push({ jaar: s.jaar, wat: `Bij ${h.naam}: ${r.naam.toLowerCase()}` });
   return { soort: 'ruil', id, effect: r.effect || null };

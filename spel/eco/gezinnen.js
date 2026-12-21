@@ -8,6 +8,7 @@
    In de kalme seizoenen bouwen de gezinnen dat zelf, een beetje per jaar (geen opdracht van de speler nodig).
    Toeval komt uit een vaste hash (id, jaar), niet uit s.rng: de economie en het bewaren blijven exact gelijk. */
 
+import * as DB from './dorpsbouw.js';
 const NAMEN = ['Kalavri', 'Marou', 'Stellan', 'Peridi', 'Vasso', 'Thalen', 'Korre', 'Amaris', 'Lefka', 'Doran', 'Sifne', 'Melo', 'Ostra', 'Pirro', 'Galani', 'Ruvo', 'Teska', 'Nardi', 'Elio', 'Faros', 'Kimo', 'Lavra', 'Seri', 'Votan'];
 const h = (a, b = 0) => (((a * 2654435761) ^ (b * 40503 + 0x9e37)) >>> 0) % 1000 / 1000;
 // welke ambachten een eigen werkruimte aan huis vragen, en hoe die heet (voor de wereld)
@@ -87,14 +88,6 @@ export function jaar(s, lagenMax = () => 1, erf = () => []) {
     const cel = st.soort === 'verdieping' ? null : vrijeErfCel(s, p, erf);
     if (cel === undefined) { if (st.kamer && lagenMax(s, p.werf) >= 2 && !(p.aanbouw || []).some(x => x.soort === 'verdieping')) { st.soort = 'verdieping'; st.wat = 'een verdieping'; } else continue; }   // geen plaats meer op het erf: dan naar boven, of niet
     (p.aanbouw ||= []).push({ ...st, jaar, gezin: g.id, cel: cel ?? null }); if (st.kamer) p.kamers = (p.kamers ?? 2) + 1; groei.push({ gezin: g.naam, huis: p.id, ...st }); }
-  // lichte renovatie (Thomas 21 dec 21:01 en 21:26): de gezinnen witten zelf, geleidelijk, zonder ploeg, ook oude huizen.
-  // Wie kalk heeft, wit elk jaar een stuk bij (eerst de voorgevel); een gewit huis wordt om de 1-3 jaar opnieuw gewit (netjes vaker).
-  const kalk = () => (s.voorraad.kalk || 0) >= .3 || s.gebouwen?.kalkoven;
-  for (const g of G) { const p = s.projecten.find(q => q.id === g.huis); if (!p || p.soort !== 'huis' || !kalk()) continue;
-    const om = g.karakter.netjes > .6 ? 1 : g.karakter.netjes > .3 ? 2 : 3, wil = h(g.id, 9) < .8;   // niet elk gezin wit
-    if (!wil) continue;
-    if ((p.wit || 0) < 1 && h(g.id, jaar + 13) < .6) { p.wit = Math.min(1, (p.wit || 0) + .35); p.gewit = jaar; if ((s.voorraad.kalk || 0) >= .3) s.voorraad.kalk -= .3; }
-    else if ((p.wit || 0) > .5 && jaar - (p.gewit ?? jaar) >= om) { p.gewit = jaar; if ((s.voorraad.kalk || 0) >= .2) s.voorraad.kalk -= .2; } }
   if (groei.length && !s.gezinEerst) { s.gezinEerst = jaar; s.kroniek.push({ jaar, wat: `De familie ${groei[0].gezin} bouwt ${groei[0].wat} aan het huis` }); }
   return groei;
 }
@@ -147,4 +140,21 @@ export function volgende(s, g, p, lagen) {
 export function vanHuis(s, p) {
   const g = (s.gezinnen || []).find(x => x.huis === p.id); if (!g) return null;
   return { naam: g.naam, volw: g.volw, kind: g.kind, oud: g.oud, beroep: g.beroep, karakter: g.karakter, sinds: g.sinds };
+}
+
+/* lichte renovaties in de Droge tijd (de tijd van het witten, voor het feest); geen werkdagen, wel kalk uit de voorraad */
+export function renoveer(s) {
+  // lichte renovatie (Thomas 21 dec 21:01, 21:26; doc Bouwwijze goedgekeurd): de bewoners witten zelf, tijdens de planning, zonder
+  // werkdagen, maar alleen met kalk uit de voorraad. Eerst de gebouwen van hoge rang, dan de netste gezinnen; slordige later of nooit.
+  // Een gewit huis wordt om de 1-3 jaar opnieuw gewit; zonder kalk verbleekt het (de wereld leest witOud uit de laatste keer).
+  const neem = n => { if ((s.voorraad.kalk || 0) < n) return false; s.voorraad.kalk -= n; return true; };
+  for (const p of s.projecten) if (p.fase === 'klaar' && DB.rang(p.soort) >= 3 && p.wit && jaar - (p.gewit ?? jaar) >= 1 && neem(.3)) p.gewit = jaar;
+  const G = s.gezinnen || [], jaar = s.jaar;
+  const rij = [...G].sort((a, b) => b.karakter.netjes - a.karakter.netjes || a.id - b.id);
+  for (const g of rij) { const p = s.projecten.find(q => q.id === g.huis); if (!p || p.soort !== 'huis') continue;
+    DB.verf(s, p, g);   // deuren en luiken in een kleur van het dorp
+    const om = g.karakter.netjes > .6 ? 1 : g.karakter.netjes > .3 ? 2 : 3, wil = h(g.id, 9) < .8;   // niet elk gezin wit
+    if (!wil) continue;
+    if ((p.wit || 0) < 1 && h(g.id, jaar + 13) < .6) { if (neem(.3)) { p.wit = Math.min(1, (p.wit || 0) + .35); p.gewit = jaar; } }
+    else if ((p.wit || 0) > .5 && jaar - (p.gewit ?? jaar) >= om) { if (neem(.2)) p.gewit = jaar; } }
 }

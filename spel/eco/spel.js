@@ -12,6 +12,7 @@ import * as WP from './werkplaats.js';
 import * as KL from './kalender.js';
 import * as HA from './handen.js';
 import * as GZ from './gezinnen.js';
+import * as DB from './dorpsbouw.js';
 import * as E from './eco.js';
 import * as BW from './bouw.js';
 import { bewoners } from './bots.js';
@@ -111,8 +112,8 @@ export function zesdeOvergang(s, k) {
   if (k === 4) H.weg(s);
   if (k === 3) { const a = HA.aanbodArbeiders(s); if (a) { s.arbeidersAanbod = a; gebeurt.push({ soort: 'arbeiders', ...a }); } }
   if (k === 4) s.arbeidersAanbod = null;
-  if (k === 0) { const o = ontdekking(s); if (o) gebeurt.push(o); if (herdek(s)) gebeurt.push({ soort: 'herdekt' }); const g = GZ.jaar(s, lagenMax, erf); if (g.length) gebeurt.push({ soort: 'aanbouw', lijst: g }); }
-  if (k === 5) { gebeurt.push({ soort: 'oogst' }); HA.feest(s); }   // het einde van de Oogsttijd: feest
+  if (k === 0) { const o = ontdekking(s); if (o) gebeurt.push(o); if (DB.herdek(s)) gebeurt.push({ soort: 'herdekt' }); const g = GZ.jaar(s, lagenMax, erf); if (g.length) gebeurt.push({ soort: 'aanbouw', lijst: g }); }
+  if (k === 5) { gebeurt.push({ soort: 'oogst' }); HA.feest(s); GZ.renoveer(s); }   // het einde van de Oogsttijd: feest
   for (const x of s.kroniek.slice(k0)) if (!gebeurt.some(g => g.zin === x.wat)) gebeurt.push({ soort: 'kroniek', wat: x.wat, aard: soortVan(x.wat) });
   return gebeurt;
 }
@@ -221,13 +222,7 @@ export const ONTDEK = {
   tongewelf: { naam: 'het tongewelf', zin: 'Een metselaar ontdekt hoe je een tongewelf slaat: een gebogen stenen dak, koel in de zomer en zonder balken. Nieuwe huizen krijgen voortaan een gewelf; later kan je ze witten.',
     kan: s => { const n = s.projecten.filter(p => p.soort === 'huis' && p.fase === 'klaar').length; return (s.gebouwen.kalkoven || s.kunde?.keuze?.steen === 'kalk' || s.voorraad.kalk >= 4) && (s.ambacht.metselaar ? n >= 4 : n >= 8) && s.jaar >= 5; }, kans: .35 },
 };
-/* daken evolueren: na de ontdekking van pannen dekken enkele families per jaar hun oude huis opnieuw */
-export function herdek(s) {
-  if (s.ontdekking?.pannendak == null) return 0; let n = 0;
-  for (const pr of s.projecten) if (pr.soort === 'huis' && pr.fase === 'klaar' && pr.dak !== 'pannen' && pr.dakvorm !== 'gewelf' && n < 2 && s.R() < .25) { pr.dakvorm = 'zadel'; pr.dak = 'pannen'; n++; }
-  if (n) s.kroniek.push({ jaar: s.jaar, wat: n === 1 ? 'Een familie legt pannen op het oude dak' : `${n} families leggen pannen op hun oude dak` });
-  return n;
-}
+/* daken evolueren: zie dorpsbouw.herdek (15 % per jaar, hoogste rang en oudste eerst) */
 export function ontdekking(s) {
   const O = s.ontdekking ||= {};
   for (const [k, d] of Object.entries(ONTDEK)) { if (O[k] != null || !d.kan(s)) continue;

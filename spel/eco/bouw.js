@@ -7,6 +7,7 @@
 
 import * as E from './eco.js';
 import * as KU from './kunde.js';
+import * as DB from './dorpsbouw.js';
 import * as GA from './gaard.js';
 import * as HA from './handen.js';
 import { MEESTERS, WERK } from './werkplaats.js';
@@ -108,7 +109,8 @@ export function stadium(pr) { if (pr.fase === 'klaar') return 'klaar'; const f =
 
 /* het dak van een nieuw huis volgt uit wat het dorp kent en wat er ligt: grondstoffen, ervaring, ontdekkingen.
    Niet elk huis kiest hetzelfde (de families verschillen), dus een dorp blijft gemengd. */
-export function dakVoor(s, pr) {
+const DAK_BOUW = new Set(['huis', 'graanschuur', 'kapel', 'schuur', 'werkplaats']);
+export function dakVoor(s, pr) {   // vroegere regel, vervangen door dorpsbouw.voor
   const O = s.ontdekking || {}, h = ((pr.id * 2654435761) >>> 0) % 100 / 100, hout = (s.profiel?.hout ?? 0) > 6, kalk = s.gebouwen.kalkoven || (s.voorraad.kalk || 0) >= 2;
   if (O.tongewelf != null && kalk && (!hout || h < .45)) return { dakvorm: 'gewelf', dak: 'steen' };
   if (O.pannendak != null && h < .8) return { dakvorm: 'zadel', dak: 'pannen' };
@@ -159,7 +161,8 @@ export function plan(s, soort, cellen, opt = {}) {
     nodig, aanwezig: Object.fromEntries(Object.keys(nodig).map(m => [m, 0])), arbeid: arbeid * arbeidPut, gedaan: 0, lagen: P.lagen, laag: 0, gevraagd, gestart: { jaar: s.jaar, seizoen: s.seizoen } };
 
   if (soort === 'watermolen') { pr.molen = s.ontdekking?.waterrad != null && s.r.water?.[cellen[0]] > .5 ? 'water' : 'ezel'; if (pr.molen === 'water') { pr.nodig = { steen: 8, hout: 6, kalk: 2 }; pr.aanwezig = { steen: 0, hout: 0, kalk: 0 }; pr.arbeid = 3; pr.minDagen = 24; pr.naam = 'Watermolen'; } }   // het waterrad: duur en veel werk
-  if (soort === 'huis') { Object.assign(pr, dakVoor(s, pr)); if (buren.length) pr.buren = buren; }
+  if (DAK_BOUW.has(soort)) Object.assign(pr, DB.voor(s, pr, opt.proef));   // bouwwijze van het dorp (dorpsbouw.js)
+  if (soort === 'huis' && buren.length) pr.buren = buren;
   if (ruine != null) { pr.ruine = ruine; pr.minDagen = Math.round((P.minDagen || 0) * .7); }
   if (P.gebruik === 'gaard') { pr.boom = opt.boom || GA.besteSoort(s, cellen); pr.naam = GA.GAARD[pr.boom].naam; }
   if (P.vast && !opt.proef) for (const c of cellen) if (s.cellen.has(c)) E.laat(s, c); // het dorp groeit over zijn velden

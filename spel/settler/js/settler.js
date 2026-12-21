@@ -15,6 +15,7 @@ import * as HD from './eco/handel.js';
 import * as WP from './eco/werkplaats.js';
 import * as KL from './eco/kalender.js';
 import * as GA from './eco/gaard.js';
+import * as DB from './eco/dorpsbouw.js';
 import * as GZ from './eco/gezinnen.js';
 import * as HA from './eco/handen.js';
 import { maakOpslag } from './opslag.js';
@@ -763,7 +764,8 @@ function tekenWerven(s) {
     if (pr.soort === 'hut' && materiaal.takken != null) materiaal.riet = materiaal.takken;
     const lijn = BW.KU.PLAN_LIJN[pr.soort], o = { id: pr.id, soort: pr.soort, kunde: +BW.KU.kunde(s, lijn).toFixed(2), richting: s.kunde?.keuze?.[lijn] || null, fase: pr.fase, voortgang: pr.fase === 'klaar' ? 1 : f, materiaal, wacht: pr.wacht ? MAT_BP[pr.wacht.mat] || pr.wacht.mat : null };
     if (LIJN.has(pr.soort)) o.cellen = pr.cellen; else { o.cel = pr.werf; o.hoek = (pr.id * 1.3) % (Math.PI / 3); if (pr.cellen.length > 1) o.cellen = pr.cellen; }
-    if (BW.PLAN[pr.soort].stadia) o.stadium = BW.stadium(pr); if (pr.ruine != null) o.ruine = pr.ruine; if (pr.soort === 'huis' || pr.soort === 'hut') { o.zone = SP.zone(s, pr.werf); { const gz = GZ.vanHuis(s, pr); if (gz) o.huishouden = gz; if (pr.wit) { o.wit = +pr.wit.toFixed(2); o.witOud = +Math.min(1, (s.jaar - (pr.gewit ?? s.jaar)) / 3).toFixed(2); } } if (pr.soort === 'huis') { o.kamers = pr.kamers ?? 2; if (pr.aanbouw?.length) o.aanbouw = pr.aanbouw.map(a => ({ soort: a.soort, jaar: a.jaar, cel: a.cel, klein: a.klein || false, instant: !!(a.verplaatst != null || a.klein) })); o.erf = SP.erf(s, pr); o.lagenMax = SP.lagenMax(s, pr.werf); o.lagen = Math.min(o.lagenMax, pr.lagen || 1); } } if (pr.buren?.length) o.buren = pr.buren; if (pr.molen) o.molen = pr.molen; if (pr.dakvorm) { o.dakvorm = pr.dakvorm; o.dak = pr.dak; o.gewelf = pr.dakvorm === 'gewelf'; }
+    if (BW.PLAN[pr.soort].stadia) o.stadium = BW.stadium(pr); if (pr.ruine != null) o.ruine = pr.ruine; if (pr.soort === 'huis' || pr.soort === 'hut') { o.zone = SP.zone(s, pr.werf); { const gz = GZ.vanHuis(s, pr); if (gz) o.huishouden = gz; if (pr.wit) { o.wit = +pr.wit.toFixed(2); o.witOud = +Math.min(1, (s.jaar - (pr.gewit ?? s.jaar)) / 3).toFixed(2); } } if (pr.soort === 'huis') { o.kamers = pr.kamers ?? 2; if (pr.aanbouw?.length) o.aanbouw = pr.aanbouw.map(a => ({ soort: a.soort, jaar: a.jaar, cel: a.cel, klein: a.klein || false, instant: !!(a.verplaatst != null || a.klein) })); o.erf = SP.erf(s, pr); o.lagenMax = SP.lagenMax(s, pr.werf); o.lagen = Math.min(o.lagenMax, pr.lagen || 1); } } if (pr.buren?.length) o.buren = pr.buren; if (pr.molen) o.molen = pr.molen; if (pr.dakvorm) { o.dakvorm = pr.dakvorm; o.dak = pr.dak; o.gewelf = pr.dakvorm === 'gewelf'; } if (pr.bouw && pr.soort !== 'brug') o.bouw = pr.bouw; if (pr.schouw) o.schouw = pr.schouw; if (pr.deurKleur) o.deurKleur = pr.deurKleur; o.rang = DB.rang(pr.soort);
+    if (pr.wit && pr.soort !== 'huis' && pr.soort !== 'hut' && pr.soort !== 'uitkijk') { o.wit = 1; o.witOud = +Math.min(1, (s.jaar - (pr.gewit ?? s.jaar)) / 3).toFixed(2); }
     if (pr.soort === 'hut') { o.bouw = 'houtskelet'; o.dak = 'riet'; }
     if (pr.soort === 'brug') { pr.bouw ??= s.ambacht.steenkapper && (s.voorraad.kalk || 0) >= 2 ? 'steen' : 'hout'; o.over = 'kloof'; o.dek = pr.dek; o.bouw = pr.bouw; }
     if (pr.soort === 'uitkijk') { o.hoek = SP.uitzicht(s, pr.werf).hoek; o.wit = (s.gebouwen.kalkoven || (s.voorraad.kalk || 0) >= 2) && pr.id % 3 ? 1 : 0; if (!o.cellen) o.cellen = pr.cellen; }   // borstwering gewit als er kalk is (niet elk terras)   // hout en leem met een rieten dak
