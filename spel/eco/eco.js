@@ -422,7 +422,7 @@ export function welzijn(s) {
     water: waterOk(s) ? waterZekerheid(s) : .3 * waterZekerheid(s),
     wonen: Math.min(1, s.huizen * s.p.huis.plaats / m),
     rust: Math.min(1, 1.25 - Math.max(...[0, 1, 2, 3].map(z => vraag(s, z))) / Math.max(.1, werkers(s)) + koelte(s)), // wie te veel werkt, is niet gelukkig; schaduw van gespaard bos helpt wat
-    samen: Math.min(1, .3 + (s.gebouwen.kapel ? .25 : 0) + (s.gebouwen.fontein ? .15 : 0) + (s.gebouwen.markt ? .15 : 0) + (s.mem?.plein ? .15 : 0) + (s.feest ? .1 : 0)),
+    samen: Math.min(1, .3 + (s.gebouwen.kapel ? .25 : 0) + (s.gebouwen.fontein ? .15 : 0) + (s.gebouwen.markt ? .15 : 0) + (s.mem?.plein ? .15 : 0) + (s.mem?.uitkijk ? .05 : 0) + (s.feest ? .1 : 0)),
     verbonden: Math.min(1, handelsToegang(s) * .6 + (s.buren || 0) * .2),
   };
   dl.totaal = (dl.voedsel + dl.water + dl.wonen + Math.max(0, dl.rust) + dl.samen + dl.verbonden) / 6; return dl;

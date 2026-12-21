@@ -42,7 +42,7 @@ const werf = maakWerf(B, { steen: kar.rots || '#cfc5b0', steenDonker: kar.rotsDo
 /* ---------- toestand van het spel ---------- */
 const G = { fase: 'aankomst', s: null, dorp: null, dag: 0, loopt: false, t: 0, vrij: 0, dagen: null, Svis: WR.landState(W), klim: WR.klimaat(W),
   plekken: [], kies: -1, zicht: new Set(), wegZicht: new Set(), ruines: [], feest: 0, plaatsen: null, eigenHuizen: 0, meldingen: [], gezien: 0, schip: null };
-window.KS = { G, B, W, R, E, BW };
+window.KS = { G, B, W, R, E, BW, SP };
 const OPSLAG = maakOpslag('eiland-' + SEED);
 const BOMEN0 = W.trees.slice();   // de bomen bij het begin: wat er bij het bewaren ontbreekt, is geveld, uitgetrokken of geruimd
 
@@ -732,7 +732,7 @@ function hakLog(id, cellen, opt) { (G.hakLog ||= {})[id] = [cellen, opt]; B.ingr
 function effenLog(id, cellen, opt) { (G.effenLog ||= {})[id] = [cellen, opt]; B.ingreep?.effen?.(id, cellen, opt); }
 const EFFEN = new Set(['huis', 'graanschuur', 'kalkoven', 'kapel', 'plein', 'stortbak']);
 /* ---------- bouwplaatsen: de wereld tekent wat ze kent (met eigen werkers), werf.js de rest ---------- */
-const BP = B.bouwplaats ? new Set(['hut', 'huis', 'veldmuur', 'omheining', 'put', 'terras', 'graanschuur', 'stortbak', 'kalkoven']) : null;
+const BP = B.bouwplaats ? new Set(['hut', 'huis', 'veldmuur', 'omheining', 'put', 'terras', 'graanschuur', 'stortbak', 'kalkoven', 'uitkijk']) : null;
 const MAT_BP = { raapsteen: 'steen', steen: 'steen', leem: 'leem', hout: 'hout', takken: 'takken', zand: 'zand', kalk: 'kalk' };
 const LIJN = new Set(['veldmuur', 'omheining', 'terras']);
 /* tenten in het dorp: zolang een gezin geen hut heeft, woont het in een tent naast de bouwplaats (wereld: bouwplaats soort 'tent') */
@@ -752,7 +752,8 @@ function tekenWerven(s) {
     const lijn = BW.KU.PLAN_LIJN[pr.soort], o = { id: pr.id, soort: pr.soort, kunde: +BW.KU.kunde(s, lijn).toFixed(2), richting: s.kunde?.keuze?.[lijn] || null, fase: pr.fase, voortgang: pr.fase === 'klaar' ? 1 : f, materiaal, wacht: pr.wacht ? MAT_BP[pr.wacht.mat] || pr.wacht.mat : null };
     if (LIJN.has(pr.soort)) o.cellen = pr.cellen; else { o.cel = pr.werf; o.hoek = (pr.id * 1.3) % (Math.PI / 3); if (pr.cellen.length > 1) o.cellen = pr.cellen; }
     if (BW.PLAN[pr.soort].stadia) o.stadium = BW.stadium(pr); if (pr.ruine != null) o.ruine = pr.ruine; if (pr.soort === 'huis' || pr.soort === 'hut') { o.zone = SP.zone(s, pr.werf); if (pr.soort === 'huis') { o.erf = SP.erf(s, pr); o.lagenMax = SP.lagenMax(s, pr.werf); o.lagen = Math.min(o.lagenMax, pr.lagen || 1); } } if (pr.buren?.length) o.buren = pr.buren; if (pr.molen) o.molen = pr.molen; if (pr.dakvorm) { o.dakvorm = pr.dakvorm; o.dak = pr.dak; o.gewelf = pr.dakvorm === 'gewelf'; }
-    if (pr.soort === 'hut') { o.bouw = 'houtskelet'; o.dak = 'riet'; }   // hout en leem met een rieten dak
+    if (pr.soort === 'hut') { o.bouw = 'houtskelet'; o.dak = 'riet'; }
+    if (pr.soort === 'uitkijk') { o.hoek = SP.uitzicht(s, pr.werf).hoek; o.wit = (s.gebouwen.kalkoven || (s.voorraad.kalk || 0) >= 2) && pr.id % 3 ? 1 : 0; if (!o.cellen) o.cellen = pr.cellen; }   // borstwering gewit als er kalk is (niet elk terras)   // hout en leem met een rieten dak
     lijst.push(o); }
   lijst.push(...woonTenten(s));
   B.bouwplaats.zet(lijst);
@@ -1127,7 +1128,7 @@ $('ring').onclick = () => { const wz = G.wz || E.welzijn(G.s); kaart(`<h2>Hoe ga
 const GEEFT = { houthakker: 'Hout en takken uit het bos. Eerst het bos ontdekken.', raapplaats: 'Losse stenen uit een veld of van de rotsen.', leemput: 'Leem uit klei of vette aarde, voor muren van hutten en huizen.', omheining: 'Houdt de schapen bij elkaar en de geiten uit de tuin.', veldmuur: 'Stenen uit de akker op een rij: beter land en een grens.', terras: 'Maakt van een helling vlak land dat de regen vasthoudt.',
   put: 'Water dichtbij, ook in de zomer: minder lopen.', stortbak: 'Vangt regenwater op voor droge zomers.', graanschuur: 'Een voorraad voor slechte jaren.', akker: 'Graan: brood voor iedereen.', tuin: 'Groenten. Heeft water dichtbij nodig.',
   weide: 'Gras voor schapen en geiten: melk, kaas, wol.', plein: 'Een plek om samen te komen, met schaduw.', hut: 'Een eerste dak voor een gezin. Snel gebouwd.', huis: 'Een stevig huis van steen: warmer en droger dan een hut.',
-  weg: 'Een gelegde weg: sneller lopen, ook met de ezel.', kalkoven: 'Brandt kalksteen tot kalk: voor mortel en witsel.', kapel: 'Een plek voor feesten en stilte.' };
+  weg: 'Een gelegde weg: sneller lopen, ook met de ezel.', kalkoven: 'Brandt kalksteen tot kalk: voor mortel en witsel.', kapel: 'Een plek voor feesten en stilte.', uitkijk: 'Een terras aan de dorpsrand met een wijd uitzicht: banken, een borstwering en een schaduwboom.' };
 for (const [k, W] of Object.entries(WP.WERK)) GEEFT[k] = `De werkplaats van de ${BW.AMBACHT[W.amb].naam.toLowerCase()}: ${BW.AMBACHT[W.amb].geeft}. Staat ${W.waar}.`;
 const MATBRON = { raapsteen: 'een plek om stenen te rapen, of oude ruïnes', steen: 'blokken uit een groeve', hout: 'een houthakkersplek in het bos', takken: 'een houthakkersplek', leem: 'een leemput bij klei of vette aarde', zand: 'van het strand of uit de bedding', kalk: 'uit de kalkoven of van de handelaar' };
 const AMBWANNEER = { visser: 'vanaf het tweede jaar, met 16 mensen', zoutwinner: 'als er een visser is en 22 mensen', molenaar: 'met 26 mensen en vijf akkers', olieperser: 'met 28 mensen', imker: 'vanaf het derde jaar, met 20 mensen', weefster: 'met 24 mensen en drie weides', houtskoolbrander: 'met 32 mensen en bos op het eiland', groevewerker: 'als er een groeve is en het dorp 18 mensen telt', steenkapper: 'met een groeve en 24 mensen', kalkbrander: 'zodra er een kalkoven staat', metselaar: 'met een kalkbrander en 26 mensen', pleisteraar: 'zodra er een metselaar is',

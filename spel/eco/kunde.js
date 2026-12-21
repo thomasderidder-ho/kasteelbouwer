@@ -22,7 +22,7 @@ export const KUNDE = {
 };
 export const DREMPEL = [0, 0, 15, 50, 120];         // ervaring nodig voor trap t (index = trap; 4 = splitsing)
 export const MAT_LIJN = { raapsteen: 'steen', steen: 'steen', hout: 'hout', takken: 'hout', leem: 'leem', klei: 'leem', zand: 'steen' };
-export const PLAN_LIJN = { visplaats: 'zee', zoutpan: 'zee', watermolen: 'steen', olijfpers: 'hout', bijenstal: 'hout', weefhut: 'hout', meiler: 'hout', hut: 'hout', huis: 'steen', veldmuur: 'steen', terras: 'steen', put: 'water', stortbak: 'water', graanschuur: 'steen', omheining: 'hout', akker: 'land', tuin: 'land', boomgaard: 'land', hooiland: 'vee', weide: 'vee', plein: 'steen', weg: 'steen', kalkoven: 'steen', kapel: 'steen' };
+export const PLAN_LIJN = { visplaats: 'zee', zoutpan: 'zee', watermolen: 'steen', olijfpers: 'hout', bijenstal: 'hout', weefhut: 'hout', meiler: 'hout', hut: 'hout', huis: 'steen', veldmuur: 'steen', terras: 'steen', put: 'water', stortbak: 'water', graanschuur: 'steen', omheining: 'hout', akker: 'land', tuin: 'land', boomgaard: 'land', hooiland: 'vee', weide: 'vee', plein: 'steen', weg: 'steen', kalkoven: 'steen', kapel: 'steen', uitkijk: 'steen' };
 
 const st = s => (s.kunde ||= { xp: {}, keuze: {}, gezien: {} });
 export function xp(s, lijn, n) { if (!lijn || !(n > 0)) return; const K = st(s); K.xp[lijn] = (K.xp[lijn] || 0) + n; }

@@ -160,6 +160,7 @@ export function plekFout(s, soort, i, ctx = {}) {
     else if (soort === 'huis' && zn !== 'kern' && s.projecten.some(p => (p.soort === 'huis' || p.soort === 'hut') && p.werf !== i && hd(p.werf, i) <= OPEN.randAfstand - 1)) return 'Aan de rand krijgt elk huis een eigen erf met een tuin. Zet het iets verder van het buurhuis.';
     else if (soort === 'huis' && w.nb[i].some(j => vast(j) || s.pleinVrij?.includes(j) || j === s.boom)) return 'Aan de rand van het dorp heeft een huis ruimte rond zich nodig: een erf en een tuin. Dichter bij het plein mogen huizen tegen elkaar.';
     if (soort !== 'huis' && w.nb[i].some(huisBij) && zn !== 'kern') return 'Te dicht bij een huis. Laat er wat ruimte rond.'; }
+  if (soort === 'uitkijk') { if (zone(s, i) === 'buiten') return 'Een uitkijkterras hoort aan de rand van het dorp.'; if (uitzicht(s, i).val < OPEN.val) return 'Van hier zie je niet ver genoeg. Zoek een plek waar het land wegvalt.'; }
   if (ctx.start && soort === 'hut' && hd(i, s.c) > 4) return 'Dichter bij het plein: de eerste hutten staan dicht bij elkaar.';
   const PL = BW.PLAN[soort];
   if (PL.werk) { if (ctx.ontdekt && ctx.ontdekt[i] < 2) return 'Dit land kennen de bewoners nog niet goed. Stuur eerst verkenners.'; const WK = WP.WERK[soort]; if (!WK.kan(s, i)) return `Een ${WK.naam.toLowerCase()} hoort ${WK.waar}.`; }
@@ -231,7 +232,14 @@ export function ontdekking(s) {
    Kern: binnen 2 cellen rond een nieuw huis blijft minstens OPEN.kern van het land open (straatjes, pleintjes, bomen, hoven).
    Rand: huizen staan minstens OPEN.randAfstand cellen uit elkaar, zodat elk huis een eigen ring van erf en tuin heeft.
    erf(s, p) = de vrije buurcellen van een huis: daar tekent de wereld het erf, de tuin en een boom. */
-export const OPEN = { kern: .4, randAfstand: 6, toegang: 2 };
+export const OPEN = { kern: .4, randAfstand: 6, toegang: 2, val: 6, valBereik: 6 };
+/* Uitzicht van een cel: hoeveel meter het land binnen valBereik cellen wegvalt en in welke richting (hoek = atan2(dz, dx) in wereldmeters,
+   naar de laagste cel). Een uitkijkterras vraagt minstens OPEN.val meter val. */
+export function uitzicht(s, i) {
+  const w = s.w; let laag = i, d = new Map([[i, 0]]), rij = [i];
+  while (rij.length) { const c = rij.shift(), dc = d.get(c); if (dc >= OPEN.valBereik) continue; for (const j of w.nb[c]) if (!d.has(j)) { d.set(j, dc + 1); rij.push(j); if (w.hm[j] < w.hm[laag]) laag = j; } }
+  return { val: w.hm[i] - Math.max(0, w.hm[laag]), laag, hoek: w.cx ? Math.atan2(w.cz(laag) - w.cz(i), w.cx(laag) - w.cx(i)) : 0 };
+}
 /* Toegangen tot het plein (Thomas 16:27: een plein heeft minstens 2 toegangen). De ring = landcellen die aan het plein grenzen.
    Een toegang = een aaneengesloten stuk vrije ring; een brede opening (4+ cellen) telt dubbel. Is de hele ring vrij, dan telt dat als ruim genoeg. Geeft het aantal
    toegangen dat overblijft als er op cel i gebouwd wordt (Infinity als i niet aan het plein ligt). */

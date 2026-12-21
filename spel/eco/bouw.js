@@ -79,6 +79,7 @@ export const PLAN = {
   weg:       { naam: 'Kalderimi', per: { raapsteen: .6 }, arbeid: .12, lagen: 2, wens: 'verbonden', ambacht: 'stapelaar' },
   kalkoven:  { naam: 'Kalkoven', vast: { raapsteen: 5 }, arbeid: 1, lagen: 6, wens: 'werk', eco: 'kalkoven' },
   burchtpuin: { naam: 'Puin voor de burchtpoort', ploeg: 6, vast: {}, arbeid: 6, lagen: 6, ambacht: 'stapelaar', altijd: true, wens: 'aanzien' },   // vanaf 30 mensen, na de eerste tocht; levert gekapte steen op
+  uitkijk:   { naam: 'Uitkijkterras', per: { raapsteen: 1.2 }, arbeid: .25, lagen: 4, wens: 'samen', mem: 'uitkijk', ambacht: 'stapelaar' },   // publiek terras met vergezicht aan de dorpsrand: vloer, borstwering, banken, schaduwboom
   kapel:     { naam: 'Kapel', ploeg: 6, vast: { steen: 6, kalk: 2, hout: 2 }, arbeid: 2, lagen: 12, wens: 'samen', eco: 'kapel', ambacht: 'metselaar', minDagen: 28, stadia: true },
 };
 
