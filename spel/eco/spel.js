@@ -229,5 +229,8 @@ export function kernStraal(s) {
 }
 export function zone(s, i) {
   const m = s.boom ?? s.c, R = kernStraal(s), d = hexD(s.w, i, m);
-  return d <= R ? 'kern' : d <= R + 6 ? 'rand' : 'buiten';
+  if (d <= R) return 'kern';
+  // ook waar het al dicht bebouwd is (3 of meer van de 6 buren), schuift de kern op
+  if (R > 0 && d <= R + 3 && s.w.nb[i].filter(j => s.projecten.some(p => (p.soort === 'huis' || p.soort === 'hut' || p.soort === 'plein') && (p.werf === j || p.cellen.includes(j)))).length >= 3) return 'kern';
+  return d <= R + 6 ? 'rand' : 'buiten';
 }
