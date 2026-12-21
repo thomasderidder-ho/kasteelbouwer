@@ -312,3 +312,27 @@ Verdorde bomen en boomskeletten tonen waar het water ontbreekt. Het is brandhout
   - Korstmos (oranje-geel en grijs) in plekken, meer op de zonkant.
   - Donkere sijpelstrepen, sterker op de schaduwkant.
   - Groen mos onderaan de schaduwkant, en in holtes op het noorden. Het mos wordt groener na de eerste regens.
+
+## Bewaren en terugzetten
+
+`B.staat()` geeft `{ v, seed, groei, ingreep }` terug. Dat is gewone data die je met JSON kunt opslaan. `B.herstel(staat)` zet alles meteen terug, zonder animatie, geluid of stof: eerst de planten, daarna de ingrepen. Gebruik het bij het laden, op een vers gemaakte wereld met hetzelfde zaad.
+
+- **groei** (`api.groei.staat()` / `herstel()`). Bevat:
+  - het jaar en de toevalsstand, zodat de groei daarna precies hetzelfde verder loopt;
+  - alle planten in W.trees, met al hun eigenschappen: maat, leeftijd, dood, geplant, enzovoort;
+  - de uitloopstronken;
+  - blok, bescherm en hakhout.
+
+  De planten staan als kolommen: per eigenschap één Float32Array in base64. Met ongeveer 11 600 planten is dat rond 1 MB tekst. Herstellen kost zo'n 25 ms; daarna bouwt de weergave de bomen opnieuw.
+- **ingreep** (`api.ingreep.staat()` / `herstel()`). Bevat:
+  - het terrein van groeves en effeningen, ook van afgeronde werven (na `klaar(id)`);
+  - lopende werven met hun voortgang en hun resten (blokken, grondhoop);
+  - grachten, met water en ouderdom;
+  - stronken, met hun verwering volgens het jaar;
+  - kuiltjes van uitgetrokken struiken;
+  - gestapelde stamstukken;
+  - cellen zonder gras (`propsWeg`);
+  - `ruineAf` en het puin voor de poort;
+  - de versheid (W.vers), het verkeer (W.verkeer) en het jaar.
+- **Wat niet bewaard wordt**: werk dat op dat moment nog bezig is, zoals een vallende boom, een stam die gezaagd of gedragen wordt, of een struik die wordt uitgetrokken. Die boom staat dan al niet meer in W.trees en zijn stronk staat er wel. Het spel geeft de klus na het laden opnieuw of boekt hem af.
+- **Ook niet bewaard**: de dorpsboom en de bouwplaatsen. Die zet het spel zelf opnieuw met `dorpsboom.zet/groei` en `bouwplaats.zet`.

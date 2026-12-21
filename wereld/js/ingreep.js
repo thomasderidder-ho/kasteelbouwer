@@ -83,10 +83,7 @@ export function maakIngrepen({ THREE, V, wereld, scene, herbouwCellen, bomen, ge
     const kantel = new THREE.Group(); kantel.add(boom);
     const voet = new THREE.Group(); voet.position.copy(pos); voet.rotation.y = -dir; voet.add(kantel); groep.add(voet);
     // de stronk: een korte stomp met een licht snijvlak
-    const r0 = Math.max(.1, .13 * schaal.x * (t.old ? 1.4 : 1)), sg2 = new V.Geo();
-    sg2.prism(Array.from({ length: 7 }, (_, k) => [Math.cos(k / 7 * 6.283) * r0, Math.sin(k / 7 * 6.283) * r0]), -.2, .32, C('#5e4632'), M.HOUT, [0, 99], { topCol: C('#d8c296') });
-    const stronk = new THREE.Mesh(sg2.geometry(), mat); stronk.position.copy(pos); stronk.castShadow = true; groep.add(stronk);
-    stronken.push({ m: stronk, jaar0: JAAR }); vers(w.cx ? V.heightAt(w, terr(), pos.x, pos.z).i : -1, .5);
+    const r0 = Math.max(.1, .13 * schaal.x * (t.old ? 1.4 : 1)), stronk = maakStronk(pos.x, pos.y, pos.z, r0, JAAR).m; vers(w.cx ? V.heightAt(w, terr(), pos.x, pos.z).i : -1, .5);
     T.verberg(t); const i = w.trees.indexOf(t); if (i >= 0) w.trees.splice(i, 1); meld('vel', t);
     // waar de kruin neerkomt: de grond iets verder in de valrichting kan hoger of lager liggen
     const dx = Math.cos(dir), dz = Math.sin(dir), yv = gy(pos.x + dx * L * .7, pos.z + dz * L * .7);
@@ -159,7 +156,8 @@ export function maakIngrepen({ THREE, V, wereld, scene, herbouwCellen, bomen, ge
     let best = null, bd = 1e9; for (const t of w.trees) { const d = (t.x - b.x) ** 2 + (t.z - b.z) ** 2; if (d < bd) { bd = d; best = t; } } return bd < 9 ? best : null; }
   function kuiltje(x, z, r) { const g = new V.Geo(), y = gy(x, z);
     g.prism(Array.from({ length: 7 }, (_, k) => [x + Math.cos(k / 7 * 6.283) * r * (.8 + hh(k * 3 + x) * .4), z + Math.sin(k / 7 * 6.283) * r * (.8 + hh(k * 5 + z) * .4)]), y - .05, y + .025, AARDEC.clone(), M.AARDE, [0, 99], {});
-    const m = new THREE.Mesh(g.geometry(), mat); m.receiveShadow = true; groep.add(m); return m; }
+    const m = new THREE.Mesh(g.geometry(), mat); m.receiveShadow = true; groep.add(m); kuilen.push({ m, x, z, r }); return m; }
+  const kuilen = [], stapels = [], propsCel = new Set();   // voor bewaren: kuiltjes, gestapelde stamstukken, cellen zonder gras
   function trek(b, opt = {}) {
     const w = W(), T = bomen(), t = zoekPlant(b); if (!t || !T || !T.boom) return null;
     const info = T.boom(t); if (!info) return null;
@@ -241,7 +239,7 @@ export function maakIngrepen({ THREE, V, wereld, scene, herbouwCellen, bomen, ge
     let klaar; j.klaar = new Promise(r => { klaar = r; }); j.af = klaar;
     j.figs = (F, tt) => tekenZaagwerk(j, F, tt);
     zaagwerk.push(j); taken.push(j);
-    h.stapelWeg = () => { for (const s of j.stapel) { groep.remove(s); s.geometry?.dispose(); } j.stapel.length = 0; };
+    h.stapelWeg = () => { for (const s of j.stapel) { groep.remove(s); s.traverse(m => m.geometry?.dispose()); const k = stapels.findIndex(q => q.d === s); if (k >= 0) stapels.splice(k, 1); } j.stapel.length = 0; };
     return j.klaar;
   }
   const naW = (j, lx, lz) => { const c = Math.cos(j.o.dir), s = Math.sin(j.o.dir); return [j.o.pos.x + c * lx - s * lz, j.o.pos.z + s * lx + c * lz]; };   // lokaal (langs de gevelde stam) naar wereld
@@ -273,7 +271,7 @@ export function maakIngrepen({ THREE, V, wereld, scene, herbouwCellen, bomen, ge
         const tx = j.naar.x + Math.cos(pa) * plek * st.r * 2.3, tz = j.naar.z + Math.sin(pa) * plek * st.r * 2.3, ty = gy(j.naar.x, j.naar.z) + st.r + laag * st.r * 1.8;
         const u = Math.min(1, j.tijd / 1.1), e2 = u * u * (3 - 2 * u); st.drag.position.set(j.cx + (tx - j.cx) * e2, gy(j.cx, j.cz) + 1.5 + (ty - gy(j.cx, j.cz) - 1.5) * e2, j.cz + (tz - j.cz) * e2);
         let da = j.stapelAs - j.as; da = Math.atan2(Math.sin(da), Math.cos(da)); st.drag.rotation.y = -(j.as + da * e2);
-        if (u >= 1) { klank('plof', tx, tz, .5); stof(tx, ty - st.r, tz, 2, .5); j.stapel.push(st.drag); j.stuk++;
+        if (u >= 1) { klank('plof', tx, tz, .5); stof(tx, ty - st.r, tz, 2, .5); j.stapel.push(st.drag); stapels.push({ d: st.drag, r: st.r, pl: j.pl }); j.stuk++;
           if (j.stuk >= j.n) { j.fase = 'terug'; j.tijd = 0; j.wa += Math.PI; j.loop = 0; j.dist = 0; }
           else { const [x, z2] = stukMidden(j, j.stuk); j.fase = 'terug'; j.tijd = 0; j.wa = Math.atan2(z2 - j.cz, x - j.cx); j.dist = Math.hypot(x - j.cx, z2 - j.cz); j.loop = 0; } } }
       else if (j.fase === 'terug') { const sp = 1.0 * dt; j.loop += sp; j.cx += Math.cos(j.wa) * sp; j.cz += Math.sin(j.wa) * sp;
@@ -304,7 +302,7 @@ export function maakIngrepen({ THREE, V, wereld, scene, herbouwCellen, bomen, ge
       F.teken(j.takken, { x, y: gy(x, z), z, ang, t: tt, ...pose }); }
   }
   // gras, bloemen en steentjes van bepaalde cellen weghalen (hun plek wordt een lege matrix)
-  function propsWeg(cellen) { const set = new Set(cellen), nul = new THREE.Matrix4().makeScale(0, 0, 0);
+  function propsWeg(cellen) { const set = new Set(cellen); for (const c of cellen) propsCel.add(c); const nul = new THREE.Matrix4().makeScale(0, 0, 0);
     for (const m of props()) { const cl = m.userData.cel; if (!cl) continue; let ok = false; for (let k = 0; k < cl.length; k++) if (set.has(cl[k])) { m.setMatrixAt(k, nul); ok = true; } if (ok) m.instanceMatrix.needsUpdate = true; } }
   function ruim(cellen, opt = {}) {
     const w = W(), set = new Set(cellen), cel = t => V.heightAt(w, terr(), t.x, t.z).i;
@@ -317,7 +315,8 @@ export function maakIngrepen({ THREE, V, wereld, scene, herbouwCellen, bomen, ge
   }
 
   /* ---------- steen hakken en effenen ---------- */
-  const werven = new Map();
+  const werven = new Map(), orig = new Map();   // orig: cel → [lev, hm, kind, leveled] van voor de eerste ingreep (voor bewaren)
+  const onthoud = (w, cellen) => { for (const c of cellen) if (!orig.has(c)) orig.set(c, [w.lev[c], w.hm[c], w.kind[c], w.leveled[c]]); };
   const blokGeo = new THREE.BoxGeometry(1, 1, 1);
   function werfResten(id, w, punten, soort, n) {
     const o = werven.get(id); if (!o) return;
@@ -339,14 +338,15 @@ export function maakIngrepen({ THREE, V, wereld, scene, herbouwCellen, bomen, ge
   function rondom(w, cellen) { const s = new Set(cellen); for (const c of cellen) for (const j of w.nb[c]) s.add(j); return [...s]; }
   function hak(id, cellen, opt = {}) {
     const w = W(); let o = werven.get(id);
-    if (!o) { o = { soort: 'hak', cellen: cellen.slice(), lev: cellen.map(c => w.lev[c]), kind: cellen.map(c => w.kind[c]), d: 0, rest: null }; werven.set(id, o); }
+    if (!o) { onthoud(w, cellen); o = { soort: 'hak', cellen: cellen.slice(), lev: cellen.map(c => w.lev[c]), kind: cellen.map(c => w.kind[c]), d: 0, rest: null }; werven.set(id, o); }
+    const stil = !!opt.stil; if (opt.diepte != null) o.diepte = opt.diepte;
     // een groeve in een helling: de steenkappers hakken van boven naar beneden, bank na bank, tot een gemeenschappelijke vloer
     // 'diepte' niveaus onder de laagste cel; zo ontstaat een vlakke werkvloer met een steile wand erachter
-    const v = Math.max(0, Math.min(1, opt.voortgang ?? 1)), diepte = Math.max(1, opt.diepte ?? 2), n = o.cellen.length;
+    const v = Math.max(0, Math.min(1, opt.voortgang ?? 1)), diepte = Math.max(1, o.diepte ?? 2), n = o.cellen.length;
     const top = Math.max(...o.lev), vloer = Math.min(...o.lev) - diepte, snede = Math.round(top - v * (top - vloer)), gedaan = top - snede;
     if (gedaan === o.d && o.v === v) return o;
-    o.cellen.forEach((c, k) => { w.lev[c] = Math.min(o.lev[k], snede); if (v > 0) { w.kind[c] = K.GROEVE; w.hm[c] = w.lev[c] * LEVEL + .6; vers(c, 1, 8); for (const j of w.nb[c]) vers(j, .7, 8); } });
-    if (gedaan > o.d) { const c = o.cellen[gedaan % n]; klank('beitel', w.cx(c), w.cz(c), .7); setTimeout(() => klank('beitel', w.cx(c), w.cz(c), .6), 180); strooi(w.cx(c), V.cellTop(w, c), w.cz(c), 12, GRUIS, 2); stof(w.cx(c), V.cellTop(w, c), w.cz(c), 3, .7); }
+    o.cellen.forEach((c, k) => { w.lev[c] = Math.min(o.lev[k], snede); if (v > 0) { w.kind[c] = K.GROEVE; w.hm[c] = w.lev[c] * LEVEL + .6; if (!stil) { vers(c, 1, 8); for (const j of w.nb[c]) vers(j, .7, 8); } } });
+    if (gedaan > o.d && !stil) { const c = o.cellen[gedaan % n]; klank('beitel', w.cx(c), w.cz(c), .7); setTimeout(() => klank('beitel', w.cx(c), w.cz(c), .6), 180); strooi(w.cx(c), V.cellTop(w, c), w.cz(c), 12, GRUIS, 2); stof(w.cx(c), V.cellTop(w, c), w.cz(c), 3, .7); }
     o.d = gedaan; o.v = v;
     herbouwCellen(rondom(w, o.cellen));
     // de blokkenstapel: aan de buitenkant van de eerste cel, weg van de groeve
@@ -357,13 +357,13 @@ export function maakIngrepen({ THREE, V, wereld, scene, herbouwCellen, bomen, ge
   }
   function effen(id, cellen, opt = {}) {
     const w = W(); let o = werven.get(id);
-    if (!o) { const lv = cellen.map(c => w.lev[c]).sort((a, b) => a - b); o = { soort: 'effen', cellen: cellen.slice(), lev: cellen.map(c => w.lev[c]), hm: cellen.map(c => w.hm[c]), lv: cellen.map(c => w.leveled[c]), niveau: opt.niveau ?? lv[lv.length >> 1], rest: null, v: -1 }; werven.set(id, o); }
-    const v = Math.max(0, Math.min(1, opt.voortgang ?? 1)); if (Math.abs(v - o.v) < .02 && v < 1) return o;
+    if (!o) { onthoud(w, cellen); const lv = cellen.map(c => w.lev[c]).sort((a, b) => a - b); o = { soort: 'effen', cellen: cellen.slice(), lev: cellen.map(c => w.lev[c]), hm: cellen.map(c => w.hm[c]), lv: cellen.map(c => w.leveled[c]), niveau: opt.niveau ?? lv[lv.length >> 1], rest: null, v: -1 }; werven.set(id, o); }
+    const v = Math.max(0, Math.min(1, opt.voortgang ?? 1)), stil = !!opt.stil; if (Math.abs(v - o.v) < .02 && v < 1) return o;
     const doel = o.niveau * LEVEL + .6; let af = 0;
     o.cellen.forEach((c, k) => { if (v >= 1) { w.lev[c] = o.niveau; w.leveled[c] = 1; w.hm[c] = doel; }
       else { const h = o.hm[k] + (doel - o.hm[k]) * v; w.hm[c] = h; w.lev[c] = Math.floor(h / LEVEL); w.leveled[c] = o.lv[k]; }
-      if (o.lev[k] > o.niveau) af += o.lev[k] - o.niveau; if (v > 0) vers(c, 1, 3); });
-    if (v > o.v) { const c = o.cellen[Math.floor(v * 7) % o.cellen.length]; klank('spade', w.cx(c), w.cz(c), .6); strooi(w.cx(c), V.cellTop(w, c), w.cz(c), 8, AARDE, 1.6); }
+      if (o.lev[k] > o.niveau) af += o.lev[k] - o.niveau; if (v > 0 && !stil) vers(c, 1, 3); });
+    if (v > o.v && !stil) { const c = o.cellen[Math.floor(v * 7) % o.cellen.length]; klank('spade', w.cx(c), w.cz(c), .6); strooi(w.cx(c), V.cellTop(w, c), w.cz(c), 8, AARDE, 1.6); }
     o.v = v;
     herbouwCellen(rondom(w, o.cellen));
     // de grondhoop ligt naast de plek, aan de lage kant; hij groeit tijdens het afgraven en slinkt als de grond weer gebruikt is
@@ -381,7 +381,7 @@ export function maakIngrepen({ THREE, V, wereld, scene, herbouwCellen, bomen, ge
     const w = W(), v = Math.max(0, Math.min(1, opt.voortgang ?? 1));
     let o = grachten.get(id); if (!o) { o = { cellen: cellen.slice(), mesh: null, water: null, vul: 0, v: -1, metWater: false }; grachten.set(id, o); }
     o.metWater = !!opt.water && v >= 1;
-    if (Math.abs(v - o.v) < .01 && !opt.opnieuw) return o; const vooruit = v > o.v; o.v = v; o.opt = { ...opt, opnieuw: false };
+    if (Math.abs(v - o.v) < .01 && !opt.opnieuw) return o; const vooruit = v > o.v && !opt.stil; o.v = v; o.opt = { ...opt, opnieuw: false, stil: false };
     // het tracé: door de celmiddens, afgerond (Chaikin), elke halve meter een punt op de grond
     let P = o.cellen.map(c => [w.cx(c), w.cz(c)]);
     for (let it = 0; it < 2 && P.length > 2; it++) { const q2 = [P[0]]; for (let k = 0; k + 1 < P.length; k++) { const a = P[k], b = P[k + 1]; q2.push([a[0] * .75 + b[0] * .25, a[1] * .75 + b[1] * .25], [a[0] * .25 + b[0] * .75, a[1] * .25 + b[1] * .75]); } q2.push(P[P.length - 1]); P = q2; }
@@ -406,7 +406,7 @@ export function maakIngrepen({ THREE, V, wereld, scene, herbouwCellen, bomen, ge
     g.ref = null;
     if (v > 0 && v < 1 && nV > 1) { const [fx, fz] = pts[nV - 1]; const r = .6, y = Y[nV - 1]; g.prism(Array.from({ length: 7 }, (_, s2) => [fx + Math.cos(s2 / 7 * 6.283) * r, fz + Math.sin(s2 / 7 * 6.283) * r]), y - .05, y + .35, wal, M.AARDE, [0, 99], {}); }   // verse hoop aan het front
     if (o.mesh) { groep.remove(o.mesh); o.mesh.geometry.dispose(); o.mesh = null; }
-    if (o.jaar0 == null && v > 0) o.jaar0 = JAAR; for (let k = 0; k < Math.ceil(o.cellen.length * v); k++) vers(o.cellen[k], .8, 3);
+    if (o.jaar0 == null && v > 0) o.jaar0 = JAAR; if (!opt.stil) for (let k = 0; k < Math.ceil(o.cellen.length * v); k++) vers(o.cellen[k], .8, 3);
     if (nV > 1) { o.mesh = new THREE.Mesh(g.geometry(), mat); o.mesh.receiveShadow = true; o.mesh.castShadow = true; groep.add(o.mesh); }
     if (vooruit && nV > 1) { const [fx, fz] = pts[nV - 1]; klank('spade', fx, fz, .7); strooi(fx, Y[nV - 1], fz, 8, AARDE, 1.6); }
     return o;
@@ -435,6 +435,16 @@ export function maakIngrepen({ THREE, V, wereld, scene, herbouwCellen, bomen, ge
      - stronk: donkert, na 3 jaar rot en zakt hij in, na 6 jaar is hij weg (tenzij eerder gerooid)
      De versheid staat per cel in W.vers (0..1), de weergave tekent ze (spellaag, kanaal B). */
   let JAAR = 0; const stronken = [], versJaar = new Map();   // cel → [jaar0, duur]
+  function maakStronk(x, y, z, r0, jaar0) { const sg2 = new V.Geo();
+    sg2.prism(Array.from({ length: 7 }, (_, k) => [Math.cos(k / 7 * 6.283) * r0, Math.sin(k / 7 * 6.283) * r0]), -.2, .32, C('#5e4632'), M.HOUT, [0, 99], { topCol: C('#d8c296') });
+    const m = new THREE.Mesh(sg2.geometry(), mat); m.position.set(x, y, z); m.castShadow = true; groep.add(m);
+    const st = { m, jaar0, x, z, r0 }; stronken.push(st); return st; }
+  // een stronk verweert: na 3 jaar rot en zakt hij in, na 6 jaar is hij weg; de kleur schuift naar grijsbruin
+  function stronkVerweer(k, j) { const st = stronken[k], a = j - st.jaar0;
+    st.m.scale.set(1, a >= 3 ? Math.max(.25, 1 - (a - 3) * .25) : 1, 1);
+    if (a >= 6) { groep.remove(st.m); st.m.geometry.dispose(); stronken.splice(k, 1); return; }
+    const col = st.m.geometry.getAttribute('color'); if (col && !st.c0) st.c0 = Float32Array.from(col.array);
+    if (col) { const f = Math.min(1, a / 3) * .45; for (let q = 0; q < col.count; q++) { const r = st.c0[q * 3], g2 = st.c0[q * 3 + 1], b = st.c0[q * 3 + 2], gr = (r + g2 + b) / 3 * .7; col.setXYZ(q, r + (gr - r) * f, g2 + (gr - g2) * f, b + (gr - b) * f); } col.needsUpdate = true; } }
   function vers(c, f, duur = 3) {
     const w = W(); if (c == null || c < 0) return; if (!w.vers) w.vers = new Float32Array(w.N);
     if (f >= w.vers[c] - .01) { w.vers[c] = Math.max(w.vers[c], f); versJaar.set(c, [JAAR, duur, Math.max(f, versJaar.get(c)?.[2] || 0)]); w.verkeerV = (w.verkeerV || 0) + 1; }
@@ -443,12 +453,7 @@ export function maakIngrepen({ THREE, V, wereld, scene, herbouwCellen, bomen, ge
     const w = W(); if (j === JAAR) return; JAAR = j;
     if (w.vers) { for (const [c, [j0, duur, f0]] of versJaar) { const f = Math.max(0, f0 * (1 - (j - j0) / duur)); w.vers[c] = f; if (f <= 0) versJaar.delete(c); } w.verkeerV = (w.verkeerV || 0) + 1; }
     for (const [id, o] of grachten) if (o.opt) graaf(id, o.cellen, { ...o.opt, voortgang: o.v, opnieuw: true });
-    for (let k = stronken.length - 1; k >= 0; k--) { const st = stronken[k], a = j - st.jaar0;
-      st.m.scale.set(1, a >= 3 ? Math.max(.25, 1 - (a - 3) * .25) : 1, 1); st.m.traverse?.(m => {});
-      if (a >= 6) { groep.remove(st.m); st.m.geometry.dispose(); stronken.splice(k, 1); continue; }
-      // donkerder: de kleur van het hele stronkje schuift naar grijsbruin
-      const col = st.m.geometry.getAttribute('color'); if (col && !st.c0) st.c0 = Float32Array.from(col.array);
-      if (col) { const f = Math.min(1, a / 3) * .45; for (let q = 0; q < col.count; q++) { const r = st.c0[q * 3], g2 = st.c0[q * 3 + 1], b = st.c0[q * 3 + 2], gr = (r + g2 + b) / 3 * .7; col.setXYZ(q, r + (gr - r) * f, g2 + (gr - g2) * f, b + (gr - b) * f); } col.needsUpdate = true; } }
+    for (let k = stronken.length - 1; k >= 0; k--) stronkVerweer(k, j);
   }
 
   /* ---------- ruïnes (spelwereld): kleine ruïnes en het puin voor de poort van het kasteel ---------- */
@@ -613,6 +618,75 @@ export function maakIngrepen({ THREE, V, wereld, scene, herbouwCellen, bomen, ge
     KLOK += dt; if (!taken.length && !figsAan) return; FIG.group.visible = true; FIG.begin(); for (const o of taken) o.figs && o.figs(FIG, KLOK); FIG.eind(); figsAan = taken.length > 0; if (!figsAan) FIG.group.visible = false;
     for (let k = taken.length - 1; k >= 0; k--) if (['weg', 'stronk', 'stam'].includes(taken[k].fase) && !taken[k].stukken) taken.splice(k, 1); else if (taken[k].fase === 'weg') taken.splice(k, 1);
   }
+  /* ---------- bewaren en terugzetten ----------
+     api.ingreep.staat() → gewone data (JSON-baar) met alles wat de ingrepen aan de wereld veranderden: het terrein van groeves en effeningen
+     (ook afgeronde, na klaar(id)), lopende werven met hun voortgang, grachten (met water en ouderdom), stronken, kuiltjes, gestapelde
+     stamstukken, cellen zonder gras, ruineAf en het puin voor de poort, versheid (W.vers) en verkeer (W.verkeer), en het jaar.
+     api.ingreep.herstel(staat) zet dat meteen terug, zonder animatie, geluid of stof. Bedoeld bij het laden, op een vers gemaakte wereld
+     met hetzelfde zaad (of op dezelfde wereld: wat er al veranderd was, wordt eerst teruggedraaid).
+     Niet bewaard: werk dat op dat moment nog bezig is (een vallende boom, een stam die gezaagd of gedragen wordt, een struik die
+     uitgetrokken wordt). Die boom is al uit W.trees en zijn stronk staat er; het spel geeft de klus na het laden opnieuw of boekt hem af.
+     De gevelde en uitgetrokken bomen zelf en de plantengroei zitten in api.groei.staat() (W.trees). */
+  const r3 = v => Math.round(v * 1000) / 1000;
+  function staat() {
+    const w = W(), vk = [];
+    if (w.verkeer) for (let i = 0; i < w.verkeer.length; i++) if (w.verkeer[i] > .002) vk.push(i, r3(w.verkeer[i]));
+    return { v: 1, jaar: JAAR,
+      terrein: [...orig.keys()].map(c => [c, w.lev[c], r3(w.hm[c]), w.kind[c], w.leveled[c]]),
+      werven: [...werven].map(([id, o]) => ({ id, soort: o.soort, cellen: o.cellen, lev: o.lev, kind: o.kind, hm: o.hm, lv: o.lv, niveau: o.niveau, diepte: o.diepte, v: o.v, d: o.d })),
+      grachten: [...grachten].map(([id, o]) => ({ id, cellen: o.cellen, v: o.v, water: o.metWater, jaar0: o.jaar0, opt: o.opt })),
+      stronken: stronken.map(q => [r3(q.x), r3(q.z), r3(q.r0), q.jaar0]),
+      kuilen: kuilen.map(q => [r3(q.x), r3(q.z), r3(q.r)]),
+      stapels: stapels.map(q => [r3(q.d.position.x), r3(q.d.position.y), r3(q.d.position.z), r3(q.d.rotation.y), r3(q.r), r3(q.pl)]),
+      props: [...propsCel],
+      vers: [...versJaar].map(([c, [j0, duur, f0]]) => [c, j0, duur, r3(f0)]),
+      ruines: (w.ruines || []).filter(r => r.af).map(r => [r.id, r3(r.af)]), puin: r3(puinV),
+      verkeer: w.verkeer ? { n: w.verkeer.length, l: vk } : null };
+  }
+  function allesWeg() {
+    const w = W(), weg = m => { if (!m) return; groep.remove(m); m.parent?.remove(m); m.traverse?.(q => q.geometry?.dispose()); };
+    for (const o of vallend) { weg(o.voet); weg(o.log); } vallend.length = 0;
+    for (const o of getrokken) weg(o.voet); getrokken.length = 0;
+    for (const j of zaagwerk) { weg(j.o.log); for (const st of j.stukken) weg(st.drag); } zaagwerk.length = 0; taken.length = 0;
+    for (const q of stronken) weg(q.m); stronken.length = 0;
+    for (const q of kuilen) weg(q.m); kuilen.length = 0;
+    for (const q of stapels) weg(q.d); stapels.length = 0;
+    for (const o of werven.values()) weg(o.rest); werven.clear();
+    for (const o of grachten.values()) { weg(o.mesh); weg(o.water); } grachten.clear();
+    versJaar.clear(); if (w.vers) w.vers.fill(0);
+    const cel = [...orig.keys()]; for (const [c, [lev, hm, kind, lv]] of orig) { w.lev[c] = lev; w.hm[c] = hm; w.kind[c] = kind; w.leveled[c] = lv; } orig.clear();
+    return cel;
+  }
+  function herstel(st) {
+    const w = W(); if (!st) return false;
+    const terug = allesWeg(); JAAR = st.jaar ?? 0;
+    // terrein: eerst wat afgerond is, dan de lopende werven (die tekenen hun resten opnieuw)
+    const cellen = new Set(terug);
+    for (const [c, lev, hm, kind, lv] of st.terrein || []) { onthoud(w, [c]); w.lev[c] = lev; w.hm[c] = hm; w.kind[c] = kind; w.leveled[c] = lv; cellen.add(c); }
+    for (const q of st.werven || []) {
+      const o = { soort: q.soort, cellen: q.cellen.slice(), lev: q.lev, kind: q.kind, hm: q.hm, lv: q.lv, niveau: q.niveau, diepte: q.diepte, d: -1, v: -1, rest: null };
+      for (let k = 0; k < o.cellen.length; k++) { const c = o.cellen[k]; if (!orig.has(c)) orig.set(c, [q.lev[k], q.hm ? q.hm[k] : w.hm[c], q.kind ? q.kind[k] : w.kind[c], q.lv ? q.lv[k] : w.leveled[c]]); }
+      werven.set(q.id, o); (q.soort === 'hak' ? hak : effen)(q.id, o.cellen, { voortgang: q.v, stil: true });
+      for (const c of o.cellen) cellen.delete(c); }
+    if (cellen.size) herbouwCellen(rondom(w, [...cellen]));
+    for (const q of st.grachten || []) { const o = graaf(q.id, q.cellen, { ...(q.opt || {}), voortgang: q.v, water: q.water, stil: true }); o.jaar0 = q.jaar0;
+      graaf(q.id, q.cellen, { ...(q.opt || {}), voortgang: q.v, water: q.water, stil: true, opnieuw: true }); if (q.water) o.vul = 1; }
+    for (const [x, z, r0, j0] of st.stronken || []) maakStronk(x, gy(x, z), z, r0, j0);
+    for (let k = stronken.length - 1; k >= 0; k--) stronkVerweer(k, JAAR);
+    for (const [x, z, r] of st.kuilen || []) kuiltje(x, z, r);
+    for (const [x, y, z, ry, r, pl] of st.stapels || []) { const g = new V.Geo();
+      g.prism(Array.from({ length: 7 }, (_, j) => [Math.cos(j / 7 * 6.283) * r, Math.sin(j / 7 * 6.283) * r]), 0, pl - .05, C('#6b5038'), M.HOUT, [0, 99], { topCol: C('#d8c296') });
+      const m = new THREE.Mesh(g.geometry(), mat); m.castShadow = true; m.rotation.z = -Math.PI / 2; m.position.set(-pl / 2, 0, 0);
+      const d = new THREE.Group(); d.add(m); d.position.set(x, y, z); d.rotation.y = ry; groep.add(d); stapels.push({ d, r, pl }); }
+    propsCel.clear(); if (st.props?.length) propsWeg(st.props);
+    if (!w.vers) w.vers = new Float32Array(w.N);
+    for (const [c, j0, duur, f0] of st.vers || []) { const f = Math.max(0, f0 * (1 - (JAAR - j0) / duur)); if (f <= 0) continue; versJaar.set(c, [j0, duur, f0]); w.vers[c] = f; }
+    if (st.verkeer) { const a = new Float32Array(st.verkeer.n); for (let k = 0; k < st.verkeer.l.length; k += 2) a[st.verkeer.l[k]] = st.verkeer.l[k + 1]; w.verkeer = a; }
+    w.verkeerV = (w.verkeerV || 0) + 1;
+    const af = new Map(st.ruines || []); for (const r of w.ruines || []) r.af = af.get(r.id) || 0;
+    if (w.fort) w.fort.puin = 1 - (st.puin || 0); ruinesTekenen();
+    return true;
+  }
   function update(dt) { if (getrokken.length) trekUpdate(dt); if (zaagwerk.length) zaagUpdate(dt); figurenTekenen(dt); if (vallend.length) bomenUpdate(dt); if (grachten.size) grachtWater(dt); if (deel.length || wolk.length) deeltjes(dt); }
-  return { groep, vel, trek, ruim, propsWeg, hak, effen, graaf, grachtWeg, klaar, bomenBij, update, ruinesTekenen, puin, ruineAf, jaar, get jaarNu() { return JAAR; }, get vallend() { return vallend.length; } };
+  return { groep, vel, trek, ruim, propsWeg, hak, effen, graaf, grachtWeg, klaar, bomenBij, update, ruinesTekenen, puin, ruineAf, jaar, staat, herstel, get jaarNu() { return JAAR; }, get vallend() { return vallend.length; } };
 }

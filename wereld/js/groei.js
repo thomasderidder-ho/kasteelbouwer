@@ -18,7 +18,9 @@
    Dood hout: een boom die door droogte of ouderdom sterft, blijft eerst verdord staan (t.dood = 1, bruin en ijl), wordt na 3-6 jaar een
    skelet (t.dood = 2, kaal en zilvergrijs) en valt na nog 10-18 jaar om. Kleine planten verdrogen en verdwijnen na 2-3 jaar.
    G.doodHout() → Float32Array(N)   brandhout per cel (verdord + skeletten); rapen schaadt het bos niet
-   G.dood(cellen?) → [boom]          de dode bomen (in die cellen); G.raap(boom) → hout: weghalen zonder stronk (er loopt niets uit) */
+   G.dood(cellen?) → [boom]          de dode bomen (in die cellen); G.raap(boom) → hout: weghalen zonder stronk (er loopt niets uit)
+   Bewaren: G.staat() → gewone data (JSON-baar): jaar, toevalsstand, alle planten (kolommen, Float32 in base64), uitloopstronken,
+   blok/bescherm/hakhout. G.herstel(staat) zet alles meteen terug (W.trees wordt vervangen; de weergave bouwt daarna de bomen opnieuw). */
 import { K, T, TREES, CELL } from './world.js';
 
 // soorten: z = hoogtezone (0 kust .. 1 top), m = minimum vocht, zout = verdraagt zeewind, uit = loopt uit de stronk uit,
@@ -50,6 +52,10 @@ const S = {
   asfodel:      { z: [0, .6], m: .1, uit: 1, graas: 0, groei: .5, max: 1.2, leeft: 10, w: .1, pion: .8 },
   ferula:       { z: [0, .55], m: .15, uit: 1, graas: 0, groei: .45, max: 1.2, leeft: 12, w: .15, pion: .7 },
 };
+// hulpjes voor bewaren: Float32Array ↔ base64 (browser en node), Uint8Array → lijst van cellen met 1
+const b64 = a => { const u = new Uint8Array(a.buffer, a.byteOffset, a.byteLength); let s = ''; for (let k = 0; k < u.length; k += 32768) s += String.fromCharCode.apply(null, u.subarray(k, k + 32768)); return btoa(s); };
+const unb64 = (s, n) => { const b = atob(s), u = new Uint8Array(n * 4); for (let k = 0; k < u.length; k++) u[k] = b.charCodeAt(k); return new Float32Array(u.buffer); };
+const lijst = a => { const l = []; for (let i = 0; i < a.length; i++) if (a[i]) l.push(i); return l; };
 const NAAM = Object.fromEntries(TREES.map((n, i) => [i, n]));
 const PION = Object.keys(S).filter(n => S[n].pion);
 
@@ -144,8 +150,25 @@ export function maakGroei(w) {
   function dood(cellen) { const C = cellen ? new Set(cellen) : null; return w.trees.filter(t => t.dood && (!C || C.has(cel(t.x, t.z)))); }
   function raap(t) { const k = w.trees.indexOf(t); if (k < 0 || !t.dood) return 0; w.trees.splice(k, 1); return +doodW(t).toFixed(2); }
   function hout() { const H = new Float32Array(N); for (const t of w.trees) { const s = S[NAAM[t.type]]; if (!s || s.w < .4 || t.dood) continue; const i = cel(t.x, t.z); if (i >= 0) H[i] += s.w * t.s * t.s; } return H; }
+  /* bewaren en terugzetten. Planten als kolommen: per eigenschap één Float32Array (base64), NaN = ontbreekt. Zo blijft een eiland met
+     10 000 tot 20 000 planten rond 1 MB tekst, en komt elke boom met al zijn eigenschappen (maat, leeftijd, dood, geplant…) terug. */
+  function staat() {
+    const keys = new Set(), bool = new Set(); for (const t of w.trees) for (const k in t) { const v = t[k]; if (typeof v === 'number') keys.add(k); else if (typeof v === 'boolean') { keys.add(k); bool.add(k); } }
+    const n = w.trees.length, kol = {};
+    for (const k of keys) { const a = new Float32Array(n); w.trees.forEach((t, j) => { const v = t[k]; a[j] = v == null ? NaN : +v; }); kol[k] = b64(a); }
+    return { v: 1, jaar: JAAR, zaad, n, kol, bool: [...bool], stronken: stronken.map(q => ({ ...q })), blok: lijst(blok), schut: lijst(schut), hak: lijst(hak) };
+  }
+  function herstel(st) {
+    if (!st || !st.kol) return false; JAAR = st.jaar ?? 0; if (st.zaad != null) zaad = st.zaad >>> 0;
+    const n = st.n, K2 = Object.keys(st.kol), A = Object.fromEntries(K2.map(k => [k, unb64(st.kol[k], n)])), B2 = new Set(st.bool || []);
+    const T2 = new Array(n); for (let j = 0; j < n; j++) { const t = {}; for (const k of K2) { const v = A[k][j]; if (v === v) t[k] = B2.has(k) ? !!v : v; } T2[j] = t; }
+    w.trees.length = 0; for (const t of T2) w.trees.push(t);
+    stronken.length = 0; for (const q of st.stronken || []) stronken.push({ ...q });
+    for (const [arr, l] of [[blok, st.blok], [schut, st.schut], [hak, st.hak]]) { arr.fill(0); for (const i of l || []) arr[i] = 1; }
+    return true;
+  }
   return {
-    jaar, meld, toestand, hout, doodHout, dood, raap, draag, get jaarNu() { return JAAR; },
+    jaar, meld, toestand, hout, doodHout, dood, raap, draag, staat, herstel, get jaarNu() { return JAAR; },
     blok(arr) { blok.set(arr.subarray ? arr.subarray(0, N) : arr); },
     bescherm(cellen, aan = true) { for (const c of cellen) schut[c] = aan ? 1 : 0; },
     hakhout(cellen, aan = true) { for (const c of cellen) hak[c] = aan ? 1 : 0; },
