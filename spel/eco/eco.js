@@ -94,7 +94,7 @@ export const RANG = [
 export const ambachten = s => ['kalkoven', 'oliepers', 'molen', 'oven', 'steiger', 'looierij'].filter(k => s.gebouwen[k]).length;
 
 /* ---------- toevalsgetal met zaad ---------- */
-export function rng(seed) { let a = seed >>> 0 || 1; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+export function rng(seed) { let a = seed >>> 0 || 1; const f = () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; f.staat = () => a; f.zet = v => { a = v | 0; }; return f; }
 
 /* ---------- een nieuwe nederzetting ---------- */
 export function sticht(w, r, centre, seed = 1, over = {}) {
@@ -108,7 +108,7 @@ export function sticht(w, r, centre, seed = 1, over = {}) {
   if (s.metWeer && s.bron.soort === 2) { let best = 1e9; (r.bronnen || []).forEach((b, k) => { const d = s.dist[b.cel]; if (d < best) { best = d; s.bronIdx = k; } }); }
   return s;
 }
-function hexField(w, c) { const d = new Int16Array(w.N).fill(999), q = [c]; d[c] = 0; for (let k = 0; k < q.length; k++) { const i = q[k]; if (d[i] > 60) continue; for (const j of w.nb[i]) if (d[j] > d[i] + 1) { d[j] = d[i] + 1; q.push(j); } } return d; }
+export function hexField(w, c) { const d = new Int16Array(w.N).fill(999), q = [c]; d[c] = 0; for (let k = 0; k < q.length; k++) { const i = q[k]; if (d[i] > 60) continue; for (const j of w.nb[i]) if (d[j] > d[i] + 1) { d[j] = d[i] + 1; q.push(j); } } return d; }
 
 /* wat de plek te bieden heeft binnen loopafstand: dit is wat de speler 'leest' bij het kiezen van een plek */
 export function profiel(s) {

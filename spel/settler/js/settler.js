@@ -9,6 +9,8 @@ import * as BW from './eco/bouw.js';
 import * as WG from './eco/wegen.js';
 import { bewoners } from './eco/bots.js';
 import * as SP from './eco/spel.js';
+import * as BV from './eco/bewaar.js';
+import { maakOpslag } from './opslag.js';
 import { verrijk } from './eco/plekken.js';
 import { maakWerf } from './werf.js';
 import * as BK from './boek.js';
@@ -35,6 +37,8 @@ const werf = maakWerf(B, { steen: kar.rots || '#cfc5b0', steenDonker: kar.rotsDo
 const G = { fase: 'aankomst', s: null, dorp: null, dag: 0, loopt: false, t: 0, vrij: 0, dagen: null, Svis: WR.landState(W), klim: WR.klimaat(W),
   plekken: [], kies: -1, zicht: new Set(), wegZicht: new Set(), ruines: [], feest: 0, plaatsen: null, eigenHuizen: 0, meldingen: [], gezien: 0, schip: null };
 window.KS = { G, B, W, R, E, BW };
+const OPSLAG = maakOpslag('eiland-' + SEED);
+const BOMEN0 = W.trees.slice();   // de bomen bij het begin: wat er bij het bewaren ontbreekt, is geveld, uitgetrokken of geruimd
 
 /* ---------- helpers ---------- */
 const hexD = (a, b) => { const ax = a % W.W, ay = a / W.W | 0, bx = b % W.W, by = b / W.W | 0, q1 = ax - (ay - (ay & 1)) / 2, q2 = bx - (by - (by & 1)) / 2, dq = q1 - q2, dr = ay - by; return (Math.abs(dq) + Math.abs(dr) + Math.abs(dq + dr)) / 2; };
@@ -158,6 +162,16 @@ kaart(`<h2>Land in zicht</h2><p>Na een lange tocht ziet de schipper een eiland: 
 <p>Aan boord zijn vier gezinnen, een ezel, zakken zaad en gereedschap. En jij: jij helpt hen een goede plek te vinden en een goed leven op te bouwen.</p>
 <div class="rij"><button class="knop hoofd" id="aanLand">Aanmeren</button></div>`);
 $('aanLand').onclick = () => { B.geluid?.(true).catch(() => {}); G.geluidAan = true; sluitKaart(); uitladen(); };
+// een bewaard dorp op dit eiland? dan bieden we aan om verder te spelen (de eigen bewaarplaats kan even op zich laten wachten)
+function biedVerderAan(o) {
+  if (!o || o.eiland !== SEED || G.fase !== 'aankomst' || !$('aanLand') || $('verder')) return;
+  const rij = $('aanLand').parentElement, p = document.createElement('p');
+  p.innerHTML = `<b>Je bewaarde dorp:</b> ${esc(o.dorp || '')}, ${SEIZ[o.seizoen].toLowerCase()} van jaar ${o.jaar + 1}, ${o.mensen} mensen.`; rij.before(p);
+  const b = document.createElement('button'); b.className = 'knop hoofd'; b.id = 'verder'; b.textContent = 'Verder spelen'; rij.prepend(b);
+  $('aanLand').className = 'knop licht'; $('aanLand').textContent = 'Opnieuw beginnen';
+  b.onclick = () => { B.geluid?.(true).catch(() => {}); G.geluidAan = true; sluitKaart(); try { herstelSpel(o); } catch (e) { console.error('laden', e); G.herstelt = false; melding('Het bewaarde dorp kon niet geladen worden. Je begint opnieuw.'); uitladen(); } };
+}
+if (!Q.has('nieuw')) OPSLAG.lees({ wachtOpDb: 12000 }).then(biedVerderAan).catch(() => {});
 
 /* de ontdekkingslaag: wat de gezinnen van het eiland weten. 0 onbekend, 1 van ver gezien, 2 goed gekend */
 const nevel = (() => {
@@ -448,7 +462,7 @@ function volgendeDag() {
   for (const g of gebeurt) if (g.soort === 'uitgeput') verhuisWin(g.winSoort, g.cel, g.mat === 'raapsteen' ? 'Het veld bij de raapplek is schoongeraapt. Het land is er nu beter voor een akker.' : 'De leemput is uitgeput.'); wachtWerk(s); if (G.padSync) { G.padSync = false; syncLand(); } toonTekens(); kundeNieuws(s); weerAdvies();
   G.dag++;
   if (G.dag >= BW.DAGEN) { eindeSeizoen(); return; }
-  zetDagWeer(G.dag); hud();
+  zetDagWeer(G.dag); hud(); bewaarSpel();
 }
 function afgewerkt(pr) {
   const s = G.s;
@@ -481,7 +495,7 @@ function eindeSeizoen() {
   G.kenStraal = Math.min(40, (G.kenStraal || 16) + 3); ontdek(s.c, G.kenStraal, G.kenStraal + 6); toonOntdekt();
   if (s.seizoen !== 2 && G.bootTerug) { G.bootTerug = false; BOOT?.zet({ fase: 'vertrekt' }); }
   if (!BOOT && schip.visible && G.schip.t >= 1 && !G.schip.verdwijn && s.seizoen !== 2) { zetSchip(ankerplaats, zeeVoor(landing, 40), 30); G.schip.verdwijn = true; }
-  startSeizoen();
+  startSeizoen(); bewaarSpel(true);
   melding(`${SEIZ[s.seizoen]} begint.`);
   if (s.seizoen === 2 && s.wensen.length) setTimeout(toonWens, 800);
 }
@@ -509,14 +523,14 @@ function ingrepen(hand) {
       const bomen = I.bomenBij(cel, 5) || [];
       if (bomen.length) { const t = I.vel(bomen[n % bomen.length]); if (t) G.gevallen.push({ t, d: 0, naar: cel }); }
       if (bomen.length <= 1) { SP.winOp(s, cel, 'hout'); verhuisWin('houthakker', cel, 'Rond de houthakkersplek zijn de bomen op; hier groeit het langzaam terug.'); cue('herstel', { sterkte: .4, cel }); }
-    } else if (m === 'leem') { I.hak?.('leem' + cel, [cel], { voortgang: Math.min(1, n / SP.UIT.leem), diepte: 1 }); }
+    } else if (m === 'leem') { hakLog('leem' + cel, [cel], { voortgang: Math.min(1, n / SP.UIT.leem), diepte: 1 }); }
   }
   // een groeve die de bewoners zelf openen: zichtbaar, en ze groeit dag na dag (vroeger stond ze alleen in de cijfers)
   for (const [cel, u] of s.cellen) if (u === 'groeve') { G.groeve ||= {}; const g = G.groeve[cel] ||= { d: 0 };
     if (!g.d) { melding('De bewoners openen een groeve in de rotsen. Daar komen later de groevewerker en de steenkapper.'); advies('groeve', 'We hakken blokken uit de rots. Tik hier om de groeve te zien.', cel); }
-    g.d++; I.hak?.('groeve' + cel, [cel], { voortgang: Math.min(1, g.d / 60), diepte: 2 }); }
+    g.d++; hakLog('groeve' + cel, [cel], { voortgang: Math.min(1, g.d / 60), diepte: 2 }); }
   // effenen voor een huis of een groot gebouw, in twee dagen, voor er gebouwd wordt
-  for (const pr of s.projecten) if (EFFEN.has(pr.soort) && pr.fase !== 'uitzetten' && !(pr.effen >= 1)) { pr.effen = Math.min(1, (pr.effen || 0) + .5); I.effen?.('e' + pr.id, [pr.werf], { voortgang: pr.effen }); if (pr.effen >= 1) setTimeout(() => I.klaar?.('e' + pr.id), 4000); }
+  for (const pr of s.projecten) if (EFFEN.has(pr.soort) && pr.fase !== 'uitzetten' && !(pr.effen >= 1)) { pr.effen = Math.min(1, (pr.effen || 0) + .5); effenLog('e' + pr.id, [pr.werf], { voortgang: pr.effen }); if (pr.effen >= 1) setTimeout(() => I.klaar?.('e' + pr.id), 4000); }
 }
 /* een uitgeputte winplaats: de bewoners trekken zelf verder naar de dichtste goede plek (geen klusje voor de speler) */
 function verhuisWin(soort, oud, zin) { const s = G.s, mat = BW.WIN[soort].geeft[0];
@@ -525,6 +539,9 @@ function verhuisWin(soort, oud, zin) { const s = G.s, mat = BW.WIN[soort].geeft[
   if (b < 0) { melding(zin + ' De bewoners vinden in de buurt geen nieuwe plek. Stuur verkenners of kies zelf.'); return; }
   const r = BW.plan(s, soort, [b], { toch: true }); if (!r.ok) { melding(zin); return; }
   tekenWerven(s); melding(zin + ` De bewoners trekken zelf verder, ${Math.round(s.reis.d[b] / 2)} stappen van het dorp.`); advies('verhuis-' + soort, 'Onze werkplek was op: we zijn verder getrokken. Tik om te kijken.', b); }
+// wat de bewoners in het land hakken en effenen, onthouden we om het na het laden terug te zetten
+function hakLog(id, cellen, opt) { (G.hakLog ||= {})[id] = [cellen, opt]; B.ingreep?.hak?.(id, cellen, opt); }
+function effenLog(id, cellen, opt) { (G.effenLog ||= {})[id] = [cellen, opt]; B.ingreep?.effen?.(id, cellen, opt); }
 const EFFEN = new Set(['huis', 'graanschuur', 'kalkoven', 'kapel', 'plein', 'stortbak']);
 /* ---------- bouwplaatsen: de wereld tekent wat ze kent (met eigen werkers), werf.js de rest ---------- */
 const BP = B.bouwplaats ? new Set(['hut', 'huis', 'veldmuur', 'omheining', 'put', 'terras', 'graanschuur', 'stortbak', 'kalkoven']) : null;
@@ -696,6 +713,56 @@ function beginSpel() {
   G.loopt = true; G.t = 0; speelKnop();
   if (s.wensen.length) setTimeout(() => toonWens(), 4000);
 }
+/* ---------- bewaren en verder spelen ----------
+   Na elke speldag bewaart het spel het dorp (de regels in eco/bewaar.js) en wat het scherm erbij onthoudt:
+   wat ontdekt is, welke velden en paden al zichtbaar zijn, gevonden ruïnes, gevelde bomen, gehakte en geëffende plekken.
+   Alleen vanaf het stichten; wie tijdens het verkennen stopt, begint opnieuw bij het schip. */
+function bewaarSpel(nu = false) {
+  if (G.fase !== 'spel' || !G.s || G.herstelt) return;
+  if (G.bewaarBezig) { G.bewaarOpnieuw = true; return G.bewaarBezig; }   // het vorige bewaren loopt nog: daarna één keer opnieuw, met de jongste toestand
+  try {
+    const o = { versie: 1, eiland: SEED, t: Date.now(), jaar: G.s.jaar, seizoen: G.s.seizoen, mensen: Math.round(G.s.mensen), dorp: G.dorp.name,
+      s: BV.inpakken(G.s), wereld: B.staat ? B.staat() : null,
+      g: { dag: G.dag, vrij: G.vrij, ontdekt: Array.from(G.ontdekt), vondsten: [...G.vondsten], zicht: [...G.zicht], wegZicht: [...G.wegZicht],
+        ruines: G.ruines.map(r => [r.gevonden ? 1 : 0, r.gehaald || 0]), eigenHuizen: G.eigenHuizen, groeve: G.groeve || null, geveld: B.staat ? [] : (() => { const nu = new Set(W.trees); return BOMEN0.filter(t => !nu.has(t)).map(t => [+t.x.toFixed(2), +t.z.toFixed(2)]); })(),
+        hak: G.hakLog || {}, effen: G.effenLog || {}, advies: [...G.adviesGezien], padGezien: !!G.padGezien, kenStraal: G.kenStraal || 16, hutNodig: G.hutNodig } };
+    return G.bewaarBezig = OPSLAG.schrijf(o, { nu }).catch(e => console.warn('bewaren', e)).finally(() => { G.bewaarBezig = null; if (G.bewaarOpnieuw) { G.bewaarOpnieuw = false; bewaarSpel(nu); } });
+  } catch (e) { console.warn('bewaren', e); }
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { bewaarSpel(true); OPSLAG.spoel(); } });
+function herstelSpel(o) {
+  G.herstelt = true;
+  // eerst de wereld (bomen, groeves, effeningen, ruïnes, verkeer, groei): die zet ze zelf terug, zonder animatie
+  const wereldTerug = !!(o.wereld && B.herstel); if (wereldTerug) B.herstel(o.wereld);
+  const s = G.s = BV.uitpakken(W, R, o.s), g = o.g;
+  G.dorp = { id: 0, well: s.c, houses: [], founded: 1, name: o.dorp || DORPNAMEN[SEED % DORPNAMEN.length] }; W.villages.push(G.dorp); W.kind[s.c] = K.PLEIN;
+  G.ontdekt.set(g.ontdekt); G.vondsten = new Set(g.vondsten); G.kenStraal = g.kenStraal; G.hutNodig = g.hutNodig;
+  g.ruines.forEach(([gev, geh], k) => { const r = G.ruines[k]; if (!r) return; r.gevonden = !!gev; r.gehaald = geh; if (geh && !wereldTerug) B.ruineAf?.(r.cel, Math.min(1, geh / r.steen)); });
+  G.zicht = new Set(g.zicht); G.wegZicht = new Set(g.wegZicht); G.eigenHuizen = g.eigenHuizen; G.groeve = g.groeve || undefined; G.geveld = g.geveld;
+  G.adviesGezien = new Set(g.advies); G.padGezien = g.padGezien; G.hakLog = g.hak; G.effenLog = g.effen; G.gevallen = [];
+  // de bomen die de houthakkers velden, staan er niet meer
+  if (!wereldTerug && g.geveld.length) { const weg = new Set(g.geveld.map(([x, z]) => Math.round(x * 10) + ',' + Math.round(z * 10))); W.trees = W.trees.filter(t => !weg.has(Math.round(t.x * 10) + ',' + Math.round(t.z * 10))); }
+  toonOntdekt();
+  G.fase = 'spel'; $('naam').textContent = G.dorp.name;
+  ['top', 'dock', 'ring', 'rechts'].forEach(id => $(id).hidden = false); $('werk').hidden = false; $('plannen').hidden = false; $('plannen').innerHTML = '＋<span class="lang"> Plannen</span>';
+  schip.visible = false; BOOT?.zet({ fase: 'vertrekt' }); G.schip.verdwijn = true;
+  syncLand(true);
+  const I = B.ingreep;
+  if (!wereldTerug) for (const [id, [cellen, opt]] of Object.entries(G.hakLog)) try { I?.hak?.(id, cellen, opt); } catch (e) { console.warn('hak', e); }
+  if (!wereldTerug) for (const [id, [cellen, opt]] of Object.entries(G.effenLog)) try { I?.effen?.(id, cellen, opt); if (opt.voortgang >= 1) I?.klaar?.(id); } catch (e) { console.warn('effen', e); }
+  if (s.boom != null) { B.dorpsboom?.zet?.({ cel: s.boom, geplant: 0, leeftijd: 0 }); B.dorpsboom?.groei?.(jarenBoom()); }
+  if (!wereldTerug) I?.jaar?.(s.jaar);
+  startSeizoen(); G.vrij = g.vrij; for (let d = 1; d <= g.dag; d++) zetDagWeer(d); G.dag = g.dag;
+  tekenWerven(s); loopNet(); toonTekens(); hud();
+  B.naar(s.c, 45);
+  G.herstelt = false; G.loopt = false; speelKnop();
+  melding(`Welkom terug in ${G.dorp.name}. ${SEIZ[s.seizoen]} van jaar ${s.jaar + 1}, dag ${G.dag + 1}. Tik op ▶ om verder te spelen.`);
+  if (G.s.wensen?.length) setTimeout(() => toonWens(), 3000);
+}
+window.KS.bewaar = async () => { bewaarSpel(true); while (G.bewaarBezig) await G.bewaarBezig; };
+window.KS.herstel = o => herstelSpel(o);
+window.KS.inpak = () => BV.inpakken(G.s);
+
 let veeg = false;
 const cv = $('cv');
 function celOnder(e) { const r = cv.getBoundingClientRect(); return B.kiesCel(e.clientX - r.left, e.clientY - r.top); }

@@ -4,10 +4,10 @@ import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url
 const ROOT = path.dirname(fileURLToPath(import.meta.url)), REPO = path.resolve(ROOT, '../..'), D = ROOT + '/' + (process.argv[2] || 'dist');
 fs.rmSync(D, { recursive: true, force: true }); fs.mkdirSync(D + '/js/wereld', { recursive: true }); fs.mkdirSync(D + '/js/eco', { recursive: true });
 fs.copyFileSync(ROOT + '/index.html', D + '/index.html');
-for (const f of ['settler.js', 'werf.js', 'boek.js']) fs.copyFileSync(ROOT + '/js/' + f, D + '/js/' + f);
+for (const f of ['settler.js', 'werf.js', 'boek.js', 'opslag.js']) fs.copyFileSync(ROOT + '/js/' + f, D + '/js/' + f);
 const WS = REPO + '/wereld/js/';
 for (const f of ['beeld.js', 'world.js', 'render.js', 'weer.js', 'audio.js', 'muziek.js', 'boot.js', 'bouwplaats.js', 'ingreep.js', 'figuur.js', 'groei.js']) fs.copyFileSync(WS + f, D + '/js/wereld/' + f);
-for (const f of ['eco.js', 'bouw.js', 'bots.js', 'wegen.js', 'plekken.js', 'kunde.js', 'spel.js']) {
+for (const f of ['eco.js', 'bouw.js', 'bots.js', 'wegen.js', 'plekken.js', 'kunde.js', 'spel.js', 'bewaar.js']) {
   const t = fs.readFileSync(REPO + '/spel/eco/' + f, 'utf8').replaceAll('../../wereld/js/', '../wereld/');
   fs.writeFileSync(D + '/js/eco/' + f, t);
 }
