@@ -34,6 +34,10 @@ export const U = {
   uKen: { value: null }, uKenOn: { value: 0 },
   // het spel op de grond: R verkeer (vertrapt gras, 0..1), G nat rond een bron (blijft groen, ook in de zomer), B vers werk dat verweert (ingreep.jaar)
   uSpel: { value: null }, uSpelOn: { value: 0 }, uZomerDroog: { value: 0 },
+  // droogte 0..1: de grond verdort en barst open (klei en aarde, uSpel A = barstgevoeligheid per cel); uOuder = extra ouderdom (generaties) voor de verwering
+  uDroog: { value: 0 }, uOuder: { value: 0 },
+  // uitsnede (proefscène): alleen wat binnen x0..x1, z0..z1 ligt wordt getekend
+  uKlem: { value: new THREE.Vector4(-1e9, 1e9, -1e9, 1e9) }, uKlemOn: { value: 0 },
 };
 export function makeSpelTex(w) {
   const data = new Uint8Array(w.W * w.H * 4);
@@ -72,7 +76,7 @@ uniform float uGen, uTime, uDetail, uSnow, uWet, uBloomL, uBloomZ, uFall, uBare,
 uniform vec3 uGrass, uCrop, uSunDir, uSkyTop, uSunHaze, uBounce, uLeaf; uniform float uCropCover, uAP, uAOStr, uCloud, uFlowers, uGreenUp;
 uniform sampler2D uWeer; uniform vec2 uWeerMap; uniform float uWeerOn, uFrost;
 uniform sampler2D uKen; uniform float uKenOn;
-uniform sampler2D uSpel; uniform float uSpelOn;
+uniform sampler2D uSpel; uniform float uSpelOn, uDroog, uOuder, uKlemOn; uniform vec4 uKlem;
 uniform float uMist, uMistTop, uMistBank; uniform vec3 uMistCol; uniform sampler2D uMistMap;
 float gAge = 1.; float gOcc = 1.;
 float h21(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p+45.32); return fract(p.x*p.y); }
@@ -257,6 +261,38 @@ vec3 weerLaag(vec3 c, vec3 p, vec3 n, float m, float isTerr, float fw){
   vec3 sc = vec3(.88, .89, .92) * (.94 + .06 * vn(p.xz * 6.)); sc = mix(sc, sc * vec3(.86, .9, 1.02), 1. - up);   // blauwig in de schaduwkanten
   return mix(c, sc, sn);
 }
+// droogte: kale, bleke korst en krimpscheuren in klei en aarde (akkers, braak, weide, vlakke grond); veelhoeken van 30 tot 90 cm,
+// bij grote droogte bredere spleten en een tweede, fijner net; opgekrulde randen vangen licht. Nat land barst niet.
+float barstNet(vec2 q){ vec2 i = floor(q), f = fract(q); float d1 = 8., d2 = 8.;
+  for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 o = vec2(float(x), float(y)); vec2 r = o + .15 + .7*vec2(h21(i + o), h21(i + o + 17.)) - f; float d = dot(r, r); if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) d2 = d; }
+  return sqrt(d2) - sqrt(d1); }
+vec3 droogLaag(vec3 c, vec3 p, vec3 n, float m){
+  if (uDroog < .01 || uSpelOn < .5) return c;
+  float gv = m < .5 ? .6 : (m > 2.5 && m < 3.5) ? 1. : (m > 3.5 && m < 4.5) ? .45 : (m > 8.5 && m < 9.5) ? (1. - uCropCover * .6) : (m > 21.5 && m < 22.5) ? .9 : (m > 22.5 && m < 23.5) ? .25 : (m > 11.5 && m < 12.5) ? .5 : 0.;
+  if (gv <= 0.) return c;
+  vec2 ts = vec2(textureSize(uSpel, 0)); float rowf = p.z / uWeerMap.y * ts.y, colf = p.x / uWeerMap.x * ts.x - .5 * mod(floor(rowf + .5), 2.);
+  vec4 sp = texture2D(uSpel, (vec2(colf, rowf) + .5) / ts);
+  float up = smoothstep(.78, .95, n.y), d = uDroog * gv * up * (.2 + .8 * sp.a) * (1. - clamp(uWet * 2.5, 0., 1.)) * (1. - sp.g);
+  if (uWeerOn > .5) { vec2 ws = vec2(textureSize(uWeer, 0)); float wr = p.z / uWeerMap.y * ws.y, wc = p.x / uWeerMap.x * ws.x - .5 * mod(floor(wr + .5), 2.); vec4 wx = texture2D(uWeer, (vec2(wc, wr) + .5) / ws);
+    d *= 1. - clamp(wx.a * 2. - 1., 0., 1.) * .7 - min(wx.g * 3., 1.) * .3; d = max(d, wx.b * up * uDroog * 1.3); }
+  // in de weide alleen op de kale plekken, die groeien mee met de droogte
+  if (m < .5) { float pat = vn(p.xz * .16 + 3.) * .65 + vn(p.xz * .7) * .35; d *= smoothstep(.72 - .4 * d, .8 - .4 * d, pat); }
+  if (d < .02) return c;
+  vec3 dp = fwidth(p); float fw = max(max(dp.x, dp.z), dp.y) * uDetail, near = 1. - smoothstep(.03, .22, fw);
+  float nz = vn(p.xz * 1.9);
+  vec3 korst = mix(vec3(.74, .62, .46), vec3(.66, .55, .42), vn(p.xz * .35)) * (.92 + .16 * nz);   // bleke, stoffige korst; klei iets roder
+  c = mix(c, mix(c, korst, .55 + .2 * sp.a), smoothstep(.05, .55, d));
+  vec2 warp = vec2(vn(p.xz * .7), vn(p.zx * .7 + 5.)) * .7 + vec2(vn(p.xz * 2.3), vn(p.zx * 2.3 + 3.)) * .18;
+  float sz = mix(.95, .42, smoothstep(.2, 1., d)) , e1 = barstNet(p.xz / sz + warp), w1 = (.02 + .09 * d) * (.55 + .9 * vn(p.xz * 1.7 + 2.));
+  float sc = 1. - smoothstep(w1, w1 + .035, e1);
+  float lip = smoothstep(w1, w1 + .03, e1) * (1. - smoothstep(w1 + .03, w1 + .12, e1));
+  float e2 = barstNet(p.xz / (sz * .38) + warp * 2. + 9.), fijn = (1. - smoothstep(.03, .06, e2)) * smoothstep(.45, .85, d) * .7;
+  float sp2 = max(sc, fijn) * near * smoothstep(.08, .35, d);
+  c *= 1. + .1 * lip * near * smoothstep(.2, .6, d);
+  c = mix(c, c * vec3(.34, .28, .23), sp2);
+  c *= 1. - .08 * d * (1. - near);   // veraf: de spleten worden een fijne, donkere korrel
+  return c;
+}
 // het spel op de grond: vertrapt gras (verkeer) en het natte groen rond een bron; alleen op de bodem
 vec3 spelLaag(vec3 c, vec3 p, vec3 n, float m){
   if (uSpelOn < .5) return c;
@@ -351,12 +387,13 @@ export function patch(material, { terrain = false, fade = null, tree = false, in
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>\n${GLSL_COMMON}\n${terrain ? 'varying vec3 vCol2; varying vec2 vBl;' : ''}\n${GLSL_SURF}`)
       .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+        if (uKlemOn > .5 && (vWP.x < uKlem.x || vWP.x > uKlem.y || vWP.z < uKlem.z || vWP.z > uKlem.w)) discard;
         { float vis = clamp(uGen - (vGR.x - 1.), 0., 1.);
           if (uGen >= vGR.y) vis = 0.;
           ${terrain ? '' : 'vis *= 1. - smoothstep(uFadeNear, uFadeFar, length(vWP - cameraPosition));'}
           ${terrain ? '' : 'if (vis < .999 && bayer(gl_FragCoord.xy) >= vis) discard;'} }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
-        { vec3 base = diffuseColor.rgb; gAge = clamp((uGen - vGR.x) / 10., 0., 1.);
+        { vec3 base = diffuseColor.rgb; gAge = clamp((uGen - vGR.x + uOuder) / 10., 0., 1.);
           float m = vMat;
           ${terrain ? `if (vBl.x < -.5) { float e = abs(vCol2.r); if (e > .7 + .3 * vn(vWP.xz * 1.4)) discard; }
             else if (vBl.y != 0.) { float sB = abs(vBl.y) * 2.;
@@ -374,7 +411,7 @@ export function patch(material, { terrain = false, fade = null, tree = false, in
           if (m < 29.5 && abs(vWN.y) < .55) occ *= mix(.6, 1., smoothstep(0., 1.5, vWP.y - vBase));
           occ = mix(1., occ, uAOStr); gOcc = occ;
           diffuseColor.rgb = m < 29.5 ? surf(base, m, vWP, normalize(vWN), vBase) : base * ((m > 29.5 && m < 30.5) || (m > 34.5 && m < 35.5) ? .8 + .28*smoothstep(.2, .8, vn(vWP.xz*2.3 + vWP.y*1.7)*.6 + vn(vWP.xz*6.5 - vWP.y*4.1)*.4) + .08*max(vWN.y, 0.) : m > 30.5 && m < 31.5 ? .82 + .3*vn(vec2((vWP.x + vWP.z)*7., vWP.y*1.3)) : 1.);   // blad: klompjes licht en schaduw; schors: lengtegroeven
-          ${terrain ? 'diffuseColor.rgb = spelLaag(diffuseColor.rgb, vWP, normalize(vWN), m);' : ''}
+          ${terrain ? 'diffuseColor.rgb = spelLaag(diffuseColor.rgb, vWP, normalize(vWN), m); diffuseColor.rgb = droogLaag(diffuseColor.rgb, vWP, normalize(vWN), m);' : ''}
           diffuseColor.rgb = weerLaag(diffuseColor.rgb, vWP, normalize(vWN), m, ${terrain ? '1.' : '0.'}, 0.);
           diffuseColor.rgb *= occ;
           ${ken ? 'diffuseColor.rgb = kenLaag(diffuseColor.rgb, vWP);' : ''}
@@ -1559,7 +1596,7 @@ export function buildSea(w) {
   const mat = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false,
     uniforms: { uShore: { value: dt }, uMap: { value: new THREE.Vector2(w.W * CELL, w.H * CELL * Math.sqrt(3) / 2) }, uTime: U.uTime, uSunDir: U.uSunDir, uSkyTop: U.uSkyTop, uSunHaze: U.uSunHaze, uFogCol: { value: C('#ddd') }, uFogDen: { value: .002 }, uMist: U.uMist, uMistBank: U.uMistBank, uMistCol: U.uMistCol, uNight: { value: 0 }, uHor: { value: C('#ece2d0') }, uStorm: U.uStorm, uRain: U.uRain,
-      uGolf: { value: new THREE.Vector4(.8, .6, .3, 0) } },
+      uGolf: { value: new THREE.Vector4(.8, .6, .3, 0) }, uKlem: U.uKlem, uKlemOn: U.uKlemOn },
     vertexShader: `uniform sampler2D uShore; uniform vec2 uMap; uniform float uTime; uniform vec4 uGolf; varying vec3 vP; varying vec3 vN; varying float vH; varying float vA;
       ${GOLF_GLSL}
       void main(){ vec4 p = modelMatrix * vec4(position, 1.);
@@ -1569,10 +1606,12 @@ export function buildSea(w) {
         vec3 g = golf(p.xz, uTime, A); p.y += g.x; vH = g.x / max(A, .01); vA = A;
         vN = normalize(vec3(-g.y, 1., -g.z)); vP = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }`,
     fragmentShader: `
+      uniform float uKlemOn; uniform vec4 uKlem;
       uniform sampler2D uShore; uniform vec2 uMap; uniform float uTime, uFogDen, uNight, uStorm, uMist, uMistBank, uRain; uniform vec3 uMistCol; uniform vec3 uSunDir, uSkyTop, uSunHaze, uFogCol, uHor; uniform vec4 uGolf; varying vec3 vP; varying vec3 vN; varying float vH; varying float vA;
       float h21(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p+45.32); return fract(p.x*p.y); }
       float vn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h21(i),h21(i+vec2(1,0)),f.x), mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x), f.y); }
       void main(){
+        if (uKlemOn > .5 && (vP.x < uKlem.x || vP.x > uKlem.y || vP.z < uKlem.z || vP.z > uKlem.w)) discard;
         vec2 uv = vec2(vP.x / uMap.x, vP.z / uMap.y);
         float inside = step(0., uv.x) * step(uv.x, 1.) * step(0., uv.y) * step(uv.y, 1.);
         float d = mix(12., texture2D(uShore, uv).r * 12., inside);       // cellen uit de kust
@@ -2443,6 +2482,7 @@ export function buildProps(w, terr, R, mobile) {
   const vd = new Int16Array(w.N).fill(99); { let fr = []; for (const v of w.villages) if (!v.ruin) { vd[v.well] = 0; fr.push(v.well); }
     for (let d = 1; d <= 9 && fr.length; d++) { const nx = []; for (const c of fr) for (const j of w.nb[c]) if (vd[j] > d) { vd[j] = d; nx.push(j); } fr = nx; } }
   for (let i = 0; i < w.N; i++) {
+    if (w.uitsnede && !w.uitsnede[i]) continue;   // proefscène: alleen binnen de uitsnede
     const k = w.kind[i], x0 = w.cx(i), z0 = w.cz(i), top = terr.top[i];
     if (vd[i] <= 6 && k !== K.BEDDING && k !== K.STRAND && R() < .85 - vd[i] * .08) { if (k === K.NAT || k === K.WEIDE) { /* enkel gras */ } else continue; }
     const put = (t, n, col, s0, s1) => { for (let q = 0; q < n; q++) { if (R() > dens) continue; const x = x0 + (R() - .5) * 2.6, z = z0 + (R() - .5) * 2.6; per[t].push({ x, z, y: terrainY(w, terr, x, z), col, s: s0 + R() * (s1 - s0), cell: i }); } };
@@ -3050,14 +3090,15 @@ export function buildRivers(w, terr) {
   g.computeBoundingSphere();
   const mat = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, side: THREE.DoubleSide,
-    uniforms: { uTime: U.uTime, uFlowMul: U.uFlowMul, uBedWater: U.uBedWater, uZomerDroog: U.uZomerDroog, uRain: U.uRain, uSunDir: U.uSunDir, uSkyTop: U.uSkyTop, uSunHaze: U.uSunHaze, uFogCol: { value: C('#ddd') }, uFogDen: { value: .002 }, uNight: { value: 0 }, uHor: { value: C('#ece2d0') } },
+    uniforms: { uTime: U.uTime, uFlowMul: U.uFlowMul, uBedWater: U.uBedWater, uZomerDroog: U.uZomerDroog, uKlem: U.uKlem, uKlemOn: U.uKlemOn, uRain: U.uRain, uSunDir: U.uSunDir, uSkyTop: U.uSkyTop, uSunHaze: U.uSunHaze, uFogCol: { value: C('#ddd') }, uFogDen: { value: .002 }, uNight: { value: 0 }, uHor: { value: C('#ece2d0') } },
     vertexShader: `attribute vec3 aFlow; attribute vec3 aFx; varying vec3 vP; varying vec3 vF; varying vec3 vX;
       void main(){ vec4 p = modelMatrix * vec4(position, 1.); vP = p.xyz; vF = aFlow; vX = aFx; gl_Position = projectionMatrix * viewMatrix * p; }`,
     fragmentShader: `
-      uniform float uTime, uFogDen, uNight, uFlowMul, uBedWater, uRain, uZomerDroog; uniform vec3 uSunDir, uSkyTop, uSunHaze, uFogCol, uHor; varying vec3 vP; varying vec3 vF; varying vec3 vX;
+      uniform float uTime, uFogDen, uNight, uFlowMul, uBedWater, uRain, uZomerDroog, uKlemOn; uniform vec4 uKlem; uniform vec3 uSunDir, uSkyTop, uSunHaze, uFogCol, uHor; varying vec3 vP; varying vec3 vF; varying vec3 vX;
       float h21(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p+45.32); return fract(p.x*p.y); }
       float vn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h21(i),h21(i+vec2(1,0)),f.x), mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x), f.y); }
       void main(){
+        if (uKlemOn > .5 && (vP.x < uKlem.x || vP.x > uKlem.y || vP.z < uKlem.z || vP.z > uKlem.w)) discard;
         if (vX.z > 3.5 && uBedWater < .02) discard;
         float kl = vX.z < 3.5 ? clamp((vX.z - floor(vX.z + .5)) / .38, 0., 1.) : 0., droog = uZomerDroog * kl;
         if (droog > .97) discard;
@@ -3357,4 +3398,43 @@ export function buildLopers(w, terr, max = 200) {
     for (const m of alle) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
   }
   return { group, zet, update, get lijst() { return lijst; } };
+}
+
+/* ---------- doorsnede: de zijwanden van een uitsnede (proefscène), als een maquette ----------
+   langs de vier randen van het kader een wand van de grond tot onder de zeebodem, gekleurd met de gesteentelagen
+   (layerAt, schuin zoals de lagen hellen), bovenaan een band teelaarde; waar zee is een doorschijnende waterstrook */
+export function buildDoorsnede(w, terr, [x0, x1, z0, z1]) {
+  const stap = .6, P = [], Cc = [], N = [], WP = [], WN = [];
+  const zijden = [[x0, z1, x1, z1, 0, 1], [x1, z1, x1, z0, 1, 0], [x1, z0, x0, z0, 0, -1], [x0, z0, x0, z1, -1, 0]];
+  let lo = 0; const yv = (x, z) => { const y = terrainY(w, terr, x, z); return Number.isFinite(y) ? y : -6; };
+  for (const [ax, az, bx, bz] of zijden) { const L = Math.hypot(bx - ax, bz - az); for (let s = 0; s <= L; s += stap) { const f = s / L; lo = Math.min(lo, yv(ax + (bx - ax) * f, az + (bz - az) * f)); } }
+  const bodem = lo - 8, teel = PAL.aarde ? PAL.aarde.clone().multiplyScalar(.7) : new THREE.Color('#6b5440'), c = new THREE.Color();
+  const kleur = (x, y, z, yt) => { if (yt > .2 && y > yt - .45) return c.copy(teel).multiplyScalar(.9 + .1 * Math.sin(x * 2.3 + z * 1.7));
+    const t = w.layerAt ? w.layerAt(x, z, y).type : 0; return c.copy(rockCol(t)).multiplyScalar(.78 + .12 * Math.sin(y * 3.1 + x * .05)); };
+  for (const [ax, az, bx, bz, nx, nz] of zijden) {
+    const L = Math.hypot(bx - ax, bz - az), n = Math.max(2, Math.ceil(L / stap));
+    for (let k = 0; k < n; k++) {
+      const fa = k / n, fb = (k + 1) / n, xa = ax + (bx - ax) * fa, za = az + (bz - az) * fa, xb = ax + (bx - ax) * fb, zb = az + (bz - az) * fb;
+      const ya = yv(xa, za) + .02, yb = yv(xb, zb) + .02, rijen = [];
+      for (let y = bodem; y < Math.max(ya, yb); y += .8) rijen.push(y);
+      const top = [ya, yb];
+      for (let r = 0; r < rijen.length; r++) {
+        const y0 = rijen[r], y1a = Math.min(ya, r + 1 < rijen.length ? rijen[r + 1] : ya), y1b = Math.min(yb, r + 1 < rijen.length ? rijen[r + 1] : yb);
+        const y0a = Math.min(y0, ya), y0b = Math.min(y0, yb);
+        if (y1a <= y0a && y1b <= y0b) continue;
+        const q = [[xa, y0a, za], [xb, y0b, zb], [xb, y1b, zb], [xa, y1a, za]];
+        for (const v of [0, 1, 2, 0, 2, 3]) { const [x, y, z] = q[v]; P.push(x, y, z); N.push(nx, 0, nz); const cl = kleur(x, (y0 + Math.max(y1a, y1b)) / 2, z, v === 1 || v === 2 ? yb : ya); Cc.push(cl.r, cl.g, cl.b); }
+      }
+      // water: van de zeebodem tot het zeeniveau
+      if (ya < 0 || yb < 0) { const q = [[xa, Math.min(ya, 0), za], [xb, Math.min(yb, 0), zb], [xb, 0, zb], [xa, 0, za]];
+        for (const v of [0, 1, 2, 0, 2, 3]) { WP.push(...q[v]); WN.push(nx, 0, nz); } }
+    }
+  }
+  // de onderkant, zodat de maquette nergens hol oogt
+  for (const v of [[x0, z0], [x1, z0], [x1, z1], [x0, z0], [x1, z1], [x0, z1]]) { P.push(v[0], bodem, v[1]); N.push(0, -1, 0); Cc.push(.25, .21, .18); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(Cc, 3));
+  const grp = new THREE.Group(); const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })); m.receiveShadow = true; m.userData.kind = 'doorsnede'; grp.add(m);
+  if (WP.length) { const gw = new THREE.BufferGeometry(); gw.setAttribute('position', new THREE.Float32BufferAttribute(WP, 3)); gw.setAttribute('normal', new THREE.Float32BufferAttribute(WN, 3));
+    const mw = new THREE.Mesh(gw, new THREE.MeshLambertMaterial({ color: 0x3f7480, transparent: true, opacity: .55, depthWrite: false, side: THREE.DoubleSide })); mw.userData.kind = 'doorsnede'; grp.add(mw); }
+  grp.userData.bodem = bodem; return grp;
 }

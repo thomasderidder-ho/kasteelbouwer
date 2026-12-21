@@ -53,7 +53,11 @@ async function build(seed) {
   for (const o of [...world.children]) { world.remove(o); o.traverse?.(m => { m.geometry?.dispose(); }); }
   const R = rngVoor(seed, 0); W = generateWorld(seed, (opts.natuur ?? new URLSearchParams(location.search).get("natuur")) ? { natuur: true } : undefined);
   V.setIslandPalette(GESTEENTE[W.karakter.gesteente].kleur);
-  { const r = resourceMap(W); W.schat = r.schat; W.schatSoort = r.schatSoort; }
+  { const r = resourceMap(W); W.schat = r.schat; W.schatSoort = r.schatSoort;
+    // barstgevoeligheid per cel: klei en diepe aarde barsten bij droogte, zand, grind en rots niet
+    W.barst = new Float32Array(W.N); for (let i = 0; i < W.N; i++) { const k = W.kind[i]; W.barst[i] = k === K.ZEE || k === K.STRAND || k === K.ROTS || k === K.RIVIER || k === K.ZOUT || k === K.GROEVE ? 0 : Math.min(1, r.klei[i] * .7 + r.grond[i] * .5 + (k === K.AKKER || k === K.TUIN || k === K.DORS ? .25 : 0)); } }
+  UITS = opts.uitsnede ? kiesUitsnede(W, opts.uitsnede) : null; W.uitsnede = UITS ? UITS.in : null;
+  if (UITS) { const [a, b, c, d] = UITS.box; V.U.uKlem.value.set(a, b, c, d); V.U.uKlemOn.value = 1; W.trees = W.trees.filter(t => t.x > a - 3 && t.x < b + 3 && t.z > c - 3 && t.z < d + 3); delete W.bomenVol; } else V.U.uKlemOn.value = 0;
   status(`Zestien generaties bouwen ${W.houses.length} huizen in ${W.villages.length} dorpen…`); await tick();
   terr = V.buildTerrain(W, V.zaadRng(seed * 7 + 1));
   const tMat = V.patch(new THREE.MeshLambertMaterial({ vertexColors: true }), { terrain: true, ao: true });
@@ -61,9 +65,11 @@ async function build(seed) {
   const pMat = V.patch(new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }), { terrain: true, ao: true });
   const pathMesh = MESH.p = new THREE.Mesh(V.buildPaths(W, terr), pMat); pathMesh.receiveShadow = true; pathMesh.userData.pick = 'cell';
   const wMat = new THREE.MeshPhongMaterial({ color: 0x9fb8b0, specular: 0xfff2dc, shininess: 70, transparent: true, opacity: .82 });
-  const works = V.buildWorks(W, terr, V.zaadRng(seed * 7 + 2));
+  const works = V.buildWorks(W, terr, V.zaadRng(seed * 7 + 2), UITS ? UITS.tegels : null);
   const rivers = V.buildRivers(W, terr); riversRef = rivers; const wMesh = rivers.group;
-  const houses = V.buildHouses(W, terr, V.zaadRng(seed * 7 + 3));
+  const houses = V.buildHouses(W, terr, V.zaadRng(seed * 7 + 3), UITS ? UITS.tegels : null);
+  if (UITS) { for (const [t, m] of [...tMesh.userData.tegels]) if (!UITS.tegels.has(t)) { tMesh.remove(m); m.geometry.dispose(); tMesh.userData.tegels.delete(t); }
+    world.add(V.buildDoorsnede(W, terr, UITS.box)); }
   const hMat = V.patch(new THREE.MeshLambertMaterial({ vertexColors: true }));
   const hMesh = MESH.h = tegelGroep(hMat, 'house'); zetTegels(hMesh, houses.tegels);
   const fort = V.buildFort(W, terr, R);
@@ -94,12 +100,13 @@ async function build(seed) {
   fauna = V.buildFauna(W, terr, R); world.add(fauna.group); window.__fauna = fauna;
   people = V.buildPeople(W, terr, fort); world.add(...people.meshes); picks.push(people.meshes[0]); window.__people = people;
   fortLife = V.buildFortLife(W, fort); world.add(fortLife.group);
-  const lamps = [...houses.lights, ...fort.torches]; if (W.beacon) lamps.push({ x: W.beacon[0], y: W.beacon[1], z: W.beacon[2], gen: 9, until: 99, torch: 1 }, { x: W.beacon[0], y: W.beacon[1] + .4, z: W.beacon[2], gen: 9, until: 99, torch: 1 });
+  const lamps = [...houses.lights, ...fort.torches].filter(l => !UITS || binnen(l.x, l.z)); if (W.beacon) lamps.push({ x: W.beacon[0], y: W.beacon[1], z: W.beacon[2], gen: 9, until: 99, torch: 1 }, { x: W.beacon[0], y: W.beacon[1] + .4, z: W.beacon[2], gen: 9, until: 99, torch: 1 });
   glow = V.buildGlow(lamps); world.add(glow); resize();
-  const bd = V.buildBackdrop(W, R); sea = bd.sea; world.add(bd.mesh, bd.sea);
+  const bd = V.buildBackdrop(W, R); sea = bd.sea; world.add(bd.sea); if (!UITS) world.add(bd.mesh);
   sealife = V.buildSeaLife(W, terr, R); world.add(sealife.group);
-  const ap = V.buildApron(W, terr, R, 5, 170, 0), ap2 = V.buildApron(W, terr, R, 22, 1700, 170); world.add(ap.mesh, ap.trees, ap2.mesh, ap2.trees);
-  mist = V.buildMist(W, terr, R); if (mist) world.add(mist);
+  if (!UITS) { const ap = V.buildApron(W, terr, R, 5, 170, 0), ap2 = V.buildApron(W, terr, R, 22, 1700, 170); world.add(ap.mesh, ap.trees, ap2.mesh, ap2.trees); }
+  mist = UITS ? null : V.buildMist(W, terr, R); if (mist) world.add(mist);
+  if (UITS && W.fort && !UITS.in[W.fort.top]) fortLife.group.visible = false;
   riverPts = []; for (let i = 0; i < W.N; i += 2) if (W.kind[i] === K.RIVIER) riverPts.push([W.cx(i), W.cz(i), W.vel[i] || .2]);
   herdPts = W.herds.map(h => [W.cx(h.home), W.cz(h.home)]);
   const P = (list) => list.map(i => [W.cx(i), W.cz(i)]);
@@ -116,7 +123,7 @@ async function build(seed) {
   $('hudw').textContent = `${W.villages.length} dorpen · ${W.houses.length} huizen · ${W.people.length} bewoners · ${W.trees.length.toLocaleString('nl')} bomen en struiken`;
   weerStart();
   applySeason(); applyTime(); applyGen();
-  goto('start', true);
+  if (UITS) { const [a, b, c, d] = UITS.box, x = (a + b) / 2, z = (c + d) / 2; window.__view(x, z, Math.max(b - a, d - c) * 1.6, .6, 1.15); controls.maxDistance = Math.max(b - a, d - c) * 3; } else { controls.maxDistance = 1500; goto('start', true); }
   $('load').hidden = true;
   if (opts.ui !== false && !document.getElementById('vignet')) { const d = document.createElement('div'); d.id = 'vignet'; d.style.cssText = 'position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0) 55%, rgba(40,22,8,.28) 100%)'; renderer.domElement.after(d); }
   window.__W = W; window.__ready = true;
@@ -148,7 +155,7 @@ function applyTime() {
   sun.color.copy(L('sc')).lerp(new THREE.Color(['#fff6e4', '#fff0cc', '#ffe6c8', '#e6eef8'][state.season]), .35 * (1 - night)); sun.intensity = N('si') * [1, 1.08, .95, .88][state.season]; sunBase = sun.intensity; sun.intensity = sunBase * dimmer();   // regen en wolken meteen meerekenen, anders licht het eiland even op
   hemi.color.copy(L('hs')); hemi.groundColor.copy(L('hg')).lerp(new THREE.Color(['#7d8a5a', '#a08a62', '#8a7a5a', '#6f7d5e'][state.season]), .3); hemi.intensity = N('hi'); hemiBase = hemi.intensity;
   const fog = L('fog').lerp(new THREE.Color(SD.fog), .45 * (1 - night)); scene.fog.color.copy(fog);
-  V.U.uSunDir.value.copy(dir); V.U.uBounce.value.copy(L('sc')).multiplyScalar(N('si') * .09).multiply(new THREE.Color('#d8bf98')); V.U.uSkyTop.value.copy(L('top')).lerp(L('hor'), .25); V.U.uSunHaze.value.copy(L('sc'));
+  V.U.uSunDir.value.copy(dir); V.U.uBounce.value.copy(L('sc')).multiplyScalar(N('si') * .09).multiply(new THREE.Color('#d8bf98')); BOUNCE0.copy(V.U.uBounce.value); V.U.uSkyTop.value.copy(L('top')).lerp(L('hor'), .25); V.U.uSunHaze.value.copy(L('sc'));
   sky.material.uniforms.uTop.value.copy(L('top')); sky.material.uniforms.uHor.value.copy(L('hor')); sky.material.uniforms.uSun.value.copy(dir); sky.material.uniforms.uSunCol.value.copy(L('sc')); sky.material.uniforms.uNight.value = night;
   { // de maan: een cyclus van 29,5 dagen; ze komt elke dag ongeveer 50 minuten later op, dus staat ze 'fase × 24 uur' achter de zon
     const day = ((state.yt ?? (state.season + .5)) * 91.3) + state.hour / 24, ph = ((day / 29.53) % 1 + 1) % 1, mh = state.hour - ph * 24.8;
@@ -168,13 +175,13 @@ function applyTime() {
 /* ---------- seizoen ---------- */
 const SEASON_DATA = [
   // lente: het land is groen, de beddingen lopen nog, bloementapijten, zwaluwen terug, klare lucht
-  { grass: '#93a85c', bloomL: 1, bloomZ: 0, fall: 0, bare: 0, wet: .06, flowers: 1, crop: '#8fa862', cover: .95, greenUp: .75, leaf: [.95, 1.05, .9], flow: 1.25, bed: .55, el: 60, day: 13.2, haze: .8, fog: '#dfe0d4', mist: .6, rain: 0 },
+  { droog: 0, grass: '#93a85c', bloomL: 1, bloomZ: 0, fall: 0, bare: 0, wet: .06, flowers: 1, crop: '#8fa862', cover: .95, greenUp: .75, leaf: [.95, 1.05, .9], flow: 1.25, bed: .55, el: 60, day: 13.2, haze: .8, fog: '#dfe0d4', mist: .6, rain: 0 },
   // zomer: goudgeel en stoffig, het water op zijn laagst, hitte-waas, cicaden
-  { grass: '#d9c085', bloomL: 0, bloomZ: 1, fall: 0, bare: 0, wet: 0, flowers: .0, crop: '#dcc48a', cover: .8, greenUp: 0, leaf: [1.02, .97, .86], flow: .55, bed: 0, el: 72, day: 14.6, haze: 1.45, fog: '#e8d6b4', mist: .15, rain: 0 },
+  { droog: .6, grass: '#d9c085', bloomL: 0, bloomZ: 1, fall: 0, bare: 0, wet: 0, flowers: .0, crop: '#dcc48a', cover: .8, greenUp: 0, leaf: [1.02, .97, .86], flow: .55, bed: 0, el: 72, day: 14.6, haze: 1.45, fog: '#e8d6b4', mist: .15, rain: 0 },
   // herfst: eerste regens, groen schiet op tussen het verdorde, populieren en platanen kleuren, er wordt geploegd
-  { grass: '#bea779', bloomL: 0, bloomZ: 0, fall: 1, bare: 0, wet: .1, flowers: .18, crop: '#a9805e', cover: .05, greenUp: .4, leaf: [1, .98, .9], flow: .85, bed: .25, el: 46, day: 11.3, haze: 1, fog: '#ddd2c0', mist: 1.2, rain: .25 },
+  { droog: .3, grass: '#bea779', bloomL: 0, bloomZ: 0, fall: 1, bare: 0, wet: .1, flowers: .18, crop: '#a9805e', cover: .05, greenUp: .4, leaf: [1, .98, .9], flow: .85, bed: .25, el: 46, day: 11.3, haze: 1, fog: '#ddd2c0', mist: 1.2, rain: .25 },
   // winter: groen en nat, sneeuw op de toppen, kale bomen, volle beken, lage zon en koele lucht
-  { grass: '#7f9a58', bloomL: 0, bloomZ: 0, fall: .3, bare: .85, wet: .3, flowers: .08, crop: '#8aa465', cover: .45, greenUp: 1, leaf: [.9, .96, .95], flow: 1.35, bed: 1, el: 30, day: 9.9, haze: .65, fog: '#cdd3d4', mist: 1.5, rain: .5 },
+  { droog: 0, grass: '#7f9a58', bloomL: 0, bloomZ: 0, fall: .3, bare: .85, wet: .3, flowers: .08, crop: '#8aa465', cover: .45, greenUp: 1, leaf: [.9, .96, .95], flow: 1.35, bed: 1, el: 30, day: 9.9, haze: .65, fog: '#cdd3d4', mist: 1.5, rain: .5 },
 ];
 // het jaar als doorlopende waarde: 0 lente, 1 zomer, 2 herfst, 3 winter (midden van elk seizoen); maand = (4 + 3·jaar) mod 12
 const MAAND = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'];
@@ -190,6 +197,7 @@ function applySeason() {
   V.U.uGrass.value.set(s.grass); if (W && W.karakter) { const r = W.karakter.regen; V.U.uGrass.value.lerp(new THREE.Color(r < 1 ? '#CDB98A' : '#8FA266'), Math.min(.55, Math.abs(1 - r) * .9)); V.U.uGreenUp.value = (V.U.uGreenUp.value || 0) * Math.min(1.4, r); } V.U.uBloomL.value = s.bloomL; V.U.uBloomZ.value = s.bloomZ; V.U.uFall.value = s.fall; V.U.uBare.value = s.bare; V.U.uWet.value = s.wet + RAIN * .35; V.U.uCrop.value.set(s.crop); V.U.uCropCover.value = s.cover;
   V.U.uFlowers.value = s.flowers; V.U.uGreenUp.value = s.greenUp; V.U.uLeaf.value.set(...s.leaf); riverWater(s);   // buien en natte beddingen meerekenen: anders springen ze om de kwartseconde terug
   V.U.uSnow.value = 999;   // sneeuw komt nu uit het weer (weer.js), per cel
+  DROOG0 = (s.droog || 0) * Math.max(.5, Math.min(1.5, 1.6 - .6 * (W?.karakter?.regen ?? 1)));   // droge eilanden barsten eerder
   if (LS && !EXTERN) weerNaarDag(dagVanJaar());
   props.forEach((m, k) => { if (m.userData.kind === 'bloem') m.userData.season = (k * 37 % 100) / 100 < s.flowers; });
   document.querySelectorAll('#seasons button').forEach((b, k) => b.setAttribute('aria-pressed', k === state.season)); if ($('jaar')) { $('jaar').setAttribute('aria-pressed', !!state.year); $('jaar').textContent = state.year ? 'Het jaar loopt' : 'Laat het jaar lopen'; }
@@ -304,6 +312,61 @@ function save() { hot?.snapshot?.(() => ({ ...state })); }
 let KL = null, LS = null, WD = null, VERLOOP = null, EXTERN = false;
 const dimmer = () => 1 - Math.max(RAIN * .6, VERLOOP ? VERLOOP.wolk * .42 : 0);
 // de spellaag op de grond: R verkeer (W.verkeer, vertrapt gras), G nat rond levende bronnen en hun beek, B vers werk (W.vers, ingreep.jaar)
+/* ---------- uitsnede (proefscène): een representatief stuk eiland, als een maquette met doorsnede ----------
+   o = { soort: 'dorp' | 'akkers' | 'kust' | 'kliffen' | 'rivier' | 'bos', breed (cellen, 56), diep (cellen, 48), cel (optioneel: het midden) } */
+let UITS = null, DROOG0 = 0, OVR = {}; const BOUNCE0 = new THREE.Color();
+const binnen = (x, z) => { const [a, b, c, d] = UITS.box; return x >= a && x <= b && z >= c && z <= d; };
+function kiesUitsnede(W, o) {
+  const B = o.breed || 56, D = o.diep || 48, hb = B >> 1, hd = D >> 1, { W: CW, H: CH, N } = W;
+  const f = (i, s) => { const k = W.kind[i];
+    if (s === 'dorp') return (k === K.HUIS ? 3 : 0) + (k === K.PLEIN ? 3 : 0) + (k === K.AKKER || k === K.TUIN ? 1 : 0) + (k === K.STRAND ? .3 : 0) + (k === K.ZEE ? -.15 : 0);
+    if (s === 'akkers') return (k === K.AKKER ? 2 : 0) + (k === K.WEIDE || k === K.BOOMGAARD ? 1 : 0) + (k === K.HUIS ? .6 : 0) + (k === K.ZEE ? -.5 : 0);
+    if (s === 'kust') return (k === K.STRAND ? 2.5 : 0) + (k === K.ZEE ? .35 : 0) + (k === K.HUIS ? .6 : 0) + (W.karst?.[i] ? .8 : 0);
+    if (s === 'kliffen') return (W.kloof?.[i] ? 3 : 0) + (W.cliff?.[i] ? 1.2 : 0) + (k === K.ZEE ? .25 : 0) + (W.fall?.[i] ? 4 : 0);
+    if (s === 'rivier') return (k === K.RIVIER ? 2 : 0) + (k === K.AKKER ? .6 : 0) + (k === K.HUIS ? .5 : 0) + (k === K.ZEE ? -.6 : 0) + (W.fall?.[i] ? 2 : 0);
+    if (s === 'bos') return (W.maquis?.[i] || 0) * 2 + (k === K.ZEE ? -1 : 0) + (k === K.NAT ? .2 : 0);
+    return 0; };
+  const s = o.soort || 'dorp', P = new Float32Array((CW + 1) * (CH + 1));   // somtabel: elk venster in één keer opgeteld
+  for (let r = 0; r < CH; r++) for (let c = 0; c < CW; c++) P[(r + 1) * (CW + 1) + c + 1] = f(r * CW + c, s) + P[r * (CW + 1) + c + 1] + P[(r + 1) * (CW + 1) + c] - P[r * (CW + 1) + c];
+  const som = (r0, c0, r1, c1) => P[r1 * (CW + 1) + c1] - P[r0 * (CW + 1) + c1] - P[r1 * (CW + 1) + c0] + P[r0 * (CW + 1) + c0];
+  let best = o.cel ?? -1, bs = -Infinity;
+  if (best < 0) for (let r = hd; r < CH - hd; r += 2) for (let c = hb; c < CW - hb; c += 2) { const i = r * CW + c; if (W.kind[i] === K.ZEE) continue;
+    const v = som(r - hd, c - hb, r + hd, c + hb) + som(r - (hd >> 1), c - (hb >> 1), r + (hd >> 1), c + (hb >> 1)) * .8; if (v > bs) { bs = v; best = i; } }
+  const x = W.cx(best), z = W.cz(best), hx = B * CELL / 2, hz = D * CELL * Math.sqrt(3) / 4, box = [x - hx, x + hx, z - hz, z + hz];
+  const inn = new Uint8Array(N), tegels = new Set();
+  for (let i = 0; i < N; i++) { const cx = W.cx(i), cz = W.cz(i); if (cx > box[0] - CELL * 1.5 && cx < box[1] + CELL * 1.5 && cz > box[2] - CELL * 1.5 && cz < box[3] + CELL * 1.5) { inn[i] = 1; tegels.add(V.tegelVan(W, i)); } }
+  return { soort: s, cel: best, box, in: inn, tegels };
+}
+// vaste waarden die het seizoen, het weer en de tijd overschrijven (proefscène); null of weg = de wereld beslist
+function forceer() { const o = OVR, U = V.U; if (!o || !W) return;
+  const zet = (k, u) => { if (o[k] != null) U[u].value = o[k]; };
+  zet('droog', 'uDroog'); zet('nat', 'uWet'); zet('groen', 'uGreenUp'); zet('bloemen', 'uFlowers'); zet('herfst', 'uFall'); zet('kaal', 'uBare'); zet('gewas', 'uCropCover');
+  zet('wolk', 'uCloud'); zet('wind', 'uWind'); zet('ao', 'uAOStr'); zet('ouder', 'uOuder'); zet('beken', 'uZomerDroog'); zet('bloeiL', 'uBloomL');
+  if (o.sneeuw != null) U.uSnow.value = o.sneeuw > .01 ? TOPY * (1.05 - o.sneeuw) : 999;
+  if (o.zon != null) sun.intensity *= o.zon; if (o.hemel != null) hemi.intensity *= o.hemel;
+  if (o.kaats != null) U.uBounce.value.copy(BOUNCE0).multiplyScalar(o.kaats);
+}
+// wat niet door de eigen shaders loopt (figuren, dieren, rook, lichtjes): de gewone snijvlakken van three.js
+const KLEMVLAK = [new THREE.Plane(), new THREE.Plane(), new THREE.Plane(), new THREE.Plane()];
+function klemAlles() { const [a, b, c, d] = UITS.box; KLEMVLAK[0].set(new THREE.Vector3(1, 0, 0), -a); KLEMVLAK[1].set(new THREE.Vector3(-1, 0, 0), b); KLEMVLAK[2].set(new THREE.Vector3(0, 0, 1), -c); KLEMVLAK[3].set(new THREE.Vector3(0, 0, -1), d);
+  renderer.localClippingEnabled = true;
+  world.traverse(o => { if (!o.material || o.userData.kind === 'doorsnede') return; for (const m of [].concat(o.material)) if (m.clippingPlanes !== KLEMVLAK && !m.isShaderMaterial) { m.clippingPlanes = KLEMVLAK; m.needsUpdate = true; } }); }
+const hashT = k => (Math.imul(k + 1, 2654435761) >>> 0) / 4294967296;
+function bomenOpnieuw() { for (const m of trees) world.remove(m); trees = V.buildTrees(W, terr); world.add(...trees); trees.update(camera.position, true); SHADOW_DIRTY = true; }
+function dichtheid(f) { if (!W.bomenVol) W.bomenVol = W.trees; const vol = W.bomenVol; W.trees = f >= .999 ? vol : vol.filter((t, k) => hashT(k) < f); W.dicht = f; bomenOpnieuw(); return W.trees.length; }
+function volBomen() { if (W.bomenVol) { W.trees = W.bomenVol; delete W.bomenVol; } }
+function afstandTot(kinds, max) { const d = new Uint8Array(W.N).fill(255); let fr = []; for (let i = 0; i < W.N; i++) if (kinds.has(W.kind[i]) && (!W.uitsnede || W.uitsnede[i])) { d[i] = 0; fr.push(i); }
+  for (let k = 1; k <= max && fr.length; k++) { const nx = []; for (const c of fr) for (const j of W.nb[c]) if (d[j] > k) { d[j] = k; nx.push(j); } fr = nx; } return d; }
+// kappen rond de bewoning: wat binnen 'straal' cellen van huis, erf, plein of akker staat (behalve het kleine kruid) gaat om; de groei meldt de stronken
+function kapRond(straal = 6) { volBomen(); const d = afstandTot(new Set([K.HUIS, K.HOF, K.PLEIN, K.AKKER, K.TUIN, K.DORS]), straal), weg = new Set();
+  for (const t of W.trees) { if (KLEIN.has(t.type)) continue; const i = V.heightAt(W, terr, t.x, t.z).i; if (i >= 0 && d[i] <= straal) { weg.add(t); groei?.meld('vel', t); } }
+  W.trees = W.trees.filter(t => !weg.has(t)); if (W.dicht != null && W.dicht < .999) dichtheid(W.dicht); else bomenOpnieuw(); return weg.size; }
+function groeiJaren(n = 1, o = {}) { if (!groei) return null; volBomen(); const t0 = performance.now(); let r = null; for (let k = 0; k < n; k++) r = groei.jaar(o);
+  if (W.dicht != null && W.dicht < .999) dichtheid(W.dicht); else bomenOpnieuw(); return { ...r, ms: +(performance.now() - t0).toFixed(0), bomen: W.trees.length }; }
+// vertrapt gras rond de bewoning: sterkte 0..1, het sterkst op paden en pleinen, uitlopend over 4 cellen
+function verkeerRond(sterk) { const d = afstandTot(new Set([K.HUIS, K.HOF, K.PLEIN, K.PAD, K.DORS]), 4), a = new Float32Array(W.N);
+  for (let i = 0; i < W.N; i++) if (d[i] <= 4) { const k = W.kind[i]; a[i] = Math.min(1, sterk * (k === K.PAD || k === K.PLEIN ? 1.1 : 1 - d[i] / 4.5)); }
+  W.verkeer = a; W.verkeerV = (W.verkeerV || 0) + 1; spelTex(); }
 function spelTex() {
   if (!SPEL || !W) return; const d = SPEL.image.data, N = W.N, vk = W.verkeer;
   const vs = W.vers; for (let i = 0; i < N; i++) { d[i * 4] = vk ? Math.max(0, Math.min(255, vk[i] * 255)) : 0; d[i * 4 + 1] = 0; d[i * 4 + 2] = vs ? Math.max(0, Math.min(255, vs[i] * 255)) : 0; }
@@ -311,6 +374,7 @@ function spelTex() {
   for (const sp of W.springs || []) { if (droog.has(sp)) continue; d[sp * 4 + 1] = 255;
     for (const j of W.nb[sp]) d[j * 4 + 1] = Math.max(d[j * 4 + 1], 170);
     let c = W.down[sp]; for (let k = 0; k < 5 && c >= 0; k++) { d[c * 4 + 1] = Math.max(d[c * 4 + 1], 200 - k * 30); for (const j of W.nb[c]) d[j * 4 + 1] = Math.max(d[j * 4 + 1], 110 - k * 18); c = W.down[c]; } }
+  if (W.barst) for (let i = 0; i < N; i++) d[i * 4 + 3] = Math.round(W.barst[i] * 255);
   SPEL.needsUpdate = true; verkeerV = W.verkeerV || 0;
 }
 function riverWater(s) {   // rivieren zwellen bij hoogwater, droge beddingen lopen na zware regen of smeltwater
@@ -468,7 +532,11 @@ function frame() {
     const wk = VL ? VL.wind : .25; V.U.uWind.value += (.7 + wk * wk * 3.2 - V.U.uWind.value) * (window.__snap ? 1 : Math.min(1, dt));
     const st = WD?.dag ? (WD.dag.type === 'storm' ? .55 + wk * .45 : Math.max(0, wk - .55) * 1.3) : 0; V.U.uStorm.value += (st - V.U.uStorm.value) * (window.__snap ? 1 : Math.min(1, dt * .5));
     const fr = WD?.dag?.vorst ? (state.hour < 7 || state.hour > 20 ? 1 : Math.max(0, 1 - (state.hour - 7) / 3.5)) : 0; V.U.uFrost.value = fr;
-    sun.intensity = sunBase * dimmer(); }
+    sun.intensity = sunBase * dimmer();
+    // droogte: het seizoen (laat in de zomer het droogst), hitte maakt het erger, regen en natte beddingen maken de grond weer zacht
+    V.U.uDroog.value = Math.max(0, Math.min(1, DROOG0 + (WD?.dag?.type === 'hitte' ? .25 : 0) - RAIN * .6 - BEDWET * .3)); }
+  if (UITS && frameN % 60 === 0) klemAlles();
+  if (UITS) { const [a, b, c, d] = UITS.box; controls.target.x = Math.max(a, Math.min(b, controls.target.x)); controls.target.z = Math.max(c, Math.min(d, controls.target.z)); }
   // schaduw volgt het gezichtsveld
   const s = Math.max(28, Math.min(520, dist * .8)), sc = sun.shadow.camera, texel = 2 * s / sun.shadow.mapSize.x;
   sun.target.position.set(Math.round(tg.x / texel) * texel, tg.y, Math.round(tg.z / texel) * texel);
@@ -528,6 +596,7 @@ function frame() {
   ftAvg = ftAvg * .97 + dt * .03;
   if (++prCheck > 120) { prCheck = 0; const pr = renderer.getPixelRatio(), max = Math.min(devicePixelRatio, mobile ? 1.5 : 2);
     if (ftAvg > 1 / 42 && pr > 1) { renderer.setPixelRatio(Math.max(1, pr - .25)); resize(); } else if (ftAvg < 1 / 56 && pr < max) { renderer.setPixelRatio(Math.min(max, pr + .25)); resize(); } }
+  forceer();
   if (composer) composer.render(); else renderer.render(scene, camera);
 }
 let frameN = 0, ftAvg = 1 / 60, prCheck = 0; const lastSh = { x: 0, z: 0, d: 0, h: -1, g: -1 };
@@ -711,6 +780,8 @@ const groeiAPI = {
   verfris: () => { for (const m of trees) world.remove(m); trees = V.buildTrees(W, terr); world.add(...trees); trees.update(camera.position, true); SHADOW_DIRTY = true; },
 };
 const API = { get groei() { return groeiAPI; }, get W() { return W; }, hoogteOp, grondOnder, begaanbaar, celOp: (x, z) => V.heightAt(W, terr, x, z).i, get terr() { return terr; }, scene, camera, controls, renderer, V, state, get lopers() { return lopers; }, get boot() { return schipB; }, get bouwplaats() { return plaatsen; }, get ingreep() { return ingrepen; }, get dorpsboom() { return dorpsboomAPI; }, verkeer: arr => { W.verkeer = Float32Array.from(arr); W.verkeerV = (W.verkeerV || 0) + 1; spelTex(); }, puin: (id, v) => ingrepen?.puin(id, v), ruineAf: (c, v) => ingrepen?.ruineAf(c, v), ontdekt, voorvertoning,
+  get uitsnede() { return UITS; }, zetUitsnede: o => { opts.uitsnede = o; }, forceer: o => { for (const k in o) { if (o[k] == null) delete OVR[k]; else OVR[k] = o[k]; } return { ...OVR }; },
+  zetJaar: yt => { state.year = false; state.yt = ((yt % 4) + 4) % 4; state.season = Math.round(state.yt) % 4; applySeason(); }, dichtheid, kapRond, groeiJaren, verkeerRond,
   K, herbouw, herbouwCellen, celXYZ, kiesCel, zetTijd, zetWeer, naar, geluid, muziek: () => window.__muziek, get audio() { return audio; }, stilstand: aan => { state.stilstand = !!aan; }, bouw: s => { state.seed = s; return build(s); }, klaar: null };
 window.__beeld = API;
 API.klaar = new Promise(res => { const c = () => window.__ready && W ? res(API) : setTimeout(c, 50); c(); });
