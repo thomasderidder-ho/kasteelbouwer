@@ -191,7 +191,7 @@ export function maakBouwplaatsen({ THREE, V, W, terr, scene, mat }) {
      p.cellen: 1-3 aansluitende cellen = de contour (rij: een langhuis met een lager deel; L: een hoofdvolume met een vleugel).
      p.ruine: een cel van een ruïne; het huis volgt dan de oude contour en bouwt verder op de oude muren, die zichtbaar blijven.
      p.bouw: 'steen' (standaard) | 'houtskelet' (palen, regels, schoren, vlechtwerk, leem, kalk; standaard bij soort 'schuur')
-     p.vorm: 'recht' | 'trapezium' | 'knik' (achtergevel met knik); zonder: de wereld kiest (alleen bij plat dak, vrijstaand). Upgrade 'trapkop' = dakhuisje
+     p.vorm: 'recht' | 'trapezium' | 'knik' (achtergevel met knik); zonder: rechthoek. Upgrade 'trapkop' = dakhuisje
      p.dak: 'plat' (leem, standaard bij steen) | 'riet' (zadeldak met zichtbaar gebinte, standaard bij houtskelet) | 'zadel' (zadeldak op
             stenen gevels, p.dekking 'pannen' (standaard) | 'platen' (natuursteen) | 'riet') | 'pannen' | 'gewelf'; dakvormen kunnen zo evolueren
             (plat → riet/platen → pannen → gewelf), de keuze maakt het spel
@@ -575,7 +575,7 @@ export function maakBouwplaatsen({ THREE, V, W, terr, scene, mat }) {
       const ca = Math.cos(an), sa = Math.sin(an), y = Y0 ?? (Y0 = gy(mx, mz)), P = (u, w2) => [mx + u * ca - w2 * sa, mz + u * sa + w2 * ca];
       // niet elk huis is een rechthoek (vernaculair: de kavel, de rots, een oude muur sturen het plan): trapezium (de achtergevel
       // breder of smaller, schuin) of een knik in de achtergevel; alleen bij een plat dak, vrijstaand, zonder ruïne. p.vorm dwingt af.
-      const vrm = p.vorm || (S === 'huis' && WON && eerste && !HS && !OUD && DAK0 === 'plat' && !dicht.some(Boolean) ? (hh(p.id * 53 + 11) < .3 ? 'trapezium' : hh(p.id * 53 + 11) < .52 ? 'knik' : 'recht') : 'recht');
+      const vrm = p.vorm && eerste && !dicht.some(Boolean) ? p.vorm : 'recht';   // geen toeval meer (Thomas 21 dec: vorm volgt uit kamers, helling en straat; regels in voorstel)
       const sA = (hh(p.id * 7 + 3) - .5) * 2, sB = (hh(p.id * 11 + 5) - .5) * 2;
       const hoeken = vrm === 'trapezium' && eerste ? [P(-fw / 2, -fd / 2), P(fw / 2, -fd / 2), P(fw / 2 + sA * .9, fd / 2 + sB * .35), P(-fw / 2 - sB * .7, fd / 2)]
         : vrm === 'knik' && eerste ? [P(-fw / 2, -fd / 2), P(fw / 2, -fd / 2), P(fw / 2, fd / 2 - .3 * sA), P(sB * fw * .2, fd / 2 + .75 + .3 * Math.abs(sA)), P(-fw / 2, fd / 2 + .3 * sA)]
@@ -640,7 +640,7 @@ export function maakBouwplaatsen({ THREE, V, W, terr, scene, mat }) {
               for (let q = 0; q < 6; q++) { const u = -fw / 2 + .45 + q * (fw - .9) / 5; for (const sd of [-1, 1]) { const A = P(u, sd * (fd / 2 + .42)); g.box(A[0], A[1], y + H + .02, y + H + .2, .17, .3, an + Math.PI / 2, KL.hout.clone().multiplyScalar(.85 + R() * .2), M.HOUT, [0, 99]); } }
               if (S === 'huis' && eerste && !st?.ups.has('verdieping')) { const [cx2, cz2] = P(fw / 2 - .55, fd / 2 - .5); schoorsteen(g, cx2, cz2, y + H + .45, st && st.wit > .3 ? KL.kalk : wcol.clone().multiplyScalar(.95), R); }
               // trapkop: een klein vertrek op het dak voor de toegang (trap van binnenuit), met een deurtje naar het terras en een eigen dakje
-              if (S === 'huis' && eerste && st && !st.ups.has('verdieping') && (st.ups.has('trapkop') || hh(p.id * 29 + 3) < .3)) { const tu = -fw / 2 + 1.05, tw = fd / 2 - .95, [tx, tz] = P(tu, tw), yt = y + H + .45, ht = 2.05, kc = st.wit > .5 ? KL.kalk.clone().multiplyScalar(.96) : wcol.clone().multiplyScalar(.97);
+              if (S === 'huis' && eerste && st && !st.ups.has('verdieping') && (st.ups.has('trapkop') || hh(p.id * 29 + 3) < 0)) { const tu = -fw / 2 + 1.05, tw = fd / 2 - .95, [tx, tz] = P(tu, tw), yt = y + H + .45, ht = 2.05, kc = st.wit > .5 ? KL.kalk.clone().multiplyScalar(.96) : wcol.clone().multiplyScalar(.97);
                 g.box(tx, tz, yt - .05, yt + ht, 1.6, 1.5, an, kc, st.wit > .5 ? M.PLEISTER : M.DROOG, [0, 99]); g.box(tx, tz, yt + ht, yt + ht + .16, 1.9, 1.8, an, leem.clone().multiplyScalar(.95), M.LEEMDAK, [0, 99]);
                 const [dx2, dz2] = P(tu, tw - .76); g.box(dx2, dz2, yt, yt + 1.7, .7, .06, an, C(['#6b4a30', '#4f5e6e', '#6e5a3a'][Math.floor(hh(p.id * 13) * 3)]), M.HOUT, [0, 99]); }
             } }
