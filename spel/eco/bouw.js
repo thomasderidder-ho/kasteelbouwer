@@ -90,6 +90,16 @@ for (const [k, W] of Object.entries(WERK)) PLAN[k] = { naam: W.naam, vast: {}, a
 export const STADIA = ['fundering', 'muren', 'dakgebinte', 'dak', 'afwerking'];
 export function stadium(pr) { if (pr.fase === 'klaar') return 'klaar'; const f = pr.gedaan / Math.max(1e-6, pr.arbeid); return f < .12 ? 'fundering' : f < .55 ? 'muren' : f < .72 ? 'dakgebinte' : f < .9 ? 'dak' : 'afwerking'; }
 
+/* het dak van een nieuw huis volgt uit wat het dorp kent en wat er ligt: grondstoffen, ervaring, ontdekkingen.
+   Niet elk huis kiest hetzelfde (de families verschillen), dus een dorp blijft gemengd. */
+export function dakVoor(s, pr) {
+  const O = s.ontdekking || {}, h = ((pr.id * 2654435761) >>> 0) % 100 / 100, hout = (s.profiel?.hout ?? 0) > 6, kalk = s.gebouwen.kalkoven || (s.voorraad.kalk || 0) >= 2;
+  if (O.tongewelf != null && kalk && (!hout || h < .45)) return { dakvorm: 'gewelf', dak: 'steen' };
+  if (O.pannendak != null && h < .8) return { dakvorm: 'zadel', dak: 'pannen' };
+  if (O.zadeldak != null && hout && h < .7) return { dakvorm: 'zadel', dak: 'riet' };
+  return { dakvorm: 'plat', dak: 'aarde' };
+}
+
 /* ---------- het dorp krijgt een bouwlaag ---------- */
 export function bouwLaag(s) {
   s.ambacht = s.ambacht || { stapelaar: 1, vlechter: 1 };
@@ -124,7 +134,8 @@ export function plan(s, soort, cellen, opt = {}) {
   s.volgId = Math.max(s.volgId || 0, ...s.projecten.map(p => p.id)) + 1;
   const pr = { id: s.volgId, soort, naam: P.naam, cellen: [...cellen], werf: opt.werf ?? cellen[0], fase: 'uitzetten',
     nodig, aanwezig: Object.fromEntries(Object.keys(nodig).map(m => [m, 0])), arbeid: arbeid * arbeidPut, gedaan: 0, lagen: P.lagen, laag: 0, gevraagd, gestart: { jaar: s.jaar, seizoen: s.seizoen } };
-  if (soort === 'huis' && s.ontdekking?.tongewelf != null) pr.gewelf = true;
+
+  if (soort === 'huis') Object.assign(pr, dakVoor(s, pr));
   if (ruine != null) { pr.ruine = ruine; pr.minDagen = Math.round((P.minDagen || 0) * .7); }
   if (P.gebruik === 'gaard') { pr.boom = opt.boom || GA.besteSoort(s, cellen); pr.naam = GA.GAARD[pr.boom].naam; }
   if (P.vast && !opt.proef) for (const c of cellen) if (s.cellen.has(c)) E.laat(s, c); // het dorp groeit over zijn velden

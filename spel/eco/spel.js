@@ -110,7 +110,7 @@ export function zesdeOvergang(s, k) {
   if (k === 4) H.weg(s);
   if (k === 3) { const a = HA.aanbodArbeiders(s); if (a) { s.arbeidersAanbod = a; gebeurt.push({ soort: 'arbeiders', ...a }); } }
   if (k === 4) s.arbeidersAanbod = null;
-  if (k === 0) { const o = ontdekking(s); if (o) gebeurt.push(o); }
+  if (k === 0) { const o = ontdekking(s); if (o) gebeurt.push(o); if (herdek(s)) gebeurt.push({ soort: 'herdekt' }); }
   if (k === 5) { gebeurt.push({ soort: 'oogst' }); HA.feest(s); }   // het einde van de Oogsttijd: feest
   for (const x of s.kroniek.slice(k0)) if (!gebeurt.some(g => g.zin === x.wat)) gebeurt.push({ soort: 'kroniek', wat: x.wat, aard: soortVan(x.wat) });
   return gebeurt;
@@ -189,10 +189,22 @@ export function plekKlasse(r, i) {
 /* ontdekkingen die het dorp zelf doet, na genoeg ervaring. Tongewelf: wie met kalk metselt en al enkele stenen huizen bouwde,
    leert een gewelf slaan; nieuwe huizen krijgen dan een tongewelf (koel, geen balken nodig), dat later gewit kan worden.
    Nieuws van handelaars (s.kennis) maakt de kans groter. */
+const huizenKlaar = s => s.projecten.filter(p => p.soort === 'huis' && p.fase === 'klaar').length;
 export const ONTDEK = {
+  zadeldak: { naam: 'het zadeldak', zin: 'De timmerlui leren spanten zetten: een schuin dak met twee kanten. Het regenwater loopt beter af dan van een plat dak. Waar genoeg hout is, krijgen nieuwe huizen een zadeldak.',
+    kan: s => (s.ambacht.timmerman || s.kunde?.keuze?.hout === 'timmer' || s.projecten.filter(p => p.soort === 'graanschuur' && p.fase === 'klaar').length >= 2) && (s.profiel?.hout ?? 0) > 6 && huizenKlaar(s) >= 2, kans: .4 },
+  pannendak: { naam: 'dakpannen', zin: 'De pottenbakker bakt pannen van de klei van het eiland. Nieuwe zadeldaken krijgen pannen, en oude huizen worden stilaan opnieuw gedekt. De kleur volgt de klei.',
+    kan: s => (s.ambacht.pottenbakker || s.ploeg?.keuze === 'vast') && (s.profiel?.klei ?? 0) > 0 && s.ontdekking?.zadeldak != null && huizenKlaar(s) >= 3, kans: .35 },
   tongewelf: { naam: 'het tongewelf', zin: 'Een metselaar ontdekt hoe je een tongewelf slaat: een gebogen stenen dak, koel in de zomer en zonder balken. Nieuwe huizen krijgen voortaan een gewelf; later kan je ze witten.',
     kan: s => { const n = s.projecten.filter(p => p.soort === 'huis' && p.fase === 'klaar').length; return (s.gebouwen.kalkoven || s.kunde?.keuze?.steen === 'kalk' || s.voorraad.kalk >= 4) && (s.ambacht.metselaar ? n >= 4 : n >= 8) && s.jaar >= 5; }, kans: .35 },
 };
+/* daken evolueren: na de ontdekking van pannen dekken enkele families per jaar hun oude huis opnieuw */
+export function herdek(s) {
+  if (s.ontdekking?.pannendak == null) return 0; let n = 0;
+  for (const pr of s.projecten) if (pr.soort === 'huis' && pr.fase === 'klaar' && pr.dak !== 'pannen' && pr.dakvorm !== 'gewelf' && n < 2 && s.R() < .25) { pr.dakvorm = 'zadel'; pr.dak = 'pannen'; n++; }
+  if (n) s.kroniek.push({ jaar: s.jaar, wat: n === 1 ? 'Een familie legt pannen op het oude dak' : `${n} families leggen pannen op hun oude dak` });
+  return n;
+}
 export function ontdekking(s) {
   const O = s.ontdekking ||= {};
   for (const [k, d] of Object.entries(ONTDEK)) { if (O[k] != null || !d.kan(s)) continue;
