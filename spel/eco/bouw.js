@@ -7,6 +7,7 @@
 
 import * as E from './eco.js';
 import * as KU from './kunde.js';
+import { MEESTERS, WERK } from './werkplaats.js';
 export { KU };
 
 export const DAGEN = 12;
@@ -29,6 +30,7 @@ export const AMBACHT = {
   houtsnijder:  { trede: 4, naam: 'Houtsnijder', vraagt: s => s.ambacht.timmerman && s.mensen >= 60 && (s.welzijn?.totaal ?? 0) > .75, geeft: 'gesneden deuren en balken' },
   schrijver:    { trede: 4, naam: 'Schrijver', vraagt: s => s.gebouwen.kapel && s.mensen >= 80, geeft: 'het dorpsboek: de kroniek wordt rijker' },
 };
+Object.assign(AMBACHT, MEESTERS);   // de zeven nieuwe meesters (werkplaats.js)
 const heeft = (s, use) => { for (const u of s.cellen.values()) if (u === use) return true; return false; };
 
 /* ---------- materialen en waar ze liggen ---------- */
@@ -75,6 +77,10 @@ export const PLAN = {
   burchtpuin: { naam: 'Puin voor de burchtpoort', ploeg: 6, vast: {}, arbeid: 6, lagen: 6, ambacht: 'stapelaar', altijd: true, wens: 'aanzien' },   // vanaf 30 mensen, na de eerste tocht; levert gekapte steen op
   kapel:     { naam: 'Kapel', ploeg: 6, vast: { steen: 6, kalk: 2, hout: 2 }, arbeid: 2, lagen: 12, wens: 'samen', eco: 'kapel', ambacht: 'metselaar' },
 };
+
+// werkplaatsen van de meesters: bij de grondstof, zie werkplaats.js
+for (const [k, W] of Object.entries(WERK)) PLAN[k] = { naam: W.naam, vast: {}, arbeid: .6,   // de meester brengt zijn eigen gerief mee; de bewoners helpen bouwen
+  lagen: 5, ambacht: W.amb, altijd: true, werk: true, wens: 'werk' };
 
 /* ---------- het dorp krijgt een bouwlaag ---------- */
 export function bouwLaag(s) {

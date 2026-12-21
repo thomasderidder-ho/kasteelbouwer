@@ -4,8 +4,8 @@
    Elke handelaar biedt twee ruilen aan; de speler kiest er hoogstens één per handelaar. Niets moet. */
 
 const NAMEN = [['Yusuf de lakenkoper', '#b5562f'], ['Marta van de overkant', '#2f6f8f'], ['Theo de zoutman', '#d8c296'], ['Rania met de kruiden', '#6e8f3e'], ['Lev de smid-op-reis', '#5b6168'], ['Zoë de pottenkoopster', '#c9875a']];
-export const BIJZONDER = ['olie', 'wol', 'potten', 'kalk', 'zout', 'leder', 'kaas'];
-export const GOEDNAAM = { olie: 'olie', wol: 'wol', potten: 'potten', kalk: 'kalk', zout: 'zout', leder: 'leder', kaas: 'kaas', graan: 'graan', hout: 'hout', steen: 'steen', ijzer: 'ijzer' };
+export const BIJZONDER = ['olie', 'wol', 'potten', 'kalk', 'zout', 'leder', 'kaas', 'honing', 'stof', 'houtskool'];
+export const GOEDNAAM = { olie: 'olie', wol: 'wol', potten: 'potten', kalk: 'kalk', zout: 'zout', leder: 'leder', kaas: 'kaas', graan: 'graan', hout: 'hout', steen: 'steen', ijzer: 'ijzer', honing: 'honing', stof: 'stof', houtskool: 'houtskool', vis: 'vis' };
 
 // wat een handelaar kan aanbieden. kost: munten of een goed; geeft: voorraad, of een effect
 export const RUIL = {

@@ -12,6 +12,7 @@ import * as SP from './eco/spel.js';
 import * as BV from './eco/bewaar.js';
 import * as QS from './eco/queesten.js';
 import * as HD from './eco/handel.js';
+import * as WP from './eco/werkplaats.js';
 import { maakOpslag } from './opslag.js';
 import { verrijk } from './eco/plekken.js';
 import { maakWerf } from './werf.js';
@@ -557,6 +558,11 @@ const burchtKan = () => { const s = G.s, f = s?.burcht?.fase; return (f === 'bez
 function burchtWerk() { const s = G.s, pr = s.projecten.find(p => p.soort === 'burchtpuin'); if (!pr) return;
   const v = pr.fase === 'klaar' ? 1 : Math.min(1, (pr.gedaan || 0) / pr.arbeid); if (Math.abs((G.puinV ?? -1) - v) > .02) { G.puinV = v; try { B.puin?.(0, v); } catch {} }
   if (pr.fase === 'klaar' && !G.burchtGemeld && s.burcht?.fase === 'open') { G.burchtGemeld = true; melding('De poort van de oude burcht is vrij. Het puin was goede steen voor het dorp.'); cue('bouwKlaar', { sterkte: .9, cel: burchtCel() }); G.feest = 2; } }
+/* na het eerste bezoek van de pottenbakkers kiest het dorp: elk jaar terug, of één blijft als vaste meester */
+function toonPloeg() { const s = G.s; if (!$('kaart').hidden) { setTimeout(toonPloeg, 6000); return; }
+  kaart(`<div class="tag">DE POTTENBAKKERS</div><h2>Hoe gaan we verder met de pottenbakkers?</h2><p>De ploeg van de overkant heeft een seizoen bij ons gewerkt. Wat spreken we af?</p><div class="lijst"><button class="optie" data-ploeg="jaarlijks"><b>Elk jaar terugkomen</b><small>Ze komen elke lente en werken tot de herfst. Ze brengen nieuws en kunde mee.</small></button><button class="optie" data-ploeg="vast"><b>Eén van hen blijft</b><small>Een vaste pottenbakker het hele jaar. Hij heeft een huis nodig.</small></button></div>`, 'zij');
+  document.querySelectorAll('[data-ploeg]').forEach(b => b.onclick = () => { WP.kiesPloeg(s, b.dataset.ploeg); sluitKaart(); melding(b.dataset.ploeg === 'vast' ? 'Eén pottenbakker blijft in het dorp.' : 'Volgende lente komen de pottenbakkers terug.'); bewaarSpel(); }); }
+window.KS.ploeg = () => { toonPloeg(); return G.s.ploeg; };
 function toonBurcht() {
   const s = G.s, poort = burchtCel(); if (!$('kaart').hidden || G.queesteKaart) { s.burcht = { fase: 'later', vanaf: dagNr() + BW.DAGEN }; return; }
   s.burcht = { fase: 'gevraagd' };
@@ -617,7 +623,9 @@ function eindeSeizoen() {
   if (s.seizoen === 2) { B.ingreep?.jaar?.(s.jaar); plantengroei(s); }
   syncLand(); G.moetSync = false;
   for (const g of gebeurt) {
-    if (g.soort === 'ambacht') advies('amb' + g.amb, `Er komt een ${BW.AMBACHT[g.amb].naam.toLowerCase()} wonen. Die kan ${BW.AMBACHT[g.amb].geeft}.`, s.c);
+    if (g.soort === 'ambacht') { const wk = WP.WERK_VAN[g.amb]; advies('amb' + g.amb, `Er komt een ${BW.AMBACHT[g.amb].naam.toLowerCase()} wonen. Die kan ${BW.AMBACHT[g.amb].geeft}.${wk ? ` Richt een ${WP.WERK[wk].naam.toLowerCase()} in, ${WP.WERK[wk].waar}: kies het bij Plannen.` : ''}`, s.c); }
+    else if (g.soort === 'werk') melding(g.zin);
+    else if (g.soort === 'ploeg') { melding(g.zin); if (g.vraag) setTimeout(toonPloeg, 2500); }
     else if (g.soort === 'kroniek') { if (/met het schip komen/i.test(g.wat)) continue; melding(g.wat); cue(g.aard, { sterkte: .6 }); }
     else if (g.soort === 'oogst') { cue('oogst', { sterkte: .7 }); G.feest = 2; melding('De oogst is binnen. Op het plein wordt gedanst.'); }
     else if (g.soort === 'groei') melding(`${g.n === 1 ? 'Er komt iemand' : `Er komen ${g.n} mensen`} bij in het dorp.`);
@@ -739,6 +747,7 @@ function lopers(hand, nieuw = []) {
   // de handelaars van het schip: een kraam aan de kade, een loopt door het dorp, een zoekt de ambachtslui op (winplaatsen)
   if (s.handel) { const wp = [...(s.win?.keys() || [])]; s.handel.lijst.forEach((h, k) => { const van = landing, naar = h.waar === 'kade' ? W.nb[landing].find(i => W.kind[i] !== K.ZEE) ?? landing : h.waar === 'dorp' ? s.c : (wp[k % Math.max(1, wp.length)] ?? s.c); const rt = route(van, naar) || [van, naar];
     lijst.push({ id: 'handel' + k, soort: 'mens', wie: wie('handelaar', 'handel' + k), route: rt, heenEnTerug: true, snelheid: .5, last: k % 2 ? 'kist' : 'baal', kleur: h.kleur }); if (k < 2) lijst.push({ id: 'handelEzel' + k, soort: 'ezel', route: rt, heenEnTerug: true, snelheid: .45, last: 'baal' }); }); }
+  for (const pr of s.projecten) { const Wk = WP.WERK[pr.soort]; if (!Wk || pr.fase !== 'klaar' || !Wk.seizoen.includes(s.seizoen)) continue; const [x, , z] = B.celXYZ(pr.werf); lijst.push({ id: 'meester' + pr.id, soort: 'mens', wie: wie('bouwer', 'meester' + pr.id), route: [pr.werf], werk: { x: x + .9, z: z - .4, hoek: pr.id, soort: pr.soort === 'meiler' ? 'hakken' : 'rapen' } }); }
   if (s.grotTocht) { const g = GROTTEN.find(x => x.id === s.grotTocht.id), rt = g && route(s.c, g.voor); if (rt) for (let k = 0; k < 2; k++) lijst.push({ id: 'grot' + k, soort: 'mens', wie: wie('verkenner', 'grot' + k), route: rt, heenEnTerug: true, snelheid: .8 }); }
   if (s.burcht?.fase === 'onderweg') { const p = burchtCel(), rt = p >= 0 && route(s.c, p); if (rt) for (let k = 0; k < 2; k++) lijst.push({ id: 'burcht' + k, soort: 'mens', wie: wie(k ? 'oudste' : 'boer', 'burcht' + k), route: rt, heenEnTerug: true, snelheid: .7 + k * .1, last: k ? undefined : 'bagage' }); }
   if (G.vertrek?.dagen > 0) { const rt = route(s.c, landing); if (rt) for (let k = 0; k < Math.min(6, G.vertrek.n); k++) lijst.push({ id: 'vertrek' + k, soort: 'mens', wie: wie(k === 2 ? 'kind' : 'boer', 'vertrek' + k), route: rt, last: k % 2 ? 'bagage' : undefined, snelheid: .8 + k * .07 }); G.vertrek.dagen--; }
@@ -821,7 +830,7 @@ function bindOpties() { document.querySelectorAll('[data-plan]').forEach(b => b.
 $('plannen').onclick = () => {
   if (G.fase === 'kamp') { kampKaart(); return; }
   if (G.plaatsen) return;
-  kaart(`<h2>Wat wil je plannen?</h2><p>Plannen gaat meteen. Bouwen doen de bewoners, en dat duurt even.</p><div class="lijst">${Object.entries(BW.PLAN).filter(([k]) => k !== 'burchtpuin' || burchtKan()).map(([k, P]) => optieHtml(k, P)).join('')}</div><div class="rij"><button class="knop licht" id="sluit">Sluiten</button></div>`, 'zij');
+  kaart(`<h2>Wat wil je plannen?</h2><p>Plannen gaat meteen. Bouwen doen de bewoners, en dat duurt even.</p><div class="lijst">${Object.entries(BW.PLAN).filter(([k, P]) => (k !== 'burchtpuin' || burchtKan()) && (!P.werk || G.s.ambacht[P.ambacht])).map(([k, P]) => optieHtml(k, P)).join('')}</div><div class="rij"><button class="knop licht" id="sluit">Sluiten</button></div>`, 'zij');
   bindOpties(); $('sluit').onclick = sluitKaart;
 };
 const markers = new THREE.Group(); B.scene.add(markers);
@@ -1029,8 +1038,9 @@ const GEEFT = { houthakker: 'Hout en takken uit het bos. Eerst het bos ontdekken
   put: 'Water dichtbij, ook in de zomer: minder lopen.', stortbak: 'Vangt regenwater op voor droge zomers.', graanschuur: 'Een voorraad voor slechte jaren.', akker: 'Graan: brood voor iedereen.', tuin: 'Groenten. Heeft water dichtbij nodig.',
   weide: 'Gras voor schapen en geiten: melk, kaas, wol.', plein: 'Een plek om samen te komen, met schaduw.', hut: 'Een eerste dak voor een gezin. Snel gebouwd.', huis: 'Een stevig huis van steen: warmer en droger dan een hut.',
   weg: 'Een gelegde weg: sneller lopen, ook met de ezel.', kalkoven: 'Brandt kalksteen tot kalk: voor mortel en witsel.', kapel: 'Een plek voor feesten en stilte.' };
+for (const [k, W] of Object.entries(WP.WERK)) GEEFT[k] = `De werkplaats van de ${BW.AMBACHT[W.amb].naam.toLowerCase()}: ${BW.AMBACHT[W.amb].geeft}. Staat ${W.waar}.`;
 const MATBRON = { raapsteen: 'een plek om stenen te rapen, of oude ruïnes', steen: 'blokken uit een groeve', hout: 'een houthakkersplek in het bos', takken: 'een houthakkersplek', leem: 'een leemput bij klei of vette aarde', zand: 'van het strand of uit de bedding', kalk: 'uit de kalkoven of van de handelaar' };
-const AMBWANNEER = { groevewerker: 'als er een groeve is en het dorp 18 mensen telt', steenkapper: 'met een groeve en 24 mensen', kalkbrander: 'zodra er een kalkoven staat', metselaar: 'met een kalkbrander en 26 mensen', pleisteraar: 'zodra er een metselaar is',
+const AMBWANNEER = { visser: 'vanaf het tweede jaar, met 16 mensen', zoutwinner: 'als er een visser is en 22 mensen', molenaar: 'met 26 mensen en vijf akkers', olieperser: 'met 28 mensen', imker: 'vanaf het derde jaar, met 20 mensen', weefster: 'met 24 mensen en drie weides', houtskoolbrander: 'met 32 mensen en bos op het eiland', groevewerker: 'als er een groeve is en het dorp 18 mensen telt', steenkapper: 'met een groeve en 24 mensen', kalkbrander: 'zodra er een kalkoven staat', metselaar: 'met een kalkbrander en 26 mensen', pleisteraar: 'zodra er een metselaar is',
   timmerman: 'met 20 mensen en bos in de buurt', pottenbakker: 'zodra er een oven is', smid: 'met 40 mensen en ijzer van de handelaar', waterbouwer: 'met een metselaar en een kanaal', beeldhouwer: 'met een steenkapper, 70 mensen en een gelukkig dorp', houtsnijder: 'met een timmerman, 60 mensen en een gelukkig dorp', schrijver: 'met een kapel en 80 mensen' };
 function ketens() {
   const gebruikt = m => Object.entries(BW.PLAN).filter(([, P]) => (P.per && m in P.per) || (P.vast && m in P.vast)).map(([, P]) => P.naam.toLowerCase());

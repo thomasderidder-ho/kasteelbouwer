@@ -8,6 +8,7 @@
      standVan(s, wz)          nederzetting … bloeiend dorp (alleen stijgen), met s.stand
    Gebeurtenis: { soort, ... } met soort 'klaar' | 'uitgeput' | 'ambacht' | 'kroniek' | 'schip' | 'geenPlaats' | 'vertrek' | 'stand' | 'oogst'. */
 import * as H from './handel.js';
+import * as WP from './werkplaats.js';
 import * as E from './eco.js';
 import * as BW from './bouw.js';
 import { bewoners } from './bots.js';
@@ -100,6 +101,7 @@ export function seizoenEinde(s, opt = {}) {
   const k0 = s.kroniek.length, z = s.seizoen, mensen0 = s.mensen, gebeurt = [];
   const amb = BW.nieuweAmbachten(s); BW.KU.seizoen(s); E.seizoen(s); if (opt.bewoners !== false) bewoners(s);
   if (amb) gebeurt.push({ soort: 'ambacht', amb });
+  gebeurt.push(...WP.seizoen(s, z, BW.KU));
   if (s.seizoen === 2) s.wensen = E.wensen(s);
   for (const k of s.kroniek.slice(k0)) gebeurt.push({ soort: 'kroniek', wat: k.wat, aard: soortVan(k.wat) });
   if (z === 3) gebeurt.push({ soort: 'oogst' });
@@ -125,7 +127,7 @@ export function plekFout(s, soort, i, ctx = {}) {
   if ((ctx.ruines || []).includes(i)) return 'Daar liggen de oude muren.';
   if (s.boom != null && hd(s.boom, i) <= 1 && !BW.PLAN[soort]?.land) return 'Daar groeit de dorpsboom: hij heeft ruimte nodig.';
   if (s.pleinVrij?.includes(i) && !BW.PLAN[soort]?.land && !['plein', 'kapel', 'fontein', 'markt', 'weg', 'pad'].includes(soort)) return 'Hier blijft het plein rond de dorpsboom vrij. Daar komen later de jaarmarkten.';
-  if (s.dist[i] > 26) return 'Te ver van het dorp.';
+  if (s.dist[i] > (BW.PLAN[soort]?.werk ? (['visplaats', 'zoutpan'].includes(soort) ? 80 : 45) : 26)) return 'Te ver van het dorp.';   // een werkplaats staat bij haar grondstof, mag verder
   if (s.projecten.some(p => (p.fase !== 'klaar' || BW.PLAN[p.soort].vast) && (p.cellen.includes(i) || p.werf === i))) return 'Daar wordt al gebouwd.';
   if (i === s.c) return 'Dat is het plein.';
   // een huis (5,8 × 4,7 m) reikt tot in de buurcellen: daar mag geen ander bouwwerk of plein staan, en omgekeerd
@@ -135,6 +137,7 @@ export function plekFout(s, soort, i, ctx = {}) {
     if (soort !== 'huis' && w.nb[i].some(huisBij)) return 'Te dicht bij een huis. Laat er wat ruimte rond.'; }
   if (ctx.start && soort === 'hut' && hd(i, s.c) > 4) return 'Dichter bij het plein: de eerste hutten staan dicht bij elkaar.';
   const PL = BW.PLAN[soort];
+  if (PL.werk) { if (ctx.ontdekt && ctx.ontdekt[i] < 2) return 'Dit land kennen de bewoners nog niet goed. Stuur eerst verkenners.'; const WK = WP.WERK[soort]; if (!WK.kan(s, i)) return `Een ${WK.naam.toLowerCase()} hoort ${WK.waar}.`; }
   if (PL.win) {
     if (ctx.ontdekt && ctx.ontdekt[i] < 2) return 'Dit land kennen de bewoners nog niet goed. Stuur eerst verkenners.';
     if (!(s.reis.d[i] < 120)) return 'Te ver om elke dag heen en weer te lopen.';
@@ -146,6 +149,7 @@ export function plekFout(s, soort, i, ctx = {}) {
   }
   if (PL.gebruik) return E.kanGebruik(s, i, PL.gebruik) ? null : LANDNEE[PL.gebruik];
   if (soort === 'terras') return r.helling[i] >= 1 && r.helling[i] <= 3 ? null : 'Een terras hoort op een helling.';
+  if (PL.werk && ['watermolen', 'visplaats', 'zoutpan'].includes(soort)) return r.helling[i] <= 2 ? null : 'Te steil om er te werken.';   // aan het water: nat mag
   if (PL.vast) return r.bouwbaar[i] && r.helling[i] <= 1 ? null : 'Te steil of te nat om op te bouwen.';
   return null;
 }

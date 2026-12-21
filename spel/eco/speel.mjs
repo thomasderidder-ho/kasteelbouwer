@@ -2,6 +2,7 @@
 // node spel/eco/speel.mjs [eilanden=11,23,37] [jaren=12] [types=braaf,zuinig,bouwwoede]
 // Per eiland: stichten op de beste plek (zoals de eerste voorgestelde plek op het scherm), dan elk seizoen 12 speldagen.
 // Wat de testspeler niet heeft: verkennen (alles telt als gekend), echte bomen (hout volgt de grondstofkaart).
+import * as WP from './werkplaats.js';
 import { generateWorld, resourceMap, plekScore } from '../../wereld/js/world.js';
 import * as E from './eco.js';
 import * as BW from './bouw.js';
@@ -51,6 +52,9 @@ function speel(eiland, type) {
     if (type !== 'zuinig') for (const p of s.projecten) if (p.fase !== 'klaar' && p.wacht?.mat && /richt/.test(p.wacht.waarom || '')) {
       const ws = Object.keys(BW.WIN).find(k => BW.WIN[k].geeft.includes(p.wacht.mat));
       if (ws && !s.projecten.some(q => q.fase !== 'klaar' && q.soort === ws)) plaats(ws); }
+    // een nieuwe meester: zijn werkplaats inrichten (zoals het advies op het scherm vraagt)
+    if (type !== 'zuinig') for (const [amb, wk] of Object.entries(WP.WERK_VAN)) if (s.ambacht[amb] && !s.projecten.some(p => p.soort === wk)) { const c = SP.dichtstePlek(s, wk, {}); if (c >= 0) plan(wk, [c]); else { (globalThis.GEENWERK ||= new Set()).add(wk); if (process.env.DBGWERK && !globalThis['d' + wk]) { globalThis['d' + wk] = 1; const tel = {}; for (let i = 0; i < w.N; i++) if (s.dist[i] <= 80 && WP.WERK[wk].kan(s, i)) { const f = SP.plekFout(s, wk, i, {}) || 'ok'; tel[f] = (tel[f] || 0) + 1; } console.log(wk, JSON.stringify(tel)); } } }
+    if (s.ploeg?.bezoek && s.ploeg.keuze == null && !s.ploeg.hier) WP.kiesPloeg(s, type === 'bouwwoede' ? 'vast' : 'jaarlijks');
     if (process.env.WACHT) { const d = BW.drukte(s); (globalThis.DR ||= []).push(d.seizoenen + (d.niveau ? '!' + d.niveau : '')); }
     if (T.queesten) { const q = QS.aanbod(s); if (q) { QS.aanvaard(s, q.id); const P = BW.PLAN[q.plan]; if (P.per) { const c = []; for (let i = 0; i < w.N && c.length < 4; i++) if (s.dist[i] >= 2 && s.dist[i] <= (q.plan === 'bosrust' ? 15 : 6) && !SP.plekFout(s, q.plan, i, {}) && (BW.PLAN[q.plan].gebruik ? E.kanGebruik(s, i, BW.PLAN[q.plan].gebruik) : true) && (!c.length || w.nb[c.at(-1)].includes(i))) c.push(i); if (c.length) plan(q.plan, c); } else plaats(q.plan); } }
     if (T.raad) { const k = QS.raadKeuzes(s); if (k) QS.kiesOpdracht(s, k[0]); }
@@ -61,6 +65,7 @@ function speel(eiland, type) {
     SP.standVan(s, E.welzijn(s).totaal);
     if (s.jaar !== jaar0) { jaar0 = s.jaar; log.push({ bron: s.bron.soort, jaar: s.jaar, mensen: Math.round(s.mensen), huizen: s.huizen, welzijn: +E.welzijn(s).totaal.toFixed(2), stand: SP.STAND[s.stand || 0].naam, wacht: s.projecten.filter(p => p.wacht && p.fase !== 'klaar').length }); }
   }
+  if (process.env.WERK) { const v = s.voorraad; console.log(type, 'meesters', Object.keys(s.ambacht).join(','), '| werk', s.projecten.filter(p => WP.WERK[p.soort]).map(p => p.soort + ':' + p.fase).join(','), '| vis', (v.vis|0), 'zout', (v.zout|0), 'honing', (v.honing|0), 'stof', (v.stof||0).toFixed(1), 'houtskool', (v.houtskool|0), 'potten', (v.potten|0), 'olie', (v.olie|0), '| ploeg', JSON.stringify(s.ploeg), '| kunde', JSON.stringify(s.kunde?.xp), globalThis.GEENWERK ? 'geen plek: ' + [...globalThis.GEENWERK] : ''); globalThis.GEENWERK = null; }
   if (process.env.WACHT) console.log(type, s.projecten.filter(p => p.fase !== "klaar").map(p => p.soort + (p.wacht ? ":" + p.wacht.waarom : "")).join(" | "), "druk", (globalThis.DR || []).join(" "), "queesten", (s.queestenGedaan || []).join(","), "kleur", (s.kleur || []).join(","), "raad", JSON.stringify(s.raad), "open", JSON.stringify(s.queeste), fout.slice(0,4).join(";")); globalThis.DR = [];
   return { eiland, type, log, fout: [...new Set(fout)].slice(0, 5), verhuis: verhuis.length };
 }
