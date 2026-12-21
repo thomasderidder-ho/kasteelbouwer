@@ -278,7 +278,7 @@ renderer.domElement.addEventListener('pointerup', e => {
   else if (hit.object.userData.pick === 'fort') info = describe(W, W.fort.top);
   else info = describe(W, tag);
   if (!info?.title) return;
-  { const cel = hit.object.userData.pick === 'house' ? W.houses[tag].rooms[0].cell : hit.object.userData.pick === 'fort' ? W.fort.top : hit.object.userData.pick === 'person' ? null : tag;
+  { const pk = hit?.object.userData.pick, cel = pk === 'house' ? W.houses[tag].rooms[0].cell : pk === 'fort' ? W.fort.top : pk === 'person' ? null : tag;   // tik op de grond: geen object
     if (cel != null) info = { ...info, lines: [...info.lines, ...weerRegels(cel)] }; }
   $('info-t').textContent = info.title; $('info-s').textContent = info.sub || ''; $('info-s').hidden = !info.sub;
   $('info-l').replaceChildren(...info.lines.filter(Boolean).map(t => { const li = document.createElement('li'); li.textContent = t; return li; }));

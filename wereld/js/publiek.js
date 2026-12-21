@@ -41,6 +41,17 @@ export function maakPubliek(H) {
     const n = 9, r = br; for (let q = 0; q < n; q++) { const t0 = q / n * Math.PI, t1 = (q + 1) / n * Math.PI, tm = (t0 + t1) / 2, cx = Math.cos(Math.PI - tm) * (r + .14), cy = Math.sin(tm) * (r + .14);
       g.box(x + Math.cos(a2) * cx, z + Math.sin(a2) * cx, y + cy - .15, y + cy + .15, r * Math.PI / n + .04, dik, a2, col.clone().multiplyScalar(.92 + R() * .12), m, [0, 99]); }
   }
+  // een boogtravee als gladde wand: van de boog (halve cirkel, straal r, aanzet yv) tot yTop, over de volle traveebreedte (2·hb);
+  // zo zijn de zwikken gevuld en loopt de boog rond in plaats van in trapjes
+  function boogWand(g, P0, uc, w2, yv, r, hb, yTop, dik, col, m) {
+    const n = 14, yb = u => Math.abs(u - uc) < r ? yv + Math.sqrt(r * r - (u - uc) ** 2) : yv, Q = (u, w, y) => { const [x, z] = P0(u, w); return [x, y, z]; }, ref = g.ref;
+    for (let k = 0; k < n; k++) { const u0 = uc - hb + 2 * hb * k / n, u1 = uc - hb + 2 * hb * (k + 1) / n, y0 = yb(u0), y1 = yb(u1), c = col.clone().multiplyScalar(.95 + hh(k * 7 + uc * 3) * .06);
+      const [mx, mz] = P0((u0 + u1) / 2, w2); g.ref = [mx, (Math.max(y0, y1) + yTop) / 2, mz];
+      g.quad(Q(u0, w2 - dik / 2, y0), Q(u1, w2 - dik / 2, y1), Q(u1, w2 - dik / 2, yTop), Q(u0, w2 - dik / 2, yTop), c, m, [0, 99]);
+      g.quad(Q(u0, w2 + dik / 2, y0), Q(u1, w2 + dik / 2, y1), Q(u1, w2 + dik / 2, yTop), Q(u0, w2 + dik / 2, yTop), c, m, [0, 99], c, -99);
+      if (Math.abs(y1 - y0) > 1e-4 || y0 > yv + 1e-4) g.quad(Q(u0, w2 - dik / 2, y0), Q(u1, w2 - dik / 2, y1), Q(u1, w2 + dik / 2, y1), Q(u0, w2 + dik / 2, y0), c.clone().multiplyScalar(.9), m, [0, 99], c, -99); }
+    g.ref = ref;
+  }
   // een muur van A naar B met openingen [{t, br (halve breedte), h (bovenkant), h0 (onderkant, raam), boog}]; methode steen/leem/houtskelet
   function muur(g, A, B, y, Hm, ops, mt, R, o = {}) {
     const [ax, az] = A, [bx, bz] = B, L = Math.hypot(bx - ax, bz - az), a2 = Math.atan2(bz - az, bx - ax), out = [Math.sin(a2), -Math.cos(a2)], f = o.f ?? 1;
@@ -153,7 +164,7 @@ export function maakPubliek(H) {
       plaveisel(g, [P0(-L / 2 - 1, -D / 2 - 3), P0(L / 2 + 1, -D / 2 - 3), P0(L / 2 + 1, D / 2 + .3), P0(-L / 2 - 1, D / 2 + .3)], y0, null, R, { kant: mt.muurC });
       const kc = mt.wit > .4 ? KL.kalk : mt.muurC;
       for (let q = 0; q <= n; q++) { const u = -L / 2 + .2 + q * (L - .4) / n; for (const w2 of [-D / 2 + .2, D / 2 - .2]) { const [x, z] = P0(u, w2); g.box(x, z, y0 - .1, y0 + H1, .55, .55, an, kc, mt.bouw === 'steen' ? M.DROOG : M.PLEISTER, [0, 99]); } }
-      for (let q = 0; q < n; q++) { const u = -L / 2 + .2 + (q + .5) * (L - .4) / n, [x, z] = P0(u, -D / 2 + .2); boog(g, x, z, an, y0 + H1 - 1.05, .82, .55, kc, R, M.DROOG); const [x2, z2] = P0(u, D / 2 - .2); if (q % 2) boog(g, x2, z2, an, y0 + H1 - 1.05, .82, .55, kc, R, M.DROOG); else g.box(x2, z2, y0 - .1, y0 + H1, (L - .4) / n, .5, an, kc, M.DROOG, [0, 99]); }
+      for (let q = 0; q < n; q++) { const u = -L / 2 + .2 + (q + .5) * (L - .4) / n, [x, z] = P0(u, -D / 2 + .2); const hb = (L - .4) / n / 2, mk = mt.wit > .4 ? M.KALKWIT : M.DROOG; void x; void z; boogWand(g, P0, u, -D / 2 + .2, y0 + H1 - 1.05, hb - .3, hb, y0 + H1, .55, kc, mk); const [x2, z2] = P0(u, D / 2 - .2); if (q % 2) boogWand(g, P0, u, D / 2 - .2, y0 + H1 - 1.05, hb - .3, hb, y0 + H1, .55, kc, mk); else g.box(x2, z2, y0 - .1, y0 + H1, (L - .4) / n, .5, an, kc, M.DROOG, [0, 99]); }
       const [fx, fz] = P0(0, 0); g.box(fx, fz, y0 + H1, y0 + H1 + .3, L + .2, D + .2, an, KL.hout.clone().multiplyScalar(.8), M.HOUT, [0, 99]);
       const h = hal(g, { ...c, y0: y0 + H1 + .3 }, { L, D, H: H2, zweef: true, op: [{ k: 0, t: .3, br: .32, h: 2.2, h0: .9 }, { k: 0, t: .7, br: .32, h: 2.2, h0: .9 }, { k: 3, t: .5, br: .45, h: 2.0 }] });
       const [tx, tz] = [0, 0]; for (let s = 0; s < 12; s++) { const t = s / 12, [x, z] = P0(-L / 2 - .7, D / 2 - .4 - t * (D - .6)), yy = y0 + (s + 1) * (H1 + .3) / 12; g.box(x, z, gy(x, z) - .1, yy, .9, (D - .6) / 12 + .03, an, kc.clone().multiplyScalar(.95), M.DROOG, [0, 99]); } void tx; void tz; void h;

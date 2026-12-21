@@ -418,6 +418,25 @@ export function maakBouwplaatsen({ THREE, V, W, terr, scene, mat }) {
       const q = v >= 1 ? p : { ...p, schade: Math.max(p.schade || 0, (1 - v) * .95), herstel: Math.max(.01, v * .9) };
       if (v > 0 || fase === 'klaar') PUBL.teken(g, q, { mx, mz, werk });
       return { geo: g.geometry(), werk, werf: werfXZ, gloed: gloedPlek }; }
+    if (S === 'terras' && !p.lijn && (p.cellen || []).length) {
+      // een terras: één vlakke vloer op de hoogte van de bovenkant, een droge keermuur alleen waar de grond buiten lager ligt (de
+      // dalkant en de flanken); bergop sluit de aanvulling aan op de helling. Geen muur door de celmiddens en geen zwevende platen.
+      const cel = p.cellen, Sc = new Set(cel), hk = (c, q) => V.cornerXZ(W.cx(c) + 1.732 * Math.cos((30 + 60 * q) * Math.PI / 180), W.cz(c) + 1.732 * Math.sin((30 + 60 * q) * Math.PI / 180));
+      const yT = Math.max(...cel.map(c => gy(W.cx(c), W.cz(c)))) + .05, randen = [];
+      for (const c of cel) { const H6 = Array.from({ length: 6 }, (_, q) => hk(c, q));
+        for (const j of W.nb[c]) { if (Sc.has(j)) continue; const jx = (W.cx(c) + W.cx(j)) / 2, jz = (W.cz(c) + W.cz(j)) / 2;
+          let bq = 0, bd = 1e9; for (let q = 0; q < 6; q++) { const A = H6[q], B = H6[(q + 1) % 6], d = ((A[0] + B[0]) / 2 - jx) ** 2 + ((A[1] + B[1]) / 2 - jz) ** 2; if (d < bd) { bd = d; bq = q; } }
+          const A = H6[bq], B = H6[(bq + 1) % 6], ox = W.cx(j) * .6 + jx * .4, oz = W.cz(j) * .6 + jz * .4, yo = Math.min(gy(ox, oz), gy(A[0], A[1]), gy(B[0], B[1]));
+          if (yo < yT - .3) randen.push([A, B, yo]); } }
+      const N = randen.length, front = Math.min(1, v / .6) * (N + 1.5);
+      randen.forEach(([A, B, yo], k) => { const f = Math.max(0, Math.min(1, front - k)), an = Math.atan2(B[1] - A[1], B[0] - A[0]), out = [-Math.sin(an), Math.cos(an)];
+        if (f <= 0 && fase !== 'klaar') { paal(g, A[0], A[1], .7, .07); touw(g, A, B); return; }
+        muurStuk(g, A[0], A[1], B[0], B[1], f, Math.max(.6, yT + .2 - Math.min(gy(A[0], A[1]), gy(B[0], B[1]))), .7, KL.steen, true, R, M.DROOG, ruw, false);
+        if (f > 0 && f < 1) werk.push([(A[0] + B[0]) / 2 + out[0] * 1.1, (A[1] + B[1]) / 2 + out[1] * 1.1, an + Math.PI / 2, 'metselen']); });
+      if (v > .6) { const f2 = (v - .6) / .4;   // de aanvulling: aarde die laag na laag stijgt tot een vlakke vloer
+        for (const c of cel) { const H6 = Array.from({ length: 6 }, (_, q) => hk(c, q)), y0 = Math.min(...H6.map(q => gy(q[0], q[1]))) - .15, yc = gy(W.cx(c), W.cz(c)), top = yc + (yT - yc) * f2;
+          if (top > y0 + .12) g.prism(H6, y0, top, KL.aarde, M.AARDE, [0, 99], { topCol: KL.aarde.clone().multiplyScalar(1.04), topMat: M.AARDE }); } }
+    } else
     if (MUUR[S] || S === 'omheining') {
       const D = MUUR[S] || { H: 1.2 }, segs = [];
       for (let k = 0; k + 1 < lijn.length; k++) { const [ax, az] = lijn[k], [bx, bz] = lijn[k + 1], L = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.round(L / 1.5)); for (let q = 0; q < n; q++) segs.push([ax + (bx - ax) * q / n, az + (bz - az) * q / n, ax + (bx - ax) * (q + 1) / n, az + (bz - az) * (q + 1) / n]); }
