@@ -471,7 +471,7 @@ const FOG_AP = /* glsl */`
     lit /= 8.;
     float mu2 = dot(dir, uSunDir), g2 = .55, ph = (1. - g2*g2) / pow(1. + g2*g2 - 2.*g2*mu2, 1.5);
     float dens = (1. - exp(-L * .006 * hf * (1. + uMist * 2.5 + uRook.w * 1.5))) * smoothstep(-.02, .12, uSunDir.y);
-    gl_FragColor.rgb += uSunHaze * uVolum * dens * ph * .22 * (lit - .35);
+    gl_FragColor.rgb = max(gl_FragColor.rgb + uSunHaze * uVolum * min(dens * ph, 3.) * .22 * (lit - .35), gl_FragColor.rgb * .75);   // de schaduw in de nevel dimt hoogstens een kwart, nooit onder nul
   }
   #endif
   // rookwaas: boven een dorp waar gestookt wordt hangt een lage, warme grijze waas (Bruegel): het stuk van de kijklijn binnen
@@ -502,6 +502,7 @@ const FOG_AP = /* glsl */`
     float mf = (1. - exp(-dm * (.035 + step(0., bank - floorY - uMistTop) * .025) * uMist)) * (.35 + .65 * depth);
     gl_FragColor.rgb = mix(gl_FragColor.rgb, uMistCol, clamp(mf, 0., .96));
   }
+  gl_FragColor.rgb = max(gl_FragColor.rgb, vec3(0.));
 }
 #endif
 `;

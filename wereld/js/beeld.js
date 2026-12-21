@@ -705,6 +705,10 @@ async function bouwNabewerking() {
   const c = new EffectComposer(renderer, rt); c.setPixelRatio(pr); c.setSize(w, h);
   for (const t of [c.renderTarget1, c.renderTarget2]) { t.isXRRenderTarget = true; t.texture.colorSpace = THREE.SRGBColorSpace; }
   c.addPass(new RenderPass(scene, camera));
+  // vangnet: een ongeldige kleur (NaN, oneindig of negatief) uit één shader wordt in een float-doel door de gloed uitgesmeerd tot
+  // zwarte vlekken die flikkeren bij elke camerabeweging; hier wordt elke beeldpunt eerst begrensd
+  c.addPass(new ShaderPass({ uniforms: { tDiffuse: { value: null } }, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+    fragmentShader: 'uniform sampler2D tDiffuse; varying vec2 vUv; void main(){ vec4 c = texture2D(tDiffuse, vUv); bool ok = c.r >= 0. && c.g >= 0. && c.b >= 0. && c.r < 1e4 && c.g < 1e4 && c.b < 1e4; gl_FragColor = vec4(ok ? min(c.rgb, vec3(4.)) : vec3(0.), 1.); }' }));
   if (NABEW.ao) { const ao = new GTAOPass(scene, camera, w, h); ao.updateGtaoMaterial({ radius: 1.2, distanceExponent: 1.4, thickness: 1.5, scale: 1, samples: 12 }); ao.blendIntensity = .8; c.addPass(ao); }
   if (NABEW.gloed > 0) { const b = new UnrealBloomPass(new THREE.Vector2(w / 2, h / 2), NABEW.gloed * .55, .55, .8); c.addPass(b); c.gloed = b; }
   c.addPass(new ShaderPass(CopyShader));   // geen tweede kleuromzetting
