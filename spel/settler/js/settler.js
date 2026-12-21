@@ -78,8 +78,15 @@ function weigerIcoon(t) {
   return `<svg class="icoon" viewBox="0 0 30 30" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${IC[k]}</svg>`;
 }
 function weiger(t) { melding({ html: `<span class="weiger">${weigerIcoon(t)}<span>${esc(t)}</span></span>` }); }
-function melding(t) { if (G.meldingen.length >= 3) G.meldingen.splice(1, 1); G.meldingen.push(t); if (G.meldingen.length === 1) toonMelding(); }
-function toonMelding() { const m = $('melding'); if (!G.meldingen.length) { m.classList.add('weg'); return; } const t0 = G.meldingen[0]; if (typeof t0 === 'object') m.innerHTML = t0.html; else m.textContent = t0; m.classList.remove('weg'); setTimeout(() => { G.meldingen.shift(); m.classList.add('weg'); setTimeout(toonMelding, 600); }, 5200); }
+/* meldingen: hoogstens 3 in de rij; leestijd volgt de lengte (lange zinnen blijven langer staan).
+   nu: true (het begin van een seizoen) gaat voor: wat nu te doen is, mag niet achter oude meldingen wachten (testreeks 21 dec) */
+let meldKlok = 0;
+function melding(t, opt = {}) {
+  if (opt.nu) { clearTimeout(meldKlok); G.meldingen = [t]; toonMelding(); return; }
+  if (G.meldingen.length >= 3) G.meldingen.splice(1, 1); G.meldingen.push(t); if (G.meldingen.length === 1) toonMelding(); }
+function toonMelding() { const m = $('melding'); if (!G.meldingen.length) { m.classList.add('weg'); return; } const t0 = G.meldingen[0]; if (typeof t0 === 'object') m.innerHTML = t0.html; else m.textContent = t0; m.classList.remove('weg');
+  const lang = (typeof t0 === 'object' ? m.textContent : t0).length, duur = Math.min(12000, 2600 + lang * 55);
+  clearTimeout(meldKlok); meldKlok = setTimeout(() => { G.meldingen.shift(); m.classList.add('weg'); meldKlok = setTimeout(toonMelding, 600); }, duur); }
 function kaart(html, plaats = 'midden') { const k = $('kaart'); k.id = 'kaart'; k.className = 'kaart glas'; k.style.cssText = ''; k.classList.add(plaats); if (plaats === 'midden') Object.assign(k.style, { left: '50%', top: '50%', transform: 'translate(-50%,-50%)' }); else Object.assign(k.style, { right: innerWidth < 600 ? '16px' : '76px', top: innerWidth < 600 ? 'auto' : '104px', bottom: innerWidth < 600 ? '96px' : 'auto', left: innerWidth < 600 ? '16px' : 'auto', width: innerWidth < 600 ? 'auto' : '' }); tekst(k, html); return k; }
 const sluitKaart = () => { $('kaart').hidden = true; };
 
@@ -725,7 +732,7 @@ function verwerk(gebeurt) {
 function zesdeBegin(k) {
   const s = G.s, Z = KL.ZES[k];
   G.loopt = false; G.ritme = G.s.ritme = 'voorbereiden'; for (const pr of s.projecten) delete pr.later; tekenWerven(s); speelKnop();
-  melding(`${Z.naam} begint (${Z.maanden}). ${Z.tekst} ${ploegZin(s)} Bereid het seizoen voor: plan wat de bewoners moeten doen, en tik dan op ▶ Begin het seizoen.`); taferelen(s, 'voorbereiden'); cue(k === 3 ? 'schip' : 'herstel', { sterkte: .4 });
+  melding(`${Z.naam} begint (${Z.maanden}). ${Z.tekst} ${ploegZin(s)} Bereid het seizoen voor: plan wat de bewoners moeten doen, en tik dan op ▶ Begin het seizoen.`, { nu: true }); taferelen(s, 'voorbereiden'); cue(k === 3 ? 'schip' : 'herstel', { sterkte: .4 });
   if (k === 4 && G.bootTerug) { G.bootTerug = false; BOOT?.zet({ fase: 'vertrekt' }); }
   if (k === 4 && !BOOT && schip.visible && G.schip.t >= 1 && !G.schip.verdwijn) { zetSchip(ankerplaats, zeeVoor(landing, 40), 30); G.schip.verdwijn = true; }
   if (!s.handel && G.kramen?.length) zetKramen(s);
