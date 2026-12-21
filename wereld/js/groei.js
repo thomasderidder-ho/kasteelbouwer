@@ -10,6 +10,7 @@
    G.blok(Uint8Array N)        cellen waar niets mag opschieten (akkers, tuinen, huizen, plein, paden): 1 = geblokkeerd
    G.bescherm(cellen, aan)     omheind tegen grazers (zaailingen overleven, struiken worden niet afgevreten)
    G.hakhout(cellen, aan)      hakhoutbeheer: wat gekapt wordt loopt sneller en meerstammig uit, geen dennen die opschieten
+   G.bos(cellen, aan)          beschermd bos: niet gekapt, niet begraasd, de bomen worden oud en groot (knoestige oude vorm)
    G.plant(cel, soort, n)      jonge boompjes planten (soort als naam, bv. 'olijf', 'steeneik'); beschermd tot ze groot genoeg zijn
    G.meld('vel'|'trek'|'rooi', boom)   de ingrepen melden wat er gebeurt: na vellen kan de stronk uitlopen, na trekken of rooien niet
    G.toestand(cel) → { opbouw, draag, stadium, soorten }   stadium: 'kaal' | 'phrygana' | 'garrigue' | 'matorral' | 'bos'
@@ -63,7 +64,7 @@ export function maakGroei(w) {
   const { N, nb } = w, KR = w.karakter || { regen: 1, bos: 1 }, SQ = Math.sqrt(3);
   const cel = (x, z) => { const r = Math.round(z / (CELL * SQ / 2)), c = Math.round(x / CELL - .5 * (r & 1)); return r < 0 || c < 0 || r >= w.H || c >= w.W ? -1 : r * w.W + c; };
   let zaad = (w.seed * 2654435761 + 17) >>> 0; const R = () => (zaad = (Math.imul(zaad, 1664525) + 1013904223) >>> 0) / 4294967296;
-  const blok = new Uint8Array(N), schut = new Uint8Array(N), hak = new Uint8Array(N), draag = new Float32Array(N);
+  const blok = new Uint8Array(N), schut = new Uint8Array(N), hak = new Uint8Array(N), oudb = new Uint8Array(N), draag = new Float32Array(N);
   let JAAR = 0;
   // het klimaatplafond: hoeveel begroeiing (in boom-eenheden) een cel ten hoogste draagt. Vocht en regen van het eiland, bodem,
   // kale rots, hoogte (wind en kou op de top) en zoutnevel aan de kust.
@@ -111,7 +112,9 @@ export function maakGroei(w) {
         if (p > .3 && R() < p * .35 * (t.s < .35 ? 1 : .3)) { weg.add(t); continue; }   // afgevreten
         t.s = Math.min(t.eind, t.s + g); t.browse = p > .3 ? 1 : 0; uit.gegroeid++;
         if (t.s >= t.eind - .01) t.jong = 0; }
-      if (t.leeftijd > s.leeft * (.8 + (t.var || .5) * .4) && R() < .2) sterf(t, s);
+      // beschermd bos: niemand kapt, de bomen worden oud en groot (tot 1,25 × hun gewone maat), knoestig vanaf hun zestigste
+      if (i >= 0 && oudb[i] && s.w >= 1 && !t.jong) { if (t.s < s.max * 1.25) t.s = Math.min(s.max * 1.25, t.s + s.groei * .3); if (t.leeftijd > 60 || t.s > s.max) t.old = 1; }
+      if (t.leeftijd > s.leeft * (.8 + (t.var || .5) * .4) * (i >= 0 && oudb[i] ? 1.4 : 1) && R() < .2) sterf(t, s);
       else if (regen < .7 && s.m > .3 && R() < (.7 - regen) * .04) sterf(t, s);   // droogte: wat veel water vraagt, verdort
       else if (regen < .8 && i >= 0 && (w.moist[i] || 0) * KR.regen * regen < .18 && R() < .02) sterf(t, s);   // op de droogste plekken het eerst
       else if (vol > 1.35 && t.jong && R() < .3) weg.add(t);   // te vol: de jongste delven het onderspit
@@ -124,11 +127,11 @@ export function maakGroei(w) {
     for (let i = 0; i < N; i++) {
       if (draag[i] <= 0 || blok[i] || w.busy?.[i] || (w.verkeer && w.verkeer[i] > .35)) continue;
       const ruimte = 1 - B[i] / draag[i]; if (ruimte < .15 || NC[i] >= Math.min(3, 1 + Math.round(draag[i] * .7))) continue;   // ook het aantal planten per cel blijft begrensd
-      const kans = ruimte * .22 * Math.min(1.4, regen) * Math.min(1, draag[i]); if (R() > kans) continue;
+      const kans = ruimte * .22 * Math.min(1.4, regen) * Math.min(1, draag[i]) * (oudb[i] ? 2.2 : 1); if (R() > kans) continue;   // beschermd bos sluit zich
       const bron = {}; let som = 0;
       for (const j of [i, ...nb[i]]) for (const q of (j === i ? [i] : [j, ...nb[j]])) { const m = per.get(q); if (!m) continue; for (const n in m) { const v = m[n] * (q === i ? 1.5 : q === j ? 1 : .5); bron[n] = (bron[n] || 0) + v; } }
       for (const n of PION) bron[n] = (bron[n] || 0) + S[n].pion * .4 * (ruimte > .7 ? 1.5 : .5);   // open grond: pioniers
-      const kies = []; for (const n in bron) { const g = geschikt(n, i) * bron[n] * (1 - druk(i) * S[n].graas * .9) * (hak[i] && !S[n].uit ? .1 : 1); if (g > 0) { kies.push([n, g]); som += g; } }
+      const kies = []; for (const n in bron) { const g = geschikt(n, i) * bron[n] * (1 - druk(i) * S[n].graas * .9) * (hak[i] && !S[n].uit ? .1 : 1) * (oudb[i] ? (S[n].w >= 1 ? 3 : .4) : 1); if (g > 0) { kies.push([n, g]); som += g; } }
       if (!som) continue; let r = R() * som, n = kies[0][0]; for (const [m, g] of kies) { r -= g; if (r <= 0) { n = m; break; } }
       const a = R() * 6.28, d = R() * CELL * .45, x = w.cx(i) + Math.cos(a) * d, z = w.cz(i) + Math.sin(a) * d;
       w.trees.push(nieuw(T[n], x, z, .12, { eind: (.75 + R() * .5) * S[n].max / 1.2 * (w.kind[i] === K.ROTS ? .8 : 1) * (w.kustD && w.kustD[i] <= 2 ? .85 : 1), wind: w.kustD && w.kustD[i] <= 2 ? 1 : 0, browse: druk(i) > .3 ? 1 : 0 }));
@@ -156,7 +159,7 @@ export function maakGroei(w) {
     const keys = new Set(), bool = new Set(); for (const t of w.trees) for (const k in t) { const v = t[k]; if (typeof v === 'number') keys.add(k); else if (typeof v === 'boolean') { keys.add(k); bool.add(k); } }
     const n = w.trees.length, kol = {};
     for (const k of keys) { const a = new Float32Array(n); w.trees.forEach((t, j) => { const v = t[k]; a[j] = v == null ? NaN : +v; }); kol[k] = b64(a); }
-    return { v: 1, jaar: JAAR, zaad, n, kol, bool: [...bool], stronken: stronken.map(q => ({ ...q })), blok: lijst(blok), schut: lijst(schut), hak: lijst(hak) };
+    return { v: 1, jaar: JAAR, zaad, n, kol, bool: [...bool], stronken: stronken.map(q => ({ ...q })), blok: lijst(blok), schut: lijst(schut), hak: lijst(hak), oud: lijst(oudb) };
   }
   function herstel(st) {
     if (!st || !st.kol) return false; JAAR = st.jaar ?? 0; if (st.zaad != null) zaad = st.zaad >>> 0;
@@ -164,7 +167,7 @@ export function maakGroei(w) {
     const T2 = new Array(n); for (let j = 0; j < n; j++) { const t = {}; for (const k of K2) { const v = A[k][j]; if (v === v) t[k] = B2.has(k) ? !!v : v; } T2[j] = t; }
     w.trees.length = 0; for (const t of T2) w.trees.push(t);
     stronken.length = 0; for (const q of st.stronken || []) stronken.push({ ...q });
-    for (const [arr, l] of [[blok, st.blok], [schut, st.schut], [hak, st.hak]]) { arr.fill(0); for (const i of l || []) arr[i] = 1; }
+    for (const [arr, l] of [[blok, st.blok], [schut, st.schut], [hak, st.hak], [oudb, st.oud]]) { arr.fill(0); for (const i of l || []) arr[i] = 1; }
     return true;
   }
   return {
@@ -172,6 +175,10 @@ export function maakGroei(w) {
     blok(arr) { blok.set(arr.subarray ? arr.subarray(0, N) : arr); },
     bescherm(cellen, aan = true) { for (const c of cellen) schut[c] = aan ? 1 : 0; },
     hakhout(cellen, aan = true) { for (const c of cellen) hak[c] = aan ? 1 : 0; },
+    // beschermd bos: omheind tegen grazers en niet gekapt; de bomen worden oud. Wat nu al groot is, telt meteen als oude boom.
+    bos(cellen, aan = true) { const C = new Set(cellen); for (const c of cellen) { oudb[c] = aan ? 1 : 0; schut[c] = aan ? 1 : 0; } let n = 0;
+      if (aan) for (const t of w.trees) { const s2 = S[NAAM[t.type]]; if (!s2 || s2.w < 1 || t.dood || t.jong || t.s < .95) continue; if (C.has(cel(t.x, t.z)) && !t.old) { t.old = 1; n++; } }
+      return n; },
     plant(i, soort, n = 1) { const t = T[soort]; if (t == null || !S[soort]) return 0; schut[i] = 1;
       for (let k = 0; k < n; k++) { const a = R() * 6.28, d = n > 1 ? CELL * .3 : 0; w.trees.push(nieuw(t, w.cx(i) + Math.cos(a + k * 2.1) * d, w.cz(i) + Math.sin(a + k * 2.1) * d, .2, { eind: S[soort].max * .95, geplant: 1 })); } return n; },
   };

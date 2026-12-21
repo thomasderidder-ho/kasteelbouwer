@@ -11,7 +11,7 @@
      pose = { x, y, z, ang (looprichting, radialen zoals atan2(dz, dx)), t (seconden), dist (afgelegde weg in m; laat weg bij stilstaan),
               werk: 'hakken'|'metselen'|'stapelen'|'graven'|'vlechten'|'dragen'|'rapen'|'zaaien'|'maaien'|'slaan'|'hoeden'|'kneden'|
                     'wachten'|'zitten'|'praten'|'wijzen'|'meten'|'hameren'|'spelen',
-              last: 'water'|'hout'|'takken'|'steen'|'raapsteen'|'leem'|'klei'|'kalk'|'zand'|'zaad'|'graan'|'bagage'|'riet'|'vis',
+              last: 'baal'|'kist'|'water'|'hout'|'takken'|'steen'|'raapsteen'|'leem'|'klei'|'kalk'|'zand'|'zaad'|'graan'|'bagage'|'riet'|'vis',
               groet: 0..1 (zwaaien en knikken), kijk: hoek waarheen het hoofd draait }
    F.figuurVan(index) → de beschrijving van de figuur die als index-de getekend werd (voor aanklikken: F.romp is de klikbare mesh). */
 import * as THREE from 'three';
@@ -75,6 +75,9 @@ const VORM = {
   steen: () => bouw([[bol(.15, 0, 1.15, .8, 1.05, 0, 0, 0), 1]]),
   zak: () => bouw([[bol(.17, 1, .7, 1.2, .95, 0, 0, 0), 1], [cyl(.04, .07, .08, 5, 0, .21, 0), .85]]),
   mand: () => bouw([[cyl(.15, .12, .2, 8, 0, 0, 0), 1], [cyl(.155, .155, .02, 8, 0, .1, 0), .8]]),
+  // handel: een baal stof of wol, dichtgesnoerd met touw, en een houten kist met beslag
+  baal: () => bouw([[bol(.2, 1, 1.25, .75, .85, 0, 0, 0), 1], [cyl(.155, .155, .03, 7, 0, 0, 0).rotateZ(Math.PI / 2).translate(.12, 0, 0), .62], [cyl(.155, .155, .03, 7, 0, 0, 0).rotateZ(Math.PI / 2).translate(-.12, 0, 0), .62]]),
+  kist: () => bouw([[doos(.42, .26, .3, 0, 0, 0), 1], [doos(.44, .035, .32, 0, .12, 0), .62], [doos(.03, .27, .31, .14, 0, 0), .5], [doos(.03, .27, .31, -.14, 0, 0), .5]]),
 };
 
 /* ---------- kleuren: natuurlijke verfstoffen van de streek, telkens iets anders van tint, verzadiging en sleet ---------- */
@@ -85,11 +88,11 @@ const STOF = {
 };
 const HUID = ['#c99a78', '#b98a6a', '#a87a5a', '#d2a888', '#9a6e50', '#be9070', '#8a6046'].map(C);
 const HAAR = ['#2a211c', '#33281f', '#3d2e22', '#4a3626', '#1f1a17', '#5e4630', '#6e4a2e'].map(C), GRIJS = ['#8a8580', '#a8a39c', '#c9c4bc', '#6f6a64'].map(C);
-const LAST = { water: '#b07a52', hout: '#7a5a3a', takken: '#8a6a44', steen: '#c9bda6', raapsteen: '#b8ad98', leem: '#a8805a', klei: '#a8603e', kalk: '#efebe2', zand: '#d8c49a', zaad: '#cdb88a', graan: '#d6b45a', bagage: '#9a8468', riet: '#c2a865', vis: '#8a9aa0' };
+const LAST = { baal: '#cdb98e', kist: '#7a5a3c', water: '#b07a52', hout: '#7a5a3a', takken: '#8a6a44', steen: '#c9bda6', raapsteen: '#b8ad98', leem: '#a8805a', klei: '#a8603e', kalk: '#efebe2', zand: '#d8c49a', zaad: '#cdb88a', graan: '#d6b45a', bagage: '#9a8468', riet: '#c2a865', vis: '#8a9aa0' };
 // hoe iemand een last draagt (uit de verhalen): vrouwen alles op het hoofd op een ring van doek, rug recht, handen vrij;
 // mannen hout en stenen op de schouder tegen de nek, zakken en manden op de rug met een band over het voorhoofd, voorovergebogen;
 // kinderen twee stenen of een klein pak tegen de buik
-const VORMLAST = { water: 'kruik', hout: 'bundel', takken: 'bundel', riet: 'bundel', steen: 'steen', raapsteen: 'steen', leem: 'mand', klei: 'mand', vis: 'mand', kalk: 'zak', zand: 'zak', zaad: 'zak', graan: 'zak', bagage: 'zak' };
+const VORMLAST = { baal: 'baal', kist: 'kist', water: 'kruik', hout: 'bundel', takken: 'bundel', riet: 'bundel', steen: 'steen', raapsteen: 'steen', leem: 'mand', klei: 'mand', vis: 'mand', kalk: 'zak', zand: 'zak', zaad: 'zak', graan: 'zak', bagage: 'zak' };
 function kiesDraag(f, last) {
   if (last === 'stam') return { wijze: 'schouder', vorm: 'geen' };   // samen een stam op de schouder: de stam tekent de ingreep zelf
   const vorm = VORMLAST[last] || 'zak';
@@ -162,7 +165,7 @@ export function figuur(wie = {}, id = 0) {
   let rol = wie.rol || 'drager'; rol = ALIAS[rol] || rol; if (!ROL[rol]) rol = 'drager';
   const r = ROL[rol];
   const leeftijd = wie.leeftijd ?? (rol === 'kind' ? 4 + Math.floor(R() * 9) : rol === 'oudste' ? 60 + Math.floor(R() * 20) : 18 + Math.floor(R() * 40));
-  const vrouw = wie.vrouw ?? (R() < .45 ? 1 : 0), bouwV = wie.bouw ?? R();
+  const vrouw = wie.vrouw == null ? (R() < .45 ? 1 : 0) : wie.vrouw ? 1 : 0, bouwV = wie.bouw ?? R();
   const kind = leeftijd < 13, oud = leeftijd >= 60;
   // lengte en verhoudingen: kinderen kleiner met een groter hoofd; ouderen iets kleiner en krommer
   const volw = vrouw ? 1.56 + R() * .12 : 1.63 + R() * .15;
@@ -370,10 +373,10 @@ export function maakFiguren({ max = 400, mat } = {}) {
     // de last
     if (dr) {
       const lk = LASTK[p.last] || WIT, v2 = dr.vorm;
-      if (dr.wijze === 'hoofd') { zet('kruik' === v2 ? 'kruik' : v2, lid(tmp, hoofdM, -.01, v2 === 'kruik' ? .245 : v2 === 'bundel' ? .3 : v2 === 'zak' ? .4 : .32, 0, 0, 0, v2 === 'bundel' ? .2 : 0, v2 === 'bundel' ? .8 : .85, .8, .85), lk); }
+      if (dr.wijze === 'hoofd') { zet('kruik' === v2 ? 'kruik' : v2, lid(tmp, hoofdM, -.01, v2 === 'kruik' ? .245 : v2 === 'bundel' ? .3 : v2 === 'zak' ? .4 : v2 === 'baal' ? .38 : v2 === 'kist' ? .36 : .32, 0, 0, 0, v2 === 'bundel' ? .2 : 0, v2 === 'bundel' ? .8 : .85, .8, .85), lk); }
       else if (dr.wijze === 'schouder' && v2 === 'geen') { /* niets: gedeelde last */ }
       else if (dr.wijze === 'schouder') { const z2 = (f.stijl.rechts ? 1 : -1) * .17 * br; if (v2 === 'kruik') zet('kruik', lid(tmp, romp, -.04, .58, z2, 0, .5 * Math.sign(z2)), lk); else if (v2 === 'steen') zet('steen', lid(tmp, romp, -.02, .66, z2 * .8, 0), lk); else zet('bundel', lid(tmp, romp, -.05, .62, z2, 0, 0, .25), lk); }
-      else if (dr.wijze === 'rug') zet(v2 === 'mand' ? 'mand' : 'zak', lid(tmp, romp, -.27, .34, 0, .2, 0, 0, 1.15, 1.05, 1.1), lk);
+      else if (dr.wijze === 'rug') zet(v2 === 'mand' || v2 === 'baal' || v2 === 'kist' ? v2 : 'zak', lid(tmp, romp, -.27, .34, 0, .2, 0, 0, 1.15, 1.05, 1.1), lk);
       else if (dr.wijze === 'buik') { if (v2 === 'steen') { zet('steen', lid(tmp, romp, .22, .22, -.06, 0, 0, 0, .5, .5, .5), lk); zet('steen', lid(tmp, romp, .22, .3, .06, 0, 0, 0, .45, .45, .45), lk); } else zet(v2, lid(tmp, romp, .22, .26, 0, 0, 0, 0, .55, .55, .55), lk); }
     } else if (f.mee.includes('mand') && !p.werk && !p.last) zet('mand', lid(tmp, romp, .05, .02, -.28 * br, 0), MAND);
   }

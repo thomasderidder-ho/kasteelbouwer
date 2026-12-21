@@ -24,7 +24,7 @@ export function setIslandPalette(kleur = {}) { for (const k in PAL0) PAL[k].copy
 export const SEASON = { i: 1 };
 export const U = {
   uGen: { value: 16 }, uTime: { value: 0 }, uDetail: { value: 1 }, uSnow: { value: 999 }, uWet: { value: 0 },
-  uGrass: { value: C('#CDBB8A') }, uBloomL: { value: 0 }, uBloomZ: { value: 0 }, uFall: { value: 0 }, uBare: { value: 0 },
+  uGrass: { value: C('#CDBB8A') }, uBloomL: { value: 0 }, uBloomZ: { value: 0 }, uFall: { value: 0 }, uBare: { value: 0 }, uJong: { value: 0 },
   uWind: { value: 1 }, uCrop: { value: C('#9aa86a') }, uCropCover: { value: .6 },
   uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uSkyTop: { value: C('#93adc5') }, uSunHaze: { value: C('#ffe2b8') }, uAP: { value: 1 / 1500 }, uMist: { value: 0 }, uMistTop: { value: 6 }, uMistBank: { value: 0 }, uMistMap: { value: null }, uMistCol: { value: C('#dcd8d0') }, uBounce: { value: C('#000000') }, uAOStr: { value: 1 }, uCloud: { value: 0 },
   uFlowers: { value: 0 }, uGreenUp: { value: 0 }, uLeaf: { value: new THREE.Vector3(1, 1, 1) }, uFlowMul: { value: 1 }, uBedWater: { value: 0 }, uRain: { value: 0 },
@@ -72,7 +72,7 @@ export function makeWeerTex(w) {
 }
 const GLSL_COMMON = /* glsl */`
 varying vec3 vWP; varying vec3 vWN; varying float vMat; varying vec2 vGR; varying vec3 vAlt; varying float vBase; varying float vAO;
-uniform float uGen, uTime, uDetail, uSnow, uWet, uBloomL, uBloomZ, uFall, uBare, uFadeNear, uFadeFar, uWind;
+uniform float uGen, uTime, uDetail, uSnow, uWet, uBloomL, uBloomZ, uFall, uBare, uJong, uFadeNear, uFadeFar, uWind;
 uniform vec3 uGrass, uCrop, uSunDir, uSkyTop, uSunHaze, uBounce, uLeaf; uniform float uCropCover, uAP, uAOStr, uCloud, uFlowers, uGreenUp;
 uniform sampler2D uWeer; uniform vec2 uWeerMap; uniform float uWeerOn, uFrost;
 uniform sampler2D uKen; uniform float uKenOn;
@@ -366,9 +366,9 @@ const FOG_AP = /* glsl */`
 }
 #endif
 `;
-export function patch(material, { terrain = false, fade = null, tree = false, instGen = false, ao = false, ken = true } = {}) {
+export function patch(material, { terrain = false, fade = null, tree = false, instGen = false, ao = false, ken = true, eigen = null } = {}) {
   material.onBeforeCompile = sh => {
-    Object.assign(sh.uniforms, U, { uFadeNear: { value: fade ? fade[0] : 1e6 }, uFadeFar: { value: fade ? fade[1] : 2e6 } });
+    Object.assign(sh.uniforms, U, { uFadeNear: { value: fade ? fade[0] : 1e6 }, uFadeFar: { value: fade ? fade[1] : 2e6 } }, eigen || {});   // eigen: uniforms per materiaal (bv. de plantenkalender per soort)
     material.userData.shader = sh;
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>
@@ -416,9 +416,12 @@ export function patch(material, { terrain = false, fade = null, tree = false, in
             if (vBl.y > 0. ? nB < thr : nB > 1. - thr) { base = vCol2; m = vBl.x; } }` : ''}
           ${terrain ? 'if (uGen < vGR.x - .5 + bayer(gl_FragCoord.xy)) base = vAlt;' : ''}
           ${terrain ? 'if (uGen < vGR.x - .5 + bayer(gl_FragCoord.xy)) m = (vWN.y > .55) ? 1. : 12.;' : ''}
-          if (m > 31.5 && m < 32.5) base = mix(vec3(.43,.5,.34), base, uBloomZ);
-          if (m > 32.5 && m < 33.5) base = mix(vec3(.56,.57,.43), base, uBloomL);
-          if (m > 34.5 && m < 35.5) { vec3 fc = mix(vec3(.88, .66, .16), vec3(.74, .32, .10), smoothstep(.3, .7, vn(vWP.xz * .21))); base = mix(base, fc * (.78 + .4 * vn(vWP.xz * 2.7 + vWP.y * 1.3)), uFall * .9); }
+          // plantenkalender: niet elke plant op dezelfde dag; een trage ruis per plek verschuift bloei, uitlopen en verkleuren
+          float fz = vn(vWP.xz * .045 + 3.7) * .55, fasZ = smoothstep(fz, fz + .45, uBloomZ), fasL = smoothstep(fz, fz + .45, uBloomL), fasF = smoothstep(fz * .8, fz * .8 + .4, uFall);
+          if (m > 31.5 && m < 32.5) base = mix(vec3(.43,.5,.34), base, fasZ);
+          if (m > 32.5 && m < 33.5) base = mix(vec3(.56,.57,.43), base, fasL);
+          if (m > 34.5 && m < 35.5) { vec3 fc = mix(vec3(.88, .66, .16), vec3(.74, .32, .10), smoothstep(.3, .7, vn(vWP.xz * .21))); base = mix(base, fc * (.78 + .4 * vn(vWP.xz * 2.7 + vWP.y * 1.3)), fasF * .9); }
+          if ((m > 29.5 && m < 30.5) || (m > 34.5 && m < 35.5)) base = mix(base, base * vec3(1.08, 1.2, .8), smoothstep(fz, fz + .45, uJong) * .55);   // jong blad: licht geelgroen
           if ((m > 29.5 && m < 30.5) || (m > 31.5 && m < 33.5) || (m > 34.5 && m < 35.5)) base *= uLeaf;
           // occlusie: ingebakken per hoekpunt, plus de donkere voet van elke wand (de hoek met de grond)
           float occ = vAO;
@@ -2464,6 +2467,53 @@ export function verdor(parts, d) {
     return [{ ...p, s: p.s.map(v => v * .72), c: bruin[k % 3] }];
   });
 }
+/* plantenkalender: per soort wanneer ze bloeit, blad krijgt, jong blad toont en verkleurt. Maand 0 = begin januari, kommagetallen
+   lopen door (4,5 = half mei). Elke kromme is een rij [maand, waarde] die over de jaarwisseling terugloopt naar het begin.
+   Bronnen: algemene kennis van mediterrane fenologie (amandel bloeit feb, asfodel van winter tot april, johannesbrood in de herfst,
+   oleander de hele zomer, platanen en populieren verkleuren op verschillende momenten). Soorten zonder regel volgen het seizoen. */
+const FENO = {
+  amandel: { bloei: [[.3, 0], [1, 1], [1.8, 1], [2.6, 0]], blad: [[1.6, 0], [2.4, 1], [10.4, 1], [11.2, 0]], val: [[9.3, 0], [10.2, 1], [11.5, 1], [12.2, 0]] },
+  vijg: { blad: [[2.8, 0], [3.6, 1], [10.6, 1], [11.4, 0]], val: [[9.8, 0], [10.6, 1], [11.4, 1], [11.9, 0]] },
+  plataan: { blad: [[2.8, 0], [3.6, 1], [11.4, 1], [12.3, 0]], val: [[9.8, 0], [10.6, 1], [12.3, 1], [12.8, 0]], jong: [[3.4, 0], [4, 1], [4.8, 1], [5.5, 0]] },
+  populier: { blad: [[2.4, 0], [3, 1], [10.2, 1], [10.9, 0]], val: [[9.2, 0], [9.6, 1], [10.9, 1], [11.4, 0]], jong: [[2.8, 0], [3.3, 1], [4, 1], [4.6, 0]] },
+  esdoorn: { blad: [[2.8, 0], [3.4, 1], [10, 1], [10.8, 0]], val: [[8.9, 0], [9.5, 1], [10.8, 1], [11.3, 0]] },
+  wijnrank: { blad: [[3, 0], [3.8, 1], [10.6, 1], [11.2, 0]], val: [[9.4, 0], [10.2, 1], [11.2, 1], [11.7, 0]] },
+  granaat: { bloei: [[4.3, 0], [5, 1], [6.5, 1], [7.3, 0]], blad: [[2.6, 0], [3.3, 1], [10.4, 1], [11.2, 0]], val: [[9.6, 0], [10.3, 1], [11.2, 1], [11.7, 0]] },
+  eik: { blad: [[0, 1], [6, 1]], val: [[9.6, 0], [10.6, 1], [14.6, 1], [15.4, 0]], jong: [[3.2, 0], [3.8, 1], [4.6, 1], [5.2, 0]] },   // houdt zijn bruine blad tot de nieuwe knoppen openen
+  olijf: { bloei: [[4.2, 0], [4.7, 1], [5.1, 1], [5.5, 0]], jong: [[3.5, 0], [4.2, 1], [5.2, 1], [6, 0]] },
+  oleander: { bloei: [[4.5, 0], [5.2, 1], [8.5, 1], [9.5, 0]] },
+  tamarisk: { bloei: [[2.5, 0], [3.2, 1], [4.2, 1], [4.8, 0]] },
+  brem: { bloei: [[2.7, 0], [3.3, 1], [4.2, 1], [4.8, 0]] },
+  tijm: { bloei: [[3, 0], [3.6, 1], [5, 1], [5.5, 0]] },
+  asfodel: { bloei: [[1, 0], [1.8, 1], [3.6, 1], [4.3, 0]] },   // winterbloeier
+  ferula: { bloei: [[2.6, 0], [3.2, 1], [4, 1], [4.6, 0]] },
+  kapper: { bloei: [[4.5, 0], [5.2, 1], [7.6, 1], [8.3, 0]] },
+  kussen: { bloei: [[2.3, 0], [2.8, 1], [3.7, 1], [4.2, 0]] },
+  mirte: { bloei: [[5, 0], [5.6, 1], [6.7, 1], [7.2, 0]], jong: [[3.6, 0], [4.2, .7], [5, .7], [5.6, 0]] },
+  johannesbrood: { bloei: [[8.5, 0], [9.2, 1], [10.2, 1], [10.8, 0]], jong: [[3.6, 0], [4.2, .7], [5, .7], [5.6, 0]] },   // bloeit in de herfst
+  riet: { bloei: [[7.2, 0], [8, 1], [11.5, 1], [12.5, 0]] },   // pluimen van zomer tot in de winter
+  den: { jong: [[3.3, 0], [3.9, 1], [4.8, 1], [5.5, 0]] }, aleppoden: { jong: [[3.3, 0], [3.9, 1], [4.8, 1], [5.5, 0]] }, parasolden: { jong: [[3.5, 0], [4.1, 1], [5, 1], [5.7, 0]] },
+  steeneik: { jong: [[3.8, 0], [4.4, 1], [5.4, 1], [6, 0]] }, mastiek: { jong: [[3.6, 0], [4.2, .7], [5, .7], [5.6, 0]] }, steenlinde: { jong: [[3.4, 0], [4, .8], [4.8, .8], [5.4, 0]] },
+};
+export function kromme(P, m) {   // lineair tussen de punten, rond het jaar
+  const a = P[0][0]; let x = ((m - a) % 12 + 12) % 12 + a;
+  for (let k = 0; k < P.length; k++) { const p = P[k], q = P[k + 1] || [P[0][0] + 12, P[0][1]]; if (x >= p[0] && x <= q[0]) return q[0] > p[0] ? p[1] + (q[1] - p[1]) * (x - p[0]) / (q[0] - p[0]) : p[1]; }
+  return P[0][1];
+}
+export function fenoWaarden(soort, m, g = {}) {   // { bloei, val, kaal, jong } voor een soort in maand m; g = de seizoenswaarden als terugval
+  const f = FENO[soort] || {};
+  return { bloeiL: f.bloei ? kromme(f.bloei, m) : g.bloomL ?? 0, bloeiZ: f.bloei ? kromme(f.bloei, m) : g.bloomZ ?? 0, val: f.val ? kromme(f.val, m) : g.fall ?? 0,
+    kaal: f.blad ? 1 - kromme(f.blad, m) : g.bare ?? 0, jong: f.jong ? kromme(f.jong, m) : 0 };
+}
+export { FENO };
+let FENO_NU = null;   // laatste maand en seizoenswaarden: nieuw gebouwde bomen nemen ze meteen over
+export function fenologie(meshes, m, g, ovr) {
+  if (m != null) FENO_NU = { m, g }; if (!FENO_NU || !meshes) return;
+  const memo = {};
+  for (const me of meshes) { const u = me.userData.feno; if (!u) continue; const s = me.userData.type;
+    const v = memo[s] || (memo[s] = fenoWaarden(s, FENO_NU.m, FENO_NU.g));
+    u.uBloomL.value = ovr?.bloeiL ?? v.bloeiL; u.uBloomZ.value = ovr?.bloeiL ?? v.bloeiZ; u.uFall.value = ovr?.herfst ?? v.val; u.uBare.value = ovr?.kaal ?? v.kaal; u.uJong.value = v.jong; }
+}
 export function buildTrees(w, terr) {
   // twee detailniveaus per soort: dichtbij de volle vorm, veraf één bol per kruin. Wissel gebeurt ver genoeg (LOD_D) dat je het niet ziet,
   // en alleen als de camera een stuk verschoven is. Wat veraf staat, kost zo een kwart tot een tiende van de driehoeken.
@@ -2478,7 +2528,8 @@ export function buildTrees(w, terr) {
     const parts = verdor(boomVorm(type, key & 7) || TREE_SHAPES[type]().userData.parts, dd);
     const gHi = shape(parts), gLo = small ? shapeLo(verdor(TREE_SHAPES[type]().userData.parts, dd)) : shapeLo(parts);   // kleine planten veraf: de eenvoudige oude vorm (ze vervagen daar toch)
     const fade = [T.kussen, T.wijnrank, T.tijm, T.asfodel].includes(type) ? [140, 260] : [T.struik, T.brem, T.kapper, T.riet, T.mastiek, T.mirte, T.wegedoorn, T.ferula].includes(type) ? [260, 420] : null;
-    const mat = patch(new THREE.MeshLambertMaterial({ vertexColors: true }), { tree: true, instGen: true, fade });
+    const feno = { uBloomL: { value: 0 }, uBloomZ: { value: 0 }, uFall: { value: 0 }, uBare: { value: 0 }, uJong: { value: 0 } };   // plantenkalender: elke soort eigen bloei, bladval en jong blad
+    const mat = patch(new THREE.MeshLambertMaterial({ vertexColors: true }), { tree: true, instGen: true, fade, eigen: feno }); mat.userData.feno = feno;
     const n = list.length, M16 = new Float32Array(n * 16), COL = new Float32Array(n * 3), IGR = new Float32Array(n * 2), POS = new Float32Array(n * 2);
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
     list.forEach((t, k) => {
@@ -2494,6 +2545,7 @@ export function buildTrees(w, terr) {
     });
     const mk = g => { const m = new THREE.InstancedMesh(g, mat, n); m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3); const ig = new THREE.InstancedBufferAttribute(new Float32Array(n * 2), 2); ig.setUsage(THREE.DynamicDrawUsage); g.setAttribute('igr', ig); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.castShadow = !small; m.receiveShadow = true; m.frustumCulled = false; m.userData.type = TREES[type]; m.count = 0; return m; };
     const hi = mk(gHi), lo = mk(gLo);
+    hi.userData.feno = lo.userData.feno = feno;
     meshes.push(hi, lo); const S = { hi, lo, n, M16, COL, IGR, POS, small, gHi, mat, list }; sets.push(S);
     list.forEach((t, k) => { REF.set(t, [S, k]); });
   }
@@ -2518,6 +2570,7 @@ export function buildTrees(w, terr) {
   // één boom uit de massa halen (bv. om hem te vellen): zijn plek wordt een lege matrix; boom(t) geeft vorm, stof, kleur en stand
   meshes.verberg = t => { const r = REF.get(t); if (!r) return false; r[0].M16.fill(0, r[1] * 16, r[1] * 16 + 16); update(last || new THREE.Vector3(), true); return true; };
   meshes.boom = t => { const r = REF.get(t); if (!r) return null; const [S, k] = r; return { geo: S.gHi, mat: S.mat, col: S.COL.slice(k * 3, k * 3 + 3), m: new THREE.Matrix4().fromArray(S.M16, k * 16) }; };
+  fenologie(meshes);   // nieuwe bomen meteen in de juiste maand
   return meshes;
 }
 
@@ -3499,4 +3552,40 @@ export function buildDoorsnede(w, terr, [x0, x1, z0, z1]) {
   if (WP.length) { const gw = new THREE.BufferGeometry(); gw.setAttribute('position', new THREE.Float32BufferAttribute(WP, 3)); gw.setAttribute('normal', new THREE.Float32BufferAttribute(WN, 3));
     const mw = new THREE.Mesh(gw, new THREE.MeshLambertMaterial({ color: 0x3f7480, transparent: true, opacity: .55, depthWrite: false, side: THREE.DoubleSide })); mw.userData.kind = 'doorsnede'; grp.add(mw); }
   grp.userData.bodem = bodem; return grp;
+}
+
+/* ---------- grotten: de ingang in de rotswand ----------
+   Een boog in de wand, naar binnen toe donkerder (er valt minder licht), met een ruwe rotsrand die iets uit de wand steekt, een
+   donkere achterkant, een vloer van gruis en een paar gevallen brokken voor de ingang. Een zeegrot heeft water tot in de opening. */
+export function buildGrotten(w, terr, mat) {
+  const g = new Geo(), lijst = w.grotten || [];
+  for (const gr of lijst) {
+    let s = (gr.id * 7919 + 17) >>> 0; const R = () => { s = Math.imul(s ^ s >>> 15, 2246822507) + 0x9E3779B9 >>> 0; return (s >>> 8) / 16777216; };
+    const nx = Math.cos(gr.richting), nz = Math.sin(gr.richting), tx = -nz, tz = nx, rots = rockCol(w.geo[gr.cel]), B = gr.breed / 2, H = gr.hoog, y0 = gr.y - (gr.toegang === 'zee' ? .3 : .05);
+    // de wand ligt ongeveer op de celgrens; het binnenste van de grot zit een stuk de rots in
+    const P = (u, h, d) => [gr.x + tx * u - nx * d, y0 + h, gr.z + tz * u - nz * d];
+    const N = 12, rand = Array.from({ length: N + 1 }, (_, k) => .9 + R() * .22);
+    const omtrek = (sch, d, ruw = 1) => Array.from({ length: N + 1 }, (_, k) => { const t = k / N * Math.PI, f = ruw === 1 ? rand[k] : 1; return P(-Math.cos(t) * B * sch * f, Math.pow(Math.sin(t), .8) * H * sch * f, d); });
+    const twee = (A, Bp, Cp, D, col) => { g.quad(A, Bp, Cp, D, col, M.ROTSWAND, [0, 99], col); g.quad(A, D, Cp, Bp, col, M.ROTSWAND, [0, 99], col); };
+    // de wand kan iets voor of achter de celgrens liggen: de ingang staat daarom een stuk vóór de grens, als een uitspringende rotskap
+    // met binnenin een donkere holte die naar achter dieper wordt (lagen van licht naar bijna zwart), en buitenom rots.
+    const diep = [-1.9, -1.2, -.5, .2], lagen = diep.map((d, k) => omtrek(1 - k * .08, d)), schil = diep.map((d, k) => omtrek(1.32 - k * .06, d + .15));
+    for (let k = 0; k + 1 < lagen.length; k++) { const col = rots.clone().multiplyScalar([.5, .3, .16][k]); for (let q = 0; q < N; q++) twee(lagen[k][q], lagen[k][q + 1], lagen[k + 1][q + 1], lagen[k + 1][q], col); }
+    for (let k = 0; k + 1 < schil.length; k++) for (let q = 0; q < N; q++) twee(schil[k][q], schil[k][q + 1], schil[k + 1][q + 1], schil[k + 1][q], rots.clone().multiplyScalar(.84 + R() * .16));
+    // achterwand: bijna zwart
+    { const L = lagen[lagen.length - 1], m = P(0, H * .3, .3), col = new THREE.Color('#14100d'); for (let q = 0; q < N; q++) { g.tri(m, L[q], L[q + 1], col, M.ROTSWAND, [0, 99], col); g.tri(m, L[q + 1], L[q], col, M.ROTSWAND, [0, 99], col); } }
+    // de rand van de opening: van de holte naar de schil, ruw
+    { const binnen = lagen[0], buiten = schil[0].map(p => [p[0] + nx * .08, p[1], p[2] + nz * .08]);
+      for (let q = 0; q < N; q++) twee(binnen[q], binnen[q + 1], buiten[q + 1], buiten[q], rots.clone().multiplyScalar(.78 + R() * .15)); }
+    // de kap boven de schil sluit aan op de wand: een paar brokken bovenop zodat het een stuk rots wordt en geen schelp
+    for (let k = 0; k < 4; k++) { const u = (R() - .5) * B * 1.6, [px, py, pz] = P(u, H * 1.25 + R() * .3, -.6 - R() * .9), r = .35 + R() * .4;
+      g.prism(Array.from({ length: 6 }, (_, q) => [px + Math.cos(q * 1.047 + R()) * r, pz + Math.sin(q * 1.047 + R()) * r]), py - r * 1.2, py + r * .3, rots.clone().multiplyScalar(.85 + R() * .18), M.ROTSTOP, [0, 99], {}); }
+    // vloer: gruis, of water bij een zeegrot
+    { const fl = gr.toegang === 'zee' ? new THREE.Color('#2d4a52') : rots.clone().multiplyScalar(.45), a = P(-B * .92, .03, -1.9), b = P(B * .92, .03, -1.9), c = P(B * .7, .03, .3), d = P(-B * .7, .03, .3); twee(a, b, c, d, fl); }
+    // gevallen brokken voor de ingang
+    if (gr.toegang !== 'zee') for (let k = 0; k < 3 + Math.floor(R() * 3); k++) { const u = (R() - .5) * B * 2.6, d = -(2.3 + R() * 1.6), [px, py, pz] = P(u, 0, d), r = .18 + R() * .35, gy0 = Math.min(py, terrainY(w, terr, px, pz));
+      g.prism(Array.from({ length: 5 }, (_, q) => [px + Math.cos(q * 1.257 + R()) * r, pz + Math.sin(q * 1.257 + R()) * r]), gy0 - .1, gy0 + r * .9, rots.clone().multiplyScalar(.85 + R() * .2), M.ROTSTOP, [0, 99], {}); }
+  }
+  const m = new THREE.Mesh(g.geometry(), mat || patch(new THREE.MeshLambertMaterial({ vertexColors: true }), {}));
+  m.castShadow = false; m.receiveShadow = true; m.name = 'grotten'; m.userData.pick = 'grot'; return m;
 }

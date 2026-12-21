@@ -336,3 +336,34 @@ Verdorde bomen en boomskeletten tonen waar het water ontbreekt. Het is brandhout
   - de versheid (W.vers), het verkeer (W.verkeer) en het jaar.
 - **Wat niet bewaard wordt**: werk dat op dat moment nog bezig is, zoals een vallende boom, een stam die gezaagd of gedragen wordt, of een struik die wordt uitgetrokken. Die boom staat dan al niet meer in W.trees en zijn stronk staat er wel. Het spel geeft de klus na het laden opnieuw of boekt hem af.
 - **Ook niet bewaard**: de dorpsboom en de bouwplaatsen. Die zet het spel zelf opnieuw met `dorpsboom.zet/groei` en `bouwplaats.zet`.
+
+## Speeltestpunten: dorpsboom, grotten, beschermd bos, handel, veldmuren, gebouwen, plantenkalender (21 dec)
+
+**Dorpsboom** (`B.dorpsboom`, bouwplaats.js `maakDorpsboom`)
+- `soorten` geeft de keuze: steeneik, plataan, moerbei, johannesbrood, olijf. Elke soort heeft een eigen groeiwijze (hoogte, kruinbreedte, takhoek, knoestigheid, schors, blad, herfstkleur) en een korte `tekst` voor de keuzekaart.
+- `zet({cel, soort, leeftijd})` plant of vervangt de boom. Loofbomen volgen het seizoen.
+- `voorvertoning(soort, jaren, {breed, hoog, seizoen, schaal})` geeft een PNG (dataURL) van die soort op die leeftijd, met een mens van 1,7 m ernaast voor de schaal. Bedoeld voor de keuze bij het stichten (5, 15 en 50 jaar).
+- `plein(cel, n=19)` geeft een organische groep cellen rond de boom die vrij en vlak genoeg is voor een plein (geen zee, rots, water, strand, huis, groeve; hoogteverschil hoogstens 1 niveau).
+
+**Grotten** (`w.grotten`, world.js `grotten`; getekend in render.js `buildGrotten`)
+- Alleen in kalksteen (basalt zelden), waar een wand van minstens 2 niveaus naar land of zee afvalt. Een kalkrijk eiland krijgt er meer, aan de kust en landinwaarts, minstens 14 cellen uit elkaar.
+- Velden: `{id, cel, voor, soort: 'kust'|'land', toegang: 'land'|'zee', grootte, richting, x, z, y, breed, hoog, water, bewoonbaar}`. `voor` is de cel voor de ingang; `water` = druppelwater of een plas; `bewoonbaar` = droog en over land bereikbaar.
+- In beeld: een overhangende rotsboog met donkere diepte, puin en een grind- of watervloer.
+
+**Beschermd bos** (`B.bos.zet(id, cellen)`, `B.bos.weg(id, ookGroei)`; groei.js `bos(cellen, aan)`)
+- Bomen in het bos groeien groter (tot 1,25 × de gewone maat), worden na 60 jaar 'oud' (knoestige vorm) en leven langer; het bos zaait zich dichter in.
+- In beeld: steenmannetjes met een gewitte topsteen langs de rand, een pad van de ene rand naar de andere, en een kapelletje (eikonostasi) bij de ingang. `zet` geeft `{rand, pad, ingang}`.
+
+**Handel** (`B.kraam.zet(id, {cel, richting, kleur, waren, soort: 'kraam'|'kleed'})`, `weg`, `alle`, `info`)
+- Kraam met gestreepte luifel in de kleur van de handelaar, tafel met kleed en waren (stof, kruiken, manden, kruiden, zout, zaad, lavendel, koren, gereedschap), kist en baal. 'kleed' = waren op een doek op de grond met een parasol.
+- figuur.js: rol `handelaar`; lasten `baal` en `kist` (op de rug).
+
+**Veldmuren**: veldmuur, omheining en tuinmuur rond een vlak volgen nu de buitenrand van de cellen als één rechtgetrokken lijn met een poortopening (`poort`, anders de dichtstbijzijnde weg of het huis). Geen sterpatronen meer.
+
+**Gebouwen**: muren in de steen van de plek (gesteente van de cel), plat leemdak met borstwering, uitstekende balkkoppen en schouw. Klaar: deur in een eigen kleur, gewitte latei, drempel, luik, stenen bank; graanschuur met steunberen.
+
+**Plantenkalender** (render.js `FENO`, `fenologie`, `fenoWaarden`)
+- Elke soort heeft eigen krommen over het jaar voor bloei, blad (kaal of niet), jong blad (licht geelgroen) en herfstkleur. Voorbeelden: amandel bloeit in februari op het kale hout; asfodel van januari tot april; brem, tijm en tamarisk in het voorjaar; olijf kort in mei; oleander de hele zomer; johannesbrood in de herfst; riet met pluimen van augustus tot in de winter. Populier en esdoorn kleuren vroeger dan plataan en wijnrank; de eik houdt zijn bruine blad tot de lente (marcescent). Dennen en steeneik krijgen jonge scheuten in het voorjaar.
+- Binnen één soort begint niet elke boom tegelijk: een ruisveld over het eiland verschuift het moment een beetje.
+- De maand komt uit de lopende jaartijd (`state.yt`), dus het beeld verandert traag mee, ook binnen een seizoen. De proefscène-schuiven (bloesem, herfstkleur, kaal) gaan voor.
+- Bron: algemene kennis van mediterrane fenologie, geen veldmetingen; de data zijn bij benadering.

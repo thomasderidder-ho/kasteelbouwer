@@ -80,7 +80,54 @@ export function maakBouwplaatsen({ THREE, V, W, terr, scene, mat }) {
   }
 
   /* ---------- de regels per soort ---------- */
-  const lijnVan = p => p.lijn ? p.lijn : (p.cellen || [p.cel]).map(c => [W.cx(c), W.cz(c)]);
+  /* een muur rond een vlak (akker, weide, tuin): langs de buitenrand van de cellen, niet door hun middens (dat gaf sterren rond een
+     zeshoekig veld). De zeshoekige rand wordt rechtgetrokken tot een paar rechte stukken, zoals een echte veldmuur loopt; waar de
+     poort komt (p.poort: cel of {x,z}, anders de kant naar het dichtste pad of huis) blijft een opening van ongeveer 1,6 m. */
+  function randLijn(p, cellen) {
+    const S = new Set(cellen), Rr = 1.732, key = (x, z) => Math.round(x * 4) + ',' + Math.round(z * 4), pt = new Map(), buur = new Map();
+    const hoek = (c, q) => V.cornerXZ ? V.cornerXZ(W.cx(c) + Rr * Math.cos((30 + 60 * q) * Math.PI / 180), W.cz(c) + Rr * Math.sin((30 + 60 * q) * Math.PI / 180)) : [W.cx(c) + Rr * Math.cos((30 + 60 * q) * Math.PI / 180), W.cz(c) + Rr * Math.sin((30 + 60 * q) * Math.PI / 180)];
+    for (const c of cellen) { const H = Array.from({ length: 6 }, (_, q) => hoek(c, q));
+      for (const j of W.nb[c]) { if (S.has(j)) continue; const jx = (W.cx(c) + W.cx(j)) / 2, jz = (W.cz(c) + W.cz(j)) / 2;
+        let bq = 0, bd = 1e9; for (let q = 0; q < 6; q++) { const A = H[q], B = H[(q + 1) % 6], d = ((A[0] + B[0]) / 2 - jx) ** 2 + ((A[1] + B[1]) / 2 - jz) ** 2; if (d < bd) { bd = d; bq = q; } }
+        const A = H[bq], B = H[(bq + 1) % 6], ka = key(...A), kb = key(...B); pt.set(ka, A); pt.set(kb, B);
+        (buur.get(ka) || buur.set(ka, []).get(ka)).push(kb); (buur.get(kb) || buur.set(kb, []).get(kb)).push(ka); } }
+    if (!pt.size) return null;
+    // de randen aan elkaar rijgen tot lussen, de langste is de buitenrand
+    const gezien = new Set(); let beste = [];
+    for (const k0 of pt.keys()) { if (gezien.has(k0)) continue; const lus = [k0]; gezien.add(k0); let vorig = null, cur = k0;
+      for (;;) { const nx = (buur.get(cur) || []).find(k => k !== vorig && !gezien.has(k)); if (!nx) break; lus.push(nx); gezien.add(nx); vorig = cur; cur = nx; }
+      if (lus.length > beste.length) beste = lus; }
+    let P = beste.map(k => pt.get(k));
+    // rechttrekken (Douglas-Peucker op de gesloten lus, ±1 m)
+    const dp = (A, tol) => { if (A.length < 3) return A; const [ax, az] = A[0], [bx, bz] = A[A.length - 1], L = Math.hypot(bx - ax, bz - az) || 1; let bi = 0, bd = 0;
+      for (let k = 1; k < A.length - 1; k++) { const d = Math.abs((bx - ax) * (az - A[k][1]) - (ax - A[k][0]) * (bz - az)) / L; if (d > bd) { bd = d; bi = k; } }
+      return bd > tol ? [...dp(A.slice(0, bi + 1), tol).slice(0, -1), ...dp(A.slice(bi), tol)] : [A[0], A[A.length - 1]]; };
+    const far = P.reduce((b2, q, k) => Math.hypot(q[0] - P[0][0], q[1] - P[0][1]) > Math.hypot(P[b2][0] - P[0][0], P[b2][1] - P[0][1]) ? k : b2, 0);
+    P = [...dp(P.slice(0, far + 1), 1.0).slice(0, -1), ...dp([...P.slice(far), P[0]], 1.0).slice(0, -1)];
+    // de poort: op het stuk dat het dichtst bij p.poort ligt (of het dichtste huis/pad/plein)
+    let doel = p.poort != null ? (typeof p.poort === 'number' ? [W.cx(p.poort), W.cz(p.poort)] : [p.poort.x, p.poort.z]) : null;
+    if (!doel) { let bd = 1e9; for (const c of cellen) for (const j of W.nb[c]) if (!S.has(j) && [K.PAD, K.HUIS, K.PLEIN, K.HOF].includes(W.kind[j])) { const d = 0; if (d < bd) { bd = d; doel = [W.cx(j), W.cz(j)]; } } }
+    if (!doel) doel = [W.cx(cellen[0]) + 50, W.cz(cellen[0])];
+    let bk = 0, bdd = 1e9; for (let k = 0; k < P.length; k++) { const A = P[k], B = P[(k + 1) % P.length], d = Math.hypot((A[0] + B[0]) / 2 - doel[0], (A[1] + B[1]) / 2 - doel[1]); if (d < bdd && Math.hypot(B[0] - A[0], B[1] - A[1]) > 2) { bdd = d; bk = k; } }
+    const A = P[bk], B = P[(bk + 1) % P.length], L = Math.hypot(B[0] - A[0], B[1] - A[1]), t0 = .5 - .8 / L, t1 = .5 + .8 / L;
+    const G0 = [A[0] + (B[0] - A[0]) * t0, A[1] + (B[1] - A[1]) * t0], G1 = [A[0] + (B[0] - A[0]) * t1, A[1] + (B[1] - A[1]) * t1];
+    const uit = [G1]; for (let k = 1; k <= P.length; k++) uit.push(P[(bk + k) % P.length]); uit.push(G0);
+    return uit;
+  }
+  const isVlak = cellen => cellen && cellen.length >= 4 && cellen.some(c => W.nb[c].filter(j => cellen.includes(j)).length >= 3);
+  // een rij cellen die niet op volgorde staat (bv. een ring rond een veld): op volgorde leggen door telkens naar een buur te stappen
+  function opVolgorde(cellen) {
+    if (cellen.length < 3 || cellen.every((c, k) => k === 0 || W.nb[c].includes(cellen[k - 1]))) return cellen;
+    const S = new Set(cellen), rij = [cellen[0]], gezien = new Set(rij);
+    while (rij.length < cellen.length) { const c = rij[rij.length - 1], j = W.nb[c].find(q => S.has(q) && !gezien.has(q)); if (j == null) break; rij.push(j); gezien.add(j); }
+    if (rij.length < cellen.length) return cellen;
+    if (W.nb[rij[rij.length - 1]].includes(rij[0])) rij.push(rij[0]);   // een gesloten ring
+    return rij;
+  }
+  const RAND = new Map();
+  const lijnVan = p => { if (p.lijn) return p.lijn;
+    if (['veldmuur', 'omheining', 'tuinmuur'].includes(p.soort) && (p.vlak || isVlak(p.cellen))) { const c = p.vlak || p.cellen, k = p.soort + c.join('.') + JSON.stringify(p.poort ?? null); if (!RAND.has(k)) RAND.set(k, randLijn(p, c)); const r = RAND.get(k); if (r) return r; }
+    return opVolgorde(p.cellen || [p.cel]).map(c => [W.cx(c), W.cz(c)]); };
   const middenVan = p => { if (p.cel != null) return [W.cx(p.cel), W.cz(p.cel)]; const L = lijnVan(p); let x = 0, z = 0; for (const q of L) { x += q[0]; z += q[1]; } return [x / L.length, z / L.length]; };
   const MUUR = { tuinmuur: { H: 1.6, dik: .55, kroon: 1 }, veldmuur: { H: .95, dik: .7, kroon: 1 }, stadsmuur: { H: 2.3, dik: .95, kroon: 1, steiger: 1 }, kade: { H: 1.3, dik: 1, kroon: 1 }, terras: { H: 1.2, dik: .7, kroon: 1 } };
   function teken(p) {
@@ -199,7 +246,7 @@ export function maakBouwplaatsen({ THREE, V, W, terr, scene, mat }) {
         const lagen = Math.ceil(fm * 9); for (let l = 0; l < lagen; l++) for (let k = 0; k < 12; k++) { const a = (k + (l % 2) * .5) / 12 * 6.283; if (k === 0 && l < 4) continue; g.box(mx + Math.cos(a) * 1.5, mz + Math.sin(a) * 1.5, y + l * .29 - .1, y + l * .29 + .27, .8, .5, a + Math.PI / 2, KL.raap.clone().multiplyScalar(.85 + R() * .2), M.DROOG, [0, 99]); }
         if (v > .1 && v < 1) steiger(g, ...P(-1.6, -1.9), ...P(1.6, -1.9), Math.max(.6, fm * 2.6), [-sa, ca].map(q => -q));
       } else {
-        const lagen = Math.round(H / .32), nl = Math.ceil(fm * lagen), wcol = S === 'stortbak' ? KL.steen : KL.raap;
+        const lagen = Math.round(H / .32), nl = Math.ceil(fm * lagen), cel0 = p.cel ?? V.heightAt(W, terr, mx, mz).i, steenLok = (V.rockCol ? V.rockCol(W.geo[cel0]) : KL.raap.clone()).lerp(C('#c9b48e'), .35), wcol = S === 'stortbak' ? KL.steen : steenLok;   // steen van de plek zelf, iets warmer
         for (let k = 0; k < 4; k++) {
           const [ax, az] = hoeken[k], [bx, bz] = hoeken[(k + 1) % 4], L = Math.hypot(bx - ax, bz - az), a2 = Math.atan2(bz - az, bx - ax), n = Math.max(2, Math.round(L / .65));
           for (let l = 0; l < nl; l++) { const yy = y - .2 + l * .32, h = l * .32;
@@ -219,7 +266,20 @@ export function maakBouwplaatsen({ THREE, V, W, terr, scene, mat }) {
           if (fdak > .45) g.box(mx, mz, y + H + .15, y + H + .25, fw + .3, fd + .3, an, KL.riet, M.LEEMDAK, [0, 99]);
           if (fdak > .75) { if (S === 'graanschuur') { const roof = PAL.dak; g.ref = [mx, y, mz]; const A = P(-fw / 2 - .3, -fd / 2 - .3), B = P(fw / 2 + .3, -fd / 2 - .3), Cc = P(fw / 2 + .3, fd / 2 + .3), D = P(-fw / 2 - .3, fd / 2 + .3), E = P(-fw / 2 - .3, 0), F = P(fw / 2 + .3, 0), yr = y + H + .25, yt = yr + 1.3;
               g.quad([A[0], yr, A[1]], [B[0], yr, B[1]], [F[0], yt, F[1]], [E[0], yt, E[1]], roof, M.LEEMDAK, [0, 99], roof, yr); g.quad([D[0], yr, D[1]], [Cc[0], yr, Cc[1]], [F[0], yt, F[1]], [E[0], yt, E[1]], roof, M.LEEMDAK, [0, 99], roof, yr); g.ref = null; }
-            else g.box(mx, mz, y + H + .25, y + H + .45, fw + .25, fd + .25, an, PAL.dak.clone().lerp(KL.leem, .4), M.LEEMDAK, [0, 99]); }
+            else { // plat dak van aangestampte leem op balken: de balkkoppen steken uit de gevel, een lage borstwering, een schoorsteen
+              const leem = PAL.dak.clone().lerp(KL.leem, .55);
+              g.box(mx, mz, y + H + .25, y + H + .45, fw + .35, fd + .35, an, leem, M.LEEMDAK, [0, 99]);
+              for (const [u0, w0, u1, w1] of [[-fw / 2 - .17, -fd / 2 - .17, fw / 2 + .17, -fd / 2 - .17], [fw / 2 + .17, -fd / 2 - .17, fw / 2 + .17, fd / 2 + .17], [fw / 2 + .17, fd / 2 + .17, -fw / 2 - .17, fd / 2 + .17], [-fw / 2 - .17, fd / 2 + .17, -fw / 2 - .17, -fd / 2 - .17]]) {
+                const A = P(u0, w0), B = P(u1, w1); g.box((A[0] + B[0]) / 2, (A[1] + B[1]) / 2, y + H + .45, y + H + .62, Math.hypot(B[0] - A[0], B[1] - A[1]) + .1, .16, Math.atan2(B[1] - A[1], B[0] - A[0]), leem.clone().multiplyScalar(.93), M.LEEMDAK, [0, 99]); }
+              for (let q = 0; q < 6; q++) { const u = -fw / 2 + .45 + q * (fw - .9) / 5; for (const sd of [-1, 1]) { const A = P(u, sd * (fd / 2 + .42)); g.box(A[0], A[1], y + H + .02, y + H + .2, .17, .3, an + Math.PI / 2, KL.hout.clone().multiplyScalar(.85 + R() * .2), M.HOUT, [0, 99]); } }
+              if (S === 'huis') { const [cx2, cz2] = P(fw / 2 - .55, fd / 2 - .5); g.box(cx2, cz2, y + H + .45, y + H + 1.25, .5, .5, an, wcol.clone().multiplyScalar(.95), M.DROOG, [0, 99]); g.box(cx2, cz2, y + H + 1.25, y + H + 1.32, .62, .62, an, KL.steen, M.DROOG, [0, 99]); }
+            } }
+        }
+        // af: een houten deur in de opening, een luik voor het raam, een stenen bank naast de deur, gekalkte omlijsting
+        if (v >= .999 && S !== 'stortbak') { const deurK = C(['#6b4a30', '#4f5e6e', '#6e5a3a', '#5a6a4a'][Math.floor(hh(p.id * 13) * 4)]);
+          { const [x, z] = P(0, -fd / 2 + .12); g.box(x, z, y - .05, y + 1.8, .86, .07, an, deurK, M.HOUT, [0, 99]); const [x2, z2] = P(0, -fd / 2 - .02); g.box(x2, z2, y + 1.8, y + 1.86, 1.15, .12, an, KL.kalk, M.PLEISTER, [0, 99]); g.box(x2, z2, y - .1, y + .04, 1.1, .45, an, KL.steen, M.DROOG, [0, 99]); }
+          if (S === 'huis') { const [x, z] = P(fw / 2 - .1, 0); g.box(x, z, y + 1.15, y + 1.7, .07, .6, an, deurK.clone().multiplyScalar(1.1), M.HOUT, [0, 99]); const [bx2, bz2] = P(-fw / 2 + .7, -fd / 2 - .45); g.box(bx2, bz2, y - .1, y + .42, 1.2, .42, an, wcol.clone().multiplyScalar(.9), M.DROOG, [0, 99]); g.box(bx2, bz2, y + .42, y + .48, 1.25, .48, an, KL.steen, M.DROOG, [0, 99]); }
+          if (S === 'graanschuur') for (const u of [-fw / 2 - .25, fw / 2 + .25]) { const [x, z] = P(u, -fd / 2 + .6); g.box(x, z, y - .1, y + H * .7, .5, .7, an, wcol.clone().multiplyScalar(.9), M.DROOG, [0, 99]); }   // steunberen
         }
         if (fpl > 0 && (p.kunde == null || ri === 'pleister')) {   // pleister: de muren worden laag na laag gepleisterd (alleen wie pleisteren kent; zonder kunde-gegeven zoals vroeger); kalk = gemetseld met zichtbare voegen
           const ph = (S === 'stortbak' ? H : H) * fpl;
@@ -274,7 +334,6 @@ export function maakDorpsboom({ THREE, V, W, terr, scene, mat }) {
   let mesh = null, staat = null;
   const gy = (x, z) => V.terrainY(W, terr, x, z);
   function rng(seed) { let a = seed >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
-  const maten = a => ({ H: .5 + 9 * (1 - Math.exp(-((a / 14) ** 1.5))), rc: .2 + 4.4 * (1 - Math.exp(-((a / 13) ** 1.5))), d: .03 + .9 * (1 - Math.exp(-a / 30)) });
   // een tak of stam als zeskantige kegel tussen twee punten
   function tak(g, A, B, r0, r1, col) {
     const dx = B[0] - A[0], dy = B[1] - A[1], dz = B[2] - A[2], L = Math.hypot(dx, dy, dz) || 1e-6;
@@ -298,25 +357,94 @@ export function maakDorpsboom({ THREE, V, W, terr, scene, mat }) {
     for (const [a, b, c] of ICO.f) { const cc = col.clone().multiplyScalar(.86 + R() * .22 + (ICO.v[a][1] + 1) * .06); g.tri(P(a), P(c), P(b), cc, M.LOOF, [0, 99], cc, y - ry); }
     g.ref = null;
   }
+  /* de soorten: elk zijn eigen groei en karakter. H/rc = hoogte en kroonstraal op 60 jaar (m), tau = jaren tot ~2/3 daarvan, stam = hoogte
+     van de eerste vertakking (deel van H), arm = aantal hoofdtakken, hoek = hoe ver ze uitwaaieren (0 rechtop .. 1 horizontaal), op = hoe
+     sterk de takken naar boven buigen, diep = vertakkingsdiepte, klomp = grootte van een bladklomp (deel van rc), dicht = kans op een klomp
+     per takeinde, kronkel = hoe grillig stam en takken lopen, val = bladverliezend (kaal in de winter), knot = geknot (moerbei) */
+  const SOORT = {
+    steeneik: { naam: 'steeneik', H: 12, rc: 6.5, tau: 26, stam: .22, arm: 4, hoek: .62, op: .25, diep: 3, klomp: .27, dicht: .82, kronkel: .35,
+      bark: ['#4b443c', '#3f3933'], blad: ['#4b5d38', '#516435', '#465833'], tekst: 'altijd groen, donker en dicht; breed en laag, geeft het hele jaar schaduw' },
+    plataan: { naam: 'plataan', H: 19, rc: 8.5, tau: 18, stam: .3, arm: 4, hoek: .45, op: .45, diep: 3, klomp: .32, dicht: .72, kronkel: .2, val: 1, vlek: 1,
+      bark: ['#b9b08e', '#8f8a6a', '#d8d2b8', '#7c7a5e'], blad: ['#6f8a45', '#7a944c', '#66803f'], herfst: ['#b59a4a', '#a8823e', '#c4a65a'], tekst: 'snel en hoog, gevlekte schors; breed bladerdak in de zomer, kaal in de winter: zon op het plein' },
+    moerbei: { naam: 'moerbei', H: 8, rc: 6, tau: 16, stam: .28, arm: 5, hoek: .72, op: .15, diep: 2, klomp: .3, dicht: .8, kronkel: .45, val: 1, knot: 1,
+      bark: ['#7a6650', '#6b5844'], blad: ['#6e8f3f', '#79994a', '#66863a'], herfst: ['#c9b04a', '#d1b952', '#b89c3e'], tekst: 'laag en breed, vaak geknot; vruchten en blad voor de zijderups, kaal in de winter' },
+    johannesbrood: { naam: 'johannesbrood', H: 9, rc: 6, tau: 30, stam: .14, arm: 3, hoek: .7, op: .1, diep: 3, klomp: .33, dicht: .85, kronkel: .4, laag: 1,
+      bark: ['#6a5a4c', '#5d4f43'], blad: ['#486a34', '#507339', '#436231'], tekst: 'traag, laag en koepelvormig tot op de grond; peulen voor mens en dier, altijd groen' },
+    olijf: { naam: 'olijf', H: 7, rc: 4.8, tau: 34, stam: .25, arm: 3, hoek: .55, op: .3, diep: 3, klomp: .24, dicht: .7, kronkel: .8, getwist: 1,
+      bark: ['#7a7366', '#6b6559', '#857d6e'], blad: ['#8a9a78', '#94a383', '#82926f'], tekst: 'traag en knoestig, wordt eeuwen oud; zilvergrijs, ijl bladerdak, olie en schaduw' },
+  };
+  const maten = (a, S) => { const f = 1 - Math.exp(-((Math.max(.3, a) / S.tau) ** 1.25)), f60 = 1 - Math.exp(-((60 / S.tau) ** 1.25));
+    return { H: .6 + (S.H - .6) * f / f60, rc: .2 + (S.rc - .2) * f / f60, d: .035 + (S.H / 13) * .85 * (1 - Math.exp(-a / (S.tau * 1.3))) }; };
+  // de boom zelf: stam, hoofdtakken die zich splitsen, bladklompen aan de takeinden met open plekken ertussen (de kruin is ijl genoeg om
+  // takken en hemel door te zien). Elke boom kiest zijn eigen vertakking uit zijn zaad; seizoen: 0 lente, 1 zomer, 2 herfst, 3 winter.
+  function boom(g, x, y, z, S, a, seizoen, R) {
+    const { H, rc, d } = maten(a, S), pick = A => C(A[Math.floor(R() * A.length) % A.length]);
+    const bark = S.bark.map(C), schors = () => S.vlek ? bark[Math.floor(R() * bark.length)] : bark[0].clone().lerp(bark[1], R()).multiplyScalar(a > 40 ? .88 : 1);
+    const kaal = S.val && seizoen === 3, herfst = S.val && seizoen === 2;
+    const bladK = () => herfst ? pick(S.herfst) : pick(S.blad);
+    const lean = (R() - .5) * .22, la = R() * 6.283;
+    const jong = a < 4;
+    const stamH = Math.max(.5, H * S.stam * (jong ? 1.6 : 1));
+    // de stam: in stukken, zodat hij kan kronkelen (olijf: getwist en bij oude bomen gespleten in twee of drie strengen)
+    const strengen = S.getwist && a > 25 ? 2 + (R() < .4 ? 1 : 0) : 1, toppen = [];
+    for (let st = 0; st < strengen; st++) {
+      const off = strengen > 1 ? st / strengen * 6.283 + R() * .4 : 0, ro = strengen > 1 ? d * .38 : 0;
+      let P = [x + Math.cos(off) * ro, y - .25, z + Math.sin(off) * ro], r = d * (strengen > 1 ? .4 : .62);
+      const n = jong ? 2 : 4;
+      for (let k = 1; k <= n; k++) {
+        const t = k / n, kr = S.kronkel * (jong ? .2 : 1), tw = S.getwist ? off + t * 2.4 : la;
+        const Q = [x + Math.cos(la) * lean * stamH * t + Math.cos(tw + k) * kr * d * 1.4 + Math.cos(off) * ro * (1 - t * .6), y + stamH * t, z + Math.sin(la) * lean * stamH * t + Math.sin(tw + k) * kr * d * 1.4 + Math.sin(off) * ro * (1 - t * .6)];
+        const r1 = r * (1 - .12 * t); tak(g, P, Q, r, r1, schors()); P = Q; r = r1; }
+      toppen.push([P, r]);
+    }
+    // voet: wortelaanzet bij oude bomen
+    if (a > 20) for (let k = 0; k < 5; k++) { const an = la + k * 1.26 + R() * .4, L = d * (1 + R()); tak(g, [x + Math.cos(an) * L, y - .15, z + Math.sin(an) * L], [x, y + d * .9, z], d * .18, d * .36, bark[0].clone().multiplyScalar(.9)); }
+    // takken: recursief; elk einde krijgt (met kans dicht) een bladklomp
+    const eind = [];
+    function tak2(P, dir, len, r, diep) {
+      const Q = [P[0] + dir[0] * len, P[1] + dir[1] * len, P[2] + dir[2] * len];
+      tak(g, P, Q, r, r * .62, schors());
+      if (diep <= 0 || r < .012) { eind.push([Q, len]); return; }
+      const n = diep === S.diep && S.knot ? 4 + Math.floor(R() * 3) : 2 + (R() < .35 ? 1 : 0);
+      for (let k = 0; k < n; k++) {
+        const an = Math.atan2(dir[2], dir[0]) + (k - (n - 1) / 2) * (1.1 + R() * .5) + (R() - .5) * .6;
+        const hor = Math.hypot(dir[0], dir[2]), up = Math.min(.95, Math.max(-.2, dir[1] * .7 + S.op * .5 + (R() - .4) * .3));
+        const h2 = Math.sqrt(Math.max(.05, 1 - up * up)) * (hor > .05 ? 1 : 1), nd = [Math.cos(an) * h2, up, Math.sin(an) * h2];
+        tak2(Q, nd, len * (.62 + R() * .2), r * .62, diep - 1);
+      }
+    }
+    const diep = jong ? 1 : a < 12 ? 2 : S.diep;
+    for (const [T0, r0] of toppen) {
+      const n = strengen > 1 ? 2 : (jong ? 3 : S.arm + (R() < .4 ? 1 : 0));
+      for (let k = 0; k < n; k++) {
+        const an = la + k / n * 6.283 + (R() - .5) * .9, hk = S.hoek * (.8 + R() * .4), up = Math.cos(hk * Math.PI / 2) * .9 + .1;
+        const h2 = Math.sqrt(Math.max(.05, 1 - up * up));
+        const len = Math.max(.3, (S.laag ? rc * .72 : rc * .62) * (.8 + R() * .35)) * (jong ? .8 : 1) / (diep > 2 ? 1.6 : diep > 1 ? 1.3 : 1);
+        // de hoofdtak start iets onder de top (zo wordt de stam een vork en geen bezem)
+        const P0 = [T0[0], T0[1] - R() * stamH * .15, T0[2]];
+        tak2(P0, [Math.cos(an) * h2, up, Math.sin(an) * h2], len, r0 * .7, diep - 1);
+      }
+      if (S.knot && a > 8) for (let k = 0; k < 6; k++) { const an = R() * 6.283; g.ref = null; bol(g, T0[0] + Math.cos(an) * r0, T0[1] + R() * .2, T0[2] + Math.sin(an) * r0, r0 * .7, r0 * .6, r0 * .7, bark[0].clone().multiplyScalar(.85), R); }   // de knobbelige knotkop
+    }
+    // bladklompen: open kruin, met ruimte tussen de klompen; jong boompje: een paar kleine bosjes
+    if (!kaal) for (const [Q, len] of eind) {
+      if (R() > S.dicht) continue;
+      const s0 = Math.max(.22, rc * S.klomp * (.75 + R() * .5)) * (jong ? .7 : 1), plat = S.laag ? .7 : .62;
+      const kl = bladK();
+      bol(g, Q[0], Q[1] + s0 * .2, Q[2], s0, s0 * plat, s0, kl, R);
+      if (!jong && R() < .55) { const an = R() * 6.283, s1 = s0 * (.55 + R() * .25); bol(g, Q[0] + Math.cos(an) * s0 * .8, Q[1] + s0 * (R() - .2) * .5, Q[2] + Math.sin(an) * s0 * .8, s1, s1 * plat, s1, kl.clone().multiplyScalar(.93 + R() * .12), R); }
+    }
+    else if (S.val && R() < .3) { /* winter: enkele verdroogde bladeren blijven hangen */ }
+    // johannesbrood: oude bomen hangen tot op de grond
+    if (S.laag && !jong && a > 15) for (let k = 0; k < 5; k++) { const an = la + k / 5 * 6.283 + R() * .5, rr = rc * (.78 + R() * .15), s1 = rc * .2; bol(g, x + Math.cos(an) * rr, y + s1 * .9, z + Math.sin(an) * rr, s1, s1 * .75, s1, bladK().multiplyScalar(.9), R); }
+    return { H, rc, d, stamH };
+  }
   function teken() {
     if (mesh) { scene.remove(mesh); mesh.geometry.dispose(); mesh = null; }
     if (!staat) return;
-    const a = Math.max(0, staat.leeftijd), c = staat.cel, R = rng(c * 9301 + 49297), g = new Geo();
-    const x = W.cx(c) + (R() - .5) * .6, z = W.cz(c) + (R() - .5) * .6, y = gy(x, z), { H, rc, d } = maten(a);
-    const schors = C('#5d5246').multiplyScalar(a > 35 ? .8 : 1), blad = C('#4a5a33').lerp(C('#5f6a3c'), R() * .5), steen = PAL.rots.clone();
-    const lean = (R() - .5) * .25, la = R() * 6.283, kx = Math.cos(la) * lean, kz = Math.sin(la) * lean;
-    const th = Math.min(2.4, .25 + a * .22) * (H / (H + .6)), kruinY = y + Math.max(th, H - rc * 1.25);
-    // stam (en vanaf 35 jaar twee of drie zware armen)
-    const voetP = [x, y - .2, z], kop = [x + kx * th, y + th, z + kz * th];
-    tak(g, voetP, kop, d * .62, d * .45, schors);
-    const armen = a >= 35 ? 2 + (R() < .5 ? 1 : 0) : a >= 6 ? 3 : 0;
-    for (let k = 0; k < armen; k++) { const an = la + k / armen * 6.283 + R() * .6, rr = rc * (a >= 35 ? .55 : .4); tak(g, kop, [kop[0] + Math.cos(an) * rr, kruinY + (R() - .2) * rc * .3, kop[2] + Math.sin(an) * rr], d * (a >= 35 ? .38 : .25), d * .12, schors); }
-    // de kruin: één bol bij een jong boompje, later een brede koepel van vijf tot negen bollen
-    const nb = a < 3 ? 1 : a < 8 ? 3 : Math.min(9, 5 + Math.floor(a / 15));
-    const kmx = kop[0], kmz = kop[2], kh = Math.max(.25, rc * .78);
-    bol(g, kmx, kruinY + kh * .25, kmz, rc * .8, kh, rc * .8, blad, R);
-    for (let k = 1; k < nb; k++) { const an = k / (nb - 1) * 6.283 + R() * .5, r = rc * (.45 + R() * .2), s = rc * (.45 + R() * .15);
-      bol(g, kmx + Math.cos(an) * r, kruinY + (R() - .3) * kh * .5, kmz + Math.sin(an) * r, s, s * .75, s, blad.clone().multiplyScalar(.92 + R() * .14), R); }
+    const a = Math.max(0, staat.leeftijd), c = staat.cel, S = SOORT[staat.soort] || SOORT.steeneik, R = rng(c * 9301 + 49297 + staat.soort.length * 7919), g = new Geo();
+    const x = W.cx(c) + (R() - .5) * .6, z = W.cz(c) + (R() - .5) * .6, y = gy(x, z), steen = PAL.rots.clone();
+    const { H, rc, d } = boom(g, x, y, z, S, a, V.SEASON?.i ?? 1, R); staat.seizoen = V.SEASON?.i ?? 1;
     // jong: een steunpaal met een touwtje
     if (a < 4) { const px = x + .22, pz = z + .1; g.box(px, pz, y - .2, y + Math.min(1.3, H * .9), .05, .05, 0, PAL.hout, M.HOUT, [0, 99]); g.box((x + px) / 2, (z + pz) / 2, y + H * .45, y + H * .45 + .03, .24, .03, Math.atan2(pz - z, px - x), C('#e8dcc0'), M.HOUT, [0, 99]); }
     // de kring stenen: klein en los bij een jong boompje, een zitrand met dekstenen vanaf tien jaar
@@ -332,9 +460,147 @@ export function maakDorpsboom({ THREE, V, W, terr, scene, mat }) {
     staat.info = { cel: c, leeftijd: a, hoogte: H, kroon: rc, x, z };
   }
   return {
-    zet(o) { staat = { cel: o.cel, geplant: o.geplant ?? 0, leeftijd: o.leeftijd ?? 0 }; teken(); return staat.info; },
+    zet(o) { staat = { cel: o.cel, soort: SOORT[o.soort] ? o.soort : 'steeneik', geplant: o.geplant ?? 0, leeftijd: o.leeftijd ?? 0 }; teken(); return staat.info; },
+    // het seizoen veranderde: bladverliezers opnieuw tekenen (herfstkleur, kaal in de winter)
+    seizoen() { if (staat && SOORT[staat.soort].val && staat.seizoen !== (V.SEASON?.i ?? 1)) teken(); },
+    soorten: Object.fromEntries(Object.entries(SOORT).map(([k, S]) => [k, { naam: S.naam, tekst: S.tekst, val: !!S.val, hoogte60: S.H, kroon60: S.rc }])),
+    // voorbeeld(soort, leeftijd, seizoen) → THREE.Mesh van de boom alleen (zonder zitrand), voet op (0,0,0); voor een voorvertoning
+    voorbeeld(soort, a, seiz = 1, zaad = 1) { const S = SOORT[soort] || SOORT.steeneik, g = new Geo(), R = rng(zaad * 9301 + 49297 + soort.length * 7919);
+      const m = boom(g, 0, 0, 0, S, a, seiz, R); const me = new THREE.Mesh(g.geometry(), mat); me.userData.maat = m; return me; },
+    /* plein(cel, n) → cellen: een dorpsplein met een organische vorm rond de boom. Groeit vanuit cel naar vlakke, bebouwbare buren
+       (helling en hoogteverschil tellen zwaar, wat ruis maakt de rand grillig); n = aantal cellen (standaard 19). */
+    plein(cel, n = 19) { const in_ = new Set([cel]), lev0 = W.lev[cel], R = rng(cel * 31 + 7), ruis = new Map(), rz = j => { if (!ruis.has(j)) ruis.set(j, R()); return ruis.get(j); };
+      const ok = j => j >= 0 && ![K.ZEE, K.ROTS, K.RIVIER, K.BEDDING, K.STRAND, K.HUIS, K.FORT, K.GROEVE].includes(W.kind[j]) && !W.lake?.[j] && Math.abs(W.lev[j] - lev0) <= 1 && !W.cliff?.[j];
+      while (in_.size < n) { let best = -1, bv = 1e9;
+        for (const c2 of in_) for (const j of W.nb[c2]) { if (in_.has(j) || !ok(j)) continue; const buren = W.nb[j].filter(q => in_.has(q)).length;
+          const v = Math.abs(W.lev[j] - lev0) * 2.5 + Math.hypot(W.cx(j) - W.cx(cel), W.cz(j) - W.cz(cel)) / 3 * .35 - buren * .45 + rz(j) * 1.4; if (v < bv) { bv = v; best = j; } }
+        if (best < 0) break; in_.add(best); }
+      return [...in_]; },
     groei(leeftijd) { if (!staat) return null; const oud = staat.leeftijd; staat.leeftijd = leeftijd; if (Math.abs(oud - leeftijd) > .05) teken(); return staat.info; },
     weg() { staat = null; teken(); },
     get info() { return staat?.info || null; },
   };
+}
+
+/* ---------- kramen van handelaars ----------
+   api.kraam.zet(id, { cel | x,z, richting, kleur, waren, soort }) → { x, z, y, richting, voor: {x,z} }
+     een kraam met luifel: vier palen, een schuine luifel van gestreepte stof (kleur per handelaar, afgewisseld met ongeverfd), een tafel
+     met een kleed en de waren erop, ernaast een kist en een baal. richting = waar de klant staat (radialen, standaard naar het open
+     midden van de buren). waren: lijst uit 'stof' (rollen), 'kruiken', 'manden', 'kruiden' (hoopjes in kommen), 'gereedschap', 'zout',
+     'zaad', 'lavendel', 'koren'; standaard een mengsel. soort: 'kraam' (standaard) of 'kleed' (alleen een kleed op de grond met een
+     parasol, voor een kleine marskramer op de kade).
+     voor = waar de handelaar staat (achter de tafel). api.kraam.weg(id), api.kraam.alle() → ids. */
+export function maakKramen({ THREE, V, W, terr, scene, mat }) {
+  const { Geo, PAL, M } = V, C = s => new THREE.Color(s), gy = (x, z) => V.terrainY(W, terr, x, z);
+  const KLEUR = ['#9a3a2e', '#3f5a7e', '#c49a3c', '#5d6e3a', '#7e3c5a', '#b0582e'];
+  const WAAR = { stof: ['#9a4a36', '#3f5470', '#c4a24e', '#e3d9c4', '#7e3c30', '#5d7390'], kruiden: ['#b0582e', '#c49a3c', '#7a3a28', '#5d6e3a', '#d0b060'], zout: ['#efeae0'], zaad: ['#cdb88a'], lavendel: ['#8a6aa8'], koren: ['#d6b45a'] };
+  const kramen = new Map();
+  function rng(seed) { let a = seed >>> 0 || 1; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  const hid = s => { let h = 2166136261; for (const ch of String(s)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return h >>> 0; };
+  function zet(id, o = {}) {
+    weg(id);
+    const R = rng(hid(id) + 17), x = o.x ?? W.cx(o.cel), z = o.z ?? W.cz(o.cel), y = gy(x, z);
+    let a = o.richting;
+    if (a == null && o.cel != null) { let sx = 0, sz = 0; for (const j of W.nb[o.cel]) { const open = ![K.HUIS, K.ZEE, K.ROTS].includes(W.kind[j]); if (open) { sx += W.cx(j) - x; sz += W.cz(j) - z; } } a = Math.hypot(sx, sz) > .1 ? Math.atan2(sz, sx) : R() * 6.283; }
+    a = a ?? 0;
+    const kleur = C(o.kleur ?? KLEUR[hid(id) % KLEUR.length]), wit = C('#e8dfca'), hout = PAL.hout.clone(), g = new Geo();
+    const ca = Math.cos(a), sa = Math.sin(a), P = (u, v) => [x + u * ca - v * sa, z + u * sa + v * ca];   // u = naar de klant, v = opzij
+    const soort = o.soort || 'kraam', waren = o.waren || ['stof', 'kruiken', 'manden', 'kruiden'].filter(() => R() < .75);
+    if (!waren.length) waren.push('stof');
+    const B = 2.4, D = 1.5;   // breedte en diepte
+    if (soort === 'kraam') {
+      // palen: voor hoger dan achter? nee: voor laag (luifel loopt naar de klant af), achter hoog
+      for (const [u, v, h] of [[D / 2, -B / 2, 2.05], [D / 2, B / 2, 2.05], [-D / 2, -B / 2, 2.45], [-D / 2, B / 2, 2.45]]) { const [px, pz] = P(u, v); const yy = gy(px, pz); g.box(px, pz, Math.min(yy, y) - .2, y + h, .09, .09, a, hout.clone().multiplyScalar(.9 + R() * .2), M.HOUT, [0, 99]); }
+      // de luifel: gestreepte banen, schuin, met een gegolfde zoom aan de voorkant
+      const nB = 7, yv = y + 2.05, ya = y + 2.45, uu = D / 2 + .45, ua = -D / 2 - .1;
+      for (let k = 0; k < nB; k++) { const v0 = -B / 2 - .15 + k * (B + .3) / nB, v1 = v0 + (B + .3) / nB, col = (k % 2 ? wit : kleur).clone().multiplyScalar(.95 + R() * .1);
+        const A = P(ua, v0), B1 = P(ua, v1), C1 = P(uu, v1), D1 = P(uu, v0), zak = .04;
+        const q1 = [A[0], ya, A[1]], q2 = [B1[0], ya, B1[1]], q3 = [C1[0], yv - .08 - zak, C1[1]], q4 = [D1[0], yv - .08 - zak, D1[1]];
+        g.quad(q1, q2, q3, q4, col, M.HOUT, [0, 99], col); g.quad(q1, q4, q3, q2, col.clone().multiplyScalar(.8), M.HOUT, [0, 99], col);   // stof: van boven en van onder te zien
+        // de zoom: een driehoekje stof dat naar beneden hangt
+        const m0 = P(uu, (v0 + v1) / 2); g.tri([D1[0], yv - .12, D1[1]], [C1[0], yv - .12, C1[1]], [m0[0], yv - .34, m0[1]], col, M.HOUT, [0, 99], col); g.tri([D1[0], yv - .12, D1[1]], [m0[0], yv - .34, m0[1]], [C1[0], yv - .12, C1[1]], col, M.HOUT, [0, 99], col); }
+      // de tafel met een kleed tot op de grond aan de klantzijde
+      const [tx, tz] = P(.15, 0); g.box(tx, tz, y - .1, y + .78, 1.0, B - .3, a, hout.clone().multiplyScalar(.8), M.HOUT, [0, 99]);
+      const kleed = kleur.clone().lerp(wit, .55); g.box(tx, tz, y + .78, y + .82, 1.08, B - .2, a, kleed, M.HOUT, [0, 99]);
+      { const [qx, qz] = P(.68, 0); g.box(qx, qz, y + .2, y + .82, .03, B - .2, a, kleed.clone().multiplyScalar(.92), M.HOUT, [0, 99]); }
+      waarOp(g, R, P, a, y + .82, waren, B - .5);
+      // achter de tafel: een kist en een baal
+      { const [qx, qz] = P(-.55, B / 2 - .35); g.box(qx, qz, y - .05, y + .45, .55, .4, a + .1, C('#7a5a3c'), M.HOUT, [0, 99]); g.box(qx, qz, y + .45, y + .5, .58, .43, a + .1, C('#5e4430'), M.HOUT, [0, 99]); }
+      { const [qx, qz] = P(-.6, -B / 2 + .4); g.prism(Array.from({ length: 8 }, (_, k) => { const t = k / 8 * 6.283; return [qx + Math.cos(t) * .32, qz + Math.sin(t) * .26]; }), y - .05, y + .48, C('#cdb98e'), M.HOUT, [0, 99], {}); }
+    } else {
+      // een marskramer: kleed op de grond, waren erop, een parasol op een stok
+      const kleed = kleur.clone().lerp(wit, .3); { const [qx, qz] = P(.3, 0); g.box(qx, qz, y - .02, y + .03, 1.4, 1.8, a, kleed, M.HOUT, [0, 99]); }
+      waarOp(g, R, (u, v) => P(u + .3, v), a, y + .03, waren, 1.4);
+      const [sx, sz] = P(-.5, .8); g.box(sx, sz, y - .2, y + 2.1, .05, .05, 0, hout, M.HOUT, [0, 99]);
+      for (let k = 0; k < 8; k++) { const t0 = k / 8 * 6.283, t1 = (k + 1) / 8 * 6.283, r = 1.05, col = (k % 2 ? wit : kleur);
+        const p0 = [sx, y + 2.2, sz], p1 = [sx + Math.cos(t0) * r, y + 1.85, sz + Math.sin(t0) * r], p2 = [sx + Math.cos(t1) * r, y + 1.85, sz + Math.sin(t1) * r];
+        g.tri(p0, p1, p2, col, M.HOUT, [0, 99], col); g.tri(p0, p2, p1, col.clone().multiplyScalar(.8), M.HOUT, [0, 99], col); }
+    }
+    const m = new THREE.Mesh(g.geometry(), mat); m.castShadow = m.receiveShadow = true; m.userData.pick = 'kraam'; m.userData.id = id; scene.add(m);
+    const voor = P(-.65, 0), klant = P(D / 2 + .9, 0);
+    const info = { id, x, z, y, richting: a, kleur: '#' + kleur.getHexString(), voor: { x: voor[0], z: voor[1] }, klant: { x: klant[0], z: klant[1] }, soort };
+    kramen.set(id, { m, info }); return info;
+  }
+  // de waren op de tafel of het kleed, in een rij langs de breedte
+  function waarOp(g, R, P, a, y, waren, B) {
+    const n = Math.max(3, Math.round(B / .32)); let k = 0;
+    for (let i = 0; i < n; i++) { const w = waren[i % waren.length], v = -B / 2 + (i + .5) * B / n, u = (R() - .5) * .3, [px, pz] = P(u, v);
+      if (w === 'stof') { const c = C(WAAR.stof[(k++ + Math.floor(R() * 6)) % 6]); for (let l = 0; l < 2; l++) { const [qx, qz] = P(u + (l - .5) * .3, v); g.prism(Array.from({ length: 6 }, (_, q) => [qx + Math.cos(q * 1.047) * .015, qz + Math.sin(q * 1.047) * .13]), y, y + .14, c.clone().multiplyScalar(.9 + l * .12), M.HOUT, [0, 99], {}); } }
+      else if (w === 'kruiken') { const c = C(['#b07a52', '#a8603e', '#c99a6a'][Math.floor(R() * 3)]); g.prism(Array.from({ length: 7 }, (_, q) => [px + Math.cos(q * .898) * .09, pz + Math.sin(q * .898) * .09]), y, y + .22, c, M.HOUT, [0, 99], {}); g.prism(Array.from({ length: 6 }, (_, q) => [px + Math.cos(q * 1.047) * .04, pz + Math.sin(q * 1.047) * .04]), y + .22, y + .3, c.clone().multiplyScalar(.9), M.HOUT, [0, 99], {}); }
+      else if (w === 'manden') { const c = C('#b49a6a'); g.prism(Array.from({ length: 8 }, (_, q) => [px + Math.cos(q * .785) * .13, pz + Math.sin(q * .785) * .13]), y, y + .12, c, M.HOUT, [0, 99], {}); }
+      else if (w === 'gereedschap') { g.box(px, pz, y, y + .03, .4, .05, a + R(), C('#8a8680'), M.HOUT, [0, 99]); g.box(px, pz + .06, y, y + .03, .25, .04, a + R(), C('#6b5038'), M.HOUT, [0, 99]); }
+      else { const lijst = WAAR[w] || WAAR.kruiden, c = C(lijst[Math.floor(R() * lijst.length)]);   // kruiden, zout, zaad, lavendel, koren: een kom met een hoopje
+        g.prism(Array.from({ length: 7 }, (_, q) => [px + Math.cos(q * .898) * .11, pz + Math.sin(q * .898) * .11]), y, y + .05, C('#9c6b4e'), M.HOUT, [0, 99], {});
+        g.prism(Array.from({ length: 7 }, (_, q) => [px + Math.cos(q * .898) * .085, pz + Math.sin(q * .898) * .085]), y + .05, y + .1, c, M.HOUT, [0, 99], {});
+        g.prism(Array.from({ length: 5 }, (_, q) => [px + Math.cos(q * 1.257) * .045, pz + Math.sin(q * 1.257) * .045]), y + .1, y + .14, c.clone().multiplyScalar(1.05), M.HOUT, [0, 99], {}); }
+    }
+  }
+  function weg(id) { const k = kramen.get(id); if (!k) return; scene.remove(k.m); k.m.geometry.dispose(); kramen.delete(id); }
+  return { zet, weg, alle: () => [...kramen.keys()], info: id => kramen.get(id)?.info || null };
+}
+
+/* ---------- beschermd bos ----------
+   Naar de beschermde dorpsbossen van de Egeïsche bergdorpen (in Griekenland 'vakoufika' of 'iera dasi': bossen boven het dorp die
+   niemand mocht kappen, tegen lawines, erosie en voor schaduw en water; de kerk of het dorp legde het vast, wie kapte werd
+   vervloekt). Wat je ziet: grenssteenmannetjes met een witgekalkte topsteen langs de rand, een smal pad erdoor dat je volgt omdat
+   niemand er iets weghaalt, en bij de ingang een klein kapelletje op een paal (een eikonostasi) als teken. De oude bomen zelf
+   groeien in api.groei.bos (knoestig, groter, ouder). Bronnen: algemene kennis, niet nagekeken in literatuur.
+   api.bos.zet(id, cellen) → { rand: [cellen met een steenman], pad: [cellen], ingang: cel }; api.bos.weg(id); api.bos.alle(). */
+export function maakBossen({ THREE, V, W, terr, scene, mat }) {
+  const { Geo, PAL, M } = V, C = s => new THREE.Color(s), gy = (x, z) => V.terrainY(W, terr, x, z);
+  const bossen = new Map();
+  function rng(seed) { let a = seed >>> 0 || 1; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  function zet(id, cellen) {
+    weg(id); if (!cellen?.length) return null;
+    const S = new Set(cellen), R = rng(cellen[0] * 7 + cellen.length), g = new Geo(), steen = PAL.rots.clone(), kalk = C('#efeae0');
+    const mx = cellen.reduce((s, c) => s + W.cx(c), 0) / cellen.length, mz = cellen.reduce((s, c) => s + W.cz(c), 0) / cellen.length;
+    const rand = cellen.filter(c => W.nb[c].some(j => !S.has(j))).sort((a, b) => Math.atan2(W.cz(a) - mz, W.cx(a) - mx) - Math.atan2(W.cz(b) - mz, W.cx(b) - mx));
+    // steenmannetjes: om de drie randcellen, op de buitenrand van de cel
+    const mannen = [];
+    rand.forEach((c, k) => { if (k % 3) return; const buiten = W.nb[c].filter(j => !S.has(j)); const j = buiten[0]; const x = (W.cx(c) * 2 + W.cx(j)) / 3, z = (W.cz(c) * 2 + W.cz(j)) / 3, y = gy(x, z); mannen.push(c);
+      let h = y - .05; const n = 4 + Math.floor(R() * 2);
+      for (let q = 0; q < n; q++) { const r = .36 - q * .055 + R() * .04, hh = .2 + R() * .06, col = q === n - 1 ? kalk : steen.clone().multiplyScalar(.82 + R() * .2);
+        g.prism(Array.from({ length: 6 }, (_, s2) => [x + Math.cos(s2 * 1.047 + R() * .5) * r, z + Math.sin(s2 * 1.047 + R() * .5) * r]), h, h + hh, col, M.ROTSTOP, [0, 99], {}); h += hh; } });
+    // het pad: tussen de twee randcellen die het verst uit elkaar liggen, door het bos (kortste weg binnen de zone, liefst vlak)
+    let a = rand[0], b = rand[0], bd = -1; for (const p of rand) for (const q of rand) { const d = (W.cx(p) - W.cx(q)) ** 2 + (W.cz(p) - W.cz(q)) ** 2; if (d > bd) { bd = d; a = p; b = q; } }
+    const vorig = new Map([[a, -1]]), rij = [a]; for (let k = 0; k < rij.length && !vorig.has(b); k++) for (const j of W.nb[rij[k]]) if (S.has(j) && !vorig.has(j) && Math.abs(W.lev[j] - W.lev[rij[k]]) <= 1) { vorig.set(j, rij[k]); rij.push(j); }
+    const pad = []; if (vorig.has(b)) for (let c = b; c !== -1; c = vorig.get(c)) pad.unshift(c);
+    // als een spoor van vertrapte aarde en hier en daar een platte steen, licht slingerend
+    for (let k = 0; k + 1 < pad.length; k++) { const p = pad[k], q = pad[k + 1];
+      for (let t = 0; t < 1; t += .2) { const x = W.cx(p) + (W.cx(q) - W.cx(p)) * t + Math.sin((k + t) * 2.1) * .35, z = W.cz(p) + (W.cz(q) - W.cz(p)) * t + Math.cos((k + t) * 1.7) * .35, y = gy(x, z), r = .38 + R() * .12;
+        g.prism(Array.from({ length: 7 }, (_, s2) => [x + Math.cos(s2 * .9) * r, z + Math.sin(s2 * .9) * r * .8]), y - .02, y + .025, C('#8f7a5c').multiplyScalar(.95 + R() * .1), M.AARDE, [0, 99], {});
+        if (R() < .3) g.prism(Array.from({ length: 5 }, (_, s2) => [x + Math.cos(s2 * 1.257) * .18, z + Math.sin(s2 * 1.257) * .15]), y, y + .05, steen.clone().multiplyScalar(.95), M.ROTSTOP, [0, 99], {}); } }
+    // het kapelletje bij de ingang: een gekalkte stenen pijler met een nis en een dakje
+    const ing = pad[0] ?? rand[0]; { const buiten = W.nb[ing].find(j => !S.has(j)) ?? ing, x = (W.cx(ing) + W.cx(buiten)) / 2 + .6, z = (W.cz(ing) + W.cz(buiten)) / 2, y = gy(x, z), ang = Math.atan2(W.cz(buiten) - W.cz(ing), W.cx(buiten) - W.cx(ing));
+      g.box(x, z, y - .2, y + .9, .45, .45, ang, steen.clone().multiplyScalar(.9), M.METSEL, [0, 99]);
+      g.box(x, z, y + .9, y + 1.45, .4, .4, ang, kalk, M.KALKWIT, [0, 99]);
+      g.box(x + Math.cos(ang) * .17, z + Math.sin(ang) * .17, y + 1.0, y + 1.32, .1, .24, ang, C('#2a2420'), M.METSEL, [0, 99]);   // de nis met een olielampje
+      g.box(x + Math.cos(ang) * .16, z + Math.sin(ang) * .16, y + 1.02, y + 1.08, .05, .05, ang, C('#d9a441'), M.METSEL, [0, 99]);
+      g.prism([[x - .32, z - .32], [x + .32, z - .32], [x + .32, z + .32], [x - .32, z + .32]], y + 1.45, y + 1.52, C('#a85a3e'), M.LEEMDAK, [0, 99], {});
+      g.prism([[x - .2, z - .2], [x + .2, z - .2], [x + .2, z + .2], [x - .2, z + .2]], y + 1.52, y + 1.62, C('#a85a3e').multiplyScalar(.9), M.LEEMDAK, [0, 99], {}); }
+    const m = new THREE.Mesh(g.geometry(), mat); m.castShadow = m.receiveShadow = true; m.userData.pick = 'bos'; m.userData.id = id; scene.add(m);
+    const info = { id, rand: mannen, pad, ingang: ing }; bossen.set(id, { m, info, cellen: cellen.slice() }); return info;
+  }
+  function weg(id) { const b = bossen.get(id); if (!b) return; scene.remove(b.m); b.m.geometry.dispose(); bossen.delete(id); }
+  return { zet, weg, alle: () => [...bossen.keys()], info: id => bossen.get(id)?.info || null, cellen: id => bossen.get(id)?.cellen || null };
 }

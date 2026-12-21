@@ -651,7 +651,7 @@ export function generateWorld(seed = 1, over = {}) {
     return h;
   };
   w._growOne = growOne;
-  if (P.natuur) { w.villages = []; w.springs = w.springs || []; plant(w, R, nC); w.chronicleSorted = []; w.workAt = new Map(); ruines(); return w; }
+  if (P.natuur) { w.villages = []; w.springs = w.springs || []; plant(w, R, nC); grotten(w, seed); w.chronicleSorted = []; w.workAt = new Map(); ruines(); return w; }
   // spelwereld: wie hier vroeger woonde, liet ruïnes na. Het kasteel is vervallen (puin voor de poort); elders een paar muren of een
   // half ingestort huis, op de plekken waar men toen ook goed woonde (water, zon, halverwege de helling): ze verraden een goede woonplek.
   // w.ruines = [{ id, cel, cellen, soort: 'kasteel'|'half'|'muren', steen, hoek, af }]
@@ -1009,12 +1009,58 @@ export function generateWorld(seed = 1, over = {}) {
   /* ---------- begroeiing (N2) ---------- */
   plant(w, R, nC);
 
+  /* ---------- grotten: waar water de kalk oploste (en zelden een lavabuis in basalt) ---------- */
+  grotten(w, seed);
+
   /* ---------- ruïnes: de burcht is vervallen, rond het eiland resten van wie er vroeger woonde ---------- */
   if (P.burcht !== 'heel') ruines();
 
   /* ---------- bewoners (S2) ---------- */
   populate(w, R, { nb, hexDist, dijkstra });
   return w;
+}
+
+/* ---------- grotten ----------
+   Regenwater met wat koolzuur lost kalksteen op langs spleten en lagen; zo ontstaan holen in rotswanden landinwaarts, en aan de kust
+   hollen de golven ze verder uit (zeegrotten, vaak op zeeniveau). In basalt zijn grotten zeldzaam (een oude lavabuis); in leem en
+   zandige grond houdt een hol het niet. Een grot opent zich in een rotswand van minstens twee niveaus (2,4 m), naar het lagere land
+   of de zee toe. Grotere wanden geven grotere openingen.
+   w.grotten = [{ id, cel (de rots erboven), voor (de cel voor de ingang: daar sta je), soort: 'kust'|'land', toegang: 'land'|'zee',
+     grootte: 'klein'|'middel'|'groot', richting (radialen, de ingang kijkt die kant uit), x, z, y (voet van de ingang), breed, hoog,
+     water (druppelwater of een bronnetje binnen), bewoonbaar (droog, groot genoeg, te voet bereikbaar) }] */
+function grotten(w, seed) {
+  const { N, nb } = w; let a = (seed * 2654435761 + 99991) >>> 0; const R = () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const kalk = i => (w.geo0 || w.geo)[i] === 0, basalt = i => (w.geo0 || w.geo)[i] === 1;
+  const kand = [];
+  for (let i = 0; i < N; i++) {
+    const k = w.kind[i]; if (!(k === K.ROTS || k === K.NAT) || w.busy[i] || w.lake?.[i]) continue;
+    const g = kalk(i) ? 1 : basalt(i) ? .12 : 0; if (!g) continue;
+    for (const j of nb[i]) {
+      const zee = w.kind[j] === K.ZEE, val = zee ? w.lev[i] - 0 : w.lev[i] - w.lev[j]; if (val < 2) continue;
+      if (!zee && ![K.NAT, K.ROTS, K.STRAND, K.WEIDE, K.BEDDING].includes(w.kind[j])) continue;
+      if (!zee && w.busy[j]) continue;
+      const kust = zee || (w.kustD && w.kustD[j] <= 1);
+      kand.push({ i, j, zee, kust, val, sc: g * (1 + Math.min(4, val) * .25) * (kust ? 1.3 : 1) * (.6 + R() * .8) }); }
+  }
+  kand.sort((p, q) => q.sc - p.sc);
+  const ver = (p, q) => Math.hypot(w.cx(p) - w.cx(q), w.cz(p) - w.cz(q)) / 3;
+  const kalkDeel = (() => { let n = 0, t = 0; for (let i = 0; i < N; i++) if (w.kind[i] !== K.ZEE) { t++; if (kalk(i)) n++; } return t ? n / t : 0; })();
+  const maxK = Math.round(1 + kalkDeel * 4), maxL = Math.round(1 + kalkDeel * 4), lijst = [];
+  for (const c of kand) {
+    const soort = c.kust ? 'kust' : 'land';
+    if (lijst.filter(q => q.soort === soort).length >= (soort === 'kust' ? maxK : maxL)) continue;
+    if (lijst.some(q => ver(q.cel, c.i) < 14)) continue;
+    const grootte = c.val >= 5 ? (R() < .6 ? 'groot' : 'middel') : c.val >= 3 ? (R() < .55 ? 'middel' : 'klein') : (R() < .25 ? 'middel' : 'klein');
+    const breed = { klein: 1.4, middel: 2.6, groot: 4 }[grootte] * (.85 + R() * .3);
+    const yv = c.zee ? 0 : w.lev[c.j] * LEVEL + .6, yb = w.lev[c.i] * LEVEL + .6, hoog = Math.max(1.1, Math.min(yb - yv - .5, breed * (.75 + R() * .25)));
+    const x = (w.cx(c.i) + w.cx(c.j)) / 2, z = (w.cz(c.i) + w.cz(c.j)) / 2;
+    const water = !c.zee && (w.moist[c.i] > .62 || R() < .18);
+    lijst.push({ id: lijst.length, cel: c.i, voor: c.j, soort, toegang: c.zee ? 'zee' : 'land', grootte, richting: Math.atan2(w.cz(c.j) - w.cz(c.i), w.cx(c.j) - w.cx(c.i)),
+      x, z, y: yv, breed: +breed.toFixed(2), hoog: +hoog.toFixed(2), water, bewoonbaar: !c.zee && grootte !== 'klein' && hoog >= 1.8 });
+  }
+  w.grotten = lijst;
+  // geen bomen in de opening
+  if (lijst.length) w.trees = w.trees.filter(t => !lijst.some(g => Math.hypot(t.x - g.x, t.z - g.z) < g.breed * .7 + .6));
 }
 
 /* ---------- W: water als kostbaar goed ----------
