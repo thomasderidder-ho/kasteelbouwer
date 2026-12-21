@@ -147,6 +147,7 @@ const KEYS = [ // elevatie in graden → kleuren
 const tmpA = new THREE.Color(), tmpB = new THREE.Color();
 const lerpC = (a, b, t) => tmpA.set(a).lerp(tmpB.set(b), t).clone();
 const KOEL = new THREE.Color('#9fb7d8');
+const ZON6 = { z: ['#ffdcb4', '#e6edf6', '#fff7ea', '#fff0d4', '#ffe2ae', '#fff0d8'].map(c => new THREE.Color(c)), h: ['#e6d8c4', '#c4ced8', '#dde9e2', '#e4e6d6', '#eadcc0', '#eadfca'].map(c => new THREE.Color(c)), a: new THREE.Color(), b: new THREE.Color(), hc: null };
 let MIST = 0, BANK = 0, TOPY = 40, SHADOW_DIRTY = true, NIGHT = 0, MOON = { ph: 0, up: false, lit: 0 };
 function applyTime() {
   // de zon volgt het seizoen: hoog en lang in de zomer, laag en kort in de winter
@@ -159,7 +160,12 @@ function applyTime() {
   const dir = elDeg > -3 ? new THREE.Vector3(Math.cos(el) * Math.cos(az), Math.max(.06, Math.sin(el)), Math.cos(el) * Math.sin(az)) : new THREE.Vector3(-.35, .8, .45);
   sun.userData.dir = dir.normalize(); sun.position.copy(sun.target.position).addScaledVector(sun.userData.dir, 900); SHADOW_DIRTY = true;   // de zon is verschoven: de schaduwkaart moet in hetzelfde beeld mee, anders flikkert het
   sun.color.copy(L('sc')).lerp(new THREE.Color(['#fff6e4', '#fff0cc', '#ffe6c8', '#e6eef8'][state.season]), .35 * (1 - night)); sun.intensity = N('si') * [1, 1.08, .95, .88][state.season]; sunBase = sun.intensity; sun.intensity = sunBase * dimmer();   // regen en wolken meteen meerekenen, anders licht het eiland even op
-  hemi.color.copy(L('hs')); hemi.groundColor.copy(L('hg')).lerp(new THREE.Color(['#7d8a5a', '#a08a62', '#8a7a5a', '#6f7d5e'][state.season]), .3); hemi.intensity = N('hi'); hemiBase = hemi.intensity;
+  { // de grondtoon van elk van de zes seizoenen, traag in elkaar overlopend: Zaaitijd zacht amber, Regentijd koel en grijs,
+    // Bloeitijd helder en fris, Groeitijd warm en klaar, Oogsttijd goud, Droge tijd wit-heet en stoffig
+    const f = (V.SEASON.zesF ?? 0) + 5.5, a = Math.floor(f) % 6, b = (a + 1) % 6, t = f - Math.floor(f), dg = 1 - night;
+    ZON6.a.copy(ZON6.z[a]).lerp(ZON6.z[b], t); ZON6.b.copy(ZON6.h[a]).lerp(ZON6.h[b], t);
+    sun.color.lerp(ZON6.a, .3 * dg); ZON6.hc = ZON6.b; }
+  hemi.color.copy(L('hs')); hemi.groundColor.copy(L('hg')).lerp(new THREE.Color(['#7d8a5a', '#a08a62', '#8a7a5a', '#6f7d5e'][state.season]), .3); hemi.intensity = N('hi'); hemiBase = hemi.intensity; if (ZON6.hc) hemi.color.lerp(ZON6.hc, .3 * (1 - night));
   { // diepte: het hemellicht in de schaduw koeler en zwakker, de zon iets sterker; warm licht tegenover koele schaduw geeft reliëf
     const dp = V.U.uDiepte.value * (1 - night); if (dp > 0) { hemi.color.lerp(KOEL, .35 * dp); hemiBase = hemi.intensity *= 1 - .33 * dp; sunBase *= 1 + .16 * dp; sun.intensity = sunBase * dimmer(); } }
   const fog = L('fog').lerp(new THREE.Color(SD.fog), .45 * (1 - night)); scene.fog.color.copy(fog);
@@ -177,7 +183,7 @@ function applyTime() {
   if (sea) { const u = sea.material.uniforms; u.uFogCol.value.copy(fog); u.uHor.value.copy(L('hor')); u.uNight.value = night; }
   if (riversRef) { const u = riversRef.mat.uniforms; u.uFogCol.value.copy(fog); u.uHor.value.copy(L('hor')); u.uNight.value = night; riversRef.smat.uniforms.uNight.value = night; }
   const hh = Math.floor(h), mm = Math.round((h - hh) * 60 / 5) * 5;
-  $('o-tijd').textContent = `${MAAND[Math.floor(V.SEASON.mo ?? 7)]} · ${String(hh).padStart(2, '0')}:${String(mm % 60).padStart(2, '0')} · ${night > .8 ? 'nacht' : night > .2 ? 'schemer' : elDeg < 16 ? (h < 12 ? 'ochtend' : 'avondlicht') : 'dag'}`;
+  $('o-tijd').textContent = `${WX.ZES[V.SEASON.zes ?? 5]} · ${MAAND[Math.floor(V.SEASON.mo ?? 7)]} · ${String(hh).padStart(2, '0')}:${String(mm % 60).padStart(2, '0')} · ${night > .8 ? 'nacht' : night > .2 ? 'schemer' : elDeg < 16 ? (h < 12 ? 'ochtend' : 'avondlicht') : 'dag'}`;
   if (night > .5) { const p = MOON.ph; $('o-tijd').textContent += ' · ' + (p < .04 || p > .96 ? 'nieuwe maan' : p < .21 ? 'wassende sikkel' : p < .29 ? 'eerste kwartier' : p < .46 ? 'wassende maan' : p < .54 ? 'volle maan' : p < .71 ? 'afnemende maan' : p < .79 ? 'laatste kwartier' : 'afnemende sikkel') + (MOON.up ? '' : ' (onder)'); }
 }
 /* ---------- seizoen ---------- */
@@ -201,7 +207,7 @@ function blendSeason(yt) {
 let SDcur = null;
 function applySeason() {
   if (state.yt === undefined || Math.round(state.yt) % 4 !== state.season && !state.year) state.yt = state.season;
-  const s = blendSeason(state.yt); SDcur = s; V.SEASON.i = state.season; V.SEASON.mo = (4 + state.yt * 3) % 12;
+  const s = blendSeason(state.yt); SDcur = s; V.SEASON.i = state.season; V.SEASON.mo = (4 + state.yt * 3) % 12; V.SEASON.zesF = WX.zesFrac(V.SEASON.mo); V.SEASON.zes = WX.zesVan(V.SEASON.mo);
   V.U.uGrass.value.set(s.grass); if (W && W.karakter) { const r = W.karakter.regen; V.U.uGrass.value.lerp(new THREE.Color(r < 1 ? '#CDB98A' : '#8FA266'), Math.min(.55, Math.abs(1 - r) * .9)); V.U.uGreenUp.value = (V.U.uGreenUp.value || 0) * Math.min(1.4, r); } V.U.uBloomL.value = s.bloomL; V.U.uBloomZ.value = s.bloomZ; V.U.uFall.value = s.fall; V.U.uBare.value = s.bare; V.U.uWet.value = s.wet + RAIN * .35; V.U.uCrop.value.set(s.crop); V.U.uCropCover.value = s.cover;
   dorpsboom?.seizoen?.();
   if (trees) V.fenologie(trees, V.SEASON.mo, s);
@@ -469,7 +475,7 @@ const RICHTING = ['noorden', 'noordoosten', 'oosten', 'zuidoosten', 'zuiden', 'z
 function sneeuwgrensTekst(sg, s) { return sg >= 1 ? 'geen sneeuw' : sg > .75 ? 'sneeuw alleen op de top' : sg > .45 ? 'sneeuw tot halfweg de berg' : sg > .2 ? 'sneeuw tot in de lage dalen' : 'sneeuw tot bijna aan de kust'; }
 function weerKaart() {
   const el = $('weer'); if (!el || !WD?.dag || !el.querySelector('b')) return; const d = WD.dag, s = Math.floor(WD.d / 12);
-  const kop = `${SEASONS[s][0].toUpperCase() + SEASONS[s].slice(1)}, dag ${WD.d % 12 + 1} van 12${WD.jt !== 'normaal' ? ` · een ${WD.jt === 'nat' ? 'nat' : WD.jt === 'droog' ? 'droog' : 'erg droog'} jaar` : ''}`;
+  const kop = `${WX.ZES[V.SEASON.zes ?? 0]}, ${MAAND[Math.floor(V.SEASON.mo ?? 0)]}${WD.jt !== 'normaal' ? ` · een ${WD.jt === 'nat' ? 'nat' : WD.jt === 'droog' ? 'droog' : 'erg droog'} jaar` : ''}`;
   const regel = `${d.naam[0].toUpperCase() + d.naam.slice(1)} · ${Math.round(d.temp)} °C aan de kust · wind ${d.wind.bft} Bft uit het ${RICHTING[Math.round(d.wind.richting / 45) % 8]}${d.regen >= 1 ? ` · ${Math.round(d.regen)} mm` : ''}`;
   const lopen = LS.bronnen.filter(b => b.loopt).length, land = [];
   if (d.sneeuwgrens < 1 && (s === 3 || s === 0 || d.type === 'sneeuw')) land.push(sneeuwgrensTekst(d.sneeuwgrens, s));
@@ -628,7 +634,7 @@ function frame() {
     let cd = 1e9; if (people) for (const p of W.people) if (p.caravan && p._doing === 'loop' && p._pos) cd = Math.min(cd, Math.hypot(p._pos[0] - tg.x, p._pos[2] - tg.z));
     const dv = md(sndPts.village);
     const hi = heightAtTarget(), place = { stad: cl(md(sndPts.town), 110), dorp: cl(dv, 90) * .8, zee: Math.max(cl(md(sndPts.sea), 120), 0), berg: Math.max(0, Math.min(1, (hi - .5) * 3)), fort: cl(md(sndPts.fort), 120) };
-    audio.update({ near, work: work ? 1 : 0, goat, place, uur: state.hour, seizoen: state.season, weer: WD?.dag?.type, cam: [tg.x, tg.z],
+    audio.update({ near, work: work ? 1 : 0, goat, place, uur: state.hour, seizoen: state.season, zes: V.SEASON.zes, zesF: V.SEASON.zesF, weer: WD?.dag?.type, cam: [tg.x, tg.z],
       village: Math.max(cl(dv, 70) * cl(dist, 260), cl(dv, 320) * .35 * (1 - near)),
       smithy: cl(md(sndPts.smithy), 45) * cl(dist, 180), quarry: cl(md(sndPts.quarry), 60) * cl(dist, 220),
       chapel: cl(md(sndPts.chapel), 260), sea: Math.max(cl(md(sndPts.sea), 140), cl(md(sndPts.sea), 600) * .35),

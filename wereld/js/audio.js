@@ -215,7 +215,7 @@ export function createAudio() {
     }
     if (!S.on) { MZ.tick({ aan: false }, t); return; }
     // muziek: golven die opkomen, spelen en wegebben (muziek.js)
-    MZ.tick({ aan: S.music, uur: S.uur, seizoen: S.seizoen, weer: S.weer, place: S.place, cam: S.cam }, t);
+    MZ.tick({ aan: S.music, uur: S.uur, seizoen: S.seizoen, zes: S.zes, zesF: S.zesF, weer: S.weer, place: S.place, cam: S.cam }, t);
     if (t > nextBird) { if (S.day > .3 && S.night < .3 && Math.random() < .6) bird(t + .01); nextBird = t + 1.5 + Math.random() * 5; }
     if (t > nextBell) { if (S.herds > .05 && Math.random() < S.herds) bell(t + .01); nextBell = t + .4 + Math.random() * 2.5; }
   }

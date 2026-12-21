@@ -11,6 +11,13 @@ import { K, bronZekerheid } from './world.js';
 
 export const SEIZOEN_SPEL = [2, 3, 0, 1];
 export const SEIZOEN_NAAM = ['lente', 'zomer', 'herfst', 'winter'];
+// zes seizoenen van het mediterrane jaar (Thomas 21 dec): het jaar begint met het zaaien na de eerste regens.
+// De weerkansen blijven per week over het jaar lopen (de vier klimaattabellen dekken samen de 48 weken); de naam, het licht en de
+// muziek volgen deze zes. mo = maand 0 (januari) .. 11, mag een kommagetal zijn.
+export const ZES = ['Zaaitijd', 'Regentijd', 'Bloeitijd', 'Groeitijd', 'Oogsttijd', 'Droge tijd'];
+export const ZES_MAANDEN = ['oktober–november', 'december–januari', 'februari–maart', 'april–mei', 'juni–juli', 'augustus–september'];
+export const zesFrac = mo => ((((mo - 9) % 12) + 12) % 12) / 2;   // 0..6 doorlopend: 0 = begin oktober
+export const zesVan = mo => Math.floor(zesFrac(mo)) % 6;
 export const DAGEN = 12;                       // dagen per seizoen (een dag staat voor ongeveer een week)
 export const T_DAG = { helder: 0, bewolkt: -1, mist: -1, hitte: 7, wind: -2, regen: -3, stortregen: -4, onweer: -2, storm: -4, vorst: -8, sneeuw: -7 };
 export const TYPES = ['helder', 'bewolkt', 'mist', 'hitte', 'wind', 'regen', 'stortregen', 'onweer', 'storm', 'vorst', 'sneeuw'];

@@ -2,7 +2,7 @@
    (seizoen, licht, weer, droogte, beplanting, bewoning, verwering, kleur). Elke schuif met ↺ volgt eerst de wereld
    (seizoen, weer, tijd); wie hem verschuift zet hem vast, ↺ laat hem weer los. De weergave zelf is beeld.js. */
 import { maakWereldBeeld } from './beeld.js';
-import { TYPE_NAAM } from './weer.js';
+import { TYPE_NAAM, ZES, zesVan } from './weer.js';
 
 const q = new URLSearchParams(location.search);
 let seed = +(q.get('seed') || 11), soort = q.get('soort') || 'dorp', breed = +(q.get('breed') || 56);
@@ -115,7 +115,7 @@ function knoppenGroei() {
 }
 /* ---------- de tijd: week van het jaar, jaren, en de tijd laten lopen ---------- */
 const ytVan = d => (((d + .5) / 12 - .5) % 4 + 4) % 4;
-function dagTekst(d) { const mo = (4 + ytVan(d) * 3) % 12, wd = window.__weer?.WD?.dag; return `${MAAND[Math.floor(mo)]}${wd ? ' · ' + (TYPE_NAAM[wd.type] || wd.type) : ''}`; }
+function dagTekst(d) { const mo = (4 + ytVan(d) * 3) % 12, wd = window.__weer?.WD?.dag; return `${ZES[zesVan(mo)]} · ${MAAND[Math.floor(mo)]}${wd ? ' · ' + (TYPE_NAAM[wd.type] || wd.type) : ''}`; }
 function jaarTekst(j) { const t = window.__beeld?.W ? window.__beeld.tijd.type(j) : 'normaal'; return `jaar ${j}${t !== 'normaal' ? ' · ' + (t === 'droogte' ? 'droogtejaar' : t + ' jaar') : ''}`; }
 function zetDag(d, meteen) { B.zetTijd({ yt: ytVan(d), meteen }); }
 let bezig = false;

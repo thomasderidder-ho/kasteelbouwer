@@ -111,11 +111,13 @@ export function createMuziek({ ac, out, rev, noise }) {
     if (u > 4.8 && u < 8.5) w.dageraad = 3;
     if (u > 18 && u < 21.5) w.avond = 2.5;
     if (u >= 21.5 || u < 4.8) { for (const k in w) w[k] *= .25; w.nacht = 4; }
-    if (s === 3) w.winter = 1.8;
+    const z6 = ctx.zes, zf = ctx.zesF ?? 0;   // zes seizoenen (0 Zaaitijd .. 5 Droge tijd); zonder: de oude vier
+    if (z6 != null ? z6 === 1 : s === 3) w.winter = 1.8;   // Regentijd: somber
     const st = M.stem, dag = u > 7 && u < 19.5, nat = /regen|storm|onweer|sneeuw|mist/.test(ctx.weer || '');
     if (st.welzijn < .35) w.klaagzang = (.35 - st.welzijn) * 8; if (st.welzijn > .75) w.opklaring = (st.welzijn - .75) * 6;
-    if (s === 0 && dag && !nat && st.spanning < .45) w.lente = 1.2 + st.welzijn * 1.6;           // de lente: helder, licht
-    if (st.welzijn > .65 && st.spanning < .35 && dag && s !== 3) w.voorspoed = (st.welzijn - .65) * 7;   // het gaat goed
+    if ((z6 != null ? z6 === 2 || z6 === 3 : s === 0) && dag && !nat && st.spanning < .45) w.lente = 1.2 + st.welzijn * 1.6;   // Bloei- en Groeitijd: helder, licht
+    if (z6 === 5 && zf > 5.5) w.klaagzang = (w.klaagzang || 0) + 1.2;   // late Droge tijd: dorst, wachten op regen
+    if (st.welzijn > .65 && st.spanning < .35 && dag && (z6 != null ? z6 !== 1 : s !== 3)) w.voorspoed = (st.welzijn - .65) * 7;   // het gaat goed
     if (nat) { if (w.lente) w.lente *= .2; if (w.voorspoed) w.voorspoed *= .3; }
     if (M.vorigeGolf && w[M.vorigeGolf]) w[M.vorigeGolf] *= .4;   // niet twee keer na elkaar hetzelfde
     return wpick(w);
@@ -129,7 +131,7 @@ export function createMuziek({ ac, out, rev, noise }) {
     if (M.golf && m[M.golf.maqam] && M.golf.maqam !== 'hijaz') m[M.golf.maqam] *= .5;
     // licht: lente en voorspoed maken de toonladder groot; regen, winter, nacht, droogte en tegenslag houden ze donker
     const u = ctx.uur ?? 15, nacht = u >= 21.5 || u < 4.8, wt = ctx.weer || '';
-    let licht = [.55, .3, .12, 0][ctx.seizoen ?? 1] + Math.max(0, st.welzijn - .55) * .9 - st.spanning * .8;
+    let licht = (ctx.zes != null ? [.3, 0, .6, .55, .35, (ctx.zesF ?? 5) > 5.5 ? 0 : .15][ctx.zes] : [.55, .3, .12, 0][ctx.seizoen ?? 1]) + Math.max(0, st.welzijn - .55) * .9 - st.spanning * .8;
     if (/regen|storm|onweer|mist/.test(wt)) licht *= .3; else if (wt === 'helder') licht += .1;
     if (nacht) licht *= .35; if (soort === 'klaagzang' || soort === 'winter' || soort === 'fort') licht = 0;
     if (soort === 'lente' || soort === 'voorspoed') licht = Math.max(licht, .5); if (cue && (soort === 'feest' || soort === 'opklaring')) licht = Math.max(licht, .45);
