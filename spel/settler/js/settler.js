@@ -468,7 +468,7 @@ function aangekomen(cel) {
 }
 function hashIds(l) { for (const x of l) { if (typeof x.id === 'number') continue; let h = 7; for (const ch of String(x.id)) h = (h * 31 + ch.charCodeAt(0)) % 1000003; x.id = h; } return l; }
 // de spellaag: velden, weiden, wegen en oversteken van de bewoners, getekend door de wereld
-const GM = { akker: 1, tuin: 2, ...Object.fromEntries(GA.SOORTEN.map(k => [k, 3])), weide: 4, bos: 5, groeve: 6, kleiput: 7, gespaard: 5 };
+const GM = { akker: 1, tuin: 2, hooi: 4, ...Object.fromEntries(GA.SOORTEN.map(k => [k, 3])), weide: 4, bos: 5, groeve: 6, kleiput: 7, gespaard: 5 };
 const VAST = new Set([K.HUIS, K.HOF, K.PLEIN]);
 function syncLand(eerste = false) {
   const s = G.s, L = spelLaag(W);
@@ -576,9 +576,9 @@ window.KS.arbeiders = () => { G.s.arbeidersAanbod ||= { n: 4, munten: 8, eten: 4
 /* seizoenstaferelen (wereld: B.seizoenswerk): wat de bewoners dit seizoen buiten doen, op de echte velden */
 function taferelen(s, fase) { if (!B.seizoenswerk?.zet) return;
   const velden = { akkers: [], gaarden: [], weiden: [], moestuinen: [] };
-  for (const [i, u] of s.cellen) { if (u === 'akker') velden.akkers.push(i); else if (u === 'tuin') velden.moestuinen.push(i); else if (u === 'weide') velden.weiden.push(i); else if (GA.isGaard(u)) velden.gaarden.push(i); }
+  for (const [i, u] of s.cellen) { if (u === 'akker') velden.akkers.push(i); else if (u === 'hooi') (velden.hooiland ||= []).push(i); else if (u === 'tuin') velden.moestuinen.push(i); else if (u === 'weide') velden.weiden.push(i); else if (GA.isGaard(u)) velden.gaarden.push(i); }
   const rook = s.projecten.filter(p => p.fase === 'klaar' && p.soort === 'meiler').map(p => p.werf), k = KL.zesde(KL.jdag(s));
-  try { B.seizoenswerk.zet({ zes: k, fase, velden, rook, intensiteit: Math.min(1, .25 + HA.RITME[k] / .13 * .75) }); } catch (e) { console.warn('seizoenswerk', e); } }
+  try { B.seizoenswerk.zet({ zes: k, fase, velden, gemaaid: s.gemaaid === s.jaar && k >= 3, rook, intensiteit: Math.min(1, .25 + HA.RITME[k] / .13 * .75) }); } catch (e) { console.warn('seizoenswerk', e); } }
 function toonPloeg() { const s = G.s; if (!$('kaart').hidden) { setTimeout(toonPloeg, 6000); return; }
   kaart(`<div class="tag">DE POTTENBAKKERS</div><h2>Hoe gaan we verder met de pottenbakkers?</h2><p>De ploeg van de overkant heeft een seizoen bij ons gewerkt. Wat spreken we af?</p><div class="lijst"><button class="optie" data-ploeg="jaarlijks"><b>Elk jaar terugkomen</b><small>Ze komen elke lente en werken tot de herfst. Ze brengen nieuws en kunde mee.</small></button><button class="optie" data-ploeg="vast"><b>Eén van hen blijft</b><small>Een vaste pottenbakker het hele jaar. Hij heeft een huis nodig.</small></button></div>`, 'zij');
   document.querySelectorAll('[data-ploeg]').forEach(b => b.onclick = () => { WP.kiesPloeg(s, b.dataset.ploeg); sluitKaart(); melding(b.dataset.ploeg === 'vast' ? 'Eén pottenbakker blijft in het dorp.' : 'Volgende lente komen de pottenbakkers terug.'); bewaarSpel(); }); }
@@ -643,6 +643,7 @@ function verwerk(gebeurt) {
     if (g.soort === 'ambacht') { const wk = WP.WERK_VAN[g.amb]; advies('amb' + g.amb, `Er komt een ${BW.AMBACHT[g.amb].naam.toLowerCase()} wonen. Die kan ${BW.AMBACHT[g.amb].geeft}.${wk ? ` Richt een ${WP.WERK[wk].naam.toLowerCase()} in, ${WP.WERK[wk].waar}: kies het bij Plannen.` : ''}`, s.c); }
     else if (g.soort === 'werk') melding(g.zin);
     else if (g.soort === 'arbeiders') setTimeout(toonArbeiders, 4000);
+    else if (g.soort === 'ontdekking') { advies('ont' + g.id, g.zin, s.c, 3000); cue('herstel', { sterkte: .6 }); }
     else if (g.soort === 'ploeg') { melding(g.zin); if (g.vraag) setTimeout(toonPloeg, 2500); }
     else if (g.soort === 'kroniek') { if (/met het schip komen/i.test(g.wat)) continue; melding(g.wat); cue(g.aard, { sterkte: .6 }); }
     else if (g.soort === 'oogst') { cue('oogst', { sterkte: .7 }); G.feest = 2; melding('De oogst is binnen. Op het plein wordt gedanst.'); }
@@ -732,15 +733,14 @@ const EFFEN = new Set(['huis', 'graanschuur', 'kalkoven', 'kapel', 'plein', 'sto
 const BP = B.bouwplaats ? new Set(['hut', 'huis', 'veldmuur', 'omheining', 'put', 'terras', 'graanschuur', 'stortbak', 'kalkoven']) : null;
 const MAT_BP = { raapsteen: 'steen', steen: 'steen', leem: 'leem', hout: 'hout', takken: 'takken', zand: 'zand', kalk: 'kalk' };
 const LIJN = new Set(['veldmuur', 'omheining', 'terras']);
-/* tenten in het dorp: zolang een gezin geen hut heeft, woont het in een tent naast de bouwplaats */
-const dorpTenten = new THREE.Group(); dorpTenten.name = 'dorpTenten'; B.scene.add(dorpTenten);
-const tentGeo = new THREE.ConeGeometry(1.25, 1.7, 4, 1, true).rotateY(Math.PI / 4), tentMat = new THREE.MeshLambertMaterial({ color: '#e4d6b8', side: THREE.DoubleSide }), tentMat2 = new THREE.MeshLambertMaterial({ color: '#c9a77c', side: THREE.DoubleSide });
-function woonTenten(s) { dorpTenten.clear(); if (G.fase !== 'spel') return;
+/* tenten in het dorp: zolang een gezin geen hut heeft, woont het in een tent naast de bouwplaats (wereld: bouwplaats soort 'tent') */
+function woonTenten(s) { const o = []; if (G.fase !== 'spel') return o;
   for (const pr of s.projecten) { if (pr.soort !== 'hut' || pr.fase === 'klaar' || pr.later) continue;
-    const c = W.nb[pr.werf].find(j => !s.projecten.some(q => q.werf === j || q.cellen.includes(j)) && W.kind[j] !== K.ZEE && W.kind[j] !== K.RIVIER) ?? pr.werf, [x, y, z] = B.celXYZ(c), a = pr.id * 1.7;
-    const t = new THREE.Mesh(tentGeo, pr.id % 2 ? tentMat : tentMat2); t.position.set(x + Math.cos(a) * .6, y + .85, z + Math.sin(a) * .6); t.rotation.y = a; t.castShadow = t.receiveShadow = true; dorpTenten.add(t); } }
+    const c = W.nb[pr.werf].find(j => !s.projecten.some(q => q.werf === j || q.cellen.includes(j)) && W.kind[j] !== K.ZEE && W.kind[j] !== K.RIVIER) ?? pr.werf;
+    o.push({ id: 'tent' + pr.id, soort: 'tent', cel: c, hoek: pr.id * 1.7 % 6.28, voortgang: 1, fase: 'klaar' }); }
+  return o; }
 function tekenWerven(s) {
-  werf.update(s, BP); woonTenten(s);
+  werf.update(s, BP);
   if (!BP) return;
   const lijst = [];
   for (const pr of s.projecten) { if (!BP.has(pr.soort)) continue;
@@ -749,8 +749,10 @@ function tekenWerven(s) {
     if (pr.soort === 'hut' && materiaal.takken != null) materiaal.riet = materiaal.takken;
     const lijn = BW.KU.PLAN_LIJN[pr.soort], o = { id: pr.id, soort: pr.soort, kunde: +BW.KU.kunde(s, lijn).toFixed(2), richting: s.kunde?.keuze?.[lijn] || null, fase: pr.fase, voortgang: pr.fase === 'klaar' ? 1 : f, materiaal, wacht: pr.wacht ? MAT_BP[pr.wacht.mat] || pr.wacht.mat : null };
     if (LIJN.has(pr.soort)) o.cellen = pr.cellen; else { o.cel = pr.werf; o.hoek = (pr.id * 1.3) % (Math.PI / 3); if (pr.cellen.length > 1) o.cellen = pr.cellen; }
-    if (BW.PLAN[pr.soort].stadia) o.stadium = BW.stadium(pr); if (pr.ruine != null) o.ruine = pr.ruine;
+    if (BW.PLAN[pr.soort].stadia) o.stadium = BW.stadium(pr); if (pr.ruine != null) o.ruine = pr.ruine; if (pr.gewelf) o.gewelf = true;
+    if (pr.soort === 'hut') { o.bouw = 'houtskelet'; o.dak = 'riet'; }   // hout en leem met een rieten dak
     lijst.push(o); }
+  lijst.push(...woonTenten(s));
   B.bouwplaats.zet(lijst);
 }
 /* ---------- lopers: wat de bewoners vandaag doen ---------- */

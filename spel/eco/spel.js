@@ -110,6 +110,7 @@ export function zesdeOvergang(s, k) {
   if (k === 4) H.weg(s);
   if (k === 3) { const a = HA.aanbodArbeiders(s); if (a) { s.arbeidersAanbod = a; gebeurt.push({ soort: 'arbeiders', ...a }); } }
   if (k === 4) s.arbeidersAanbod = null;
+  if (k === 0) { const o = ontdekking(s); if (o) gebeurt.push(o); }
   if (k === 5) { gebeurt.push({ soort: 'oogst' }); HA.feest(s); }   // het einde van de Oogsttijd: feest
   for (const x of s.kroniek.slice(k0)) if (!gebeurt.some(g => g.zin === x.wat)) gebeurt.push({ soort: 'kroniek', wat: x.wat, aard: soortVan(x.wat) });
   return gebeurt;
@@ -131,7 +132,7 @@ export function seizoenEinde(s, opt = {}) {
 export const hexD = (w, a, b) => { const ax = a % w.W, ay = a / w.W | 0, bx = b % w.W, by = b / w.W | 0, q1 = ax - (ay - (ay & 1)) / 2, q2 = bx - (by - (by & 1)) / 2, dq = q1 - q2, dr = ay - by; return (Math.abs(dq) + Math.abs(dr) + Math.abs(dq + dr)) / 2; };
 const VAST = new Set([K.HUIS, K.HOF, K.PLEIN]);
 export const WINNEE = { houthakker: 'Hier staan te weinig bomen of struiken.', raapplaats: 'Hier liggen geen losse stenen.', leemput: 'Hier is geen klei of vette aarde.' };
-export const LANDNEE = { akker: 'Hier is de grond te mager, te steil of te nat voor een akker.', tuin: 'Een moestuin vraagt goede grond en water dichtbij.', weide: 'Hier groeit te weinig gras voor een weide.', gespaard: 'Hier staat geen bos om te sparen.', gaard: 'Hier slaat geen enkele boomsoort goed aan: te steil, te hoog of te zout.' };
+export const LANDNEE = { akker: 'Hier is de grond te mager, te steil of te nat voor een akker.', tuin: 'Een moestuin vraagt goede grond en water dichtbij.', weide: 'Hier groeit te weinig gras voor een weide.', gespaard: 'Hier staat geen bos om te sparen.', hooi: 'Hooien kan alleen op vlak grasland.', gaard: 'Hier slaat geen enkele boomsoort goed aan: te steil, te hoog of te zout.' };
 /* null als het mag, anders de reden in een zin voor het kind.
    ctx: { ontdekt (0/1/2 per cel, of leeg = alles gekend), ruines: [cel], start: bool (eerste hutten), bomenBij(cel, ringen) → bomen } */
 export function plekFout(s, soort, i, ctx = {}) {
@@ -183,4 +184,18 @@ export function plekKlasse(r, i) {
   if (wz >= .5 && vlak && grond >= .3) return { k: 3, waarom: r.waterSoort[i] === 3 ? 'Goede plek: een rivier en vlak land' : 'Goede plek: zeker water en vlak land' };
   if (wz < .2) return { k: 1, waarom: r.waterSoort[i] === 1 ? 'Een beek die in de zomer droogvalt' : 'Geen zeker water dichtbij' };
   return { k: 2, waarom: wz < .5 ? 'Water, maar onzeker in de zomer' : !vlak ? 'Water, maar steil land' : 'Water, maar arme grond' };
+}
+
+/* ontdekkingen die het dorp zelf doet, na genoeg ervaring. Tongewelf: wie met kalk metselt en al enkele stenen huizen bouwde,
+   leert een gewelf slaan; nieuwe huizen krijgen dan een tongewelf (koel, geen balken nodig), dat later gewit kan worden.
+   Nieuws van handelaars (s.kennis) maakt de kans groter. */
+export const ONTDEK = {
+  tongewelf: { naam: 'het tongewelf', zin: 'Een metselaar ontdekt hoe je een tongewelf slaat: een gebogen stenen dak, koel in de zomer en zonder balken. Nieuwe huizen krijgen voortaan een gewelf; later kan je ze witten.',
+    kan: s => { const n = s.projecten.filter(p => p.soort === 'huis' && p.fase === 'klaar').length; return (s.gebouwen.kalkoven || s.kunde?.keuze?.steen === 'kalk' || s.voorraad.kalk >= 4) && (s.ambacht.metselaar ? n >= 4 : n >= 8) && s.jaar >= 5; }, kans: .35 },
+};
+export function ontdekking(s) {
+  const O = s.ontdekking ||= {};
+  for (const [k, d] of Object.entries(ONTDEK)) { if (O[k] != null || !d.kan(s)) continue;
+    if (s.R() < d.kans + .1 * (s.kennis || 0)) { O[k] = s.jaar; s.kroniek.push({ jaar: s.jaar, wat: `Ontdekt: ${d.naam}` }); return { soort: 'ontdekking', id: k, zin: d.zin }; } }
+  return null;
 }

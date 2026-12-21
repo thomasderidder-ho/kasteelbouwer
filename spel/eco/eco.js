@@ -48,6 +48,7 @@ export const P = {
   tuin: { arbeid: [.02, .02, .08, .08], groente: 1.7 },   // alleen met water dichtbij of een kanaal
   olijf: { arbeid: [0, .07, .01, 0], plant: .25, rijp: 6, olie: .55 },
   weide: { schapen: .55, herder: 1 / 45, kaas: .12, wol: .16 },
+  hooi: { arbeid: [0, 0, .07, 0], hooi: .9, voer: .25 },   // hooiland: gemaaid eind lente (Groeitijd), hooi is wintervoer voor de kudde
   bos: { arbeid: [0, .05, 0, 0], hout: .55, aangroei: .035, kap: .03 },  // hakhout: duurzaam als je niet te veel cellen te hard kapt,
   groeve: { arbeid: [0, .18, .04, 0], steen: 1.4 },
   kleiput: { arbeid: [0, 0, .04, .05], klei: 1.2 },
@@ -153,6 +154,7 @@ export function kanGebruik(s, i, use) {
   if (use === 'akker') return r.grond[i] > .2 && r.bouwbaar[i] && (r.helling[i] <= 1 || s.terras.has(i));
   if (use === 'tuin') return r.grond[i] > .3 && r.bouwbaar[i] && (r.water[i] > .55 || (s.gebouwen.kanaal && s.dist[i] <= 12));
   if (use === 'gaard' || GA.isGaard(use)) return GA.kan(s, i, use);
+  if (use === 'hooi') return r.weide[i] > .4 && r.helling[i] <= 1 && !r.zee[i];   // maaien kan alleen op vlak, grazig land
   if (use === 'weide') return r.weide[i] > .35 && !r.bouwbaar[i] || r.weide[i] > .6;
   if (use === 'bos') return s.houtNu[i] > .25;
   if (use === 'gespaard') return s.houtNu[i] > .3 || (r.dekking?.[i] ?? 0) > .45;
@@ -295,7 +297,8 @@ export function seizoen(s) {
     if (u === 'akker' && z === 3) { const braak = (i + s.jaar) % 2 && !mest; if (!braak) v.graan += p.akker.graan * r.grond[i] * regen * k * eff * (1 + mest) * (1 - s.uitputting[i]) * lokaal(s, i) * (s.zaad ? 1.1 : 1); s.uitputting[i] = Math.min(.5, s.uitputting[i] + (braak ? -.08 : mest ? .005 : .03)); }
     if (u === 'tuin' && (z === 2 || z === 3)) v.groente += (z === 2 ? .4 : .6) * p.tuin.groente * r.grond[i] * k * eff * (waterOk(s) ? 1 : .4) * (s.wsom?.overstroomd?.[i] ? .2 : 1);
     if (GA.isGaard(u)) GA.oogst(s, i, u, z, eff, regen);
-    if (u === 'weide' && z === 2) { const sch = r.weide[i] * p.weide.schapen * (s.profiel.bergweide ? 1 : .7) * Math.min(1, regen + .2); v.kaas += sch * p.weide.kaas * 4 * eff; v.wol += sch * p.weide.wol * eff; }
+    if (u === 'hooi' && z === 2) { v.hooi = (v.hooi || 0) + p.hooi.hooi * r.weide[i] * Math.min(1.1, regen + .2) * eff; s.gemaaid = s.jaar; }
+    if (u === 'weide' && z === 2) { const sch = r.weide[i] * p.weide.schapen * (s.profiel.bergweide ? 1 : .7) * Math.min(1, regen + .2) * (1 + .25 * (s.wintervoer || 0)); v.kaas += sch * p.weide.kaas * 4 * eff; v.wol += sch * p.weide.wol * eff; }
     if (u === 'bos' && z === 1) { const h = s.houtNu[i]; v.hout += p.bos.hout * h * eff; s.houtNu[i] = Math.max(0, h - p.bos.kap); }
     if (u === 'groeve' && z === 1) v.steen += p.groeve.steen * r.steenKwaliteit[i] * eff;
     if (u === 'kleiput' && z === 2) v.klei += p.kleiput.klei * eff;
@@ -307,7 +310,8 @@ export function seizoen(s) {
   if (z === 0) GA.vijgenJaar(s);
   GA.gevelOogst(s, z, eff);
   // ambachten in de winter
-  if (z === 1) {
+  if (z === 1) { // de kudde eet in de winter het hooi: goed gevoed geeft ze in de lente meer melk en wol
+    { const nodig = schapen(s) * p.hooi.voer, h = v.hooi || 0; s.wintervoer = nodig > 0 ? Math.min(1, h / nodig) : 0; v.hooi = Math.max(0, h - nodig); }
     if (s.gebouwen.kalkoven && v.hout >= 2) { const n = Math.min(4, v.hout - 2); v.hout -= n * .5; v.kalk += n * s.profiel.kalk; }
     if (s.gebouwen.looierij && v.huiden >= 1) { const n = Math.min(v.huiden, 8); v.huiden -= n; v.leder += n * .7; }
     if (s.gebouwen.oven && v.klei >= 1 && v.hout >= 1) { const n = Math.min(v.klei, 6); v.klei -= n; v.hout -= n * .2; v.potten += n * .8; }

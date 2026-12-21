@@ -71,6 +71,7 @@ export const PLAN = {
   tuin:      { naam: 'Moestuin', per: { raapsteen: .4 }, arbeid: .15, lagen: 3, wens: 'voorraad', gebruik: 'tuin', altijd: true, land: true },
   weide:     { naam: 'Weide', per: { takken: .4 }, arbeid: .06, lagen: 3, wens: 'voorraad', gebruik: 'weide', altijd: true, land: true },
   boomgaard: { naam: 'Boomgaard', per: { takken: .3 }, arbeid: .2, lagen: 3, wens: 'voorraad', gebruik: 'gaard', altijd: true, land: true },   // soort kiest de speler (gaard.js); jonge bomen dragen pas na enkele jaren
+  hooiland:  { naam: 'Hooiland', per: {}, arbeid: .05, lagen: 2, wens: 'voorraad', gebruik: 'hooi', altijd: true, land: true },   // in de Groeitijd maaien ze, het hooi wordt wintervoer
   bosrust:   { naam: 'Gespaard bos', per: {}, arbeid: .02, lagen: 1, wens: 'warmte', gebruik: 'gespaard', altijd: true, land: true },   // niemand kapt hier: bos voor later en koelte voor het dorp
   plein:     { naam: 'Dorpsplein', vast: { raapsteen: 5, hout: 1 }, arbeid: .5, lagen: 4, wens: 'samen', mem: 'plein', ambacht: 'stapelaar' },
   hut:       { naam: 'Hut', vast: { takken: 3, leem: 2, hout: 1 }, arbeid: .2, lagen: 3, wens: 'wonen', altijd: true, minDagen: 7 },  // ongeveer één seizoen; intussen wonen ze in tenten  // onderdak willen ze altijd
@@ -123,6 +124,7 @@ export function plan(s, soort, cellen, opt = {}) {
   s.volgId = Math.max(s.volgId || 0, ...s.projecten.map(p => p.id)) + 1;
   const pr = { id: s.volgId, soort, naam: P.naam, cellen: [...cellen], werf: opt.werf ?? cellen[0], fase: 'uitzetten',
     nodig, aanwezig: Object.fromEntries(Object.keys(nodig).map(m => [m, 0])), arbeid: arbeid * arbeidPut, gedaan: 0, lagen: P.lagen, laag: 0, gevraagd, gestart: { jaar: s.jaar, seizoen: s.seizoen } };
+  if (soort === 'huis' && s.ontdekking?.tongewelf != null) pr.gewelf = true;
   if (ruine != null) { pr.ruine = ruine; pr.minDagen = Math.round((P.minDagen || 0) * .7); }
   if (P.gebruik === 'gaard') { pr.boom = opt.boom || GA.besteSoort(s, cellen); pr.naam = GA.GAARD[pr.boom].naam; }
   if (P.vast && !opt.proef) for (const c of cellen) if (s.cellen.has(c)) E.laat(s, c); // het dorp groeit over zijn velden
