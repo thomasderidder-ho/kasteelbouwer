@@ -818,7 +818,7 @@ const GEEFT = { houthakker: 'Hout en takken uit het bos. Eerst het bos ontdekken
   put: 'Water dichtbij, ook in de zomer: minder lopen.', stortbak: 'Vangt regenwater op voor droge zomers.', graanschuur: 'Een voorraad voor slechte jaren.', akker: 'Graan: brood voor iedereen.', tuin: 'Groenten. Heeft water dichtbij nodig.',
   weide: 'Gras voor schapen en geiten: melk, kaas, wol.', plein: 'Een plek om samen te komen, met schaduw.', hut: 'Een eerste dak voor een gezin. Snel gebouwd.', huis: 'Een stevig huis van steen: warmer en droger dan een hut.',
   weg: 'Een gelegde weg: sneller lopen, ook met de ezel.', kalkoven: 'Brandt kalksteen tot kalk: voor mortel en witsel.', kapel: 'Een plek voor feesten en stilte.' };
-const MATBRON = { raapsteen: 'een plek om stenen te rapen, of oude ruïnes', steen: 'blokken uit een groeve', hout: 'een houthakkersplek in het bos', takken: 'een houthakkersplek', leem: 'een leemput', zand: 'van het strand of uit de bedding', leem: 'klei of vette aarde', kalk: 'uit de kalkoven of van de handelaar' };
+const MATBRON = { raapsteen: 'een plek om stenen te rapen, of oude ruïnes', steen: 'blokken uit een groeve', hout: 'een houthakkersplek in het bos', takken: 'een houthakkersplek', leem: 'een leemput bij klei of vette aarde', zand: 'van het strand of uit de bedding', kalk: 'uit de kalkoven of van de handelaar' };
 const AMBWANNEER = { groevewerker: 'als er een groeve is en het dorp 18 mensen telt', steenkapper: 'met een groeve en 24 mensen', kalkbrander: 'zodra er een kalkoven staat', metselaar: 'met een kalkbrander en 26 mensen', pleisteraar: 'zodra er een metselaar is',
   timmerman: 'met 20 mensen en bos in de buurt', pottenbakker: 'zodra er een oven is', smid: 'met 40 mensen en ijzer van de handelaar', waterbouwer: 'met een metselaar en een kanaal', beeldhouwer: 'met een steenkapper, 70 mensen en een gelukkig dorp', houtsnijder: 'met een timmerman, 60 mensen en een gelukkig dorp', schrijver: 'met een kapel en 80 mensen' };
 function ketens() {
@@ -885,7 +885,7 @@ function kundeNieuws(s) {
 // weertekens: in de eerste jaren wijst een bewoner er soms op, hoogstens één keer per seizoen
 function weerAdvies() {
   const s = G.s, d = G.dagen?.[G.dag], t = d?.tekens?.[0]; if (!t || s.jaar > 2 || (G.weerAdv || 0) >= 5) return;
-  const sl = 'weer' + s.jaar + '-' + s.seizoen; if (G.adviesGezien.has(sl) || Math.random() < .7) return; G.weerAdv = (G.weerAdv || 0) + 1;
+  const sl = 'weer' + s.jaar + '-' + s.seizoen; if (G.adviesGezien.has(sl) || ((s.jaar * 7 + s.seizoen * 13 + SEED) % 10) < 7) return; G.weerAdv = (G.weerAdv || 0) + 1;
   advies(sl, `${t.teken[0].toUpperCase() + t.teken.slice(1)}. ${t.betekent ? 'Dat betekent meestal ' + t.betekent + '.' : ''}`, s.c);
 }
 
