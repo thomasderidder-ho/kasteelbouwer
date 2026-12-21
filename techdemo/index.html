@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Techdemo grafische opties</title>
+<meta name="claude:search" content="Een technische proefopstelling van een 3D-eilandwereld in de browser, met schakelaars voor grafische opties zoals kleurgradering, schaduwen, wind, deeltjes, vogelzwermen en penseelstreken. Elke optie toont haar kost en een advies voor gsm en krachtige pc; een meter toont de tijd per beeld en meet de kost van een optie op het eigen toestel.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Alegreya+SC:wght@500;700&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--ink:#f3e6cf;--mute:#cdbb9c;--panel:rgba(32,26,20,.9);--line:rgba(255,230,190,.16);--ac:#e2a65e;--ok:#8fc28c;--nee:#d98872;--twijfel:#d8b45a}
+*{box-sizing:border-box;min-width:0}html,body{margin:0;height:100%;background:#1e1712;color:var(--ink);font:15px/1.35 'Alegreya Sans',system-ui,sans-serif;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+#paneel{position:fixed;left:max(10px,env(safe-area-inset-left));top:max(10px,env(safe-area-inset-top));bottom:max(10px,env(safe-area-inset-bottom));width:min(400px,48vw);overflow:auto;padding:10px 12px 14px;background:var(--panel);border:1px solid var(--line);border-radius:12px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);touch-action:pan-y}
+#paneel[hidden]{display:none}
+h1{font:700 21px/1.1 'Alegreya SC',serif;margin:2px 0 4px}
+h2{font:600 16px/1.2 'Alegreya SC',serif;margin:14px 0 4px;color:var(--ac)}
+.uitleg{font-size:13px;color:var(--mute);margin:2px 0 6px}
+button{font:500 14px 'Alegreya Sans',sans-serif;color:var(--ink);background:rgba(255,230,190,.08);border:1px solid var(--line);border-radius:8px;min-height:36px;padding:0 10px;cursor:pointer}
+button:hover{background:rgba(255,230,190,.16)}button[aria-pressed=true]{background:var(--ac);color:#2a1a0c;border-color:var(--ac)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+button:disabled{opacity:.4;cursor:default}
+.rij{display:flex;flex-wrap:wrap;gap:5px;margin:5px 0}.rij button{flex:1 1 auto}
+.opt{border-top:1px solid var(--line);padding:7px 0}
+.kop{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center}
+.kop .schak{min-width:52px}
+.naam{font-weight:500}
+.kost{font-size:12.5px;color:var(--mute);text-align:right;white-space:nowrap}
+.labels{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.lb{font-size:12px;border-radius:9px;padding:0 7px;border:1px solid var(--line);color:var(--mute)}
+.lb.aan{color:var(--ok);border-color:var(--ok)}.lb.uit{color:var(--nee);border-color:var(--nee)}.lb.twijfel{color:var(--twijfel);border-color:var(--twijfel)}
+.lb.th{color:var(--ink)}
+.opt .meer{font-size:13px;color:var(--mute);margin:4px 0 0}
+.opt input[type=range]{width:100%;accent-color:var(--ac)}
+.meetuit{font-size:12.5px;color:var(--ac)}
+.opt.niet{opacity:.55}
+#hud{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));font:500 14px 'Alegreya Sans';color:var(--ink);text-shadow:0 1px 6px rgba(0,0,0,.9);text-align:right;pointer-events:none;background:rgba(20,15,10,.55);padding:6px 10px;border-radius:8px}
+#toggle{position:fixed;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));background:var(--panel)}
+#load{position:fixed;inset:0;display:grid;place-items:center;font:500 19px 'Alegreya SC',serif;background:radial-gradient(ellipse at 50% 50%,#4a3626,#1e1712);text-align:center;padding:20px}
+#load[hidden]{display:none}
+@media(max-width:700px){#paneel{width:calc(100% - 20px);top:auto;height:50vh}}
+</style></head><body>
+<canvas id="c" aria-label="De eilandwereld met de grafische opties"></canvas>
+<button id="toggle" aria-expanded="true" aria-controls="paneel">Paneel</button>
+<div id="paneel"><h1>Techdemo grafische opties</h1><p class="uitleg">Geordend van goedkoop naar duur. Per optie: geschatte kost, mijn advies voor iPhone en voor de pc (RTX 3090), en jouw keuze uit de lijst. Meet tekent de optie 3 seconden uit en 3 seconden aan op dit toestel en toont het verschil.</p><div id="opts">Laden…</div></div>
+<div id="hud"></div>
+<div id="load">De wereld wordt geladen…<br><small id="loadst"></small></div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.186.0/examples/jsm/"}}</script>
+<script type="module" src="demo.js"></script>
+</body></html>
