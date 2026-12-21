@@ -1,0 +1,125 @@
+/* Kasteelbouwer – de spelregels van het settler-spel, zonder beeld.
+   Het scherm (settler/js/settler.js) en de testspelers roepen dezelfde functies op, zodat ze hetzelfde spel spelen.
+   Elke functie past de toestand s aan en geeft een lijst gebeurtenissen terug; het scherm maakt daar meldingen, muziek en figuren van.
+     speeldag(s, vrij)        één dag bouwen en dragen → { hand, gebeurt }
+     seizoenEinde(s)          seizoen afsluiten (ambachten, kunde, eco, bewoners, wensen, schip) → { gebeurt }
+     winGebruik(s, cel, mat)  een vracht van een winplaats: raapplaatsen en leemputten raken op → gebeurtenis of null
+     winOp(s, cel, mat)       een winplaats geeft dit materiaal niet meer (bv. de bomen zijn op)
+     standVan(s, wz)          nederzetting … bloeiend dorp (alleen stijgen), met s.stand
+   Gebeurtenis: { soort, ... } met soort 'klaar' | 'uitgeput' | 'ambacht' | 'kroniek' | 'schip' | 'geenPlaats' | 'vertrek' | 'stand' | 'oogst'. */
+import * as E from './eco.js';
+import * as BW from './bouw.js';
+import { bewoners } from './bots.js';
+import { K } from '../../wereld/js/world.js';
+
+export const UIT = { raapsteen: 40, leem: 30 };   // vrachten tot een raapplaats of leemput op is
+
+export const STAND = [
+  { naam: 'nieuwe plek', ok: () => true },
+  { naam: 'nederzetting', ok: s => s.huizen >= 3 },
+  { naam: 'gehucht', ok: (s, wz) => s.mensen >= 20 && wz >= .55 },
+  { naam: 'dorp', ok: (s, wz) => s.mensen >= 32 && wz >= .6 && (s.gebouwen.put || s.gebouwen.stortbak || s.bron.soort === 3) && (s.mem?.plein || s.gebouwen.kapel) },
+  { naam: 'bloeiend dorp', ok: (s, wz) => s.mensen >= 55 && wz >= .68 && s.gebouwen.graanschuur && (s.gebouwen.kapel || s.gebouwen.markt || s.gebouwen.fontein) },
+];
+export const STANDZIN = { nederzetting: 'De eerste hutten staan. Dit is nu een nederzetting.', gehucht: 'Er wonen nu genoeg mensen voor een gehucht. Het leven wordt rustiger.', dorp: 'Met water dichtbij en een plek om samen te komen is het nu een echt dorp.', 'bloeiend dorp': 'Volle schuren, een plek voor feesten: het dorp bloeit.' };
+
+/* de stand stijgt alleen; geeft de naam, en een gebeurtenis als ze net steeg */
+export function standVan(s, wz) {
+  let k = 0; while (k + 1 < STAND.length && STAND[k + 1].ok(s, wz)) k++;
+  if (k > (s.stand || 0)) { s.stand = k; const naam = STAND[k].naam; s.kroniek.push({ jaar: s.jaar, wat: STANDZIN[naam] }); return { naam, gestegen: { soort: 'stand', naam, zin: STANDZIN[naam] } }; }
+  return { naam: STAND[s.stand || 0].naam, gestegen: null };
+}
+
+/* wat er gebeurt als een project af is: een afgewerkte weg wordt echt verhard, een vervulde wens verdwijnt */
+function naKlaar(s, pr) {
+  const P = BW.PLAN[pr.soort]; pr.afT = s.jaar * 4 + s.seizoen;
+  if (pr.soort === 'weg') { for (const i of pr.cellen) if (!s.r.rivier?.[i]) s.W.weg[i] = Math.max(s.W.weg[i], 2); E.herreken(s); }
+  if (pr.gevraagd && !P.win && !P.land) s.wensen = (s.wensen || []).filter(w => w !== P.wens);
+  return { soort: 'klaar', pr, wens: pr.gevraagd ? P.wens : null };
+}
+
+export function winOp(s, cel, mat) {
+  const g = s.win?.get(cel); if (!g) return null;
+  const rest = g.filter(x => x !== mat); if (rest.length) s.win.set(cel, rest); else s.win.delete(cel);
+  if (mat === 'raapsteen') for (const c of [cel, ...s.w.nb[cel]]) s.r.grond[c] = Math.min(1, s.r.grond[c] + .1);   // schoongeraapt land is beter voor een akker
+  return { soort: 'uitgeput', cel, mat, winSoort: mat === 'hout' || mat === 'takken' ? 'houthakker' : mat === 'raapsteen' ? 'raapplaats' : 'leemput' };
+}
+
+/* telt de vrachten per winplaats; raapplaats en leemput raken op na UIT vrachten */
+export function winGebruik(s, cel, mat) {
+  const n = ((s.winGebruik ||= {})[cel] = (s.winGebruik[cel] || 0) + 1);
+  return UIT[mat] && n >= UIT[mat] ? winOp(s, cel, mat) : null;
+}
+export const winTeller = (s, cel) => s.winGebruik?.[cel] || 0;
+
+/* één speldag: bouwen en dragen (bouw.js), afgewerkte projecten, uitgeputte winplaatsen */
+export function speeldag(s, vrij) {
+  const klaarVoor = new Set(s.projecten.filter(p => p.fase === 'klaar').map(p => p.id)), gebeurt = [];
+  const hand = BW.dag(s, vrij);
+  for (const pr of s.projecten) if (pr.fase === 'klaar' && !klaarVoor.has(pr.id)) gebeurt.push(naKlaar(s, pr));
+  const vracht = new Map(); for (const h of hand) if ((h.wie === 'drager' || h.wie === 'ezel') && s.win?.has(h.van)) vracht.set(h.van, h.last);
+  for (const [cel, m] of vracht) { const g = winGebruik(s, cel, m); if (g) gebeurt.push(g); }
+  return { hand, vracht, gebeurt };
+}
+
+/* hoeveel mensen het schip in de lente meebrengt: alleen als het dorp gezond is, en alleen wie onderdak vindt */
+export function lenteSchip(s) {
+  const wz = E.welzijn(s), wil = wz.totaal > .5 && s.honger < .05 && s.dorst < .05 ? 2 + Math.floor(s.R() * 4) : 0;
+  const n = Math.min(wil, Math.max(0, Math.round(s.huizen * s.p.huis.plaats + 3 - s.mensen)));
+  if (n) { s.mensen += n; s.kroniek.push({ jaar: s.jaar, wat: `Met het schip komen ${n} nieuwe mensen: ze hoorden dat het hier goed leven is` }); }
+  return { wil, n };
+}
+
+/* soort van een kroniekregel, voor muziek en tekens (één plek in plaats van zoeken in de tekst op het scherm) */
+export function soortVan(wat) { const t = wat.toLowerCase(); return /droog/.test(t) ? 'droogte' : /overstro|water/.test(t) ? 'overstroming' : /storm/.test(t) ? 'storm' : /vestigt/.test(t) ? 'ambacht' : /vertrek/.test(t) ? 'vertrek' : 'herstel'; }
+
+/* het einde van een seizoen, in een vaste volgorde */
+export function seizoenEinde(s, opt = {}) {
+  const k0 = s.kroniek.length, z = s.seizoen, mensen0 = s.mensen, gebeurt = [];
+  const amb = BW.nieuweAmbachten(s); BW.KU.seizoen(s); E.seizoen(s); if (opt.bewoners !== false) bewoners(s);
+  if (amb) gebeurt.push({ soort: 'ambacht', amb });
+  if (s.seizoen === 2) s.wensen = E.wensen(s);
+  for (const k of s.kroniek.slice(k0)) gebeurt.push({ soort: 'kroniek', wat: k.wat, aard: soortVan(k.wat) });
+  if (z === 3) gebeurt.push({ soort: 'oogst' });
+  const bij = Math.round(s.mensen) - Math.round(mensen0); if (bij > 0) gebeurt.push({ soort: 'groei', n: bij });
+  if (s.seizoen === 2) { const sch = lenteSchip(s); gebeurt.push({ soort: 'schip', ...sch }); if (sch.wil > sch.n) gebeurt.push({ soort: 'geenPlaats', n: sch.wil - sch.n });
+    if (s.vertrokken) gebeurt.push({ soort: 'vertrek', n: s.vertrokken }); }
+  return { gebeurt, vorig: z };
+}
+
+/* ---------- waar mag wat: dezelfde regel voor het scherm en de testspelers ---------- */
+export const hexD = (w, a, b) => { const ax = a % w.W, ay = a / w.W | 0, bx = b % w.W, by = b / w.W | 0, q1 = ax - (ay - (ay & 1)) / 2, q2 = bx - (by - (by & 1)) / 2, dq = q1 - q2, dr = ay - by; return (Math.abs(dq) + Math.abs(dr) + Math.abs(dq + dr)) / 2; };
+const VAST = new Set([K.HUIS, K.HOF, K.PLEIN]);
+export const WINNEE = { houthakker: 'Hier staan te weinig bomen of struiken.', raapplaats: 'Hier liggen geen losse stenen.', leemput: 'Hier is geen klei of vette aarde.' };
+export const LANDNEE = { akker: 'Hier is de grond te mager, te steil of te nat voor een akker.', tuin: 'Een moestuin vraagt goede grond en water dichtbij.', weide: 'Hier groeit te weinig gras voor een weide.' };
+/* null als het mag, anders de reden in een zin voor het kind.
+   ctx: { ontdekt (0/1/2 per cel, of leeg = alles gekend), ruines: [cel], start: bool (eerste hutten), bomenBij(cel, ringen) → bomen } */
+export function plekFout(s, soort, i, ctx = {}) {
+  const w = s.w, r = s.r, k = w.kind[i], hd = (a, b) => hexD(w, a, b);
+  if (i < 0 || k === K.ZEE || k === K.RIVIER || VAST.has(k)) return 'Daar staat al iets of het is water.';
+  if ((ctx.ruines || []).includes(i)) return 'Daar liggen de oude muren.';
+  if (s.boom != null && hd(s.boom, i) <= 1 && !BW.PLAN[soort]?.land) return 'Daar groeit de dorpsboom: hij heeft ruimte nodig.';
+  if (s.dist[i] > 26) return 'Te ver van het dorp.';
+  if (s.projecten.some(p => (p.fase !== 'klaar' || BW.PLAN[p.soort].vast) && (p.cellen.includes(i) || p.werf === i))) return 'Daar wordt al gebouwd.';
+  if (i === s.c) return 'Dat is het plein.';
+  if (ctx.start && soort === 'hut' && hd(i, s.c) > 4) return 'Dichter bij het plein: de eerste hutten staan dicht bij elkaar.';
+  const PL = BW.PLAN[soort];
+  if (PL.win) {
+    if (ctx.ontdekt && ctx.ontdekt[i] < 2) return 'Dit land kennen de bewoners nog niet goed. Stuur eerst verkenners.';
+    if (!(s.reis.d[i] < 120)) return 'Te ver om elke dag heen en weer te lopen.';
+    if (s.win?.has(i) || s.projecten.some(p => p.werf === i)) return 'Daar is al een werkplek.';
+    if (PL.win === 'houthakker' && hd(i, s.c) < 3) return 'Zo dicht bij het plein staan geen bomen om te kappen.';
+    if (!BW.WIN[PL.win].kan(s, i)) return WINNEE[PL.win];
+    if (PL.win === 'houthakker' && ctx.bomenBij && (ctx.bomenBij(i, 5) || []).length < 3) return 'Hier groeien vooral struiken: genoeg voor takken, maar te weinig echte bomen voor hout. Kies een plek in het bos.';
+    return null;
+  }
+  if (PL.gebruik) return E.kanGebruik(s, i, PL.gebruik) ? null : LANDNEE[PL.gebruik];
+  if (soort === 'terras') return r.helling[i] >= 1 && r.helling[i] <= 3 ? null : 'Een terras hoort op een helling.';
+  if (PL.vast) return r.bouwbaar[i] && r.helling[i] <= 1 ? null : 'Te steil of te nat om op te bouwen.';
+  return null;
+}
+/* de dichtste goede plek (in reistijd) voor een soort, of -1 */
+export function dichtstePlek(s, soort, ctx = {}, behalve = -1) { let b = -1; for (let i = 0; i < s.w.N; i++) if (i !== behalve && !plekFout(s, soort, i, ctx) && (b < 0 || s.reis.d[i] < s.reis.d[b])) b = i; return b; }
+
+/* een nieuw dorp zoals het scherm het sticht: in de lente, zonder huizen, de bewoners bouwen niet zelf */
+export function nieuwDorp(w, r, cel, seed) { const s = E.sticht(w, r, cel, seed, {}); BW.bouwLaag(s); s.seizoen = 2; s.ezels = 1; s.zelfHuizen = false; s.huizen = 0; return s; }
