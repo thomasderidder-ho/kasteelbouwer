@@ -58,7 +58,6 @@ const GROEPEN = [
     { id: 'blad', label: 'Doorschijnend blad tegen de zon', min: 0, max: 1.5, step: .01, waarde: .4, vast: true, fmt: pct, zet: v => B.beeldTechniek({ blad: +v }) },
     { id: 'gloed', label: 'Gloed (bloom)', min: 0, max: 1, step: .01, waarde: .3, vast: true, fmt: pct, zet: v => B.beeldTechniek({ gloed: +v }) },
     { id: 'smaa', label: 'Randen extra gladden (SMAA)', min: 0, max: 1, step: 1, waarde: 0, vast: true, fmt: v => +v ? 'aan' : 'uit', zet: v => B.beeldTechniek({ smaa: !!+v }) },
-    { id: 'gtao', label: 'Licht in hoeken (GTAO, zwaar)', min: 0, max: 1, step: 1, waarde: 0, vast: true, fmt: v => +v ? 'aan' : 'uit', zet: v => B.beeldTechniek({ ao: !!+v }) },
   ] },
   { naam: 'Kleur van het beeld (proef)', open: false, uitleg: 'Een filter over het hele scherm, om snel een stemming te proberen. Wat bevalt, zet ik daarna in de belichting zelf.', sch: [
     { id: 'verz', label: 'Verzadiging', min: 0, max: 2, step: .01, waarde: 1, vast: true, fmt: x2, zet: filter },

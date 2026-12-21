@@ -602,7 +602,12 @@ export class Geo {
   }
   quad(A, B, Cc, D, col, mat, gr, alt, baseY, tag) { this.tri(A, B, Cc, col, mat, gr, alt, baseY, tag); this.tri(A, Cc, D, col, mat, gr, alt, baseY, tag); }
   // doos: middelpunt x,z, van y0 tot y1, maten sx (langs hoek) en sz, draaiing ang
+  // tegen flikkeren: twee blokken die elkaar overlappen hebben vaak een vlak precies gemeen (zelfde dak, zelfde gevel) en vechten
+  // dan om de diepte. Elk blok en prisma groeit daarom met een eigen, telkens iets andere marge (6 tot 30 mm): onzichtbaar, maar geen
+  // twee vlakken liggen nog in hetzelfde vlak. De voet blijft op zijn plaats.
+  eps(a = 0, b = 0, c = 0, d = 0) { this._e = ((this._e || 0) + 1) % 7; const h = Math.sin(a * 12.9898 + b * 78.233 + c * 3.719 + d * 5.137 + this._e * .61) * 43758.5453; return .006 + .024 * (h - Math.floor(h)); }
   box(x, z, y0, y1, sx, sz, ang, col, mat, gr, opt = {}) {
+    const e = opt.exact ? 0 : this.eps(x, z, y0 + sx, y1 + sz); sx += 2 * e; sz += 2 * e; y1 += e;
     const c = Math.cos(ang), s = Math.sin(ang), hx = sx / 2, hz = sz / 2;
     const P = (lx, lz, y) => [x + lx * c - lz * s, y, z + lx * s + lz * c];
     const q = [P(-hx, -hz, 0), P(hx, -hz, 0), P(hx, hz, 0), P(-hx, hz, 0)];
@@ -618,6 +623,7 @@ export class Geo {
   prism(pts, y0, y1, col, mat, gr, opt = {}) {
     const n = pts.length, by = opt.baseY ?? y0, tag = opt.tag ?? -1;
     let cx = 0, cz = 0; for (const [x, z] of pts) { cx += x; cz += z; } cx /= n; cz /= n;
+    if (!opt.exact) { const e = this.eps(cx, cz, y0, y1 + n); y1 += e; pts = pts.map(([x, z]) => { const dx = x - cx, dz = z - cz, L = Math.hypot(dx, dz) || 1; return [x + dx / L * e, z + dz / L * e]; }); }
     const oldRef = this.ref; this.ref = [cx, (y0 + y1) / 2, cz];
     for (let k = 0; k < n; k++) {
       const [ax, az] = pts[k], [bx, bz] = pts[(k + 1) % n];
@@ -3733,31 +3739,52 @@ export function buildDoorsnede(w, terr, [x0, x1, z0, z1]) {
   let lo = 0; const yv = (x, z) => { const y = terrainY(w, terr, x, z); return Number.isFinite(y) ? y : -6; };
   for (const [ax, az, bx, bz] of zijden) { const L = Math.hypot(bx - ax, bz - az); for (let s = 0; s <= L; s += stap) { const f = s / L; lo = Math.min(lo, yv(ax + (bx - ax) * f, az + (bz - az) * f)); } }
   const bodem = lo - 8, teel = PAL.aarde ? PAL.aarde.clone().multiplyScalar(.7) : new THREE.Color('#6b5440'), c = new THREE.Color();
-  const kleur = (x, y, z, yt) => { if (yt > .2 && y > yt - .45) return c.copy(teel).multiplyScalar(.9 + .1 * Math.sin(x * 2.3 + z * 1.7));
-    const t = w.layerAt ? w.layerAt(x, z, y).type : 0; return c.copy(rockCol(t)).multiplyScalar(.78 + .12 * Math.sin(y * 3.1 + x * .05)); };
+  // de lagen zoals in een groeve of een wegsnede: elk gesteente zijn eigen kleur (kalksteen roomgrijs, mergel blauwgrijs, zandsteen oker,
+  // basalt donker), elke laag een iets andere tint, donkere voegen tussen de lagen en fijne banken binnenin; bovenaan de bodem:
+  // donkere teelaarde, daaronder lichtere ondergrond die in verweerde rots overgaat
+  const LK = { 0: new THREE.Color('#d6ccb4'), 1: new THREE.Color('#4b4846'), 2: new THREE.Color('#a3a596'), 3: new THREE.Color('#c99a5e') }, ond = new THREE.Color('#9c7a56');
+  const kleur = (x, y, z, yt) => {
+    const d = yt - y, ruis = Math.sin(x * 2.3 + z * 1.7) * .05;
+    let ly = w.layerAt ? w.layerAt(x, z, y) : { type: 0, L: 0, f: .5 };
+    // de lavakap (basalt boven ~30 m) is een gestolde stroom op het oude land: in de snede een lens onder het maaiveld die naar de randen
+    // dunner wordt, met de gewone lagen eronder (in de wereld zelf telt alleen wat aan de oppervlakte komt)
+    if (ly.type === 1 && ly.laag != null && ly.laag !== 1) { let n = 0; for (const [ox, oz] of [[5, 0], [-5, 0], [0, 5], [0, -5], [10, 0], [-10, 0], [0, 10], [0, -10]]) if (w.layerAt(x + ox, z + oz, yt).type === 1) n++;
+      if (yt - y > .8 + n * .9 + .6 * Math.sin(x * .21 + z * .17)) ly = { ...ly, type: ly.laag }; }
+    const h = Math.sin(ly.L * 12.9898) * 43758.5453, var1 = h - Math.floor(h);
+    c.copy(LK[ly.type] || rockCol(ly.type)).multiplyScalar(.86 + .22 * var1);
+    const bank = Math.abs(Math.sin(ly.f * Math.PI * (3 + Math.floor(var1 * 4)))); c.multiplyScalar(.9 + .1 * bank);   // fijne banken
+    if (ly.f < .05 || ly.f > .97) c.multiplyScalar(.62);                                                                    // voeg tussen twee lagen
+    if (yt > .2) { if (d < .35 + ruis) return c.copy(teel).multiplyScalar(.95 + ruis); if (d < 1.3 + ruis * 4) return c.lerp(ond, Math.max(0, 1 - (d - .35) / 1.1) * .85); }
+    return c; };
+  // per zijde één strook (een kolom per .6 m, boven het maaiveld) met de lagen als textuur: weinig driehoeken, toch fijne banken
+  const PXM = 5, grp = new THREE.Group(), mats = [];
   for (const [ax, az, bx, bz, nx, nz] of zijden) {
-    const L = Math.hypot(bx - ax, bz - az), n = Math.max(2, Math.ceil(L / stap));
+    const L = Math.hypot(bx - ax, bz - az), n = Math.max(2, Math.ceil(L / stap)), tops = [];
+    let hoog = bodem + 1; for (let k = 0; k <= n; k++) { const f = k / n, y = yv(ax + (bx - ax) * f, az + (bz - az) * f) + .02; tops.push(y); hoog = Math.max(hoog, y); }
+    const H = hoog - bodem, cw = Math.min(2048, Math.ceil(L * PXM)), ch = Math.min(1024, Math.ceil(H * PXM));
+    const cv = document.createElement('canvas'); cv.width = cw; cv.height = ch; const cx = cv.getContext('2d'), im = cx.createImageData(cw, ch), d = im.data;
+    for (let i = 0; i < cw; i++) {
+      const f = (i + .5) / cw, x = ax + (bx - ax) * f, z = az + (bz - az) * f, kf = f * n, k0 = Math.min(n - 1, Math.floor(kf)), yt = tops[k0] + (tops[k0 + 1] - tops[k0]) * (kf - k0);
+      for (let j = 0; j < ch; j++) { const y = Math.min(yt, hoog - (j + .5) / ch * H);
+        const cl = kleur(x, y, z, yt).clone().convertLinearToSRGB(), o = (j * cw + i) * 4; d[o] = cl.r * 255; d[o + 1] = cl.g * 255; d[o + 2] = cl.b * 255; d[o + 3] = 255; } }
+    cx.putImageData(im, 0, 0); const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4;
+    const SP = [], SN = [], SU = [];
     for (let k = 0; k < n; k++) {
-      const fa = k / n, fb = (k + 1) / n, xa = ax + (bx - ax) * fa, za = az + (bz - az) * fa, xb = ax + (bx - ax) * fb, zb = az + (bz - az) * fb;
-      const ya = yv(xa, za) + .02, yb = yv(xb, zb) + .02, rijen = [];
-      for (let y = bodem; y < Math.max(ya, yb); y += .8) rijen.push(y);
-      const top = [ya, yb];
-      for (let r = 0; r < rijen.length; r++) {
-        const y0 = rijen[r], y1a = Math.min(ya, r + 1 < rijen.length ? rijen[r + 1] : ya), y1b = Math.min(yb, r + 1 < rijen.length ? rijen[r + 1] : yb);
-        const y0a = Math.min(y0, ya), y0b = Math.min(y0, yb);
-        if (y1a <= y0a && y1b <= y0b) continue;
-        const q = [[xa, y0a, za], [xb, y0b, zb], [xb, y1b, zb], [xa, y1a, za]];
-        for (const v of [0, 1, 2, 0, 2, 3]) { const [x, y, z] = q[v]; P.push(x, y, z); N.push(nx, 0, nz); const cl = kleur(x, (y0 + Math.max(y1a, y1b)) / 2, z, v === 1 || v === 2 ? yb : ya); Cc.push(cl.r, cl.g, cl.b); }
-      }
+      const fa = k / n, fb = (k + 1) / n, xa = ax + (bx - ax) * fa, za = az + (bz - az) * fa, xb = ax + (bx - ax) * fb, zb = az + (bz - az) * fb, ya = tops[k], yb = tops[k + 1];
+      const q = [[xa, bodem, za, fa, 0], [xb, bodem, zb, fb, 0], [xb, yb, zb, fb, (yb - bodem) / H], [xa, ya, za, fa, (ya - bodem) / H]];
+      for (const v of [0, 1, 2, 0, 2, 3]) { const [x, y, z, u, w2] = q[v]; SP.push(x, y, z); SN.push(nx, 0, nz); SU.push(u, w2); }
       // water: van de zeebodem tot het zeeniveau
-      if (ya < 0 || yb < 0) { const q = [[xa, Math.min(ya, 0), za], [xb, Math.min(yb, 0), zb], [xb, 0, zb], [xa, 0, za]];
-        for (const v of [0, 1, 2, 0, 2, 3]) { WP.push(...q[v]); WN.push(nx, 0, nz); } }
+      if (ya < 0 || yb < 0) { const qw = [[xa, Math.min(ya, 0), za], [xb, Math.min(yb, 0), zb], [xb, 0, zb], [xa, 0, za]];
+        for (const v of [0, 1, 2, 0, 2, 3]) { WP.push(...qw[v]); WN.push(nx, 0, nz); } }
     }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(SP, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(SN, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(SU, 2));
+    const mt = new THREE.MeshLambertMaterial({ map: tx, side: THREE.DoubleSide }); mats.push(mt);
+    const m = new THREE.Mesh(g, mt); m.receiveShadow = true; m.userData.kind = 'doorsnede'; grp.add(m);
   }
   // de onderkant, zodat de maquette nergens hol oogt
   for (const v of [[x0, z0], [x1, z0], [x1, z1], [x0, z0], [x1, z1], [x0, z1]]) { P.push(v[0], bodem, v[1]); N.push(0, -1, 0); Cc.push(.25, .21, .18); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(Cc, 3));
-  const grp = new THREE.Group(); const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })); m.receiveShadow = true; m.userData.kind = 'doorsnede'; grp.add(m);
+  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })); m.userData.kind = 'doorsnede'; grp.add(m);
   if (WP.length) { const gw = new THREE.BufferGeometry(); gw.setAttribute('position', new THREE.Float32BufferAttribute(WP, 3)); gw.setAttribute('normal', new THREE.Float32BufferAttribute(WN, 3));
     const mw = new THREE.Mesh(gw, new THREE.MeshLambertMaterial({ color: 0x3f7480, transparent: true, opacity: .55, depthWrite: false, side: THREE.DoubleSide })); mw.userData.kind = 'doorsnede'; grp.add(mw); }
   grp.userData.bodem = bodem; return grp;

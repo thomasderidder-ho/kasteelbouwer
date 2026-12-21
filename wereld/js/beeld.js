@@ -359,7 +359,7 @@ function forceer() { const o = OVR, U = V.U; if (!o || !W) return;
 const KLEMVLAK = [new THREE.Plane(), new THREE.Plane(), new THREE.Plane(), new THREE.Plane()];
 function klemAlles() { const [a, b, c, d] = UITS.box; KLEMVLAK[0].set(new THREE.Vector3(1, 0, 0), -a); KLEMVLAK[1].set(new THREE.Vector3(-1, 0, 0), b); KLEMVLAK[2].set(new THREE.Vector3(0, 0, 1), -c); KLEMVLAK[3].set(new THREE.Vector3(0, 0, -1), d);
   renderer.localClippingEnabled = true;
-  world.traverse(o => { if (!o.material || o.userData.kind === 'doorsnede') return; for (const m of [].concat(o.material)) if (m.clippingPlanes !== KLEMVLAK && !m.isShaderMaterial) { m.clippingPlanes = KLEMVLAK; m.needsUpdate = true; } }); }
+  world.traverse(o => { if (!o.material || o.userData.kind === 'doorsnede') return; for (const m of [].concat(o.material)) if (m.clippingPlanes !== KLEMVLAK && !m.isShaderMaterial) { m.clippingPlanes = KLEMVLAK; m.clipShadows = true; m.needsUpdate = true; } }); }
 const hashT = k => (Math.imul(k + 1, 2654435761) >>> 0) / 4294967296;
 function bomenOpnieuw() { for (const m of trees) world.remove(m); trees = V.buildTrees(W, terr); world.add(...trees); trees.update(camera, true); SHADOW_DIRTY = true; }
 function dichtheid(f) { if (!W.bomenVol) W.bomenVol = W.trees; const vol = W.bomenVol; W.trees = f >= .999 ? vol : vol.filter((t, k) => hashT(k) < f); W.dicht = f; bomenOpnieuw(); return W.trees.length; }
@@ -576,7 +576,8 @@ function frame() {
   if (UITS && frameN % 60 === 0) klemAlles();
   if (UITS) { const [a, b, c, d] = UITS.box; controls.target.x = Math.max(a, Math.min(b, controls.target.x)); controls.target.z = Math.max(c, Math.min(d, controls.target.z)); }
   // schaduw volgt het gezichtsveld
-  const s = Math.max(28, Math.min(520, dist * .8)), sc = sun.shadow.camera, texel = 2 * s / sun.shadow.mapSize.x;
+  // in sprongen van 25 %: een vloeiend meegroeiend schaduwvlak laat bij elk zoomen de schaduwranden kruipen en flikkeren
+  const s = Math.min(520, 28 * 1.25 ** Math.max(0, Math.ceil(Math.log(dist * .8 / 28) / Math.log(1.25)))), sc = sun.shadow.camera, texel = 2 * s / sun.shadow.mapSize.x;
   sun.target.position.set(Math.round(tg.x / texel) * texel, tg.y, Math.round(tg.z / texel) * texel);
   sun.position.copy(sun.target.position).addScaledVector(sun.userData.dir || v3.set(0, 1, 0), 900);
   if (sc.right !== s) { sc.left = -s; sc.right = s; sc.top = s; sc.bottom = -s; sc.near = 300; sc.far = 1600; sc.updateProjectionMatrix(); sun.shadow.normalBias = .02 + s * .0025; }

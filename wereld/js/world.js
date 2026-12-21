@@ -134,9 +134,9 @@ export function generateWorld(seed = 1, over = {}) {
   const STRAT = { T: KR.laagDikte, dx: KR.helling[0] * .4 + dipM * kU, dz: KR.helling[1] * .4 + dipM * kV }, SEQ = GESTEENTE[KR.gesteente].seq, HARD = { 0: 1, 1: .9, 2: .12, 3: .65 };
   const layerAt = (x, z, h) => {
     const s = h + x * STRAT.dx + z * STRAT.dz + nB.fbm(x / 420 + 9, z / 420 - 3, 2) * 16, Lf = s / STRAT.T, L = Math.floor(Lf);
-    let type = SEQ[((L % SEQ.length) + SEQ.length) % SEQ.length];
+    let type = SEQ[((L % SEQ.length) + SEQ.length) % SEQ.length]; const laag = type;
     if (h > 30 && nB.fbm(x / P.geoSchaal + 40, z / P.geoSchaal, 3) < GESTEENTE[KR.gesteente].lava) type = 1;   // lavakap (op een vulkanisch eiland veel meer)
-    return { s, L, f: Lf - L, type };
+    return { s, L, f: Lf - L, type, laag };
   };
   w.layerAt = layerAt; w.LAYERNAME = { 0: 'kalksteen', 1: 'basalt', 2: 'mergel', 3: 'zandsteen' }; w.HARD = HARD;
   const baseH = (x, z) => {
