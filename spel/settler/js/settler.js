@@ -308,7 +308,7 @@ function vondst(i) {
   if (R.klei[i] > .7) zeg('klei@', 'De verkenners vinden klei: goed voor potten en leem.');
   if (R.hout[i] > .8) zeg('bos@', 'De verkenners lopen door een dicht bos: hout genoeg.');
   if (W.lakes?.some(l => l.cells?.includes(i))) zeg('meer@', 'Hoog in de bergen ligt een meer.');
-  const ru = G.ruines.find(r => r.cel === i); if (ru && !ru.gevonden) { ru.gevonden = true; if (G.s?.ruines && ru.soort !== 'kasteel') G.s.ruines.add(ru.cel); melding(G.fase === 'spel' ? 'Herders vinden in de heuvels oude ruïnes. Tik erop om meer te weten.' : 'De verkenners vinden oude ruïnes. Tik erop om meer te weten.'); cue('ontdekking', { sterkte: .7, cel: i }); }
+  const ru = G.ruines.find(r => r.cel === i); if (ru && !ru.gevonden) { ru.gevonden = true; if (G.s?.ruines && ru.soort !== 'kasteel') G.s.ruines.add(ru.cel); G.ruinMeld = (G.ruinMeld || 0) + 1; if (G.ruinMeld <= 2) melding(G.ruinMeld === 2 ? 'Nog een ruïne gevonden. Op de kaart (🗺) zie je alle vindplaatsen.' : G.fase === 'spel' ? 'Herders vinden in de heuvels oude ruïnes. Tik erop om meer te weten.' : 'De verkenners vinden oude ruïnes. Tik erop om meer te weten.'); else G.s?.kroniek.push({ jaar: G.s.jaar, wat: 'Weer een oude ruïne gevonden' }); cue('ontdekking', { sterkte: .7, cel: i }); }
   grotVondst(i);
   if (TOP.includes(i)) zeg('plek@', 'De verkenners vinden een plek waar het goed wonen lijkt. Ze zetten er een teken.');
 }
