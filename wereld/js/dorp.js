@@ -39,7 +39,7 @@ const GROEPEN = [
   ] },
   { naam: 'Publieke terrassen', open: true, uitleg: 'Een geplaveid terras met borstwering op een plek waar het land wegvalt: een vergezicht voor iedereen.', sch: [
     { id: 'terrassen', label: 'Aantal terrassen', min: 0, max: 4, step: 1, waarde: 2, fmt: nr(0) },
-    { id: 'zicht', label: 'Minimale hoogteval voor het uitzicht', min: 1, max: 15, step: .5, waarde: 4, fmt: v => nr(1)(v) + ' m' },
+    { id: 'zicht', label: 'Minimale hoogteval voor het uitzicht (binnen 6 cellen)', min: 1, max: 15, step: .5, waarde: 6, fmt: v => nr(1)(v) + ' m' },
   ] },
   { naam: 'Bouwhoogte', open: true, uitleg: 'Bouwlagen per zone. Een tweede laag is een verdieping met buitentrap; aan het plein mogen huizen het hoogst zijn.', sch: [
     { id: 'lagenK', label: 'Hoogstens bouwlagen in de kern (3 nog niet in beeld)', min: 1, max: 3, step: 1, waarde: 2, fmt: v => `${v} laag${+v > 1 ? 'en' : ''}` },
