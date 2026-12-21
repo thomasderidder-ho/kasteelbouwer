@@ -145,6 +145,7 @@ export function plekFout(s, soort, i, ctx = {}) {
   if (s.dist[i] > (BW.PLAN[soort]?.werk ? (['visplaats', 'zoutpan'].includes(soort) ? 80 : 45) : 26)) return 'Te ver van het dorp.';   // een werkplaats staat bij haar grondstof, mag verder
   if (s.projecten.some(p => (p.fase !== 'klaar' || BW.PLAN[p.soort].vast) && (p.cellen.includes(i) || p.werf === i))) return 'Daar wordt al gebouwd.';
   if (i === s.c) return 'Dat is het plein.';
+  if (!BW.PLAN[soort]?.land && !['weg', 'pad', 'plein'].includes(soort) && toegangen(s, i) < OPEN.toegang) return 'Dan raakt het plein te veel ingesloten. Een plein heeft minstens twee toegangen nodig.';
   // een huis (5,8 × 4,7 m) reikt tot in de buurcellen: daar mag geen ander bouwwerk of plein staan, en omgekeerd
   if (!BW.PLAN[soort]?.land && !['weg', 'pad'].includes(soort)) { const vast = j => s.projecten.some(p => !BW.PLAN[p.soort]?.land && p.soort !== 'weg' && (p.werf === j || (p.soort !== 'plein' && p.cellen.includes(j))));
     const huisBij = j => s.projecten.some(p => (p.soort === 'huis' || p.soort === 'hut') && (p.werf === j || p.cellen.includes(j)));
@@ -230,7 +231,24 @@ export function ontdekking(s) {
    Kern: binnen 2 cellen rond een nieuw huis blijft minstens OPEN.kern van het land open (straatjes, pleintjes, bomen, hoven).
    Rand: huizen staan minstens OPEN.randAfstand cellen uit elkaar, zodat elk huis een eigen ring van erf en tuin heeft.
    erf(s, p) = de vrije buurcellen van een huis: daar tekent de wereld het erf, de tuin en een boom. */
-export const OPEN = { kern: .4, randAfstand: 6 };   // Thomas 16:21: rand 6 cellen, testen in de dorpsplanner
+export const OPEN = { kern: .4, randAfstand: 6, toegang: 2 };
+/* Toegangen tot het plein (Thomas 16:27: een plein heeft minstens 2 toegangen). De ring = landcellen die aan het plein grenzen.
+   Een toegang = een aaneengesloten stuk vrije ring; een brede opening (4+ cellen) telt dubbel. Is de hele ring vrij, dan telt dat als ruim genoeg. Geeft het aantal
+   toegangen dat overblijft als er op cel i gebouwd wordt (Infinity als i niet aan het plein ligt). */
+export function toegangen(s, i) {
+  const w = s.w, pl = new Set([...(s.pleinVrij || []), ...(s.boom != null ? [s.boom] : [])]); if (!pl.size) return Infinity;
+  const ring = new Set(); for (const c of pl) for (const j of w.nb[c]) if (!pl.has(j) && w.kind[j] !== K.ZEE && w.kind[j] !== K.RIVIER) ring.add(j);
+  if (!ring.has(i)) return Infinity;
+  const dicht = j => j === i || VAST.has(w.kind[j]) || s.projecten.some(p => !BW.PLAN[p.soort]?.land && !['weg', 'pad', 'plein'].includes(p.soort) && (p.werf === j || p.cellen.includes(j)));
+  const vrij = [...ring].filter(j => !dicht(j)); if (vrij.length === ring.size) return Infinity;
+  let n = 0; const gezien = new Set();
+  for (const j of vrij) { if (gezien.has(j)) continue; let len = 1; const st = [j]; gezien.add(j); while (st.length) { const c = st.pop(); for (const k of w.nb[c]) if (ring.has(k) && !gezien.has(k) && !dicht(k)) { gezien.add(k); st.push(k); len++; } } n += len >= 4 ? 2 : 1; }   // een brede opening (4+ cellen) is ruim genoeg voor twee
+  return n;
+}
+/* Bouwlagen (Thomas 16:27: regel over bouwhoogte en bouwlagen; referentie hoogstens 2 bouwlagen).
+   Kern: hoogstens 2 lagen. Rand en buiten: 1 laag met zolder. De kapel(toren) is de enige uitzondering. Op een helling telt de bergzijde. */
+export const LAGEN = { kern: 2, rand: 1, buiten: 1, laagHoogte: 2.8 };
+export const lagenMax = (s, i) => LAGEN[zone(s, i)] ?? 1;   // Thomas 16:21: rand 6 cellen, testen in de dorpsplanner
 function teDicht(s, i, vast) {
   const w = s.w, rond = []; for (const j of w.nb[i]) for (const k of [j, ...w.nb[j]]) if (!rond.includes(k)) rond.push(k);
   const land = rond.filter(j => w.kind[j] !== K.ZEE && w.kind[j] !== K.RIVIER);
