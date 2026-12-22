@@ -101,6 +101,10 @@ body.minimaal #ring,body.minimaal #advies,body.minimaal #labels,body.minimaal #d
 @keyframes vindIn{from{opacity:0;transform:translate(-50%,-60%) scale(.6)}}
 #volgStop{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:6}
 body.minimaal #rechts #kaartKnop{display:grid!important}
+  .tempo { display: inline-flex; align-items: center; gap: 6px; cursor: default; }
+  .tempo input { width: 84px; margin: 0; accent-color: #c8a25a; }
+  .tempo span { min-width: 3.6em; font-size: .85em; }
+  @media (max-width: 480px) { .tempo { padding-left: 8px; padding-right: 8px; } .tempo input { width: 56px; } .tempo span { display: none; } }
 </style></head>
 <body>
 <canvas id="cv"></canvas>
@@ -113,7 +117,7 @@ body.minimaal #rechts #kaartKnop{display:grid!important}
   <div id="dagen" aria-label="Dagen van het seizoen"></div>
   <button id="werk" class="knop licht" hidden>⚒<span class="lang"> Werk</span></button>
   <button id="speel" class="knop hoofd">▶<span class="lang"> Laat de dagen lopen</span></button>
-  <button id="snel" class="knop licht" title="Hoe snel gaan de dagen?">1×</button>
+  <label id="snel" class="knop licht tempo" title="Hoe lang duurt een seizoen?"><input id="tempo" type="range" min="0" max="6" step="1" value="2" aria-label="Tempo"><span id="tempoTxt">2 min</span></label>
 </div>
 <div id="melding" class="glas weg" role="status"></div>
 <div id="advies" class="glas weg" role="status"></div>

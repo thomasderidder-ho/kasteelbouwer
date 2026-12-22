@@ -27,8 +27,10 @@ import { maakKaart, VIND_ICOON } from './kaart.js';
 import * as THREE from 'three';
 
 const Q = new URLSearchParams(location.search);
-const SEED = +(Q.get('eiland') || 11), DAG_S0 = +(Q.get('dag') || 4);
-let SNEL = 1; const dagS = () => DAG_S0 / SNEL;
+// een speldag duurt 15 s, een seizoen van 8 dagen dus 2 minuten (Thomas 22 dec); aankomst, kamp en trek houden hun eigen, korte dagen
+const SEED = +(Q.get('eiland') || 11), DAG_S0 = +(Q.get('dag') || 15), KAMP_S0 = 4;
+let SNEL = 1; const dagS = () => (G.fase === 'spel' ? DAG_S0 : KAMP_S0) / SNEL;
+const TEMPI = [.5, .75, 1, 1.5, 2, 3, 4];   // de schuif: van 4 minuten tot 30 seconden per seizoen
 const $ = id => document.getElementById(id);
 const SEIZ = ['Herfst', 'Winter', 'Lente', 'Zomer'];
 const NAMEN = ['Kaena', 'Lithos', 'Rasira', 'Mianos', 'Thera', 'Kalymna', 'Ostria', 'Nisyra'];
@@ -129,6 +131,7 @@ function opFrame(dt) {
   if (tekenGroep.children.length) tekenStap();
   if (G.fase === 'kamp') { verkennerStap(dt); kampStapCheck(); } else if (G.fase === 'spel' && G.verkenners.length) verkennerStap(dt);
   if (G.loopt) { G.t += dt; if (G.t >= dagS()) { G.t = 0; dagTik(); } }
+  else if (G.fase === 'spel' && G.ritme === 'voorbereiden' && G.s) { G.tw = (G.tw || 0) + dt; if (G.tw >= dagS()) { G.tw = 0; wachtAanvoer(); } }
   if (G.volg != null) volgStap(dt);
   labels(); plaatsAdvies();
 }
@@ -316,7 +319,7 @@ ontdek(landing, 4, 10);
 
 function uitladen() {
   G.fase = 'kamp';
-  if (!G.snelZelf) { SNEL = 2; $('snel').textContent = '2×'; }   // het kamp en het verkennen lopen standaard op 2×
+  if (!G.snelZelf) zetSnel(2, false);   // het kamp en het verkennen lopen standaard op 2×
   ['top', 'dock', 'rechts'].forEach(id => $(id).hidden = false); $('plannen').hidden = false; $('plannen').innerHTML = '⚑<span class="lang"> Verkennen</span>'; $('naam').textContent = eilandNaam;
   // de lading gaat van het strand naar het kamp; de gezinnen zetten tenten op
   const rt = WG.pad(reisKamp.prev, landing).reverse();
@@ -598,6 +601,12 @@ function volgendeDag() {
   if (G.dag >= BW.DAGEN) { eindeSeizoen(); return; }
   zetDagWeer(G.dag); hud(); bewaarSpel();
 }
+/* tijdens het voorbereiden staat de kalender stil, maar de dragers slepen nog materiaal aan naar de werven: alleen wat de werven nog nodig hebben, dus wachten geeft geen voorraad */
+function wachtAanvoer() {
+  const s = G.s; if (!s.projecten.some(p => p.fase !== 'klaar' && !p.later)) return;
+  const hand = BW.dag(s, G.vrij, true); if (!hand.length) return;
+  s.wachtAanvoer = (s.wachtAanvoer || 0) + 1; tekenWerven(s); lopers(hand, []);
+}
 const dagNr = () => G.s ? (G.s.jaar * 4 + G.s.seizoen) * BW.DAGEN + G.dag : 0;
 /* een kleine vraag van een bewoner: helpen kan, moet niet */
 function toonQueeste(q, poging = 0) {
@@ -756,7 +765,7 @@ function vogelsZet(s, k = KL.zesde(KL.jdag(s))) {
 window.KS.vogels = k => vogelsZet(G.s, k);
 function zesdeBegin(k) {
   const s = G.s, Z = KL.ZES[k];
-  G.loopt = false; G.ritme = G.s.ritme = 'voorbereiden'; for (const pr of s.projecten) delete pr.later; tekenWerven(s); speelKnop();
+  G.loopt = false; G.ritme = G.s.ritme = 'voorbereiden'; G.s.wachtAanvoer = 0; G.tw = 0; for (const pr of s.projecten) delete pr.later; tekenWerven(s); speelKnop();
   melding(`${Z.naam} begint (${Z.maanden}). ${Z.tekst} ${ploegZin(s)} Bereid het seizoen voor: plan wat de bewoners moeten doen, en tik dan op ▶ Begin het seizoen.`, { nu: true }); taferelen(s, 'voorbereiden'); cue(k === 3 ? 'schip' : 'herstel', { sterkte: .4 });
   if (k === 4 && G.bootTerug) { G.bootTerug = false; BOOT?.zet({ fase: 'vertrekt' }); }
   if (k === 4 && !BOOT && schip.visible && G.schip.t >= 1 && !G.schip.verdwijn) { zetSchip(ankerplaats, zeeVoor(landing, 40), 30); G.schip.verdwijn = true; }
@@ -1045,7 +1054,7 @@ function stopPlaatsen() { G.plaatsen = null; $('banner').hidden = true; tekenMar
 /* na de eerste hutten begint het gewone leven: velden, seizoenen, wensen */
 function beginSpel() {
   const s = G.s; G.fase = 'spel';
-  if (!G.snelZelf) { SNEL = 1; $('snel').textContent = '1×'; }
+  zetSnel(1, false);   // in het dorp begint elk spel op 2 minuten per seizoen
   bewoners(s, { start: true }); s.wensen = E.wensen(s); syncLand(true); $('werk').hidden = false; ontdek(s.c, 16, 24); toonOntdekt(); s.ruines = new Set(G.ruines.filter(r => r.gevonden && r.soort !== 'kasteel').map(r => r.cel));
   ['top', 'dock', 'ring', 'rechts'].forEach(id => $(id).hidden = false); $('plannen').hidden = false; $('plannen').innerHTML = '＋<span class="lang"> Plannen</span>';
   zetSchip(ankerplaats, zeeVoor(landing, 40), 30); G.schip.verdwijn = true; BOOT?.zet({ fase: 'vertrekt' });
@@ -1087,7 +1096,7 @@ function herstelSpel(o) {
   // de bomen die de houthakkers velden, staan er niet meer
   if (!wereldTerug && g.geveld.length) { const weg = new Set(g.geveld.map(([x, z]) => Math.round(x * 10) + ',' + Math.round(z * 10))); W.trees = W.trees.filter(t => !weg.has(Math.round(t.x * 10) + ',' + Math.round(t.z * 10))); }
   toonOntdekt();
-  G.fase = 'spel'; $('naam').textContent = G.dorp.name;
+  G.fase = 'spel'; zetSnel(SNEL, false); $('naam').textContent = G.dorp.name;
   ['top', 'dock', 'ring', 'rechts'].forEach(id => $(id).hidden = false); $('werk').hidden = false; $('plannen').hidden = false; $('plannen').innerHTML = '＋<span class="lang"> Plannen</span>';
   schip.visible = false; BOOT?.zet({ fase: 'vertrekt' }); G.schip.verdwijn = true;
   syncLand(true);
@@ -1210,7 +1219,14 @@ function beginSeizoen() {
   const n = G.s.projecten.filter(p => p.fase !== 'klaar').length, Z = KL.ZES[KL.zesde(KL.jdag(G.s))];
   melding(`De ${Z.naam.toLowerCase()} begint. ${n ? `De bewoners gaan aan het werk: ${n === 1 ? 'één klus' : n + ' klussen'}.` : 'Er is geen groot werk gepland; de bewoners doen hun dagelijkse taken.'}`); cue('herstel', { sterkte: .5 });
 }
-$('snel').onclick = () => { G.snelZelf = true; SNEL = SNEL === 1 ? 2 : SNEL === 2 ? 4 : 1; $('snel').textContent = SNEL + '×'; if (SNEL === 4 && G.fase === 'spel' && !G.snelGezegd) { G.snelGezegd = true; melding('Op 4× groeit het dorp sneller dan je alles kan volgen. Tik nog eens om terug te gaan naar 1×.'); } };
+function zetSnel(x, zelf = true) {
+  SNEL = x; if (zelf) G.snelZelf = true; const r = $('tempo'); if (r) r.value = TEMPI.indexOf(x) >= 0 ? TEMPI.indexOf(x) : 2;
+  const sz = 8 * DAG_S0 / x; $('tempoTxt').textContent = G.fase === 'spel' ? (sz >= 60 ? `${+(sz / 60).toFixed(1)} min` : `${Math.round(sz)} s`) : x + '×';
+  $('snel').title = G.fase === 'spel' ? 'Hoe lang duurt een seizoen?' : 'Hoe snel gaan de dagen?';
+  if (zelf && x >= 4 && G.fase === 'spel' && !G.snelGezegd) { G.snelGezegd = true; melding('Zo snel groeit het dorp sneller dan je alles kan volgen. Schuif terug als je meer wil zien.'); }
+}
+$('tempo').oninput = () => zetSnel(TEMPI[+$('tempo').value]);
+$('tempo').onchange = () => { if (G.fase === 'spel' && innerWidth <= 480) melding(`Een seizoen duurt nu ${$('tempoTxt').textContent}.`); };
 $('werk').onclick = () => toonWerk();
 /* het werk: de lopende projecten, in de volgorde waarin de bewoners eraan werken. Jij kiest wat eerst komt. */
 function toonWerk() {
@@ -1336,7 +1352,7 @@ const GIDS = [
   { id: 'werk', knop: 'werk', als: s => G.ritme === 'uitvoeren' && s.projecten.some(p => p.fase !== 'klaar'), klaar: () => G.gidsKlik === 'werk',
     tekst: 'Bij ⚒ Werk zie je wat de bewoners bouwen en wat eerst komt.' },
   { id: 'snel', knop: 'snel', toon: true, als: s => G.ritme === 'uitvoeren' && s.gids.includes('werk') && G.dag >= 3, klaar: () => SNEL !== 1 || G.gidsKlik === 'snel',
-    tekst: 'Gaan de dagen te traag? Tik hier: dan lopen ze twee keer zo snel.' },
+    tekst: 'Met deze schuif kies je hoe lang een seizoen duurt. Naar rechts gaat het sneller, naar links trager.' },
   { id: 'kaart', knop: 'kaartKnop', toon: true, als: () => G.vondsten.size > 0 || G.ruines.some(r => r.gevonden), klaar: () => G.gidsKlik === 'kaartKnop',
     tekst: 'Alles wat de verkenners vonden, staat op de kaart van het eiland.' },
   { id: 'ring', knop: 'ring', als: s => s.gids.includes('snel') && G.ritme === 'voorbereiden', klaar: () => G.gidsKlik === 'ring',
@@ -1491,7 +1507,7 @@ LOOPT = true; window.__klaar = true;
 window.KS.geldig = geldig; window.KS.weiger = weiger;
 // testhaak: schermpositie van een cel (na B.naar met direct=true)
 window.KS.scherm = cel => { B.camera.updateMatrixWorld(); const [x, y, z] = B.celXYZ(cel), v = new THREE.Vector3(x, y + .3, z).project(B.camera), r = cv.getBoundingClientRect(); return v.z > 1 || Math.abs(v.x) > 1 || Math.abs(v.y) > 1 ? null : [r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height]; };
-window.KS.hexD = hexD; window.KS.reisKamp = reisKamp; window.KS.LAND = LAND; window.KS.SNEL = () => SNEL; window.KS.dagS = () => dagS(); window.KS.landingCel = landing; window.KS.kampCel = kamp;
+window.KS.hexD = hexD; window.KS.reisKamp = reisKamp; window.KS.LAND = LAND; window.KS.SNEL = () => SNEL; window.KS.zetSnel = x => zetSnel(x); window.KS.wachtAanvoer = () => wachtAanvoer(); window.KS.dagS = () => dagS(); window.KS.landingCel = landing; window.KS.kampCel = kamp;
 
 /* ---------- meter (?meter): om op een iPhone te zien hoe zwaar het spel is. Safari geeft geen JS-geheugen;
    daarom tellen we wat op de grafische kaart staat (geometrie en texturen, geschat in MB) en de beelden per seconde. ---------- */

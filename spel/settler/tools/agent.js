@@ -72,7 +72,7 @@
     return [soort, cellen.filter(c => c >= 0)];
   }
 
-  async function zetSnel() { for (let i = 0; i < 3 && KS.SNEL() !== T.snel; i++) klik('#snel', 'snelheid'); }
+  async function zetSnel() { if (KS.SNEL() !== T.snel) { KS.zetSnel(T.snel); log?.('snelheid ' + T.snel); } }
   async function aankomst() { const k = kaartOpen(); const b = k?.querySelector('.knop.hoofd') || k?.querySelector('button'); if (b) { b.click(); log('klik', 'aankomst'); } else KS.kies(); tijd += 20; await slaap(50); KS.B.boot?.spoel?.(120); tijd += 40; }
   async function kamp() {
     await zetSnel();
@@ -133,7 +133,7 @@
     if (kans(T.boek * .5)) { klik('#ring', 'ring'); await slaap(20); overlapCheck('ring'); const b = kaartOpen()?.querySelector('button'); if (b) b.click(); }
     if (kans(T.boek * .3)) { klik('#kroniekKnop', 'kroniek'); await slaap(20); klik('#ok'); }
     if (G().tekens?.length && kans(.3 + T.boek)) { const t0 = G().tekens[0]; tik(t0.cel, 'teken ' + t0.aard); await slaap(20); overlapCheck('teken'); klik('#tok'); }
-    if (T.chaos) { for (let i = 0; i < 3; i++) klik('#snel', 'snel'); if (kans(.2)) klik('#geluid', 'geluid'); if (kans(.3)) { tik(pick(KS.LAND), 'wilde tik'); await slaap(20); const b = kaartOpen()?.querySelector('button.knop.licht'); if (b) b.click(); } }
+    if (T.chaos) { KS.zetSnel([.5, 1, 2, 4][Math.floor(Math.random() * 4)]); if (kans(.2)) klik('#geluid', 'geluid'); if (kans(.3)) { tik(pick(KS.LAND), 'wilde tik'); await slaap(20); const b = kaartOpen()?.querySelector('button.knop.licht'); if (b) b.click(); } }
     if (G().plaatsen) { vreemd('plaatsmodus bleef open hangen'); klik('#ps') || (G().plaatsen = null); }
     if (kaartOpen() && !kaartOpen().querySelector('[data-plan]')) { const b = kaartOpen().querySelector('button.knop.licht, button'); if (b) b.click(); }
     overlapCheck('seizoen');

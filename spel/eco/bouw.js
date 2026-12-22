@@ -227,7 +227,10 @@ export function raming(s, pr) {
 
 /* ---------- één speldag ---------- */
 // vrij = vrije arbeid van dit seizoen (mensseizoenen). Per dag 1/12 daarvan, verdeeld over de lopende projecten in volgorde.
-export function dag(s, vrijSeizoen) {
+/* alleenAanvoer: tijdens het voorbereiden staat de kalender stil, maar het aanslepen van materiaal loopt door (Thomas 22 dec).
+   Er wordt dan niet gebouwd, geen dag geteld en geen arbeid van het seizoen gebruikt.
+   De grens is de behoefte van de werven zelf: wachten geeft geen voorraad (simulatie tempothread 22 dec). Winplaatsen tellen dan niet mee voor uitputting. */
+export function dag(s, vrijSeizoen, alleenAanvoer = false) {
   s.handelingen = [];
   let budget = Math.max(0, vrijSeizoen - (s.handenAan === false ? 0 : HA.last(s))) / DAGEN, gebruikt = 0;   // seizoenswerk en noden eerst (handen.js)
   for (const pr of s.projecten) {
@@ -253,6 +256,7 @@ export function dag(s, vrijSeizoen) {
       if (!pr.bronnen[m]) pr.wacht = { mat: m, waarom: MAT[m].plek ? ([...(s.win?.values() || [])].some(g => g.includes(m)) ? `De ${MAT[m].plek} ligt te ver: richt er een dichterbij in.` : `Wacht op ${MAT[m].naam}: richt een ${MAT[m].plek} in.`) : `Er is geen ${MAT[m].naam} in de buurt.` };
       else if (MAT[m].voorraad && !(s.voorraad[m] > 0)) pr.wacht = { mat: m, waarom: m === 'kalk' ? (s.gebouwen.kalkoven ? 'Wacht op kalk uit de oven.' : 'Er is kalk nodig: bouw een kalkoven of koop kalk bij de handelaar.') : `Wacht op ${MAT[m].naam}.` };
     }
+    if (alleenAanvoer) { budget += terug; continue; }
     // dan bouwen, zover het materiaal reikt
     const klaarMat = Math.min(...Object.entries(pr.nodig).map(([m, a]) => a ? pr.aanwezig[m] / a : 1));
     pr.fase = klaarMat > .05 ? 'bouwen' : 'aanvoer';
@@ -262,6 +266,7 @@ export function dag(s, vrijSeizoen) {
     if (pr.gedaan >= pr.arbeid - 1e-6 && klaarMat >= 1 - 1e-6) klaar(s, pr);
     budget += terug;
   }
+  if (alleenAanvoer) return s.handelingen;
   s.extra = (s.extra || 0) + gebruikt;
   s.dag = (s.dag + 1) % DAGEN;
   return s.handelingen;
