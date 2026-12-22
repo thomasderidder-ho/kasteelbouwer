@@ -154,7 +154,7 @@ export function kiesBouw(s, keuze) {
 export const TREF_PLAN = { opslag: 'graanschuur', water: 'stortbak', vis: 'visplaats' };
 export function extraVoor(s, keuze) {
   const ctx = matrixCtx(s), kk = kent(s), al = s.treffers || [];
-  const meng = BM.mengOpties(ctx, kk, keuze).filter(m => m.status === 'logisch' && m.id !== 'gewelf-terras');
+  const meng = BM.mengOpties(ctx, kk, keuze).filter(m => m.status === 'logisch');
   const tref = al.length >= 2 ? [] : BM.treffers(ctx, kk, keuze).filter(t => TREF_PLAN[t.functie] && !al.some(x => x.id === t.id)).slice(0, 2 - al.length);
   return { meng, tref };
 }
