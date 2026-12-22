@@ -15,6 +15,7 @@
    staat = { v, grenzen, peil:{erf:±m}, voet:{id:{…}}, weg:[], extra:[], omzet:{id:0|1|2} }: enkel wat afwijkt van het voorstel. */
 import { maakPlan, volgorde, afstanden, wortel, grondVorm, uiteinden, onderrand, stompenWeg, bovenVan, toeval, MOD, VAK, S, LOOP } from './hellingdorp.js';
 
+import { kopDeur } from './riethuis.js';
 import { keur } from './sokkel-controle.js';
 
 export const VOET = .25, DEUR = .96, SCHOUW = [.55, .55], AANBOUW = { travee: 3, loggia: 3 };   // zichtbare voet (m); aanbouw in modules
@@ -63,11 +64,11 @@ export function maakSokkelplan({ hoogte: ruw, midden = PLEK, zaad = 1 }) {
     let l = ruim ? R.kies([10, 11, 12, 15, 16, 17]) : R.kies([9, 10, 11, 12]); l = Math.min(l, w - 5); const metBij = !zaal && ruim && w - l >= 13, b = R.kies([6, 7, 7, 8]), v0 = f + diep - b, over = w - l - 5, u0 = p.u0 + (metBij ? (sp ? w - l - 2 : 2) : 2 + (over > 0 ? R.int(0, over) : 0));
     // de travee ligt altijd aan u1; bij een gespiegeld erf staat de voet zo dat ze op het erf uitkomt
     uit.push({ id: id * 10, erf: id, soort: l >= 14 ? 'huis' : 'hut', u: metBij && sp ? u0 - 3 : u0, v: v0, l, b, kant: 'v0', fase });
-    if (zaal) uit[0].u = p.u0 + 4;   // de kopgevel u0 staat tegen de overgebleven topgevel van de oude zaal
-    if (metBij) { const lb = Math.min(R.kies([6, 7, 8, 9]), diep - 3), kant = sp ? 'u1' : 'u0', ub = sp ? p.u0 + 2 : p.u1 - 7; uit.push({ id: id * 10 + 1, erf: id, soort: 'bij', u: ub, v: f + klem(R.int(2, 5), 1, diep - lb - 1), l: lb, b: 5, kant, fase: Math.min(3, fase + 1) }); }
+    if (zaal) uit[0].u = p.u0 + 3;   // de kopgevel u0 staat tegen de overgebleven topgevel van de oude zaal
+    if (metBij) { const lb = klem(w - l - 7, 5, 8), ub = sp ? p.u0 + 2 : p.u1 - 2 - lb; uit[0].u = sp ? p.u1 - 2 - l : p.u0 + 2; uit.push({ id: id * 10 + 1, erf: id, soort: 'bij', u: ub, v: f + diep - 5, l: lb, b: 5, kant: 'v0', fase: Math.min(3, fase + 1) }); }
     for (const g of uit) { g.u -= p.u0; g.v -= f; } return uit; }
   function losErf(P, p) { const f = front(p), diep = achter(P, p) - f, e = p.id, w = p.u1 - p.u0, g = (n, soort, u, v, l, b, kant, fase) => ({ id: e * 10 + n, erf: e, soort, u, v: klem(v, 0, diep - (kant === 'v0' ? b : l)), l, b, kant, fase });
-    if (p.los.id === 'boerderij') return [g(0, 'huis', w - 22, 99, 16, 7, 'v0', 2), g(1, 'bij', 2, 2, 9, 6, 'u1', 2), g(2, 'bij', 9.5 | 0, 7, 6, 5, 'v0', 3)]; return [g(0, 'hut', p.los.id === 'kalk' ? w - 13 : 2, 99, 9, 7, 'v0', p.los.fase)]; }
+    if (p.los.id === 'boerderij') return [g(0, 'huis', w - 18, 99, 16, 7, 'v0', 2), g(1, 'bij', 2, 99, 8, 6, 'v0', 2), g(2, 'bij', 12, 99, 5, 5, 'v0', 3)]; return [g(0, 'hut', p.los.id === 'kalk' ? w - 13 : 2, 99, 9, 7, 'v0', p.los.fase)]; }
   // alle voeten van een staat, met hun afgeleide gegevens. o: fase, dichtheid, aanbouw, steen (schuiven 0..1)
   function voeten(st, o = {}) { const { fase = 3, dichtheid = .5, aanbouw = .5, steen = null } = o, P = planVan(st), weg = new Set(st.weg || []), uit = [], n = f => Math.max(2, Math.round(FASE[f] * (.65 + .7 * dichtheid))), vast = st.voet || {}, orde = P.orde.filter(id => !weg.has('erf' + id));
     orde.slice(0, n(fase)).forEach((id, i) => { const f = i < n(1) ? 1 : i < n(2) ? 2 : 3; for (const g of ontwerp(P, id, f)) if (g.fase <= fase && !weg.has(g.id)) uit.push({ ...g, rang: i }); });
@@ -77,13 +78,13 @@ export function maakSokkelplan({ hoogte: ruw, midden = PLEK, zaad = 1 }) {
     const N = uit.length || 1; return uit.map(g => { const v = vast[g.id]; g = { ...g, ...(v || {}) }; const r = kans(g.id * 3 + zaad), oud = (fase - g.fase) / 2;
       g.aanbouw = v?.aanbouw || (g.soort === 'bij' ? {} : g.soort === 'hut' ? { ...(kans(g.id + 5) < aanbouw * 1.7 ? { travee: 1 } : {}), ...(kans(g.id + 11) < aanbouw * oud * .6 ? { loggia: 1 } : {}) } : { ...(kans(g.id + 11) < aanbouw * 1.7 ? { loggia: 1 } : {}), ...(kans(g.id + 17) < aanbouw * oud * .6 ? { travee: 1 } : {}) });
       // ombouw: de oudste woningen in de kern eerst; een bijgebouw blijft meestal van hout
-      const m = g.soort === 'bij' ? (r < .7 ? 2 : .75 + r * .2) : .06 + .8 * Math.min(1, g.rang / 12) * .75 + r * .22, s = steen ?? STEEN[fase]; g.moment = m; g.omzet = st.omzet?.[g.id] ?? (s < m ? 0 : s < m + .07 ? 1 : 2); g.werf = st.omzet?.[g.id] == null && s >= m + .07 && s < m + .14 ? 10 + Math.floor((s - m - .07) / .07 * 6) : null; g.laag = st.laag?.[g.id] ?? (fase === 3 && g.soort !== 'bij' && g.l >= 10 && g.rang < 7 && kans(g.id * 13 + zaad) < .5 ? 1 : 0); return g; }).filter(g => plaats(P, g)); }
+      const m = g.soort === 'bij' ? 9 : .06 + .8 * Math.min(1, g.rang / 12) * .75 + r * .22, s = steen ?? STEEN[fase]; g.moment = m; g.omzet = st.omzet?.[g.id] ?? (s < m ? 0 : s < m + .07 ? 1 : 2); g.werf = st.omzet?.[g.id] == null && s >= m + .07 && s < m + .14 ? 10 + Math.floor((s - m - .07) / .07 * 6) : null; g.laag = st.laag?.[g.id] ?? (fase === 3 && g.soort !== 'bij' && g.l >= 10 && g.rang < 7 && kans(g.id * 13 + zaad) < .5 ? 1 : 0); return g; }).filter(g => plaats(P, g)); }
   // van kavelmaat naar raster: een hoek (a langs de voet, d in de diepte vanaf v0) → u, v
   function plaats(P, g) { const p = P.KAV.get(g.erf); if (!p || p.trap || p.kloof || p.plein) return false; const diep = achter(P, p) - front(p); g.v = g.kant === 'v0' ? diep - g.b : klem(g.v, 0, Math.max(0, diep - g.l)); g.u0 = p.u0 + g.u; g.v0 = front(p) + g.v; g.du = g.kant === 'v0' ? g.l : g.b; g.dv = g.kant === 'v0' ? g.b : g.l; return true; }
   const deel = (g, a0, a1, d0, d1) => g.kant === 'v0' ? [g.u0 + a0, g.u0 + a1, g.v0 + d0, g.v0 + d1] : g.kant === 'u0' ? [g.u0 + d0, g.u0 + d1, g.v0 + g.l - a1, g.v0 + g.l - a0] : [g.u0 + g.b - d1, g.u0 + g.b - d0, g.v0 + a0, g.v0 + a1];
   const delen = (g, alles) => { const A = g.aanbouw || {}, L = [{ rol: 'kern', r: deel(g, 0, g.l, 0, g.b) }]; if (g.soort === 'bij') return L; if (A.travee || alles) L.push({ rol: 'travee', r: deel(g, g.l, g.l + AANBOUW.travee, 0, g.b) }); if (A.loggia || alles) L.push({ rol: 'loggia', r: deel(g, 0, g.l, -AANBOUW.loggia, 0) }); return L; };
   // deur midden in een travee van ± 1,75 m: een hut gaat open in haar kop (u1), een lang huis onder de loggia (v0). De schouw staat in de rugmuur
-  function vasteDelen(g) { const L = g.l * MOD, n = Math.max(2, Math.round(L / 1.75)), zij = g.soort === 'hut' ? 'u1' : 'v0', k = g.soort === 'bij' ? n >> 1 : Math.min(n - 1, 1 + Math.floor(kans(g.id * 7) * (n - 1))); g.vakken = n; g.deur = { zijde: zij, plaats: zij === 'v0' ? (k + .5) * L / n - L / 2 : -g.b * MOD * .1 }; g.schouw = g.soort === 'bij' ? null : { u: -L / 2 + L / n / 2, v: g.b * MOD / 2 }; return g; }
+  function vasteDelen(g) { const L = g.l * MOD, n = Math.max(2, Math.round(L / 1.75)), zij = g.soort === 'hut' ? 'u1' : 'v0', k = g.soort === 'bij' ? n >> 1 : Math.min(n - 1, 1 + Math.floor(kans(g.id * 7) * (n - 1))); g.vakken = n; g.deur = { zijde: zij, plaats: zij === 'v0' ? (k + .5) * L / n - L / 2 : kopDeur({ ...g, L, B: g.b * MOD, aanbouw: g.aanbouw || {} }) }; g.schouw = g.soort === 'bij' ? null : { u: -L / 2 + L / n / 2, v: g.b * MOD / 2 }; return g; }
 
   /* ---------- het raster van de sokkel ---------- */
   const cache = new Map();

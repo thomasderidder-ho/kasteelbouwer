@@ -16,21 +16,25 @@ export const VORM = {
 // van een voet uit het sokkelplan (buitenmaten L × B, v1 tegen de keermuur) naar de maten van het skelet
 export function matenVan(voet) {
   const a = voet.aanbouw || {}, soort = voet.soort, basis = soort === 'hut' ? VORM.C : soort === 'huis' ? VORM.B : voet.tegenMuur === false ? VORM.T : VORM.S, m = { ...basis, L: voet.L - .6, B: voet.B - .62 };
-  if (soort === 'hut' || soort === 'huis') { m.portaal = a.travee ? 1.7 : 0; m.loggia = a.loggia ? 1.3 : 0; m.opslag = a.opslag && a.loggia ? 1 : 0; m.laag = m.loggia ? 1.72 : 1.0; m.helling = m.loggia ? 38 : 41; }
+  if (soort === 'hut' || soort === 'huis') { m.portaal = a.travee ? 1.7 : 0; m.loggia = a.loggia ? 1.2 : 0; m.opslag = a.opslag && a.loggia ? 1 : 0; m.laag = m.loggia ? 1.72 : soort === 'huis' ? 1.95 : 1.0; m.helling = soort === 'hut' && !m.loggia ? 41 : 38; }
+  if (voet.zaad != null) { const k = n => Math.abs(Math.sin(voet.zaad * 12.9898 + n * 4.1414) * 43758.5453) % 1; m.helling += (k(1) - .5) * 3; m.laag += (k(2) - .3) * .16; }   // elk huis net iets anders
+  if (voet.vakken && soort !== 'bij') m.vakken = voet.vakken; if (voet.schouw) m.schouwU = voet.schouw.u; if (voet.deur?.zijde === 'v0') m.deurU = voet.deur.plaats;
   return m;
 }
+// de deur van een hut staat in de kopgevel, zo ver naar de rugmuur dat ze onder het riet past (afstand langs v vanaf het midden van de voet)
+export function kopDeur(voet) { const m = matenVan(voet), tp = Math.tan(m.helling * Math.PI / 180); return -m.B / 2 + klem((2.12 - m.laag - .16) / tp + .48, .6, m.B - .9); }
 const uitvoer = (g, u, v) => { const c = Math.cos(g.hoek), s = Math.sin(g.hoek); return [g.x + u * c - v * s, g.z + u * s + v * c]; };
 
 /* het dak als hoogteveld boven de vloer: onder = bovenkant sporen, boven = buitenhuid. Lagen riet geven om de 1,1 m een schaduwlijn. */
 export function dakVan(g) {
   const { L, B, laag, helling, loggia = 0, portaal = 0, vorm } = g.m, tp = Math.tan(helling * Math.PI / 180), rug = vorm === 'rug', dik = RIET / Math.cos(helling * Math.PI / 180);
-  const vL = rug ? -B / 2 - loggia : B / 2, vH = rug ? B / 2 : -B / 2 - loggia, haard = !g.m.open, u0 = -L / 2 + (g.ruine ? .27 : -.5), u1 = L / 2 + (portaal ? portaal + .25 : .5);
+  const vL = rug ? -B / 2 - loggia : B / 2, vH = rug ? B / 2 : -B / 2 - loggia, haard = !g.m.open, kop = g.m.kop ?? (g.m.open ? .2 : .5), u0 = -L / 2 + (g.ruine ? .27 : -kop), u1 = L / 2 + (portaal ? portaal + .25 : kop);
   const v0 = rug ? vL - .5 : vH - .55, v1 = rug ? B / 2 + .22 : vL + .4, op = v => rug ? v - vL : vL - v, onder = (u, v) => laag + .16 + op(v) * tp;
   // doorgetrokken dakdeel over de opslag: één travee aan u0 loopt verder naar beneden, tot ongeveer 1 m boven de vloer
   const rand0 = rug ? v0 : v1, len = v1 - v0, n = Math.round(len / 1.05), st = len / n, lagen = []; for (let k = 1; k < n; k++) lagen.push(rug ? v0 + k * st : v1 - k * st);
   const boven = (u, v) => { const q = Math.abs(v - rand0) / st, f = q - Math.floor(Math.min(q, n - 1e-6)), e = Math.min(u - u0, u1 - u), k = klem(1 - e / .4, 0, 1); return onder(u, v) + dik + .09 * (1 - f) - .12 * k * k; };
   const rand = u => { const R = .3, k = klem(Math.max(R - (u - u0), R - (u1 - u)), 0, R), i = R - Math.sqrt(Math.max(0, R * R - k * k)); return rug ? [v0 + i, v1] : [v0, v1 - i]; };
-  const op_ = rug && g.m.opslag ? (laag - 1) / tp + .1 : 0, uE = -L / 2 + L / Math.max(2, Math.round(L / 1.75)) * 1.0 + .35, ext = op_ ? { u0, u1: uE, v0: v0 - op_, v1: v0 + .3, onder, rug, lagen: [], nokV: v0 + .1, nokU0: u0, nokU1: u1, op: op_, boven: (u, v) => { const e = Math.min(u - u0, uE - u), k = klem(1 - e / .4, 0, 1); return onder(u, v) + dik + .09 * klem(1 - (v - v0 + op_) / 1.05, 0, 1) - .12 * k * k; }, rand: u => { const R = .3, k = klem(Math.max(R - (u - u0), R - (uE - u)), 0, R); return [v0 - op_ + R - Math.sqrt(Math.max(0, R * R - k * k)), v0 + .3]; } } : null;
+  const op_ = rug && g.m.opslag ? (laag - 1) / tp + .1 : 0, uE = -L / 2 + L / (g.m.vakken || Math.max(2, Math.round(L / 1.75))) + .35, ext = op_ ? { u0, u1: uE, v0: v0 - op_, v1: v0 + .3, onder, rug, lagen: [], nokV: v0 + .1, nokU0: u0, nokU1: u1, op: op_, boven: (u, v) => { const e = Math.min(u - u0, uE - u), k = klem(1 - e / .4, 0, 1); return onder(u, v) + dik + .09 * klem(1 - (v - v0 + op_) / 1.05, 0, 1) - .12 * k * k; }, rand: u => { const R = .3, k = klem(Math.max(R - (u - u0), R - (uE - u)), 0, R); return [v0 - op_ + R - Math.sqrt(Math.max(0, R * R - k * k)), v0 + .3]; } } : null;
   return { ext, haard, u0, u1, v0, v1, onder, boven, rand, tp, lagen, rug, vL, vH, nokV: rug ? B / 2 - .5 : -B / 2 - loggia, nokU0: u0, nokU1: u1 };
 }
 
@@ -42,26 +46,26 @@ export function rietHuis(g, { peil }) {
   const balk = (rol, fase, orde, a, b, w, h = w, x = {}) => uit.push({ t: 'balk', rol, fase, orde, a: P(...a), b: P(...b), w, h, ...x });
   const paneel = (rol, fase, orde, a, b, d, onder, boven, x = {}) => uit.push({ t: 'paneel', rol, fase, orde, a: XZ(...a), b: XZ(...b), d, onder: onder.map(([t, y]) => [t, Y + y]), boven: boven.map(([t, y]) => [t, Y + y]), gaten: [], ...x });
   const lang = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
-  const vak = Math.max(2, Math.round(L / 1.75)), st = L / vak, us = Array.from({ length: vak + 1 }, (_, k) => -L / 2 + k * st), uP = L / 2 + portaal, usP = portaal ? [...us, uP] : us;
+  const vak = g.m.vakken || Math.max(2, Math.round(L / 1.75)), st = L / vak, us = Array.from({ length: vak + 1 }, (_, k) => -L / 2 + k * st), uP = L / 2 + portaal, usP = portaal ? [...us, uP] : us;
   // --- voet ---
   const o = { u0: -L / 2 - SOK, u1: L / 2 + SOK + portaal, v0: -B / 2 - loggia - SOK, v1: B / 2 + .3 };
   uit.push({ t: 'voet', rol: 'sokkel', fase: 1, orde: .3, g, o, top: Y, r: .3, onder: () => peil - .3 });
   const X = D.ext, vX = X ? D.vL - X.op + .02 : 0, uX = -L / 2 + st; if (X) uit.push({ t: 'voet', rol: 'sokkel', fase: 1, orde: .3, g, o: { u0: o.u0, u1: uX + SOK, v0: vX - SOK, v1: o.v0 + .6 }, top: Y - .003, r: .3, onder: () => peil - .3 });
   // --- rugmuur: steen van in het begin, met haard en schoorsteen ---
-  const dR = .6, vR = rug ? B / 2 + .02 : null, uH = -L / 2 + st * .5 + (vak > 3 ? st : 0), rnd = k => Math.abs(Math.sin(k * 12.9898 + g.zaad * 78.233) * 43758.5453) % 1;
+  const dR = .6, vR = rug ? B / 2 + .02 : null, uH = g.m.schouwU ?? -L / 2 + st * .5 + (vak > 3 ? st : 0), rnd = k => Math.abs(Math.sin(k * 12.9898 + g.zaad * 78.233) * 43758.5453) % 1;
   const schacht = (u, v, y0, y1) => { balk('schouw', 1, .92, [u, v, y0], [u, v, y1], .95, .78, { dwars: undefined }); for (const k of [-.33, .33]) balk('schouwsteen', 1, .95, [u + k, v - .3, y1 + .11], [u + k, v + .3, y1 + .11], .2, .24); balk('deksteen', 1, .96, [u - .56, v, y1 + .28], [u + .56, v, y1 + .28], .92, .1); balk('schouwsteen', 1, .97, [u - .16, v + .05, y1 + .4], [u + .14, v + .05, y1 + .4], .28, .15); };   // gedrongen: 25 cm steen rondom het kanaal, één dekplaat
   if (rug) { const top = on(0, B / 2 - .26) - .1, a = -L / 2 - .3, b = L / 2 + .3 + (portaal ? portaal : 0), lijn = [];
-    const R = g.ruine, l0 = R ? R.links : 0, l1 = R ? R.rechts : 0; if (l0) { const n = Math.ceil(l0 / .45); for (let k = 0; k <= n; k++) { const f = k / n; lijn.push([l0 * f, Math.max(.35, lerp(1.2, top + 1.5, Math.pow(f, .7)) + (k && k < n ? (rnd(k) - .5) * .7 : 0))]); if (k < n) lijn.push([l0 * (f + .82 / n), lijn[lijn.length - 1][1] - .04]); } }
+    const R = g.ruine?.staat ? null : g.ruine, l0 = R ? R.links : 0, l1 = R ? R.rechts : 0; if (l0) { const n = Math.ceil(l0 / .45); for (let k = 0; k <= n; k++) { const f = k / n; lijn.push([l0 * f, Math.max(.35, lerp(1.2, top + 1.5, Math.pow(f, .7)) + (k && k < n ? (rnd(k) - .5) * .7 : 0))]); if (k < n) lijn.push([l0 * (f + .82 / n), lijn[lijn.length - 1][1] - .04]); } }
     if (R) lijn.push([l0 + .02, top + 1.5], [l0 + .6, top + 1.35], [l0 + .62, top]); else lijn.push([l0 + .01, top]); lijn.push( [l0 + b - a - .02, top]); if (l1) { const n = Math.ceil(l1 / .5); for (let k = 0; k <= n; k++) { const f = k / n, y = Math.max(.3, lerp(top + .9, 1.0, Math.pow(f, .8)) + (rnd(k + 9) - .5) * .7); lijn.push([l0 + b - a + .02 + l1 * f, y], [l0 + b - a + .02 + l1 * Math.min(1, f + .8 / n), y - .05]); } }
     lijn.sort((p, q) => p[0] - q[0]); paneel(R ? 'ruine' : 'rugmuur', 1, .8, [a - l0, vR], [b + l1, vR], dR, [[0, peil - Y - .3], [b - a + l0 + l1, peil - Y - .3]], lijn, { gevel: 'v1' });
     paneel('rugmuur', 1, .85, [a + .05, vR + .13], [b - .05, vR + .13], .34, [[0, top - .02], [b - a - .1, top - .02]], [[0, on(0, vR + .13) - .02], [b - a - .1, on(0, vR + .13) - .02]], { gevel: 'v1' });
     // het riet ligt over de muurkop heen: geen naad waar water in kan. Een dikke streng en platte stenen houden de bovenrand vast.
     const n = Math.max(4, Math.round((D.u1 - D.u0) / .7)), vN = D.v1 - .2, yN = u => Y + D.boven(u, vN) - .07 * Math.sin(Math.PI * (u - D.u0) / (D.u1 - D.u0)); for (const [p, q] of D.haard ? [[D.u0 + .06, uH - .56], [uH + .56, D.u1 - .06]] : [[D.u0 + .06, D.u1 - .06]]) { const m = Math.max(2, Math.round((q - p) / .6)); if (q - p < .5) continue; uit.push({ t: 'rol', rol: 'nokrol', fase: 4, orde: .95, g, as: Array.from({ length: m + 1 }, (_, k) => { const u = lerp(p, q, k / m); return [u, vN, yN(u) + .02]; }), r: .19 });
-      for (let k = 1; k < m; k++) { const u = lerp(p, q, k / m), y = yN(u) - Y; balk('nokstok', 4, .98, [u, vN + .3, y + .02], [u, vN - .02, y + .24], .05, .05); balk('nokstok', 4, .98, [u, vN - .02, y + .24], [u, vN - .5, y - .5 * D.tp + .08], .05, .05); } }
+      for (let k = 1; k < m; k++) { const u = lerp(p, q, k / m), y = yN(u) - Y; balk('nokstok', 4, .98, [u, vN + .14, y + .1], [u, vN - .02, y + .24], .05, .05); balk('nokstok', 4, .98, [u, vN - .02, y + .24], [u, vN - .5, y - .5 * D.tp + .08], .05, .05); } }
     // leistenen kraag waar het riet tegen de schacht komt
-    if (D.haard) balk('deksteen', 4, .99, [uH - .62, vR - .42, D.boven(0, vR - .42) + .03], [uH + .62, vR - .42, D.boven(0, vR - .42) + .03], .36, .06);
-    // de oude hoek: een brok kopmuur loopt mee naar voren en brokkelt af; het nieuwe huis leunt erin
-    if (R) { const va = -B / 2 - loggia - .9, l = vR - va, T = [[0, .5]], n = Math.ceil(l / .7); for (let k = 0; k < n; k++) { const v = va + (k + .5) * l / n, y = Math.max(.6, Math.min(top + 1.5, D.boven(0, Math.max(v, D.v0)) + .35 + (rnd(k + 20) - .35) * .8) * klem((k + 1.2) / 3.2, .25, 1)); T.push([(k + .1 + .25 * rnd(k + 60)) * l / n, y]); if (rnd(k + 80) > .55) T.push([(k + .8) * l / n, y + .05], [(k + .84) * l / n, y + .38]); } paneel('ruine', 1, .8, [-L / 2, va], [-L / 2, vR], .56, [[0, peil - Y - .3], [l, peil - Y - .3]], T, { gevel: 'u0' }); }
+    if (D.haard) balk('deksteen', 4, .99, [Math.max(uH - .62, D.u0 + .08), vR - .42, D.boven(0, vR - .42) + .03], [uH + .62, vR - .42, D.boven(0, vR - .42) + .03], .36, .06);
+    // de oude hoek (staat hij er al in het sokkelplan, dan tekent dat hem): een brok kopmuur loopt mee naar voren en brokkelt af; het nieuwe huis leunt erin
+    if (R && !R.staat) { const va = -B / 2 - loggia - .9, l = vR - va, T = [[0, .5]], n = Math.ceil(l / .7); for (let k = 0; k < n; k++) { const v = va + (k + .5) * l / n, y = Math.max(.6, Math.min(top + 1.5, D.boven(0, Math.max(v, D.v0)) + .35 + (rnd(k + 20) - .35) * .8) * klem((k + 1.2) / 3.2, .25, 1)); T.push([(k + .1 + .25 * rnd(k + 60)) * l / n, y]); if (rnd(k + 80) > .55) T.push([(k + .8) * l / n, y + .05], [(k + .84) * l / n, y + .38]); } paneel('ruine', 1, .8, [-L / 2, va], [-L / 2, vR], .56, [[0, peil - Y - .3], [l, peil - Y - .3]], T, { gevel: 'u0' }); }
     if (D.haard) schacht(uH, vR + .12, top - .3, D.boven(0, D.v1 - .3) + .85); if (D.haard) balk('haard', 1, .98, [uH - .75, vR - .6, .2], [uH + .75, vR - .6, .2], .75, .42); }
   else if (D.haard) { const u = -L / 2, va = D.vH - .3, vb = B / 2 + .3, l = vb - va, top = v => D.boven(0, v) + .12;   // vorm front: haardmuur in de kop
     paneel('rugmuur', 1, .8, [u, va], [u, vb], .56, [[0, peil - Y - .3], [l, peil - Y - .3]], [[0, top(va)], [l, top(vb)]], { gevel: 'u0' }); schacht(u, D.vH + .7, top(D.vH + .7) - .3, top(D.vH) + .6); }
@@ -93,9 +97,9 @@ export function rietHuis(g, { peil }) {
     paneel(s ? 'muur' : 'wand', 5, .3, a, b, s ? .5 : .11, [[0, y0], [l, y0]], T, { gaten: gaten.map(q => q.deur ? { ...q, y0: Y + y0 } : q), gevel: k });
     const Q = (t, y, e = 0) => [lerp(a[0], b[0], t / l) + uitw[0] * e, lerp(a[1], b[1], t / l) + uitw[1] * e, y - Y];
     for (const q of gaten) { const kz = .09, dk = s ? .54 : .2; balk('kozijn', 5, .7, Q(q.t0 - (s ? .12 : .04), q.y1 - kz / 2), Q(q.t1 + (s ? .12 : .04), q.y1 - kz / 2), dk, s ? .13 : kz); for (const t of [q.t0 + kz / 2, q.t1 - kz / 2]) balk('kozijn', 5, .7, Q(t, q.deur ? Y : q.y0), Q(t, q.y1 - kz), kz, kz); if (!q.deur) balk('kozijn', 5, .7, Q(q.t0, q.y0 + kz / 2), Q(q.t1, q.y0 + kz / 2), dk, kz);
-      const e = s ? .26 : .1; if (q.luik) { const h = (q.y1 - q.y0) * .85, pt = (t, y, e2) => P(...Q(t, y, e2)); uit.push({ t: 'vlak', rol: 'luik', fase: 5, orde: .85, d: .045, p: [pt(q.t0, q.y1, e), pt(q.t1, q.y1, e), pt(q.t1, q.y1 - h * .72, e + h * .6), pt(q.t0, q.y1 - h * .72, e + h * .6)] }); }
+      const e = s ? .26 : .1; if (q.luik) { const h = (q.y1 - q.y0) * .85, pt = (t, y, e2) => P(...Q(t, y, e2)); uit.push({ t: 'vlak', rol: 'luik', fase: 5, orde: .85, d: .045, p: [pt(q.t0, q.y1, e), pt(q.t1, q.y1, e), pt(q.t1, q.y1 - h * .42, e + h * .74), pt(q.t0, q.y1 - h * .42, e + h * .74)] }); }
       if (q.deur) { const h0 = [lerp(a[0], b[0], (q.t0 + .1) / l) - uitw[0] * .1, lerp(a[1], b[1], (q.t0 + .1) / l) - uitw[1] * .1], h1 = [h0[0] - uitw[0] * .75 + (b[0] - a[0]) / l * .22, h0[1] - uitw[1] * .75 + (b[1] - a[1]) / l * .22]; paneel('deur', 5, .8, h0, h1, .05, [[0, .02], [lang(h0, h1), .02]], [[0, q.y1 - Y - .1], [lang(h0, h1), q.y1 - Y - .1]]); } } };
-  const mid = k => (k + .5) * st, kD = vak > 3 ? 1 : 0;
+  const kopIngang = !loggia && g.m.deurU == null; const mid = k => (k + .5) * st, kD0 = g.m.deurU != null ? klem(Math.floor((g.m.deurU + L / 2) / st), 0, vak - 1) : vak > 3 ? (g.m.opslag ? 2 : 1) : 0, kD = g.m.opslag && kD0 === 0 ? 1 : kD0, tV = g.m.deurU != null && kD === kD0 ? klem(g.m.deurU + L / 2, .62, L - .62) : mid(kD);
   const deur = (t, h = 1.95) => gat(t, .95, 0, h, { deur: 1 }), raam = (t, y1 = 1.75, b = .62, h = .75) => gat(t, b, y1 - h, y1, { luik: 1 });
   if (g.m.open) {   // stal of schuur: voorkant open, tussenschot, brandhout onder dak; koppen van vlechtwerk
     const e1 = rug ? B / 2 - .25 : B / 2; for (const u of [-L / 2, L / 2]) wand(u < 0 ? 'u0' : 'u1', [u, wV], [u, e1], { uitw: [Math.sign(u), 0] }); if (!rug) wand('v1', [-L / 2, B / 2], [L / 2, B / 2], { uitw: [0, 1] });
@@ -103,12 +107,12 @@ export function rietHuis(g, { peil }) {
     for (const y of [.45, .95]) balk('hek', 6, 0, [-L / 2 + st, wV, y], [L / 2, wV, y], .08, .08);
   } else if (rug) {
     const g0 = [], hoogV = lerp(wV, B / 2, .66) - wV, Lg = B - .3, tD = klem((2.12 - on(0, wV)) / D.tp + .48, .6, Lg - .6);   // de deur in de kop staat zo ver naar achter dat ze onder het riet past
-    if (loggia) for (let k = 0; k < vak; k++) g0.push(k === kD + (g.m.opslag ? 1 : 0) ? deur(mid(k)) : k === 0 && g.m.opslag ? null : raam(mid(k)));
+    if (!kopIngang) for (let k = 0; k < vak; k++) g0.push(k === kD ? deur(tV) : k === 0 && g.m.opslag ? null : raam(mid(k)));
     else for (let k = 0; k < vak; k++) if (laag > .9) g0.push(gat(mid(k), .6, OP + .08, laag - .02));
     wand('v0', [-L / 2, wV], [L / 2, wV], { gaten: g0.filter(Boolean), uitw: [0, -1] });
-    if (!g.ruine) wand('u0', [-L / 2, wV], [-L / 2, B / 2 - .25], { gaten: [...(loggia ? [raam(Lg * .5)] : []), gat(hoogV, .5, loggia ? 2.8 : 2.3, loggia ? 3.3 : 2.75, { luik: 1 })], uitw: [-1, 0] });
-    wand('u1', [L / 2, wV], [L / 2, B / 2 - .25], { gaten: !loggia ? [deur(tD), ...(portaal ? [] : [gat(.5, .5, .7, 1.15)])] : [raam(Lg * .5, 1.75), gat(hoogV, .5, 2.75, 3.25, { luik: 1 })], uitw: [1, 0] });
-    for (const u of [-L / 2, L / 2]) if (!(g.ruine && u < 0) && !steen(u < 0 ? 'u0' : 'u1')) { const vS = wV + (!loggia && u > 0 ? tD - .58 : Lg * .5 + .45); if (vS > wV + .3) stijl(u, vS, OP, on(0, vS) - .12, .5); balk('regel', 2, .8, [u, Math.max(wV, D.vL + (hZ - laag) / D.tp), hZ], [u, B / 2 - .2, hZ], .15, .15); }
+    if (!g.ruine) wand('u0', [-L / 2, wV], [-L / 2, B / 2 - .25], { gaten: [...(!kopIngang ? [raam(Lg * .5)] : []), gat(hoogV, .5, loggia ? 2.8 : 2.3, loggia ? 3.3 : 2.75, { luik: 1 })], uitw: [-1, 0] });
+    wand('u1', [L / 2, wV], [L / 2, B / 2 - .25], { gaten: kopIngang ? [deur(tD), ...(portaal ? [] : [gat(.5, .5, .7, 1.15)])] : [raam(Lg * .5, 1.75), gat(hoogV, .5, 2.75, 3.25, { luik: 1 })], uitw: [1, 0] });
+    for (const u of [-L / 2, L / 2]) if (!(g.ruine && u < 0) && !steen(u < 0 ? 'u0' : 'u1')) { const vS = wV + (kopIngang && u > 0 ? tD - .58 : Lg * .5 + .45); if (vS > wV + .3) stijl(u, vS, OP, on(0, vS) - .12, .5); balk('regel', 2, .8, [u, Math.max(wV, D.vL + (hZ - laag) / D.tp), hZ], [u, B / 2 - .2, hZ], .15, .15); }
     if (X) { const w = (a, b, k, u) => wand(k, a, b, { gaten: [], uitw: u, y0: .35 }); w([-L / 2, vX], [uX, vX], 'opslag', [0, -1]); w([-L / 2, vX], [-L / 2, wV], 'opslag', [-1, 0]); w([uX, vX], [uX, wV], 'opslag', [1, 0]); }   // opslag: dicht en laag, van binnen bereikbaar
     if (loggia) for (const u of X ? [L / 2] : [-L / 2, L / 2]) balk('regel', 2, .8, [u, D.vL, on(0, D.vL) - .24], [u, wV, on(0, D.vL) - .24], .12, .14);
   } else {
