@@ -4,13 +4,13 @@ import { maakSokkelplan, STEEN, UITVOERING } from './sokkelplan.js';
 import { sokkelVlakken } from './sokkel-beeld.js';
 import { MOD, S } from './hellingdorp.js';
 
-import { isSokkel, zetStand, sokkelWerf, SOKKELSTANDEN } from './sokkelwerf.js'; import { delenVlakken } from './werf.js';
+import { isSokkel, zetStand, sokkelWerf, SOKKELSTANDEN } from './sokkelwerf.js'; import { delenVlakken } from './werf.js'; import { kalkMee } from './kalk.js';
 
 export function maakDorp({ hoogte, zaad = 1, hout = null, steen = null }) { const SP = maakSokkelplan({ hoogte, zaad });
   function vlakken(st, o) { let deel = null; if (isSokkel(o.bouw?.id)) { const s2 = zetStand(st, o), D = SP.raster(s2, o), f = o.bouw.stand, G = vlakken(s2, { ...o, bouw: null, trapTot: { id: o.bouw.id, f: SOKKELSTANDEN[o.bouw.id.replace(/\d+/, '')]?.[f]?.f ?? 1 } }), w = sokkelWerf(D, G, o); if (w) for (const [k, l] of Object.entries(delenVlakken(w.delen, { id: o.bouw.id }))) (G['h:' + k] ||= []).push(...l); return G; }
     if (o.bouw) { const id = o.bouw.id, s = o.bouw.stand; deel = SP.raster(st, { ...o, bouw: null }).voeten.find(g => g.id === id)?.deel || null; st = { ...st, deel: { ...st.deel }, omzet: { ...st.omzet, [id]: s >= 10 ? 2 : o.bouw.omzet ?? 0 } }; if (deel && s >= 9) st.deel[id] = deel.wat; else delete st.deel[id]; } const D = SP.raster(st, o); if (o.modus === 'sokkel') return sokkelVlakken(SP, D); 
     const D2 = steen ? steen.opSokkel(SP, D, o) : D, G = sokkelVlakken(SP, D2, { wit: o.wit, steen, trapTot: o.trapTot }); if (hout) { const W0 = SP.wereld(st, o), P = D.plan, teken = (W, o) => hout.vlakken({ ...W, grond: SP.grond, zaal: P.ruine?.zaal.id, geul: new Set(D.voeten.filter(g => g.kant === 'v0' && D.soort[(g.v0 + g.dv + 2) * P.nu + Math.round(g.u0 + g.du / 2)] === S.LAND).map(g => g.id)) }, o), kaal = o.bouw?.stand === 9, laag = kaal ? { ...o, bouw: { ...o.bouw, stand: 2 } } : o, H = teken(W0, kaal && deel ? o : laag); if (kaal && deel) rugVanDeel(H, teken({ ...W0, voeten: W0.voeten.filter(g => g.id === o.bouw.id).map(g => ({ ...g, omzet: 0, deel: null })) }, laag), o.bouw.id, D, deel); else if (kaal) sloop(H, o.bouw.id, D);
-      for (const k in H) G['h:' + k] = H[k]; } return G; }
+      for (const k in H) G['h:' + k] = H[k]; } return kalkMee(G, D2); }
   // bij een gedeeltelijke ombouw blijft de rugmuur van dat deel op volle hoogte staan: hij wordt de achterwand van de tweede laag
   function rugVanDeel(H, V, id, D, deel) { const g = D.voeten.find(q => q.id === id), P = D.plan, a = P.punt(g.u0, g.v0), b = P.punt(g.u0 + g.du, g.v0), L = Math.hypot(b[0] - a[0], b[1] - a[1]), e = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], u = p => (p[0] - a[0]) * e[0] + (p[2] - a[1]) * e[1] - L / 2;
     for (const k in V) for (const Q of V[k]) { if (Q[4]?.id !== id) continue; const p4 = Q.slice(0, 4), us = p4.map(u); if (Math.max(...us) <= deel.u0 + .02 || Math.min(...us) >= deel.u1 - .02) continue; (H[k] ||= []).push([...p4.map((p, i) => { const d = Math.min(deel.u1, Math.max(deel.u0, us[i])) - us[i]; return [p[0] + e[0] * d, p[1], p[2] + e[1] * d, ...p.slice(3)]; }), ...Q.slice(4)]); } }
