@@ -16,8 +16,11 @@ const KLEUR = {
   // muur: zandkleurige breuksteen met kalkvoeg, daarover een kalklaag die dun begint en per plek afslijt
   muur: `vec3 vk=abs(cross(dFdx(vPlek),dFdy(vPlek)));vec2 q=vNw.y>.7?vPlek.xz:vec2(vk.x>vk.z?vPlek.z+vPlek.x*.4:vPlek.x+vPlek.z*.4,vPlek.y);float ver=1.-smoothstep(18.,70.,vZ);q+=(vec2(ruis(q*2.1),ruis(q*2.1+31.))-.5)*.22;vec2 s=steen(q,.24,.36);float w=wolk(q*.55);
    vec3 st=uSteen*(.93+.14*w)*(1.+ver*(s.x-.5)*.16);st=mix(mix(st,uKalk*.9,.26),st,mix(.8,s.y,ver));
-   float dek=smoothstep(.0,.34,vWit*1.36-(wolk(q*.8+20.)*.75+(1.-s.y)*-.12*ver+.1));
-   vec3 ka=uKalk*(.965+.05*w)*(1.+ver*(s.y-.6)*.018);ka=mix(ka,uSteen*1.12,.13*(1.-vWit)+.07*smoothstep(.55,.8,wolk(q*vec2(1.6,.35)+9.)));
+   // slijt = hoogte boven de grond, afstand tot de as van de dichtste opening, hoogte boven haar dorpel, ouderdom van de laag. Spattend water onderaan,
+   // lekstrepen onder de dorpel en handen rond de deur nemen de kalk eerst weg; een oude laag wordt ook warmer van kleur
+   float oud=vSlijt.w,rn=wolk(q*vec2(1.5,1.1)+3.),hv=vSlijt.x+(rn-.5)*.8;float sl=oud*(.62*(1.-smoothstep(.1,.85,hv))+.3*(1.-smoothstep(.8,2.4,hv+rn*.6))*rn);float ds=vSlijt.z+(rn-.5)*.3;sl+=oud*.5*(1.-smoothstep(.2,.46,abs(vSlijt.y)+(ruis(q*vec2(9.,1.))-.5)*.2))*smoothstep(.1,-.08,vSlijt.z)*smoothstep(-1.3,-.1,ds);
+   float dek=smoothstep(.0,.34,vWit*1.36-(wolk(q*.8+20.)*.75+(1.-s.y)*-.12*ver+.1)-sl*1.25);
+   vec3 ka=uKalk*(.965+.05*w)*(1.+ver*(s.y-.6)*.018);ka=mix(ka,uSteen*1.12,.13*(1.-vWit)+oud*(.1+.2*(1.-smoothstep(.2,1.6,hv)))+.07*smoothstep(.55,.8,wolk(q*vec2(1.6,.35)+9.)));
    c=mix(st,ka,dek*.96);`,
   dak: `vec2 q=vPlek.xz;float w=wolk(q*.5);vec3 a=mix(uSteen*1.13,uKalk*.97,.35+.6*vWit);c=a*(.94+.1*w);c=mix(c,uSteen,.12*smoothstep(.55,.85,wolk(q*1.3+4.)));`,
   // plaveisel: grote platte stenen met gewitte voegen
@@ -39,8 +42,8 @@ const KLEUR = {
   aarde: `vec2 q=vPlek.xz;float r=.5+.5*sin(q.y*9.+ruis(q)*2.),f=1.-smoothstep(12.,45.,vZ);c=vec3(.2,.135,.08)*(.85+.3*wolk(q*1.5)-.18*r*f);c=mix(c,vec3(.12,.17,.06),smoothstep(.42,.6,wolk(q*1.7+3.))*.75);` };
 export function stofMateriaal(soort, { steen = '#c0a98a', kalk = '#f4efe4', ...opt } = {}) { const m = new THREE.MeshLambertMaterial({ vertexColors: true, shadowSide: THREE.DoubleSide, ...opt }), u = { uSteen: { value: new THREE.Color(steen) }, uKalk: { value: new THREE.Color(kalk) } };
   m.onBeforeCompile = s => { Object.assign(s.uniforms, u);
-    s.vertexShader = 'attribute vec3 plek; attribute float wit; varying float vZ;\n' + GEDEELD.split('\n').slice(0, 2).join('\n') + '\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vPlek=plek; vWit=wit; vNw=normal; vZ=-mvPosition.z;');
-    s.fragmentShader = 'uniform vec3 uSteen,uKalk; varying float vZ;\n' + GEDEELD + s.fragmentShader.replace('#include <color_fragment>', `{ vec3 c; ${KLEUR[soort]} float kor=(1.-smoothstep(3.,14.,vZ))*.1; vec2 kq=vec2(vPlek.x+vPlek.z*1.3,vPlek.y+vPlek.z*.7); c*=1.+kor*(ruis(kq*34.)*.6+ruis(kq*13.)*.8-.7); diffuseColor.rgb=c*vColor.rgb; }`); };
+    const mu = soort === 'muur'; s.vertexShader = (mu ? 'attribute vec4 slijt; varying vec4 vSlijt;\n' : '') + 'attribute vec3 plek; attribute float wit; varying float vZ;\n' + GEDEELD.split('\n').slice(0, 2).join('\n') + '\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vPlek=plek; vWit=wit; vNw=normal;' + (mu ? ' vSlijt=slijt;' : '') + ' vZ=-mvPosition.z;');
+    s.fragmentShader = (mu ? 'varying vec4 vSlijt;\n' : '') + 'uniform vec3 uSteen,uKalk; varying float vZ;\n' + GEDEELD + s.fragmentShader.replace('#include <color_fragment>', `{ vec3 c; ${KLEUR[soort]} float kor=(1.-smoothstep(3.,14.,vZ))*.1; vec2 kq=vec2(vPlek.x+vPlek.z*1.3,vPlek.y+vPlek.z*.7); c*=1.+kor*(ruis(kq*34.)*.6+ruis(kq*13.)*.8-.7); diffuseColor.rgb=c*vColor.rgb; }`); };
   m.customProgramCacheKey = () => 'stof-' + soort; return m; }
 export const HEEFT = new Set(Object.keys(KLEUR));
 
