@@ -1,13 +1,14 @@
 /* Kasteelbouwer – hoe het bouwmateriaal bij de werf komt. Zuivere berekening op het raster van de dorpssokkel.
    Een kar rijdt over de dorpsas zolang de weg vlak en breed genoeg is. Bij de eerste trap of steile helling wordt gelost; vandaar dragen mensen
    en een ezel het verder. De ezel kan de luie trap op, een kar niet.
+   Zonder erf: { start } is de cel waar het materiaal moet zijn, { dicht } cellen waar niemand door kan.
    aanvoer(D, erf, naar) → { kar: [[x,y,z]..], dragen: [[x,y,z]..], los: [x,y,z], ezel: bool, meter: { kar, dragen } } of null. */
 import { MOD, S, LOOP } from './hellingdorp.js';
 const STEIL = .13, OPTREDE = .26;   // een kar haalt met last ongeveer 1 op 8 (aanname); een ezel stapt treden tot een kwart meter
 
-export function aanvoer(D, erf, naar = null) { const { nu, nv } = D.plan, { soort, niv } = D, N = nu * nv, ix = (u, v) => v * nu + u, e = D.erven.find(q => q.id === erf); if (!e) return null;
-  const brug = D.brug, opBrug = i => brug && i % nu >= brug.u0 && i % nu < brug.u1 && (i / nu | 0) >= brug.v0 && (i / nu | 0) < brug.v1, hoog = i => opBrug(i) ? brug.y : niv[i], vrij = i => opBrug(i) || (LOOP.has(soort[i]) && soort[i] !== S.SOKKEL && soort[i] !== S.DAK && soort[i] !== S.TUIN);
-  const eig = i => D.eig[i], erfVan = i => soort[i] === S.HOF ? D.huis[i] : -1, start = ix(e.poort.u + 1, e.poort.v + 1), dist = new Float64Array(N).fill(1e18), van = new Int32Array(N).fill(-1), H = [[0, start]]; dist[start] = 0;
+export function aanvoer(D, erf, naar = null, { start: van0 = null, dicht = null } = {}) { const { nu, nv } = D.plan, { soort, niv } = D, N = nu * nv, ix = (u, v) => v * nu + u, e = D.erven.find(q => q.id === erf); if (!e && van0 == null) return null;
+  const brug = D.brug, opBrug = i => brug && i % nu >= brug.u0 && i % nu < brug.u1 && (i / nu | 0) >= brug.v0 && (i / nu | 0) < brug.v1, hoog = i => opBrug(i) ? brug.y : niv[i], vrij = i => !dicht?.has(i) && (opBrug(i) || (LOOP.has(soort[i]) && soort[i] !== S.SOKKEL && soort[i] !== S.DAK && soort[i] !== S.TUIN));
+  const eig = i => D.eig[i], erfVan = i => soort[i] === S.HOF ? D.huis[i] : -1, start = van0 ?? ix(e.poort.u + 1, e.poort.v + 1), dist = new Float64Array(N).fill(1e18), van = new Int32Array(N).fill(-1), H = [[0, start]]; dist[start] = 0;
   const duw = q => { let i = H.length; H.push(q); while (i) { const p = (i - 1) >> 1; if (H[p][0] <= q[0]) break; H[i] = H[p]; i = p; } H[i] = q; }, pak = () => { const top = H[0], q = H.pop(); if (H.length) { let i = 0; for (;;) { let c = 2 * i + 1; if (c >= H.length) break; if (c + 1 < H.length && H[c + 1][0] < H[c][0]) c++; if (H[c][0] >= q[0]) break; H[i] = H[c]; i = c; } H[i] = q; } return top; };
   const rand = i => { let r = 0; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (!vrij(i + a + b * nu) || Math.abs(hoog(i + a + b * nu) - hoog(i)) > .5) r++; return r; };
   while (H.length) { const [d, i] = pak(); if (d > dist[i]) continue; const u = i % nu, v = i / nu | 0; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) { const x = u + a, y = v + b; if (x < 1 || y < 1 || x >= nu - 1 || y >= nv - 1) continue; const j = ix(x, y); if (!vrij(j) || (erfVan(j) >= 0 && erfVan(j) !== erf)) continue; if (a && b && (!vrij(ix(x, v)) || !vrij(ix(u, y)))) continue; const dh = Math.abs(hoog(j) - hoog(i)); if (dh > .45) continue; const l = Math.hypot(a, b), c = d + l * (soort[j] === S.TRAP ? 1.7 : 1) + dh * 5 + Math.max(0, dh - .22) * 60 + rand(j) * .35; if (c < dist[j]) { dist[j] = c; van[j] = i; duw([c, j]); } } }

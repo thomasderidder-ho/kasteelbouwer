@@ -52,4 +52,5 @@ export function werf({ muren = [], plaatsen = [], voorraad = {}, zaad = 1, grond
 
 export const WERFGROEP = { touw: 'touw', veldsteen: 'veldsteen', balkhout: 'balkhout', rietschoof: 'rietnok', leemhoop: 'leem', zandhoop: 'zand', kalkbrij: 'kalkbrij', zak: 'zak', mand: 'zak', kruik: 'klei', steigerpaal: 'werfhout', steigerhout: 'werfhout', steigerplank: 'werfhout', korteling: 'werfhout', ladder: 'werfhout' };
 export const WERFKLEUR = { werfhout: { grijs: '#98948c', materiaal: '#a48a66' }, touw: { grijs: '#a8a49a', materiaal: '#c2ac7c' }, veldsteen: { grijs: '#a9a59c', materiaal: '#b9a483' }, balkhout: { grijs: '#908c84', materiaal: '#957a58' }, zand: { grijs: '#bcb8ae', materiaal: '#cdb88c' }, kalkbrij: { grijs: '#dddad2', materiaal: '#ebe6da' }, zak: { grijs: '#aca79c', materiaal: '#b89e70' } };
-export function werfVlakken(o, data = null) { const V = new Vlakken(); V.data = data; vul(V, werf(o), s => ({ c: WERFGROEP[s.rol] || 'werfhout', m: 0 }), 99); return V.groep; }
+export const werfVlakken = (o, data = null) => delenVlakken(werf(o), data);
+export function delenVlakken(delen, data = null) { const V = new Vlakken(); V.data = data; vul(V, delen, s => ({ c: WERFGROEP[s.rol] || 'werfhout', m: 0 }), 99); return V.groep; }
