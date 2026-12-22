@@ -14,7 +14,7 @@ export function controle(D) { const { nu, nv } = D.plan, { niv, soort, rand, hui
     for (const j of buur(i)) { const val = niv[i] - niv[j]; if (loop(i) && val > .75 && !muur(i, j)) F.valZonderRand.push([u, v, +val.toFixed(1), soort[i], soort[j]]);
       if (soort[i] === S.LAND && val < 0) continue; }
     // een spleet: één module breed tussen twee hogere wanden
-    if (soort[i] !== S.DAK) { const hg = j => niv[j] - niv[i] > .5; if ((hg(i - 1) && hg(i + 1)) || (hg(i - nu) && hg(i + nu))) F.smalleSpleet.push([u, v, soort[i]]); } }
+    if (soort[i] !== S.DAK) { const hg = j => niv[j] - niv[i] > .7; if ((hg(i - 1) && hg(i + 1)) || (hg(i - nu) && hg(i + nu))) F.smalleSpleet.push([u, v, soort[i]]); } }
   // land dat door gebouwen ingesloten is
   const B = new Uint8Array(N); let q = []; for (let i = 0; i < N; i++) { const [u, v] = uv(i); if ((!u || !v || u === nu - 1 || v === nv - 1) && soort[i] === S.LAND) { B[i] = 1; q.push(i); } } while (q.length) { const i = q.pop(); for (const j of buur(i)) if (j >= 0 && j < N && !B[j] && soort[j] === S.LAND) { B[j] = 1; q.push(j); } }
   for (let i = 0; i < N; i++) if (soort[i] === S.LAND && !B[i]) { const l = [i]; B[i] = 1; for (let k = 0; k < l.length; k++) for (const j of buur(l[k])) if (soort[j] === S.LAND && !B[j]) { B[j] = 1; l.push(j); } F.restruimte.push([...uv(i), l.length]); }
