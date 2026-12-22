@@ -93,8 +93,10 @@ export function maakPlan({ hoogte, midden, seed = 1, breed = 96, diep = 76, vari
   for (let k = kMin; k <= kMax; k++) for (const p of stroken.get(k).kav) { p.id = id++; p.bruikbaar = !p.trap && p.u0 >= 6 && p.u1 <= nu - 6; kavels.push(p); }
   const plan = { seed, nu, nv, cu, cv, punt, G, g, hoogte, helling, pitch, dL, L0, kMin, kMax, stroken, lijn, peil, kavels, as, midden };
   // het plein: twee kavels naast elkaar in de middelste strook, waar de steeg breder wordt
-  { const st = stroken.get(0).kav; let best = null, bs = 1e9; for (let i = 0; i + 1 < st.length; i++) { const A = st[i], B = st[i + 1]; if (A.trap || B.trap) continue; const s = Math.abs((A.u0 + B.u1) / 2 - cu) + Math.abs(A.peil - B.peil) * 30; if (s < bs) { bs = s; best = [A, B]; } }
-    if (best) { best[0].plein = best[1].plein = true; plan.plein = best; } }
+  // een plein van 6 tot 11 m breed volstaat; pas als er geen brede kavel is, zijn het er twee
+  { const st = stroken.get(0).kav; let best = null, bs = 1e9; for (const A of st) { const w = A.u1 - A.u0; if (A.trap || w < 12) continue; const s = Math.abs((A.u0 + A.u1) / 2 - cu); if (s < 26 && s < bs) { bs = s; best = [A]; } }
+    if (!best) for (let i = 0; i + 1 < st.length; i++) { const A = st[i], B = st[i + 1]; if (A.trap || B.trap) continue; const s = Math.abs((A.u0 + B.u1) / 2 - cu) + Math.abs(A.peil - B.peil) * 30; if (s < bs) { bs = s; best = [A, B]; } }
+    if (best) { for (const p of best) p.plein = true; plan.plein = best; } }
   return plan;
 }
 
@@ -113,7 +115,10 @@ function afstanden(plan, net = null) { const N = netwerk(plan), D = new Map(), v
 export function volgorde(plan, n) {
   const { D } = afstanden(plan), R = toeval(plan.seed * 101 + 7), vol = new Set(), uit = [], ruis = new Map(plan.kavels.map(p => [p.id, R() * 14]));
   const raakt = (p, o) => Math.abs(p.k - o.k) <= 1 && p.u0 <= o.u1 + (p.k === o.k ? 0 : -2) && p.u1 >= o.u0 + (p.k === o.k ? 0 : 2);
-  while (uit.length < n) { let best = null, bs = 1e9; for (const p of plan.kavels) { if (!p.bruikbaar || p.plein || vol.has(p.id) || !D.has(p.id)) continue; let bu = 0; for (const o of plan.kavels) if (vol.has(o.id) && raakt(p, o)) bu++; const s = D.get(p.id) + ruis.get(p.id) - Math.min(3, bu) * 9; if (s < bs) { bs = s; best = p; } }
+  while (uit.length < n) { let best = null, bs = 1e9; for (const p of plan.kavels) { if (!p.bruikbaar || p.plein || vol.has(p.id) || !D.has(p.id)) continue; let bu = 0; for (const o of plan.kavels) if (vol.has(o.id) && raakt(p, o)) bu++;
+      // een huis deelt liefst een zijmuur met een buur, en een gat tussen twee dorpsdelen raakt eerst gevuld
+      const kav = plan.stroken.get(p.k).kav, vast = r => { for (let q = 1; q <= 3; q++) { const o = kav[p.i + r * q]; if (!o) return 9; if (vol.has(o.id) || o.plein) return q; } return 9; }, L = vast(-1), Rr = vast(1), rij = kav.some(o => vol.has(o.id) || o.plein);
+      const s = D.get(p.id) + ruis.get(p.id) - Math.min(3, bu) * 9 - (L < 9 && Rr < 9 ? 34 : Math.min(L, Rr) === 1 ? 12 : rij ? -16 : 0); if (s < bs) { bs = s; best = p; } }
     if (!best) break; vol.add(best.id); uit.push(best.id); }
   return uit;
 }
@@ -129,6 +134,8 @@ export function vulDorp(plan, huizen, { stapeling = .5, variatie = .5 } = {}) {
   // a. wat er nodig is aan stegen en trappen: de kortste weg van elk huis naar het plein, bij voorkeur over wat er al ligt
   const nodig = new Set(plan.plein ? plan.plein.map(p => p.id) : [wortel(plan)]);
   for (const h of huizen) { const { van } = afstanden(plan, nodig); let i = h.kavel; const weg = []; while (i != null && !nodig.has(i)) { weg.push(i); i = van.get(i); } for (const j of weg) nodig.add(j); }
+  // tussen twee huizen op dezelfde strook loopt de steeg door, ook langs een kavel die nog leeg is (dat wordt een tuin)
+  for (const st of stroken.values()) { const kav = st.kav, zit = o => bezet.has(o.id) || o.plein; for (let i = 0; i < kav.length; i++) if (zit(kav[i])) for (let q = 2; q <= 4 && i + q < kav.length; q++) if (zit(kav[i + q])) { if (!kav.slice(i + 1, i + q).some(zit)) for (let j = i + 1; j < i + q; j++) nodig.add(kav[j].id); break; } }
   D.nodig = nodig;
   for (const id of nodig) { const p = KAV.get(id), P = peil.get(p.k); for (let u = p.u0; u < p.u1; u++) verf(u, u + 1, p.v0, p.v0 + p.breed, P[u], S.STEEG); }
   for (const id of nodig) { const p = KAV.get(id); if (!p.trap || !nodig.has(bovenVan(plan, p)?.id)) continue; trap(p); }
@@ -138,8 +145,8 @@ export function vulDorp(plan, huizen, { stapeling = .5, variatie = .5 } = {}) {
     for (let u = p.u0; u < p.u1; u++) for (let v = top; v < boven[u]; v++) verf(u, u + 1, v, v + 1, B, S.STEEG);
     D.trappen.push({ u0: p.u0, u1: p.u1, v0: a, v1: top, y0: A, y1: B, tred: r }); }
   // b. het plein: de steeg wordt een open vlak, met de helft van de strookdiepte
-  if (plan.plein) for (const p of plan.plein) { const b = Math.min(...Array.from({ length: p.u1 - p.u0 }, (_, q) => lijn.get(p.k + 1)[p.u0 + q])), P = peil.get(p.k); D.pleinDiep = 11;
-    for (let u = p.u0; u < p.u1; u++) { verf(u, u + 1, p.v0, Math.min(b, p.v0 + 11), P[u], S.PLEIN); } }
+  if (plan.plein) for (const p of plan.plein) { const b = Math.min(...Array.from({ length: p.u1 - p.u0 }, (_, q) => lijn.get(p.k + 1)[p.u0 + q])), P = peil.get(p.k), diep = b - p.v0 < 20 ? b : p.v0 + 11; D.pleinDiep = diep - p.v0;
+    for (let u = p.u0; u < p.u1; u++) { verf(u, u + 1, p.v0, diep, P[u], S.PLEIN); if (diep === b) for (let v = b; v < lijn.get(p.k + 1)[u]; v++) verf(u, u + 1, v, v + 1, P[u], S.PLEIN); } }
   // c. de huizen
   const bovenPeil = (k, u0, u1) => { const l = Array.from(peil.get(k + 1).slice(u0, u1)).sort((a, b) => a - b); return l[l.length >> 1]; };
   for (const h of [...huizen].sort((a, b) => a.kavel - b.kavel)) huis(h);
@@ -148,27 +155,31 @@ export function vulDorp(plan, huizen, { stapeling = .5, variatie = .5 } = {}) {
   function wilBoven(p) { return toeval(plan.seed * 389 + p.k * 57 + Math.floor((p.i + (p.k & 1)) / 3) * 7)() < .62 * stapeling * 2 && toeval(plan.seed * 211 + p.id)() < .88; }
   function buurBoven(p, r) { const o = stroken.get(p.k).kav[p.i + r]; return !!o && bezet.has(o.id) && wilBoven(o); }
   function huis(h) { const p = KAV.get(h.kavel), R = toeval(plan.seed * 613 + h.kavel * 97 + (h.zaad || 0)), k = p.k, st = h.stadium ?? 2;
-    const f = p.v0 + p.breed, back = u => lijn.get(k + 1)[u], w = p.u1 - p.u0, bMin = Math.min(...Array.from({ length: w }, (_, q) => back(p.u0 + q))), d = bMin - f;
-    const vloer = p.peil, Lb = bovenPeil(k, p.u0, p.u1), H = { id: h.kavel, kavel: p, vloer, vols: [], deuren: [], stadium: st, u0: p.u0, u1: p.u1, v0: f, v1: bMin };
+    const f0 = p.v0 + p.breed, back = u => lijn.get(k + 1)[u], w = p.u1 - p.u0, bMin = Math.min(...Array.from({ length: w }, (_, q) => back(p.u0 + q)));
+    // de rooilijn verspringt per huis: het ene staat aan de steeg, het andere tot 1,5 m terug (daar wordt de steeg breder)
+    const terug = klem(toeval(plan.seed * 71 + h.kavel * 13).kies([0, 0, 1, 2, 2, 3]), 0, Math.max(0, bMin - f0 - 13)), f = f0 + terug, d = bMin - f; if (terug) verf(p.u0, p.u1, f0, f, p.peil, S.STEEG, h.kavel);
+    const vloer = p.peil, Lb = bovenPeil(k, p.u0, p.u1), H = { id: h.kavel, kavel: p, vloer, vols: [], deuren: [], stadium: st, u0: p.u0, u1: p.u1, v0: f0, vg: f, v1: bMin };
     const passend = (vl, basis) => { const v = basis - vl; return v >= 2.5 && v <= 3.7 ? basis : vl + klem(rond(v, TREDE), 2.6, 3.2); };
     const dak0 = passend(vloer, Lb);
     // de cel is de bouwsteen (zoals de gewelfde cel van Santorini): een vaste overspanning van 3 tot 4,5 m, met de kop naar het dal; lengte,
     // hoogte en stand wisselen. Een bredere kamer bestaat uit cellen naast elkaar, elk met een eigen dak en soms een sprong in de gevel.
-    const cel = (u0, u1, v0, v1, top, o) => { const id = nieuwVol({ kruin: R.kies([.12, .12, .25, .4, .75]), huis: h.kavel, u0, u1, v0, v1, vloer, top, laag: 0, rol: 'kamer', as: 'v', ...o }); H.vols.push(id);
+    const cel = (u0, u1, v0, v1, top, o) => { if (o.rol !== 'keuken') top = Math.max(top, vloer + 2.4); const id = nieuwVol({ kruin: R.kies([.12, .12, .25, .4, .75]), huis: h.kavel, u0, u1, v0, v1, vloer, top, laag: 0, rol: 'kamer', as: 'v', ...o }); H.vols.push(id);
       for (let u = u0; u < u1; u++) verf(u, u + 1, v0, v1 === 'steeg' ? back(u) : v1, top, S.DAK, h.kavel, id); D.volumes[id].v1 = v1 === 'steeg' ? bMin : v1; return id; };
     const kamer = (u0, u1, v0, v1, top, o = {}) => { const w = u1 - u0; if (w <= 9 || o.heel) return cel(u0, u1, v0, v1, top, o); const n = Math.round(w / 7.4); let a = u0, eerst = -1; const spr = R.int(0, n - 1);
-      for (let q = 0; q < n; q++) { const b = q === n - 1 ? u1 : a + Math.round((u1 - a) / (n - q) + R.tussen(-.8, .8)), in2 = v0 === f && q !== spr ? Math.round(R.kies([0, 0, 1, 2, 2]) * Math.min(1, variatie * 2)) : 0; if (in2) verf(a, b, v0, v0 + in2, vloer, S.STEEG, h.kavel); const id = cel(a, b, v0 + in2, v1, top + (q === spr ? 0 : sprong(R.kies([-.4, -.2, 0, .2, .4]))), o); if (q === spr) eerst = id; a = b; }
+      for (let q = 0; q < n; q++) { const b = q === n - 1 ? u1 : a + Math.round((u1 - a) / (n - q) + R.tussen(-.8, .8)), in2 = v0 === f && q !== spr ? Math.round(R.kies([0, 0, 1, 2, 2]) * Math.min(1, variatie * 2)) : 0; if (in2) verf(a, b, v0, v0 + in2, vloer, S.STEEG, h.kavel); const id = cel(a, b, v0 + in2, v1, top + (q === spr ? 0 : sprong(R.kies([-.6, -.4, -.4, .4, .4, .6]))), o); if (q === spr) eerst = id; a = b; }
       return eerst; };
     const hof = (u0, u1, v0, v1, niv, soort = S.HOF) => { for (let u = u0; u < u1; u++) verf(u, u + 1, v0, v1 === 'steeg' ? back(u) : v1, niv, soort, h.kavel); };
     // vormen, gekozen volgens breedte, diepte en toeval; stadium 0 = één kamer, 1 = tweede kamer, 2 = verdieping
     const links = R.kans(.5) !== !!h.spiegel, wA = klem(Math.round(w * R.tussen(.5, .66)), 6, Math.max(6, w - 4)), split = w >= 11 && w < 18;
     const [a0, a1, b0, b1] = links ? [p.u0, p.u0 + wA, p.u0 + wA, p.u1] : [p.u1 - wA, p.u1, p.u0, p.u1 - wA];
-    const hd = klem(R.int(5, 6), 4, d - 6), dv = () => sprong(R.kies([-.4, -.2, 0, .4, .6])), sprong = x => rond(x * variatie * 2, TREDE);
+    let hd = klem(R.int(5, 6), 4, d - 6); const dv = () => sprong(R.kies([-.4, -.2, 0, .4, .6])), sprong = x => rond(x * variatie * 2, TREDE);
     let vorm = h.vorm ?? (split ? R.kies(w >= 12 ? ['L', 'hof', 'rij', 'trap', 'trap', 'terras', 'vol'] : ['L', 'L', 'hof', 'rij', 'rij']) : w >= 18 ? R.kies(['vol', 'hof', 'hof']) : R.kies(['vol', 'vol', 'hof', 'terras'])), eigenTrap = (Lb - vloer) / (bMin - f + 1); H.vorm = vorm;
     if (h.vorm == null) { if (vorm === 'terras' && Math.abs(dak0 - Lb) > .3) vorm = 'vol'; if (vorm === 'trap' && (eigenTrap > .29 || eigenTrap < .1)) vorm = 'rij'; H.vorm = vorm; }
-    const boven = h.boven ?? (st >= 2 && wilBoven(p) && naast(p, -1) && naast(p, 1));
+    // een verdieping staat nooit recht boven een hele kamer: er blijft minstens 1,5 m dakterras voor, anders is er geen toegang
+    if (vorm === 'hof' && (h.boven || h.vorm == null && wilBoven(p))) { hd = Math.max(4, Math.min(hd, d - 9)); if (d - hd < 9) H.vorm = vorm = w >= 11 && w < 18 ? 'L' : 'vol'; }
+    const boven = h.boven ?? (st >= 2 && wilBoven(p) && (naast(p, -1) || naast(p, 1)));
     if (h.boven && vorm === 'terras') H.vorm = vorm = 'vol';
-    if (vorm === 'vol') kamer(p.u0, p.u1, f, 'steeg', dak0, w >= 18 && R.kans(.4) ? { heel: true, as: 'u' } : {});
+    if (vorm === 'vol') kamer(p.u0, p.u1, f, 'steeg', dak0, w >= 12 && w <= 14 && R.kans(.3) ? { heel: true, as: 'u' } : {});
     else if (vorm === 'terras') { const v = f + klem(Math.round(d * .62), 7, d - 3); kamer(p.u0, p.u1, f, v, dak0 - (R.kans(.5) ? .4 : 0)); hof(p.u0, p.u1, v, 'steeg', dak0, S.TERRAS); }
     else if (vorm === 'hof') { hof(p.u0, p.u1, f, f + hd, vloer); kamer(p.u0, p.u1, f + hd, 'steeg', dak0); if (st >= 1 && w >= 12) { const kw = R.int(4, 5); links ? kamer(p.u0, p.u0 + kw, f, f + hd, vloer + 2.2, { rol: 'keuken' }) : kamer(p.u1 - kw, p.u1, f, f + hd, vloer + 2.2, { rol: 'keuken' }); } }
     else if (vorm === 'L') { kamer(a0, a1, f, 'steeg', dak0); hof(b0, b1, f, f + hd, vloer); if (st >= 1) kamer(b0, b1, f + hd, 'steeg', dak0 + dv()); else hof(b0, b1, f + hd, 'steeg', vloer + .4); }
@@ -184,22 +195,23 @@ export function vulDorp(plan, huizen, { stapeling = .5, variatie = .5 } = {}) {
         op(u0, u1, v0, bMin, top);
         // tussenmaten: een halve hoogte ernaast of ervoor (opgang, berging, oven), zodat de massa trapt in plaats van als doos op een plint te staan
         const half = basis + R.kies([1.8, 2, 2.2]), rest = u0 > p.u0 && D.soort[ix(u0 - 1, v0)] === S.DAK ? [p.u0, u0] : u1 < p.u1 && D.soort[ix(u1, v0)] === S.DAK ? [u1, p.u1] : null;
-        if (rest && rest[1] - rest[0] >= 6 && R.kans(.55)) { const br = Math.min(rest[1] - rest[0], R.int(6, 8)), v2 = Math.min(bMin - 5, v0 + R.int(1, 3)), t2 = top - R.kies([.4, .6, .8]); let vrij = true; const [x0, x1] = rest[1] === u0 ? [u0 - br, u0] : [u1, u1 + br]; for (let u = x0; u < x1; u++) if (D.soort[ix(u, v2)] !== S.DAK) vrij = false; if (vrij) { op(x0, x1, v2, bMin, t2); if (rest[1] === u0) u0 -= br; else u1 += br; } }
+        if (rest && rest[1] - rest[0] >= 6 && R.kans(.55)) { const br = Math.min(rest[1] - rest[0], R.int(6, 8)), v2 = Math.min(bMin - 5, v0 + R.int(1, 3)), t2 = Math.max(top - R.kies([.4, .6, .8]), basis + 2.4); let vrij = true; const [x0, x1] = rest[1] === u0 ? [u0 - br, u0] : [u1, u1 + br]; for (let u = x0; u < x1; u++) if (D.soort[ix(u, v2)] !== S.DAK) vrij = false; if (vrij) { op(x0, x1, v2, bMin, t2); if (rest[1] === u0) u0 -= br; else u1 += br; } }
         const ruimL = rest && rest[0] === p.u0 && rest[1] >= u0 ? u0 - p.u0 : 0, ruimR = rest && !ruimL ? p.u1 - u1 : 0, dakVrij = (a2, b2, v) => { for (let u = a2; u < b2; u++) for (let w2 = v; w2 < bMin; w2++) if (D.soort[ix(u, w2)] !== S.DAK) return false; return true; };
         if (Math.max(ruimL, ruimR) >= 3 && R.kans(.7)) { const br = Math.min(Math.max(ruimL, ruimR), R.int(4, 7)), v2 = v0 + R.int(0, 2), [x0, x1] = ruimL ? [u0 - br, u0] : [u1, u1 + br]; if (dakVrij(x0, x1, v2)) op(x0, x1, v2, bMin, half, { rol: 'half' }); }
-        else if (R.kans(.5) && v0 - A.v0 >= 6) { const br = R.int(3, 5); R.kans(.5) ? op(u0, u0 + br, v0 - R.int(3, 4), v0, half, { rol: 'half' }) : op(u1 - br, u1, v0 - R.int(3, 4), v0, half, { rol: 'half' }); } } }
+        else if (R.kans(.5) && v0 - A.v0 >= 6) { const br = Math.min(R.int(3, 5), u1 - u0 - 4); if (br >= 3) R.kans(.5) ? op(u0, u0 + br, v0 - R.int(3, 4), v0, half, { rol: 'half' }) : op(u1 - br, u1, v0 - R.int(3, 4), v0, half, { rol: 'half' }); } } }
     D.huizen.push(H); }
   // d. wat overblijft tussen gebouwen: een ommuurde tuin op één of twee terrassen
   const gebouwd = i => D.soort[i] !== S.LAND;
   for (const p of plan.kavels) { if (p.trap || bezet.has(p.id) || p.plein) continue; const kav = stroken.get(p.k).kav, L = kav[p.i - 1], Rr = kav[p.i + 1], zij = o => o && (bezet.has(o.id) || o.plein || (o.trap && nodig.has(o.id) && nodig.has(bovenVan(plan, o)?.id)));
-    if (zij(L) && zij(Rr) && nodig.has(p.id)) { tuin(p, p.v0 + p.breed); continue; }
+    const dicht = r => { for (let q = 1; q <= 3; q++) { const o = kav[p.i + r * q]; if (!o) return false; if (bezet.has(o.id) || o.plein) return true; } return false; };
+    if (nodig.has(p.id) && (zij(L) && zij(Rr) || dicht(-1) && dicht(1))) { tuin(p, p.v0 + p.breed); continue; }
   }
-  if (plan.plein) for (const p of plan.plein) tuin(p, p.v0 + 11);
+  if (plan.plein) for (const p of plan.plein) if (D.soort[ix(p.u0 + 1, p.v0 + 12)] !== S.PLEIN) tuin(p, p.v0 + 11);
   function tuin(p, f) { const back = u => lijn.get(p.k + 1)[u], bMin = Math.min(...Array.from({ length: p.u1 - p.u0 }, (_, q) => back(p.u0 + q))), Lb = bovenPeil(p.k, p.u0, p.u1), d = bMin - f; if (d < 3) { for (let u = p.u0; u < p.u1; u++) verf(u, u + 1, f, back(u), Lb, S.TERRAS); return; }
     const m = d >= 10 ? f + Math.round(d / 2) : bMin, r = Lb - p.peil, n1 = p.peil + TREDE, n2 = p.peil + rond(r * .5, TREDE);
     for (let u = p.u0; u < p.u1; u++) { verf(u, u + 1, f, m === bMin ? back(u) : m, n1, S.TUIN); if (m !== bMin) verf(u, u + 1, m, back(u), n2, S.TUIN); }
     D.tuinen.push({ kavel: p.id, u0: p.u0, u1: p.u1, v0: f, v1: bMin, m, n1, n2 }); }
-  naloop(D); grondVorm(D); randen(D); poorten(D);
+  naloop(D); grondVorm(D); uiteinden(D, stroken, nodig, KAV); randen(D); poorten(D); D.stompen();
   return D;
 }
 export function bovenVan(plan, p) { const um = (p.u0 + p.u1) / 2; return plan.stroken.get(p.k + 1)?.kav.find(o => o.u0 <= um && o.u1 > um); }
@@ -208,28 +220,60 @@ export function bovenVan(plan, p) { const um = (p.u0 + p.u1) / 2; return plan.st
 function grondVorm(D) { const { nu, nv } = D.plan, max = new Float32Array(nu * nv).fill(1e9), Q = [];
   for (let v = 1; v < nv - 1; v++) for (let u = 1; u < nu - 1; u++) { const i = v * nu + u; if (D.soort[i] !== S.LAND) continue; let m = 1e9; for (const j of [i - 1, i + 1, i - nu, i + nu]) if (D.soort[j] !== S.LAND) m = Math.min(m, D.soort[j] === S.DAK ? D.niv[j] - .25 : D.niv[j] + 1); if (m < D.niv[i]) { max[i] = m; Q.push(i); } }
   while (Q.length) { const i = Q.pop(); for (const j of [i - 1, i + 1, i - nu, i + nu]) if (j >= 0 && j < max.length && D.soort[j] === S.LAND && max[i] + .5 < Math.min(max[j], D.niv[j])) { max[j] = max[i] + .5; Q.push(j); } }
-  for (let i = 0; i < max.length; i++) if (max[i] < D.niv[i]) D.niv[i] = max[i]; }
+  for (let i = 0; i < max.length; i++) if (max[i] < D.niv[i]) D.niv[i] = max[i];
+  // aan de benedenkant is tegen de keermuur aangevuld: er blijft hoogstens 0,7 m muur boven het land, geen vestingwal
+  const A = []; for (let v = 1; v < nv - 1; v++) for (let u = 1; u < nu - 1; u++) { const i = v * nu + u, s = D.soort[i + nu]; if (D.soort[i] === S.LAND && (LOOP.has(s) || s === S.TUIN) && D.niv[i] < D.niv[i + nu] - .7) { D.niv[i] = D.niv[i + nu] - .7; A.push(i); } }
+  while (A.length) { const i = A.pop(), y = D.niv[i] - .36; for (const j of [i - 1, i + 1, i - nu]) if (D.soort[j] === S.LAND && D.niv[j] < y - .02) { if ([j - 1, j + 1, j - nu, j + nu].some(k => D.soort[k] === S.DAK)) continue; D.niv[j] = y; A.push(j); } } }
+
+/* waar een steeg het dorp uit loopt, houdt ze niet op met een muur in de lucht: het land is er aangevuld tot op steeghoogte en loopt
+   flauw af, en een voetpad volgt van daar de hoogtelijn. */
+function uiteinden(D, stroken, nodig, KAV) { const { nu, nv, g } = D.plan, { niv, soort } = D, ix = (u, v) => v * nu + u, pad = D.pad = new Float32Array(nu * nv);
+  for (const id of nodig) { const p = KAV.get(id), kav = stroken.get(p.k).kav; for (const r of [-1, 1]) { const o = kav[p.i + r]; if (o && nodig.has(o.id)) continue; const u0 = r > 0 ? p.u1 : p.u0 - 1; if (u0 < 2 || u0 >= nu - 2 || soort[ix(u0 - r, p.v0 + 1)] !== S.STEEG) continue;
+    const y0 = niv[ix(u0 - r, p.v0 + 1)], Q = []; let m = p.v0 + p.breed / 2;
+    for (let q = 0; q < 34; q++) { const u = u0 + r * q; if (u < 3 || u >= nu - 3) break; let b = 0, bs = 1e9; for (const d of [-.5, 0, .5]) { const s = Math.abs(g(u + r * 3, m + d) - (y0 - .3)) + Math.abs(d) * .1; if (s < bs) { bs = s; b = d; } } if (q > 3) m += b; let vrij = true; const h = p.breed / 2 * (q < 6 ? 1 : .75); for (let v = Math.floor(m - h); v < m + h; v++) { const i = ix(u, v); if (soort[i] !== S.LAND) { vrij = false; break; } } if (!vrij) break;
+      for (let v = Math.floor(m - h); v < m + h; v++) { const i = ix(u, v); pad[i] = Math.max(pad[i], 1 - q / 34); const y = y0 - .04 - q * .13; if (niv[i] < y) { niv[i] = y; Q.push(i); } } }
+    while (Q.length) { const i = Q.pop(), y = niv[i] - .3; for (const j of [i - 1, i + 1, i - nu, i + nu]) if (soort[j] === S.LAND && niv[j] < y - .02) { let dak = false; for (const k of [j - 1, j + 1, j - nu, j + nu]) if (soort[k] === S.DAK && niv[k] < y + 1.2) dak = true; if (dak) continue; niv[j] = y; Q.push(j); } } } } }
 
 /* randen: per zijde tussen twee modules een borstwering of tuinmuur. as 'u' = de zijde links van (u, v), 'v' = de zijde onder (u, v).
    De muur staat op de hoogste module (kant +1 = op (u, v) zelf). */
 function randen(D) { const { nu, nv } = D.plan, { soort, niv, huis, vol } = D;
   const R = { u: new Float32Array(nu * nv), v: new Float32Array(nu * nv), ku: new Int8Array(nu * nv), kv: new Int8Array(nu * nv) }; D.rand = R;
   D.schei = new Map(D.huizen.map(H => [H.id, toeval(H.id * 71 + 3)() < .7]));   // een dak op steeghoogte: meestal een muurtje langs de steeg, met een opening
+  const hofH = D.hofH = new Map(D.huizen.map(H => [H.id, toeval(H.id * 91 + 7)() < .3 ? 2.2 : 1.15]));   // meestal een lage hofmuur, soms een hoge met een poort
+  // langs de benedenrand van een steeg: per kavel een borstwering, een zitmuur of een open rand (het land ligt er hoogstens 0,7 m lager)
+  const rijK = new Map(); for (const p of D.plan.kavels) if (!rijK.has(p.k)) rijK.set(p.k, D.plan.stroken.get(p.k).kav); const onder = (u, v) => { for (const [k2, kav] of rijK) { if (Math.abs(D.plan.lijn.get(k2)[u] - v) > 3) continue; const p = kav.find(q => q.u0 <= u && q.u1 > u); if (!p) continue; if (p.trap) return .8; const r = toeval(D.plan.seed * 37 + p.id * 19)(); const q = kav.indexOf(p), sprong = [kav[q - 1], kav[q + 1]].some(o => o && o.v0 !== p.v0); return r < .3 ? .8 : r < .58 || sprong ? .42 : 0; } return .8; };
   const een = (i, j, arr, k) => { // i = hoge index (+1), j = de andere
-    const a = niv[i], b = niv[j], hoog = a >= b ? i : j, laag = hoog === i ? j : i, sh = soort[hoog], sl = soort[laag], val = Math.abs(a - b); if (sh === S.LAND && !((sl === S.STEEG || sl === S.PLEIN) && laag === i && arr === R.v && val < .5)) return; if (sh === S.LAND) { arr[i] = .8; k[i] = 1; return; } const kant = hoog === i ? 1 : -1; let h = 0;
+    const a = niv[i], b = niv[j], hoog = a >= b ? i : j, laag = hoog === i ? j : i, sh = soort[hoog], sl = soort[laag], val = Math.abs(a - b); if (sh === S.LAND && sl === S.DAK && val < .9) { arr[i] = val + .3; k[i] = laag === i ? 1 : -1; return; }   // het dak ligt lager dan de helling: de rand keert de grond
+    if (sh === S.LAND && !((sl === S.STEEG || sl === S.PLEIN) && laag === i && arr === R.v && val < .5)) return; if (sh === S.LAND) { arr[i] = .8; k[i] = 1; return; } const kant = hoog === i ? 1 : -1; let h = 0;
     if (sh === S.DAK) { const V = D.volumes[vol[hoog]]; if (vol[laag] === vol[hoog]) return;
       // de dakrand: per volume één hoogte, van een lage kraal tot een borstwering; tegen een steeg op dakhoogte loopt het dak door
-      h = val < .25 ? 0 : val < 1 ? Math.min(V.kruin, .3) : V.kruin; }
+      h = sl === S.LAND ? Math.min(V.kruin, .3 + Math.max(0, val - .5)) : sl === S.TRAP ? Math.max(.3, V.kruin * (val < 1 ? .6 : 1)) : val < .25 ? 0 : val < 1 ? Math.min(V.kruin, .3) : V.kruin; }
+    // langs een trap loopt de dakrand mee tot waar de trap boven het dak uitstijgt; daar neemt de trapmuur over
+    if (sl === S.DAK && sh === S.TRAP && val < .8) { arr[i] = val + .4; k[i] = -kant; return; }
     if (val < .25 && !h && ((sh === S.DAK || sh === S.TERRAS) && (sl === S.STEEG || sl === S.PLEIN) || (sl === S.DAK || sl === S.TERRAS) && (sh === S.STEEG || sh === S.PLEIN))) { const hd = sh === S.DAK || sh === S.TERRAS ? hoog : laag; if (D.schei.get(huis[hd])) { arr[i] = .75; k[i] = hd === i ? 1 : -1; } return; }
     else if (LOOP.has(sh) || sh === S.TUIN) {
-      if (val > .5) h = sh === S.TUIN ? .45 : .8; if (sl === S.LAND && arr === R.v && hoog === i) h = Math.max(h, .8);   // de benedenrand van een steeg is één doorlopende borstwering
+      if (val > .5) h = sh === S.TUIN ? .45 : .8; if (sl === S.LAND && sh !== S.TUIN && (arr === R.v && hoog === i || arr === R.u && val < .75)) h = val > .75 ? .8 : onder(i % nu, i / nu | 0);   // de benedenrand van een steeg is één doorlopende borstwering
       // een hof is van het huis: naar de steeg een muur op ooghoogte
-      if ((sh === S.HOF && sl !== S.HOF && sl !== S.DAK && sl !== S.TERRAS) || (sl === S.HOF && LOOP.has(sh) && sh !== S.TERRAS && sh !== S.HOF)) h = Math.max(h, sh === S.HOF || val < .5 ? 1.9 : .8);
+      if ((sh === S.HOF && sl !== S.HOF && sl !== S.DAK && sl !== S.TERRAS) || (sl === S.HOF && LOOP.has(sh) && sh !== S.TERRAS && sh !== S.HOF)) h = Math.max(h, sh === S.HOF || val < .5 ? hofH.get(huis[sh === S.HOF ? hoog : laag]) ?? 1.15 : .8);
       if (sh === S.TRAP && val < .5 && (sl === S.STEEG || sl === S.TRAP || sl === S.PLEIN)) h = 0; if (sh === S.STEEG && val < .5 && (sl === S.TRAP || sl === S.STEEG || sl === S.PLEIN)) h = 0; if (sh === S.PLEIN && val < .5 && (sl === S.STEEG || sl === S.PLEIN || sl === S.TRAP)) h = 0;
       if (sh === S.TERRAS && sl === S.STEEG && val < .3) h = 0; if (sh === S.STEEG && sl === S.TERRAS && val < .3) h = 0; if (sh === S.TERRAS && sl === S.TERRAS && huis[hoog] !== huis[laag]) h = .7;
       if (sh === S.TUIN && sl !== S.TUIN && val <= .5) h = .9; if (sh === S.TUIN && sl === S.TUIN && val > .5) h = .15; }
     if (h) { arr[i] = h; k[i] = kant; } };
-  for (let v = 1; v < nv; v++) for (let u = 1; u < nu; u++) { const i = v * nu + u; een(i, i - 1, R.u, R.ku); een(i, i - nu, R.v, R.kv); } }
+  for (let v = 1; v < nv; v++) for (let u = 1; u < nu; u++) { const i = v * nu + u; een(i, i - 1, R.u, R.ku); een(i, i - nu, R.v, R.kv); }
+  D.stompen = () => stompenWeg(D);   // na het maken van poorten en openingen
+}
+
+/* geen losse stompjes: muurtjes die elkaar raken vormen samen één stuk. Is dat stuk korter dan 2,5 m en schermt het geen val af, dan
+   verdwijnt het; een los uiteinde korter dan 1,5 m voorbij een hoek ook. */
+function stompenWeg(D) { const { nu, nv } = D.plan, { soort, niv, rand } = D, N = nu * nv, dakrand = (i, dw, h) => (soort[i] === S.DAK || soort[i - dw] === S.DAK) && h !== .75;
+  const mag = (i, u) => { const arr = u ? rand.u : rand.v, dw = u ? 1 : nu; return arr[i] > 0 && !dakrand(i, dw, arr[i]) && Math.abs(niv[i] - niv[i - dw]) < (soort[niv[i] < niv[i - dw] ? i : i - dw] === S.LAND ? 1.3 : .75) && arr[i] < 2; };
+  // zijde → twee roosterpunten; punt → vier zijden
+  const bij = p => [[p, 1], [p - nu, 1], [p, 0], [p - 1, 0]], eind = ([i, u]) => u ? [i, i + nu] : [i, i + 1], leeft = ([i, u]) => i > 0 && i < N && (u ? rand.u : rand.v)[i] > 0, sl = ([i, u]) => i * 2 + u;
+  for (let ronde = 0; ronde < 3; ronde++) { const gezien = new Set(); let weg = 0;
+    for (let i = nu; i < N - nu; i++) for (const u of [1, 0]) { if (!mag(i, u) || gezien.has(i * 2 + u)) continue; const st = [[i, u]], l = []; let vast = 0; gezien.add(i * 2 + u);
+      while (st.length) { const z = st.pop(); l.push(z); for (const p of eind(z)) for (const w of bij(p)) { if (!leeft(w)) continue; if (!mag(...w)) { vast = 1; continue; } if (!gezien.has(sl(w))) { gezien.add(sl(w)); st.push(w); } } }
+      if (l.length < (vast ? 3 : 5)) { for (const [j, w] of l) { (w ? rand.u : rand.v)[j] = 0; const k = j - (w ? 1 : nu), a = niv[j] < niv[k] ? j : k, b = a === j ? k : j; if (soort[a] === S.LAND && niv[b] - niv[a] > .7) niv[a] = niv[b] - .7; } weg++; } }
+    if (!weg) break; } }
 
 // de voorgevel van een huis: per kolom de eerste module achter de steeg, en de plaatsen waar een deur of poort van 1 m past
 function voorgevel(D, H) { const { nu } = D.plan, { soort, niv } = D, rij = [];
@@ -238,8 +282,8 @@ function voorgevel(D, H) { const { nu } = D.plan, { soort, niv } = D, rij = [];
   const kand = []; for (let i = 0; i < rij.length - 1; i++) if (goed(i)) kand.push(i); return { rij, kand, hof: kand.filter(i => rij[i][2] === S.HOF) }; }
 /* naloop: een spleet van één module hoort bij de laagste buur; een hof waar geen poort in kan, wordt een lage bijkamer */
 function naloop(D) { const { nu, nv } = D.plan, { soort, niv, huis, vol } = D;
-  for (let n = 0; n < 2; n++) for (let v = 1; v < nv - 1; v++) for (let u = 1; u < nu - 1; u++) { const i = v * nu + u, s = soort[i]; if (s === S.LAND || s === S.DAK || s === S.STEEG || s === S.PLEIN || s === S.TRAP) continue;
-    for (const [a, b] of [[i - 1, i + 1], [i - nu, i + nu]]) if (niv[a] - niv[i] > .5 && niv[b] - niv[i] > .5) { const j = [a, b].filter(q => soort[q] === S.DAK).sort((x, y) => niv[x] - niv[y])[0]; if (j == null) continue; niv[i] = niv[j]; soort[i] = soort[j]; huis[i] = huis[j]; vol[i] = vol[j]; break; } }
+  for (let n = 0; n < 2; n++) for (let v = 1; v < nv - 1; v++) for (let u = 1; u < nu - 1; u++) { const i = v * nu + u, s = soort[i]; if (s === S.LAND || s === S.DAK || s === S.STEEG || s === S.TRAP) continue;
+    for (const [a, b] of [[i - 1, i + 1], [i - nu, i + nu]]) if (niv[a] - niv[i] > .5 && niv[b] - niv[i] > .5) { const j = [a, b].filter(q => soort[q] === S.DAK || s === S.PLEIN && soort[q] === S.STEEG).sort((x, y) => niv[x] - niv[y])[0]; if (j == null) continue; niv[i] = niv[j]; soort[i] = soort[j]; huis[i] = huis[j]; vol[i] = vol[j]; break; } }
   for (const H of D.huizen) { const cel = []; for (let v = H.v0; v < H.v1 + 4 && v < nv; v++) for (let u = H.u0; u < H.u1; u++) { const i = v * nu + u; if (soort[i] === S.HOF && huis[i] === H.id) cel.push(i); } if (!cel.length || voorgevel(D, H).hof.length) continue;
     const id = D.volumes.length, us = cel.map(i => i % nu), vs = cel.map(i => i / nu | 0); D.volumes.push({ id, huis: H.id, u0: Math.min(...us), u1: Math.max(...us) + 1, v0: Math.min(...vs), v1: Math.max(...vs) + 1, vloer: H.vloer, top: H.vloer + 2.4, laag: 0, rol: 'keuken', kruin: .2 }); H.vols.push(id); for (const i of cel) { niv[i] = H.vloer + 2.4; soort[i] = S.DAK; vol[i] = id; } } }
 
@@ -250,7 +294,7 @@ function poorten(D) { const { nu, lijn } = D.plan, { soort, niv, huis, rand } = 
   for (const t of D.tuinen) { const m = Math.floor((t.u0 + t.u1) / 2); for (let u = m; u < m + 2; u++) rand.v[t.v0 * nu + u] = 0; }
   for (const H of D.huizen) { const R = toeval(H.id * 53 + 11), { rij, kand, hof } = voorgevel(D, H); if (!kand.length) { H.geenDeur = true; continue; }
     const i = hof.length ? hof[Math.floor(hof.length / 2)] : kand[Math.floor(kand.length * R.tussen(.2, .8))], [u, v, s] = rij[i];
-    if (s === S.HOF) { for (let q = 0; q < 2; q++) { rand.v[v * nu + u + q] = 0; } for (const q of [-1, 2]) if (rand.v[v * nu + u + q]) rand.v[v * nu + u + q] = 2.35; D.poorten.push({ u0: u, u1: u + 2, v, y: H.vloer, huis: H.id });
+    if (s === S.HOF) { for (let q = 0; q < 2; q++) { rand.v[v * nu + u + q] = 0; } D.poorten.push({ u0: u, u1: u + 2, v, y: H.vloer, huis: H.id, hoog: D.hofH.get(H.id) > 2 });
       let deur = null; for (const du of [0, 1, -1, 2, -2, 3, -3, 4, -4]) { const uu = u + du; let w = v; while (w < H.v1 && soort[w * nu + uu] === S.HOF && huis[w * nu + uu] === H.id) w++; if (w > v && soort[w * nu + uu] === S.DAK && soort[w * nu + uu + 1] === S.DAK && soort[(w - 1) * nu + uu + 1] === S.HOF && huis[w * nu + uu + 1] === H.id) { deur = { u0: uu, u1: uu + 2, v: w }; break; } }
       if (deur) H.deuren.push({ ...deur, y: H.vloer, vol: D.vol[deur.v * nu + deur.u0] }); else H.geenDeur = true; }
     else H.deuren.push({ u0: u, u1: u + 2, v, y: H.vloer, vol: D.vol[v * nu + u] }); } }
