@@ -13,10 +13,10 @@ export class Vlakken {
 function balk(geo, s) {
   const [a, b] = [s.a, s.b], d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = Math.hypot(...d) || 1, f = d.map(v => v / l);
   let zij = Math.abs(f[1]) > .95 ? (s.dwars || [1, 0, 0]) : [-f[2], 0, f[0]]; const zl = Math.hypot(...zij); zij = zij.map(v => v / zl);
-  const op = [zij[1] * f[2] - zij[2] * f[1], zij[2] * f[0] - zij[0] * f[2], zij[0] * f[1] - zij[1] * f[0]].map(v => -v), hw = s.w / 2, hh = s.h / 2;
-  const q = (p, i, j) => [0, 1, 2].map(k => p[k] + zij[k] * hw * i + op[k] * hh * j), S = [[-1, -1], [1, -1], [1, 1], [-1, 1]], { c, m } = K(s);
+  const op = [zij[1] * f[2] - zij[2] * f[1], zij[2] * f[0] - zij[0] * f[2], zij[0] * f[1] - zij[1] * f[0]].map(v => -v), hw = s.w / 2, hh = s.h / 2, zes = s.rond === 2;
+  const q = (p, i, j) => [0, 1, 2].map(k => p[k] + zij[k] * hw * i + op[k] * hh * j), S = zes ? [0, 1, 2, 3, 4, 5].map(k => [Math.cos(k * Math.PI / 3), Math.sin(k * Math.PI / 3)]) : [[-1, -1], [1, -1], [1, 1], [-1, 1]], { c, m } = K(s);
   const ref = geo.ref, A = S.map(([i, j]) => q(a, i, j)), B = S.map(([i, j]) => q(b, i, j)); geo.ref = [0, 1, 2].map(k => (a[k] + b[k]) / 2); const by = Math.min(a[1], b[1]) - 9;
-  for (let k = 0; k < 4; k++) { const n = (k + 1) % 4; geo.quad(A[k], A[n], B[n], B[k], c, m, G, c, by); } geo.quad(A[0], A[1], A[2], A[3], c, m, G, c, by); geo.quad(B[0], B[1], B[2], B[3], c, m, G, c, by); geo.ref = ref;
+  for (let k = 0; k < S.length; k++) { const n = (k + 1) % S.length; geo.quad(A[k], A[n], B[n], B[k], c, m, G, c, by); } if (zes) for (const Q of [A, B]) geo.quad(Q[0], Q[3], Q[4], Q[5], c, m, G, c, by); geo.quad(A[0], A[1], A[2], A[3], c, m, G, c, by); geo.quad(B[0], B[1], B[2], B[3], c, m, G, c, by); geo.ref = ref;
 }
 const opLijn = (L, t) => { if (t <= L[0][0]) return L[0][1]; for (let i = 1; i < L.length; i++) if (t <= L[i][0]) { const a = L[i - 1], b = L[i]; return lerp(a[1], b[1], (t - a[0]) / (b[0] - a[0] || 1)); } return L[L.length - 1][1]; };
 function paneel(geo, s, tot = 1) {
@@ -94,7 +94,7 @@ function rol(geo, s) { const { g, as, r } = s, { c, m } = K(s), n = 8, ref = geo
 // opgehoogde aarde die het maaiveld volgt
 function bult(geo, s) { const { c, m } = K(s), R = s.rij, ref = geo.ref, q = R[3][2]; geo.ref = [q[0], q[1] - 9, q[2]]; geo.smoothNext(3); for (let i = 0; i + 1 < R.length; i++) for (let j = 0; j < 4; j++) geo.quad(R[i][j], R[i + 1][j], R[i + 1][j + 1], R[i][j + 1], c, m, G, c, q[1] - 9); geo.smoothNext(0); geo.ref = ref; }
 // bladmassa: een ruwe bol
-function kruin(geo, s) { const { c: C, r } = s, { c, m } = K(s), ref = geo.ref, [n, l] = s.klein ? [6, 3] : [9, 5], P = (i, j) => { const i2 = i % n, a = (i2 + (j % 2) * .5) / n * Math.PI * 2, h = -1.3 + j / l * 2.87, q = r * (1 + (j > 0 && j < l ? .2 * Math.sin(i2 * 2.4 + j * 3.7 + C[0] * 9 + C[2] * 5) : 0)); return [C[0] + Math.cos(a) * Math.cos(h) * q, C[1] + Math.sin(h) * q * .8, C[2] + Math.sin(a) * Math.cos(h) * q]; };
+function kruin(geo, s) { const { c: C, r } = s, { c, m } = K(s), ref = geo.ref, [n, l] = s.klein ? [6, 3] : [9, 5], P = (i, j) => { const i2 = i % n, a = (i2 + (j % 2) * .5) / n * Math.PI * 2, h = -1.3 + j / l * 2.87, q = r * (1 + (j > 0 && j < l ? .2 * Math.sin(i2 * 2.4 + j * 3.7 + C[0] * 9 + C[2] * 5) : 0)); return [C[0] + Math.cos(a) * Math.cos(h) * q, C[1] + Math.sin(h) * q * (s.plat || .8), C[2] + Math.sin(a) * Math.cos(h) * q]; };
   geo.ref = C; geo.smoothNext(3); for (let i = 0; i < n; i++) for (let j = 0; j < l; j++) geo.quad(P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1), c, m, G, c, C[1] - 9); geo.smoothNext(0); geo.ref = ref; }
 // dun vel tussen vier punten (tentdoek): twee kanten, dikte d
 function vel(geo, s) { const [A, B, C, D] = s.p, u = [0, 1, 2].map(k => C[k] - A[k]), w = [0, 1, 2].map(k => D[k] - B[k]), n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]], l = Math.hypot(...n) || 1, { c, m } = K(s), sch = (p, k) => p.map((q, i) => q + n[i] / l * s.d / 2 * k), ref = geo.ref;

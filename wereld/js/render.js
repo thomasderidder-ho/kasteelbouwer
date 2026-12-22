@@ -4,7 +4,7 @@
    dingen (grasplukken, steentjes, bloemen) lossen met een dither op in de verte, zonder doorzichtigheid. */
 import * as THREE from 'three';
 import { K, FLAT, T, TREES, CELL, LEVEL, RAD, groundY, isKiezel } from './world.js';
-import { figuur, maakFiguren, vacht } from './figuur.js';
+import { figuur, maakFiguren, vacht, zetNevel } from './figuur.js';
 
 const C = s => new THREE.Color(s);
 export const PAL = {
@@ -692,6 +692,7 @@ export function nevelPatch(material) {
   material.customProgramCacheKey = () => 'nevel';
   return material;
 }
+zetNevel(nevelPatch);
 
 /* ---------- geometriebouwer (niet geïndexeerd, vlakke normalen) ---------- */
 export class Geo {
