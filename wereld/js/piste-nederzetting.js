@@ -31,7 +31,7 @@ const PATROON = {
   scherm: `${HULP}vec3 kleur(vec3 b,vec3 p,vec3 n){vec2 q=wandvlak(p,n);vec2 v=vec2(q.x*38.,q.y*1.7);float f=scherp(v);vec3 c=b*(.84+.3*wolk(q*vec2(1.4,.5)));c*=1.+(ruis(v)-.5)*.6*f;vec2 v2=vec2(q.x*6.,q.y*.5);c*=1.+(ruis(v2)-.5)*.22;float l=abs(fract(q.y/.52)-.5)*.52;c*=1.-.28*smoothstep(.032,.018,l)*scherp(q*14.);return c;}`,
   vlecht: `${HULP}vec3 kleur(vec3 b,vec3 p,vec3 n){vec2 q=wandvlak(p,n);float r=floor(q.y/.055),f=scherp(q*20.),y=fract(q.y/.055);vec3 c=b*(.8+.34*wolk(q));float g=.5+.5*sin(q.x*10.5+r*3.1416+ruis(q*2.)*1.5);c*=1.+f*((g-.5)*.42+(h21(vec2(r,floor(q.x*1.2)))-.5)*.3);return c*mix(1.,.62+.42*sin(y*3.1416),f);}`,
   doek: `${HULP}vec3 kleur(vec3 b,vec3 p,vec3 n){return b*(.9+.2*wolk(p.xz*.8+p.y*.5));}`,
-  bed: `${HULP}vec3 kleur(vec3 b,vec3 p,vec3 n){vec2 q=p.xz;vec3 c=b*(.75+.4*wolk(q*2.));float g=smoothstep(.45,.6,ruis(q*5.5));return n.y>.6?mix(c,vec3(.115,.17,.05)*(.7+.7*ruis(q*17.)),g*.9):c;}`,
+  bed: `${HULP}vec3 kleur(vec3 b,vec3 p,vec3 n){vec2 q=p.xz;vec3 c=b*(.75+.4*wolk(q*2.));float g=smoothstep(.45,.6,ruis(q*5.5));return n.y>.6?mix(c,vec3(.13,.155,.07)*(.75+.5*ruis(q*17.)),g*.75):c;}`,
   erf: `${HULP}vec3 kleur(vec3 b,vec3 p,vec3 n){return b*(.88+.24*wolk(p.xz*1.1));}`,
   blad: `${HULP}vec3 kleur(vec3 b,vec3 p,vec3 n){vec2 q=vec2(p.x+p.z*.6,p.y+p.z*.7);float f=scherp(q*9.);return b*(.62+.5*wolk(q*.9)+(ruis(q*9.)-.5)*.5*f)*(.75+.3*n.y);}`,
   // maaiveld: basis bevat hoe betreden de grond is; onbetreden is gelijk aan het land rondom (stof.js, land)
@@ -42,7 +42,7 @@ const PATROON = {
 const kleuren = {
   riet: { grijs: '#b9b7b1', materiaal: '#b39c70' }, rietnok: { grijs: '#aeaca6', materiaal: '#94805a' }, hout: { grijs: '#8f8d88', materiaal: '#86705a' }, leem: { grijs: '#c4c2bc', materiaal: '#c29f74' },
   steen: { grijs: '#a5a39e', materiaal: '#b09c7e' }, kalk: { grijs: '#d2d0ca', materiaal: '#ece3d2' }, scherm: { grijs: '#adaba5', materiaal: '#bfa672' }, vlecht: { grijs: '#a19f99', materiaal: '#8f7452' },
-  doek: { grijs: '#c9c7c1', materiaal: '#d6c9ab' }, bed: { grijs: '#8b8984', materiaal: '#6d5038' }, erf: { grijs: '#a3a19b', materiaal: '#b4946c' }, grond: { grijs: '#a6a49e', materiaal: '#ffffff' }, blad: { grijs: '#a9a8a2', materiaal: '#65713f' }, land: { grijs: '#9b9a94', materiaal: '#a39c6c' },
+  doek: { grijs: '#c9c7c1', materiaal: '#d6c9ab' }, bed: { grijs: '#8b8984', materiaal: '#8a6e50' }, erf: { grijs: '#a3a19b', materiaal: '#b4946c' }, grond: { grijs: '#a6a49e', materiaal: '#ffffff' }, blad: { grijs: '#a9a8a2', materiaal: '#7a8058' }, land: { grijs: '#9b9a94', materiaal: '#a39c6c' },
 };
 for (const k in PATROON) kleuren[k].patroon = PATROON[k];
 const GROEP = { riet: 'riet', nokrol: 'rietnok', sokkel: 'steen', stoep: 'steen', vloer: 'erf', trede: 'steen', poot: 'steen', plaatsteen: 'steen', wand: 'leem', deur: 'hout', luik: 'hout', emmer: 'hout', muur: 'steen', vlecht: 'vlecht', doek: 'doek', bed: 'bed', blad: 'blad' };
