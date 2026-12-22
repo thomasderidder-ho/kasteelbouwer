@@ -26,18 +26,20 @@ function huisraad(g, m, st) { const P = (u, v, y) => { const [x, z] = naarWereld
 // de galerij is niet overal hetzelfde: open over de hele lengte, met één of met twee dichte vakken aan een kant (nooit voor de deur)
 function galerij(g, m, k) { const n = m.vakken, st = m.L / n, kd = Math.max(0, Math.min(n - 1, Math.floor(((m.deurU ?? 0) + m.L / 2) / st))), d = k(1) < .3 ? 0 : k(1) < .68 || n < 5 ? 1 : 2; if (!d) return; const links = m.opslag ? false : k(2) < .5; if (links && kd >= d) m.dicht = [0, d]; else if (n - 1 - kd >= d) m.dicht = [n - d, n]; else if (kd >= d && !m.opslag) m.dicht = [0, d]; }
 // riet vergrijst: goud in het eerste jaar, dan stro, dan grijs met mos. Een vernieuwd stuk steekt af.
-const RIETKLEUR = ['#c9a45a', '#bb9f68', '#a6946f', '#8e8468', '#858062'];
+const RIETKLEUR = ['#b59d6e', '#b09a72', '#a99672', '#a19070', '#998a6c'];
 
 export function bouwsels(W, o = {}) {
   const uit = [], hoek4 = h => { const d = dakVan(h); return [[d.u0, d.v0], [d.u1, d.v0], [d.u1, d.v1], [d.u0, d.v1]].map(([u, v]) => naarWereld(h, u, v)); };
-  for (const g of W.voeten) { const erf = W.erven.find(e => e.id === g.erf), m = matenVan({ ...g, tegenMuur: g.soort !== 'bij' || langsMuur(W, g) }), h = { ...g, m, ruine: g.erf === W.zaal && g.soort !== 'bij' ? { staat: 1 } : null, berg: W.geul?.has(g.id) ? g.boven - g.vloer : 0 };
+  // de galerij komt er meestal later bij: tot dan ligt de stoep open en zakt het riet laag, met een hap boven de deur
+  const later = q => q.soort === 'huis' && q.omzet < 1 && Math.abs(Math.sin(q.zaad * 3.917 + 1.3) * 7919.7) % 1 < [0, .75, .5, .3][W.fase || 3], voeten = W.voeten.map(q => later(q) ? { ...q, aanbouw: { ...q.aanbouw, loggia: 0 } } : q);
+  for (const g of voeten) { const erf = W.erven.find(e => e.id === g.erf), m = matenVan({ ...g, tegenMuur: g.soort !== 'bij' || langsMuur(W, g) }), h = { ...g, m, ruine: g.erf === W.zaal && g.soort !== 'bij' ? { staat: 1 } : null, berg: W.geul?.has(g.id) ? g.boven - g.vloer : 0 };
     if (g.omzet >= 2) { if (g.soort !== 'bij' && g.aanbouw.travee) uit.push({ g, st: los(g, 'travee', { peil: g.peil }) }); if (g.soort !== 'bij' && g.aanbouw.loggia) uit.push({ g, st: los(g, 'loggia', { peil: g.peil, diep: 1.2 }).filter(s => s.t !== 'voet') }); if (g.soort !== 'bij') continue; }
     if (plaatsVoorOpslag(g, m, erf)) m.opslag = 1; const kk = n => Math.abs(Math.sin(g.zaad * 5.371 + n * 9.73) * 9137.13) % 1; if (m.loggia && g.soort !== 'bij') galerij(g, m, kk);
     const oud = kk(3); if (g.soort !== 'bij' && oud > .55 && !m.hap && !m.opslag) m.nieuwRiet = kk(4) < .5 ? 1 : m.vakken - 1;
     if (g.soort === 'bij') h.omzet = 0; else if (g.omzet === 0 && g.zaad % 3 === 0 && W.fase > 1) h.omzet = .5;   // hier en daar staat al vroeg een tweede stenen muur (Thomas 22 dec)
     // staan twee daken te dicht bij elkaar, dan eindigt het riet van beide gelijk met de voet
-    if (W.voeten.some(q => q !== g && q.erf === g.erf && overlapt(hoek4(h), hoek4({ ...q, m: matenVan({ ...q, tegenMuur: q.soort !== 'bij' || langsMuur(W, q) }) })))) m.kop = g.soort === 'bij' ? 0 : .3;
-    const st = rietHuis(h, { peil: g.peil }).filter(s => s.t !== 'voet' || s.top < g.vloer - .001);
+    if (voeten.some(q => q !== g && q.erf === g.erf && overlapt(hoek4(h), hoek4({ ...q, m: matenVan({ ...q, tegenMuur: q.soort !== 'bij' || langsMuur(W, q) }) })))) m.kop = g.soort === 'bij' ? 0 : .3;
+    const st = rietHuis(h, { peil: g.peil }).filter(s => (s.t !== 'voet' || s.top < g.vloer - .001) && !(s.rol === 'goot' && W.grond && W.grond((s.a[0] + s.b[0]) / 2, (s.a[2] + s.b[2]) / 2) < s.a[1] - .5));   // geen goot waar de helling wegvalt
     huisraad(g, m, st); uit.push({ g, h, st, oud: W.fase === 1 ? oud * 1.4 : oud * 4.99, stand: o.bouw?.id === g.id ? o.bouw.stand : 99 }); }
   return uit;
 }
