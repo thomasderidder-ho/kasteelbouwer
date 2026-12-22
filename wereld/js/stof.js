@@ -14,7 +14,7 @@ vec2 steen(vec2 p,float lh,float br){p.y+=(ruis(p*.9)-.5)*.16+(ruis(p*2.6+5.)-.5
 `;
 const KLEUR = {
   // muur: zandkleurige breuksteen met kalkvoeg, daarover een kalklaag die dun begint en per plek afslijt
-  muur: `vec2 q=vNw.y>.7?vPlek.xz:vec2(vPlek.x+vPlek.z,vPlek.y);float ver=1.-smoothstep(18.,70.,vZ);vec2 s=steen(q,.2,.34);float w=wolk(q*.55);
+  muur: `vec2 q=vNw.y>.7?vPlek.xz:vec2(vPlek.x+vPlek.z,vPlek.y);float ver=1.-smoothstep(18.,70.,vZ);q+=(vec2(ruis(q*2.1),ruis(q*2.1+31.))-.5)*.22;vec2 s=steen(q,.24,.36);float w=wolk(q*.55);
    vec3 st=uSteen*(.93+.14*w)*(1.+ver*(s.x-.5)*.16);st=mix(mix(st,uKalk*.9,.26),st,mix(.8,s.y,ver));
    float dek=smoothstep(.0,.34,vWit*1.36-(wolk(q*.8+20.)*.75+(1.-s.y)*-.12*ver+.1));
    vec3 ka=uKalk*(.965+.05*w)*(1.+ver*(s.y-.6)*.018);ka=mix(ka,uSteen*1.12,.13*(1.-vWit)+.07*smoothstep(.55,.8,wolk(q*vec2(1.6,.35)+9.)));

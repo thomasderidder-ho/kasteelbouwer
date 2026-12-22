@@ -27,6 +27,8 @@ export function gevels(D) { const { nu, nv } = D.plan, { rand } = D, O = D.openi
   const muurHoogte = (g, b) => { const lo = g.kant > 0 ? g.a - 1 : g.a; return g.as === 'v' ? rand.u[lo * nu + b] : rand.v[b * nu + lo]; };   // dwarsmuur die op roosterlijn b tegen de gevel stoot
   function past(g, b0, b1, y0, y1, deur, knik) { const V = D.volumes[g.vol]; if (b0 < g.b0 + (deur ? .6 : .7) || b1 > g.b1 - (deur ? .6 : .7)) return false; if (!knik && Math.floor(b0 / VAK) !== Math.floor((b1 - 1e-6) / VAK)) return false; if (y1 > V.top - .3) return false;
     for (let b = Math.floor(b0 - .3); b < b1 + .3; b++) { const q = b - g.b0; if (q < 0 || q >= g.buiten.length) return false; const n = g.buiten[q]; if (b + 1 > b0 && b < b1) { if (deur ? Math.abs(n - y0) > .26 || !(LOOP.has(g.bs[q]) || g.bs[q] === S.DAK || g.bs[q] === S.LAND || g.bs[q] === S.TUIN) : n > y0 - (y1 - y0 < .5 ? .3 : .7)) return false; } }
+    // geen muur vlak voor een opening
+    if (y1 - y0 > .5) for (let b = Math.floor(b0); b < b1; b++) for (let q = 1; q < (deur ? 2 : 3); q++) { const c = g.kant > 0 ? g.a - q : g.a + q, i = g.as === 'v' ? c * nu + b : b * nu + c, a2 = g.as === 'v' ? rand.v : rand.u, k2 = g.as === 'v' ? rand.kv : rand.ku, st = g.as === 'v' ? nu : 1; if (a2[i] && D.niv[k2[i] > 0 ? i : i - st] + a2[i] > y0 + (deur ? .35 : (y1 - y0) * .6)) return false; }
     for (let b = Math.ceil(b0 - .8); b <= b1 + .8; b++) if (muurHoogte(g, b) > 0 && b > g.b0 && b < g.b1) return false;
     return !g.o.some(o => b0 < o.b1 + .5 && b1 > o.b0 - .5 && y0 < o.y1 + .15 && y1 > o.y0 - .15); }
   const zet = (g, soort, m, y0, knik) => { const [w, h] = M(soort), b0 = m - w / 2, b1 = m + w / 2; if (!past(g, b0, b1, y0, y0 + h, soort === 'deur', knik)) return null; const o = { as: g.as, a: g.a, kant: g.kant, b0, b1, y0, y1: y0 + h, soort, vol: g.vol, huis: D.volumes[g.vol].huis }; g.o.push(o); O.push(o); return o; };
@@ -52,8 +54,8 @@ export function gevels(D) { const { nu, nv } = D.plan, { rand } = D, O = D.openi
   for (const g of stukken) { const V = D.volumes[g.vol]; if (V.laag) continue; const w = g.b1 - g.b0; for (let q = 0; q < Math.round(w / 8 + .3); q++) { const m = g.b0 + w * (q + .5) / Math.round(w / 8 + .3), n = Math.max(...g.buiten.slice(Math.max(0, Math.floor(m - g.b0 - 1)), Math.ceil(m - g.b0 + 1))); if (V.vloer - n > 2.4) zoek(g, 'licht', m, V.vloer - 1.1, 2); } }
   overbouwingen(D);
   ladders(D, stukken);
-  bergingen(D, O);
-  return O; }
+  bergingen(D, D.openingen);
+  return D.openingen; }
 
 /* een hoge keermuur onder een steeg of terras is geen dode muur: er zitten gewelfde bergingen achter (stal, kruiken, regenput), met een
    boog van 1,5 m breed, om de 3 tot 4 m. Zo krijgt ook de muur achter plein en tuin een maat. */
@@ -68,8 +70,8 @@ function ladders(D, stukken) { const { nu } = D.plan, Z = bereik(D), { soort, vo
     // het dakvlak voor de deur, en een gevel eronder waar beneden iemand kan staan
     const T = new Set([start]), st = [start]; while (st.length) { const i = st.pop(); for (const j of [i - 1, i + 1, i - nu, i + nu]) if (!T.has(j) && soort[j] === S.DAK && Math.abs(niv[j] - niv[i]) < .65) { T.add(j); st.push(j); } } if ([...T].some(i => Z[i])) { V.bereikbaar = true; continue; }
     let best = null; for (const g of stukken) { if (D.volumes[g.vol].huis !== V.huis || !T.size) continue; for (let q = 0; q < g.buiten.length; q++) { const b = g.b0 + q, hi = g.kant > 0 ? g.a : g.a - 1, l2 = g.kant > 0 ? g.a - 1 : g.a, i = g.as === 'v' ? hi * nu + b : b * nu + hi, l = g.as === 'v' ? l2 * nu + b : b * nu + l2, h = niv[i] - niv[l]; if (!T.has(i) || !(Z[l] || LOOP.has(soort[l])) || h > 4.7) continue; const dw = g.as === 'v' ? 1 : nu, uit = -g.kant * (g.as === 'v' ? nu : 1), arr = g.as === 'v' ? D.rand.v : D.rand.u, l3 = l + uit; if (Math.abs(niv[l3] - niv[l]) > .3 || arr[Math.max(l, l3)] || arr[Math.max(l3, l3 + uit)] || [l, l3, l + dw, l3 + dw].some(k => (g.as === 'v' ? D.rand.u : D.rand.v)[k])) continue;   // de voet staat vrij, niet in een hofmuur
-      if (Math.max(niv[l - dw], niv[l + dw]) > niv[l] + .4) continue; const d = g.o.filter(p => p.b0 < b + 1.2 && p.b1 > b - .2); if (d.some(p => p.soort === 'deur')) continue; const s = h + d.length * 2 + (soort[l] === S.HOF ? -1 : 0) + (g.as === 'u' ? .5 : 0); if (!best || s < best.s) best = { s, as: g.as, a: g.a, kant: g.kant, b: b + .5, y0: niv[l], y1: niv[i] + (D.volumes[g.vol].kruin || 0), huis: V.huis }; } }
-    if (best) { D.ladders.push(best); V.bereikbaar = true; } } }
+      if (Math.max(niv[l - dw], niv[l + dw]) > niv[l] + .4) continue; const d = g.o.filter(p => p.b0 < b + 1.2 && p.b1 > b - .2); if (d.some(p => p.soort === 'deur')) continue; const s = h + d.length * 7 + (soort[l] === S.HOF ? -1 : 0) + (g.as === 'u' ? .5 : 0); if (!best || s < best.s) best = { s, as: g.as, a: g.a, kant: g.kant, b: b + .5, y0: niv[l], y1: niv[i] + (D.volumes[g.vol].kruin || 0), huis: V.huis }; } }
+    if (best) { const weg = p => p.soort !== 'deur' && p.as === best.as && p.a === best.a && p.kant === best.kant && p.b0 < best.b + .7 && p.b1 > best.b - .7; D.openingen = D.openingen.filter(p => !weg(p)); for (const g of stukken) g.o = g.o.filter(p => !weg(p)); D.ladders.push(best); V.bereikbaar = true; } } }
 
 /* een overbouwde steeg: het dakterras loopt over de steeg door tot op de rand van het lagere huis, met een gewelfde doorgang van 3 tot 4 m
    lang eronder. Enkel waar het huis aan de steeg staat en er beneden een dak op steeghoogte ligt. */
