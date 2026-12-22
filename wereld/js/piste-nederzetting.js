@@ -64,7 +64,7 @@ function maak({ hoogte, midden, zaad = 1 }) {
       erven: plan.erven.map(e => ({ id: e.id, pts: e.pts.map(p => p.map(v => +v.toFixed(3))), jaar: e.jaar, as: e.as, hoofd: e.hoofd })), gebouwen: plan.gebouwen.map(uitGebouw) };
     return staat;
   }
-  const uitGebouw = g => ({ id: g.id, soort: g.soort, x: +g.x.toFixed(3), z: +g.z.toFixed(3), hoek: +g.hoek.toFixed(4), erf: g.erf, jaar: g.jaar, zaad: g.zaad, m: kopie(g.m), steen: g.steen || 0, stand: g.stand });
+  const uitGebouw = g => ({ id: g.id, soort: g.soort, x: +g.x.toFixed(3), z: +g.z.toFixed(3), hoek: +g.hoek.toFixed(4), erf: g.erf, jaar: g.jaar, zaad: g.zaad, m: kopie(g.m), steen: g.steen || 0, rauw: g.rauw || 0, stand: g.stand });
   // van staat naar plan: alles wat afgeleid is opnieuw berekenen
   const cache = new WeakMap();
   function planVan(staat) {
@@ -76,7 +76,7 @@ function maak({ hoogte, midden, zaad = 1 }) {
 
   /* ---------- vlakken ---------- */
   // wit kalken: niet elk huis tegelijk. Eerst de stenen huizen, dan de hutten, elk op zijn beurt; stallen en schuren blijven van leem.
-  const gewit = (p, g, wit) => p.fase === 3 && (g.soort === 'huis' || g.soort === 'hut') && wit > (g.steen ? .1 : .4) + .5 * (((g.id * 37) % 11) / 11);
+  const gewit = (p, g, wit) => p.fase === 3 && (g.soort === 'huis' || g.soort === 'hut') && wit > (g.rauw ? .9 : g.steen ? .1 : .4) + (g.rauw ? 0 : .5) * (((g.id * 37) % 11) / 11);
   function vlakken(staat, { wit = staat.wit ?? .5, stand } = {}) {
     const p = planVan(staat), out = new Vlakken(), K = s => ({ c: groepVan(s), m: 0 });
     for (const g of p.gebouwen) { out.data = { id: g.id }; const st = N.stukken(g, { hoogte: p.grond }); if (gewit(p, g, wit)) for (const s of st) if (s.rol === 'muur' || s.rol === 'wand') s.groep = 'kalk'; vul(out, st, K, stand ?? g.stand ?? 99); }
