@@ -8,8 +8,8 @@
    DE REGELS (de samenhang komt hieruit, niet uit toeval)
    1. Het pad volgt de hoogtelijn en verbreedt zich in het midden tot de meent (put, boom).
    2. Erven liggen aan weerszijden van het pad en delen hun zijgrens. Een erf is er vóór het tweede gebouw.
-   3. Elk huis keert zijn gesloten eind (schilddak, laag) naar de wind en zijn open kop (portaal) naar de luwte. Het staat aan de windkant van
-      zijn erf, zodat het erf in de luwte ligt. Op een helling loopt de nok met de hoogtelijn mee, zodat de sokkel laag blijft.
+   3. Rieten daken hellen in één richting (Thomas 22 dec): laag en gesloten naar de wind, hoog en open naar de luwte en het erf. Het huis staat
+      aan de windkant van zijn erf, zodat het erf in de luwte ligt. Op een helling loopt de nok met de hoogtelijn mee, zodat de sokkel laag blijft.
    4. Het bijgebouw staat haaks of evenwijdig op het huis en sluit het erf mee af.
    5. Constructie: sokkel → stijlen op de sokkel → wandplaat → spanten → riet; de wand vult pas daarna het skelet.
    GEDEELDE VORM met het stenen dorp (hellingdorp.js): gebouw { id, x, z, hoek, delen, kent, jaar }, deel { rol, u0,u1,v0,v1, vloer, voet, deuren };
@@ -21,60 +21,47 @@ const klem = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (
 const smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * .25; };
 
 /* ---------- maten per soort (m). L = langs de nok, B = overspanning, beide tussen de assen van de stijlen ---------- */
-export const SOORT = {
-  hut:    { L: [4.4, 6.2], B: [3.8, 4.5], hw: 1.9, helling: 50, portaal: [1.2, 1.7], opslag: [1.0, 1.2] },
-  huis:   { L: [7.6, 9.4], B: [4.7, 5.2], hw: 1.95, helling: 48, portaal: [0, 0], loggia: [1.45, 1.6], opslag: [1.0, 1.25] },
-  stal:   { L: [4.2, 5.4], B: [2.8, 3.2], hw: 1.75, helling: 45, open: true },
+export const SOORT = {   // hw = achterwand (laag); de voorwand volgt uit de diepte en de dakhelling. portaal = open travee, loggia = schaduwdak voor de deur
+  hut:    { L: [4.3, 6.0], B: [2.7, 3.1], hw: 1.15, hwO: 1.5, helling: 37, portaal: [1.4, 1.7], loggia: [1.4, 1.6], opslag: [.9, 1.0] },
+  huis:   { L: [7.4, 9.3], B: [3.1, 3.5], hw: 1.5, hwO: 1.55, helling: 37, portaal: [1.6, 1.8], loggia: [1.45, 1.65], opslag: [.9, 1.05] },
+  stal:   { L: [3.6, 5.0], B: [2.3, 2.7], hw: 1.2, helling: 37, open: true },
   tent:   { L: [2.8, 3.6], B: [2.3, 2.7], hw: 0, helling: 50 },
-  schuur: { L: [2.9, 3.4], B: [2.2, 2.5], hw: 1.75, helling: 50, poten: .5 },
+  schuur: { L: [2.9, 3.4], B: [2.1, 2.4], hw: 1.4, helling: 37, poten: .5 },
 };
 export const RIET = .33, SOK = .23, SOKH = .35;     // dikte van het rietpakket (loodrecht), sokkel buiten de as van de stijl, sokkel boven de vloer
 
-export const LOGGIA = { hwF: 3, kF: Math.tan(38 * PI / 180) };     // een loggia vraagt een hogere voorwand: riet ligt nooit vlakker dan 38 graden
 export const VOET = .28;     // zichtbare hoogte van de voet rondom: het erf wordt eerst effen gemaakt
 
 export const naarWereld = (g, u, v) => { const c = Math.cos(g.hoek), s = Math.sin(g.hoek); return [g.x + u * c - v * s, g.z + u * s + v * c]; };
 export const naarLokaal = (g, x, z) => { const c = Math.cos(g.hoek), s = Math.sin(g.hoek), dx = x - g.x, dz = z - g.z; return [dx * c + dz * s, -dx * s + dz * c]; };
 
 /* ---------- het dak als hoogteveld: onder(u,v) = bovenkant van de sporen, boven(u,v) = buitenhuid van het riet ----------
-   Eén doorlopend pakket: hoofddak, schild aan de windkant, doorgetrokken dak over opslag of loggia. Alle aansluitingen volgen uit het minimum. */
+   Eén vlak dat van de hoge voorwand naar de lage achterwand helt en daar doorloopt over de opslag. */
 export function dakVan(g) {
-  const { L, B, hw, p, portaal, opslag, loggia, schildV } = g.m, tp = Math.tan(p), VR = .16;   // VR: van wandplaat tot bovenkant spoor
-  const hA = hw + VR, hF = (g.m.hwF || hw) + VR, k2 = Math.tan(38 * PI / 180), k3 = g.m.kF || k2, tS = Math.tan(56 * PI / 180);
-  const os = .42, u0 = -L / 2 - os, u1 = L / 2 + (portaal || 0) + (schildV ? os : .34), v0 = -B / 2 - (loggia ? loggia + .3 : os), v1 = B / 2 + (opslag ? opslag + .28 : os);
-  const vlakken = [
-    [(u, v) => { const d = v + B / 2; return hF + (d > 0 ? d * tp : d * (loggia ? k3 : tp * .8)); }, 1 / Math.cos(p)],
-    [(u, v) => { const d = B / 2 - v; return hA + (d > 0 ? d * tp : d * (opslag ? k2 : tp * .8)); }, 1 / Math.cos(p)],
-    [(u) => { const d = u + L / 2; return Math.min(hA, hF) + (d > 0 ? d * tS : d * tp * .8); }, 1.35],
-  ];
-  if (schildV) vlakken.push([(u) => { const d = L / 2 - u; return Math.min(hA, hF) + (d > 0 ? d * tS : d * tp * .8); }, 1.35]);
-  const nokV = ((hF - hA) / tp) / -2, nokY = hF + (nokV + B / 2) * tp;
-  if (!schildV) { const uK = L / 2 + (portaal || 0); vlakken.push([(u) => nokY - (g.m.wolf || .16) + (uK - u) * Math.tan(58 * PI / 180), 1.35]); }   // wolfseind: de punt van de kop is afgeknot, zodat de wind het riet niet optilt
-  const onder = (u, v) => { let y = 1e9; for (const [f] of vlakken) y = Math.min(y, f(u, v)); return y; };
-  const boven = (u, v) => { let y = null, y0 = -1; for (const [f, c] of vlakken) { const h = f(u, v) + RIET * c; y = y == null ? h : smin(y, h, y0++ ? .5 : .26); } return y; };
-  // rand in plan: afgeronde hoeken aan elk schild
-  const rand = u => { const R = .6; let k = 0; if (u - u0 < R) k = R - (u - u0); if (schildV && u1 - u < R) k = R - (u1 - u); k = klem(k, 0, R); const in_ = R - Math.sqrt(Math.max(0, R * R - k * k)); return [v0 + in_, v1 - in_]; };
-  return { u0, u1, v0, v1, onder, boven, rand, nokV, nokY, nokU0: -L / 2 + (nokY - Math.min(hA, hF)) / tS, nokU1: schildV ? L / 2 - (nokY - Math.min(hA, hF)) / tS : L / 2 + (portaal || 0) - .2 };
+  const { L, B, hw, p, portaal = 0, opslag = 0 } = g.m, tp = Math.tan(p), VR = .16, hA = hw + VR, c = RIET / Math.cos(p);   // VR: van wandplaat tot bovenkant spoor
+  const sch = g.m.schouw, u0 = -L / 2 + (sch ? .27 : -.4), u1 = L / 2 + (portaal ? portaal + .1 : .4), v0 = -B / 2 - .6, v1 = B / 2 + opslag + .34;
+  const onder = (u, v) => hA + (B / 2 - v) * tp;
+  const boven = (u, v) => { const e = Math.min(sch ? 9 : u - u0, u1 - u, v - v0), k = klem(1 - e / .45, 0, 1); return onder(u, v) + c - .1 * k * k; };   // de randen lopen zacht af
+  const rand = u => { const R = .4, k = klem(Math.max(sch ? 0 : R - (u - u0), R - (u1 - u)), 0, R), in_ = R - Math.sqrt(Math.max(0, R * R - k * k)); return [v0 + in_, v1 - in_]; };
+  return { u0, u1, v0, v1, onder, boven, rand, tp, nokV: -B / 2, nokY: hA + (B + .6) * tp, nokU0: u0, nokU1: u1 };
 }
-
 // oud riet zakt licht door in het midden van de nok
-export const zakVan = (D, u) => { const t = (u - D.nokU0) / (D.nokU1 - D.nokU0); return t > 0 && t < 1 ? -.07 * Math.sin(PI * t) : 0; };
+export const zakVan = (D, u) => { const t = (u - D.nokU0) / (D.nokU1 - D.nokU0); return t > 0 && t < 1 ? -.05 * Math.sin(PI * t) : 0; };
 
 /* ---------- één gebouw: maten, vloer en gedeelde vorm ---------- */
-export const GRENS = { hut: [3.8, 6.9, 3.2, 4.7], huis: [6.8, 11, 4.4, 5.4], stal: [3.4, 7, 2.6, 3.6], schuur: [2.6, 4.2, 2, 2.9], tent: [2.6, 4.4, 2.2, 3.2] };   // L van-tot, B van-tot
+export const GRENS = { hut: [3.6, 6.9, 2.5, 3.4], huis: [6.8, 11, 3, 3.7], stal: [3.2, 7, 2.2, 3], schuur: [2.6, 4.2, 2, 2.6], tent: [2.6, 4.4, 2.2, 3.2] };   // L van-tot, B van-tot
 export function maten(soort, { L, B, opslag, portaal, loggia } = {}, zaad = 1) {
   const r = rng(zaad * 7919 + 13), S = SOORT[soort], in_ = a => lerp(a[0], a[1], r());
-  const m = { L: L || in_(S.L), B: B || in_(S.B), hw: S.hw + (r() - .5) * .08, p: (S.helling + (r() - .5) * 3) * PI / 180 };
-  if (S.portaal && portaal !== false && S.portaal[1]) m.portaal = in_(S.portaal); if (opslag) { m.opslag = opslag; m.vakOpen = 1; }
-  if (S.loggia && loggia !== false) { m.loggia = in_(S.loggia); Object.assign(m, LOGGIA); }
-  if (soort === 'huis') { m.schildV = false; m.wolf = .45; } if (soort === 'schuur' || soort === 'stal') m.schildV = true;
+  const m = { L: L || in_(S.L), B: B || in_(S.B), hw: (opslag && S.hwO ? S.hwO : S.hw) + (r() - .5) * .08, p: (S.helling + (r() - .5) * 2) * PI / 180 };
+  if (soort === 'hut' || soort === 'huis') m.schouw = 1;   // stenen haardmuur met schoorsteen, vanaf het begin (Thomas 22 dec)
+  if (portaal) m.portaal = portaal; if (loggia) m.loggia = loggia; if (opslag) { m.opslag = opslag; m.vakOpen = 1; }
   m.vakken = Math.max(2, Math.round(m.L / 1.75)); return m;
 }
 export function herstel(s, hoogte) { const S = SOORT[s.soort], g = { ...s, m: { ...s.m }, open: !!S.open, poten: S.poten || 0, kent: [] }; zetVloer(g, hoogte); return g; }
 export const gradient = (h, x, z) => { let gx = 0, gz = 0; for (let k = 0; k < 8; k++) { const c = Math.cos(k * PI / 4), s = Math.sin(k * PI / 4), y = h(x + 5 * c, z + 5 * s); gx += y * c; gz += y * s; } return [gx / 20, gz / 20]; };
 export function maakGebouw({ id, soort, x, z, hoek, zaad = id, jaar = 0, opslag, loggia, portaal, spiegel = 1, klein, hoogte }) {
   const r = rng(zaad * 7919 + 13), S = SOORT[soort], in_ = a => lerp(a[0], a[1], r());
-  const m = maten(soort, { opslag: S.opslag && opslag ? in_(S.opslag) : 0, portaal, loggia, ...(klein && soort === 'hut' ? { L: 3.9 + r() * .5, B: 3.3 + r() * .3 } : {}) }, zaad); if (klein && m.portaal) m.portaal = .8;
+  const m = maten(soort, { opslag: S.opslag && opslag ? in_(S.opslag) : 0, portaal: S.portaal && portaal ? in_(S.portaal) : 0, loggia: S.loggia && loggia ? in_(S.loggia) : 0, ...(klein && soort === 'hut' ? { L: 3.7 + r() * .5, B: 2.6 + r() * .25 } : {}) }, zaad);
   const g = { id, soort, x, z, hoek, spiegel, jaar, m, open: !!S.open, poten: S.poten || 0, kent: [], zaad };
   zetVloer(g, hoogte); return g;
 }
@@ -99,8 +86,7 @@ export function effen(gebouwen, hoogte) { const G = gebouwen.filter(g => g.soort
 // de deur: in de kop onder het portaal (hut), in de lange gevel onder de loggia (huis), open zijde (stal), kop (schuur)
 function deurVan(g) { const { L, B, loggia, vakken } = g.m, r = rng(g.zaad * 31 + 5)();
   if (g.open) return { zijde: 'v0', u: 0, v: -B / 2, b: L * .6 };
-  if (loggia) { const st = L / vakken, k = 1 + Math.floor(r * (vakken - 2)); return { zijde: 'v0', u: -L / 2 + (k + .5) * st, v: -B / 2, b: .96 }; }
-  return { zijde: 'u1', u: L / 2, v: (g.soort === 'schuur' ? 0 : (r < .5 ? -1 : 1) * .35), b: g.soort === 'schuur' ? .7 : .96 }; }
+  const st = L / vakken, k = g.soort === 'schuur' ? 0 : Math.floor(r * vakken); return { zijde: 'v0', u: g.soort === 'schuur' ? 0 : -L / 2 + (k + .5) * st, v: -B / 2, b: g.soort === 'schuur' ? .7 : .96 }; }
 // punt buiten vóór de deur, waar het erf begint
 export function voorDeur(g, d = 1.2) { const o = omtrek(g); return g.deur.zijde === 'u1' ? naarWereld(g, o.u1 + d, g.deur.v) : naarWereld(g, g.deur.u, o.v0 - d); }
 
@@ -111,10 +97,12 @@ export function voorDeur(g, d = 1.2) { const o = omtrek(g); return g.deur.zijde 
    fase = index in FASEN; orde 0..1 = volgorde binnen de fase; dek = na het riet niet meer te zien van buiten */
 export function stukken(g, { hoogte }) {
   if (g.soort === 'tent') return tentStukken(g, hoogte);
-  const { L, B, hw, portaal = 0, opslag = 0, loggia = 0, vakken, schildV, vakOpen = 0 } = g.m, Y = g.vloer, uit = [], D = dakVan(g), hwF = g.m.hwF || hw, o = omtrek(g), r = rng(g.zaad * 101 + 3);
+  const { L, B, hw, portaal = 0, opslag = 0, loggia = 0, vakken, schildV, vakOpen = 0 } = g.m, Y = g.vloer, uit = [], D = dakVan(g), hwF = hw + B * Math.tan(g.m.p), o = omtrek(g), r = rng(g.zaad * 101 + 3);
   const P = (u, v, y) => { const [x, z] = naarWereld(g, u, v); return [x, y, z]; }, XZ = (u, v) => naarWereld(g, u, v), gr = (u, v) => hoogte(...naarWereld(g, u, v));
   const balk = (rol, fase, orde, a, b, w, h, x = {}) => uit.push({ t: 'balk', rol, fase, orde, a: P(...a), b: P(...b), w, h, ...x });
   const paneel = (rol, fase, orde, a, b, d, onder, boven, x = {}) => uit.push({ t: 'paneel', rol, fase, orde, a: XZ(...a), b: XZ(...b), d, onder, boven, gaten: [], ...x });
+  // ombouw: 0 hout, 1 achterwand en open kop in steen (voorgevel nog hout), 2 alle muren in steen, nog onder riet
+  const sch = g.m.schouw, inSteen = k => g.steen >= 2 || (g.steen === 1 && k !== 'v0'), als = (k, f) => { const w = g.steen; g.steen = inSteen(k) ? 2 : 0; f(); g.steen = w; };
   const lang = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]), vlak = (a, b, y) => [[0, y], [lang(a, b), y]];
     const st = L / vakken, us = Array.from({ length: vakken + 1 }, (_, k) => -L / 2 + k * st), S = .15, d = g.deur, yS = g.poten ? Y : Y + SOKH;
   // --- sokkel ---
@@ -130,6 +118,14 @@ export function stukken(g, { hoogte }) {
     if (opslag) paneel('sokkel', 1, .8, [-L / 2, B / 2], [L / 2 + SOK, B / 2], 2 * SOK, vlak([-L / 2, B / 2], [L / 2 + SOK, B / 2], Y - .04), vlak([-L / 2, B / 2], [L / 2 + SOK, B / 2], yS));
   }
   if (g.open) { const n = Math.min(9, Math.floor((L - 1.4) / .17)); for (let q = 0; q < 4; q++) for (let k = 0; k < n - q % 2; k++) { const u = -L / 2 + .5 + (k + (q % 2) / 2) * .17 + (r() - .5) * .02, w = .13 + r() * .035; balk('brandhout', 6, 0, [u, B / 2 - 1.05 + r() * .06, Y + .075 + q * .145], [u, B / 2 - .2 - r() * .05, Y + .075 + q * .145], w, .15); } }
+  // --- haardmuur: de kop aan u0 is van in het begin van steen. De muur steekt boven het riet uit en draagt de schoorsteen, zodat het rookkanaal nergens door riet gaat.
+  //     Bij de ombouw blijft hij staan: de andere muren worden erop aangewerkt. ---
+  if (sch) { const u = -L / 2 + .03, va = -B / 2 - .27, vb = B / 2 + opslag + .27, l = vb - va, vS = -B / 2 + .5, top = v => Y + D.onder(0, v) + RIET / Math.cos(g.m.p) + .13, kop = Y + D.onder(0, D.v0) + RIET / Math.cos(g.m.p) + .5;
+    paneel('haardmuur', 1, .8, [u, va], [u, vb], .5, [[0, Y - .04], [l, Y - .04]], [[0, top(va)], [l, top(vb)]], { gevel: 'haard' });
+    const n = Math.round(l / .62); for (let k = 0; k < n; k++) { const v0 = lerp(va - .05, vb + .05, k / n), v1 = lerp(va - .05, vb + .05, (k + 1) / n) - .015; balk('deksteen', 1, .9, [u, v0, top(v0) + .03], [u, v1, top(v1) + .03], .6, .1); }   // platte stenen, schuin mee met het dak: ze houden het water uit de naad met het riet
+    balk('schouw', 1, .92, [u, vS, top(vS) - .3], [u, vS, kop], .54, .54); balk('deksteen', 1, .94, [u, vS - .33, kop + .035], [u, vS + .33, kop + .035], .66, .07);
+    for (const k of [-.2, .2]) balk('schouwsteen', 1, .95, [u - .22, vS + k, kop + .15], [u + .22, vS + k, kop + .15], .13, .17); balk('deksteen', 1, .96, [u, vS - .32, kop + .265], [u, vS + .32, kop + .265], .62, .07); balk('schouwsteen', 1, .97, [u - .13, vS + .03, kop + .37], [u + .13, vS + .03, kop + .37], .22, .15);
+    balk('haard', 1, .98, [u + .25, vS + .35, Y + .16], [u + .85, vS + .35, Y + .16], 1.2, .34); }
   // --- treden: van de vloer naar de grond voor de deur ---
   { const buiten = d.zijde === 'u1' ? (t => [o.u1 + t, d.v]) : (t => [d.u, o.v0 - t]), br = g.open ? 1.6 : 1.3, tr = VOET / 2; let n = 0;
     if (g.poten) {   // de graanschuur krijgt een losse ladder: muizen klimmen niet mee naar boven
@@ -142,83 +138,72 @@ export function stukken(g, { hoogte }) {
   // --- stijlen op de sokkel, wandplaten erop ---
   const stijl = (u, v, y0, y1, orde, w = S) => balk('stijl', 2, orde, [u, v, y0], [u, v, y1], w, w, { kern: Math.abs(u) < L / 2 + .01 && Math.abs(v) < B / 2 + .01 }), pH = .14;
   const uP = L / 2 + (portaal ? portaal - .28 : 0), pl = (v, top, u0, u1, orde) => balk('wandplaat', 2, orde, [u0, v, Y + top - pH / 2], [u1, v, Y + top - pH / 2], .15, pH);
-  for (const u of us) { stijl(u, -B / 2, g.open ? Y : yS, Y + Math.min(hwF, D.onder(u, -B / 2) - .16) - pH, .2 + .3 * (u / L + .5)); stijl(u, B / 2, yS, Y + hw - pH, .25 + .3 * (u / L + .5)); }
+  for (const u of us) if (!sch || u > -L / 2 + .1) { stijl(u, -B / 2, g.open ? Y : yS, Y + Math.min(hwF, D.onder(u, -B / 2) - .16) - pH, .2 + .3 * (u / L + .5)); stijl(u, B / 2, yS, Y + hw - pH, .25 + .3 * (u / L + .5)); }
   const voetsteen = (u, v) => uit.push({ t: 'balk', rol: 'plaatsteen', fase: 1, orde: .9, a: P(u - .17, v, Y + .03), b: P(u + .17, v, Y + .03), w: .34, h: .12 });   // een stijl staat nooit met zijn kops hout op de grond
   if (portaal) for (const v of [-B / 2, B / 2]) voetsteen(uP, v); if (loggia) for (const u of us) voetsteen(u, -B / 2 - loggia + .22); if (opslag && portaal) for (const u of [L / 2, uP]) voetsteen(u, B / 2 + opslag);
-  if (portaal) for (const v of [-B / 2, B / 2]) stijl(uP, v, Y, Y + hw - pH, .5, .17);
-  { const uh = hwF > hw + .1 ? -L / 2 + (hwF - hw) / Math.tan(56 * PI / 180) + .06 : -L / 2 - .12; pl(-B / 2, hwF, uh, uP + .12, .6); if (hwF > hw + .1) { stijl(uh + .1, -B / 2, yS, Y + hwF - pH, .5); } } pl(B / 2, hw, -L / 2 - .12, uP + .12, .6);
-  if (opslag) { const v = B / 2 + opslag, yo = D.onder(0, v) - .16; for (const u of us) stijl(u, v, u > L / 2 - st * vakOpen + .01 ? Y : yS, Y + yo - pH, .55, .13); if (portaal) stijl(uP, v, Y, Y + yo - pH, .55, .13); pl(v, yo, -L / 2 - .24, (portaal ? uP : L / 2) + .22, .65); }
-  if (loggia) { const v = -B / 2 - loggia + .22, yo = D.onder(0, v) - .16; for (const u of us) stijl(u, v, Y, Y + yo - pH, .55, .16); pl(v, yo, -L / 2 - .24, L / 2 + .24, .65); }
+  if (portaal) for (const [v, t] of [[-B / 2, hwF], [B / 2, hw]]) stijl(uP, v, Y, Y + t - pH, .5, .17);
+  const uA = -L / 2 - (sch ? .1 : .3); pl(-B / 2, hwF, uA, uP + (portaal ? .28 : .3), .6); pl(B / 2, hw, uA, uP + (portaal ? .28 : .3), .6);
+  if (opslag) { const v = B / 2 + opslag, yo = D.onder(0, v) - .16; for (const u of us) if (!sch || u > -L / 2 + .1) stijl(u, v, u > L / 2 - st * vakOpen + .01 ? Y : yS, Y + yo - pH, .55, .13); if (portaal) stijl(uP, v, Y, Y + yo - pH, .55, .13); pl(v, yo, uA, (portaal ? uP : L / 2) + .22, .65); }
+  // schaduwdak voor de deur: staken, een ligger en een losse rieten mat; geen regendak, dus bijna vlak
+  if (loggia) { const v = -B / 2 - loggia + .22, yV = Y + 2.12, yW = Y + 2.34, uB = L / 2 + (portaal ? portaal - .28 : 0); for (const u of us) stijl(u, v, Y, yV - .12, .55, .12); if (portaal) stijl(uB, v, Y, yV - .12, .55, .12); balk('schaduwligger', 2, .65, [-L / 2 - .25, v, yV - .06], [uB + .25, v, yV - .06], .11, .12); balk('schaduwligger', 2, .65, [-L / 2 - .05, -B / 2 - .11, yW - .06], [uB + .05, -B / 2 - .11, yW - .06], .09, .12);
+    const n = Math.round((uB + L / 2) / .6); for (let k = 0; k <= n; k++) { const u = lerp(-L / 2, uB, k / n), h = (yW - yV) / (loggia - .33); balk('schaduwlat', 4, .2, [u, -B / 2 - .11, yW + .03], [u, v - .28, yV + .03 - .28 * h], .06, .06); }
+    const z = (u, w) => P(u, w, lerp(yW, yV, (-B / 2 - .11 - w) / (loggia - .33)) + .085); uit.push({ t: 'vlak', rol: 'mat', fase: 4, orde: .6, d: .05, p: [z(-L / 2 - .2, v - .22), z(uB + .2, v - .22), z(uB + .2, -B / 2 - .1), z(-L / 2 - .2, -B / 2 - .1)] }); }
   // --- gebinten: trekbalken en tussenstijlen in de koppen ---
   // hanebalken: iets boven de wandplaat, tussen de sporen, zodat je eronder rechtop staat en de deur eronder past
-  const hB = Math.max(hw, hwF === hw ? 0 : hw) + .3, bA = v => { let q = v; const s = Math.sign(D.nokV - v); while (D.onder(0, q) < hB + .12 && Math.abs(q - v) < B / 2) q += s * .02; return q - s * .06; }, bL = bA(-B / 2), bR = bA(B / 2);
+  const hB = Math.min(2.08, hwF - .3), bA = v => { let q = v; const s = Math.sign(D.nokV - v); while (D.onder(0, q) < hB + .12 && Math.abs(q - v) < B / 2) q += s * .02; return q - s * .06; }, bL = bA(-B / 2), bR = bA(B / 2);
   const trek = u => balk('hanebalk', 3, .15, [u, hwF > hB ? -B / 2 : bL, Y + hB], [u, bR, Y + hB], .13, .15);
-  for (const u of us) if (u > D.nokU0 - .3) trek(u);  if (portaal) trek(uP);
-  const yT = Y + hB - .07; stijl(-L / 2, 0, yS, Y + D.onder(-L / 2, 0) - .13, .5);
-  if (d.zijde === 'u1') for (const s of [-1, 1]) stijl(L / 2, d.v + s * (d.b / 2 + S / 2), yS, yT, .5); else stijl(L / 2, 0, yS, Y + (schildV ? D.onder(L / 2, 0) - .13 : hB - .07), .5);
-  if (d.zijde === 'v0' && !g.open) for (const s of [-1, 1]) stijl(d.u + s * (d.b / 2 + S / 2), -B / 2, yS, Y + hwF - pH, .5);
-  // --- kap: nokbalk, spanten, schildkepers ---
-  const sp = .12, yR = (u, v) => Y + D.onder(u, v) - .075, nk = D.nokV, nkY = D.nokY;
-  const uN0 = D.nokU0, uN1 = schildV ? D.nokU1 : uP + .1, uF = [...new Set([...us, ...(portaal ? [uP] : [])])];
-  const stap = []; { const bs = [...us, ...(portaal ? [uP] : [])]; for (let k = 0; k + 1 < bs.length; k++) { const q = Math.max(1, Math.round((bs[k + 1] - bs[k]) / .7)); for (let j = 0; j < q; j++) stap.push(lerp(bs[k], bs[k + 1], j / q)); } stap.push(bs[bs.length - 1]); } const n2 = stap.length - 1;
-  // een spoor volgt het dakvlak: van nok over de wandplaat tot in de overstek; knik bij de wandplaat
-  const spoor = (u, kant, orde) => { const vw = kant < 0 ? -B / 2 : B / 2, ve = kant < 0 ? D.v0 + .14 : D.v1 - .14; const top = Math.min(D.nokY, D.onder(u, nk)); if (top <= Math.max(hw, hwF) + .2) return;
-    const vt = Math.abs(D.onder(u, nk) - nkY) < .02 ? nk : nk; let yt = yR(u, vt); balk('spoor', 3, orde, [u, vt, yt], [u, vw, yR(u, vw)], .1, sp); balk('spoor', 3, orde, [u, vw, yR(u, vw)], [u, ve, yR(u, ve)], .1, sp); };
-  stap.forEach((u, k) => { const uu = u; if (D.onder(uu, nk) < nkY - .75) return; for (const s of [-1, 1]) spoor(uu, s, .3 + .4 * k / n2); });
-  const uNb = schildV ? uN1 : Math.min(uN1, L / 2 + (portaal || 0) - .35); balk('nokbalk', 3, .25, [uN0 - .05, nk, Y + nkY - .2], [uNb, nk, Y + nkY - .2], .13, .15);
-  // makelaars: de nokbalk rust op korte stijlen op de trekbalken
-  for (const u of uF) if (u >= uN0 - .02 && u <= uNb + .02 && !(g.soort === 'hut' && Math.abs(u - L / 2) < .01 && portaal)) balk('makelaar', 3, .1, [u, nk, Y + hB + .06], [u, nk, Y + nkY - .26], .12, .12);
-  const schild = (u0, uW, ue, orde) => { const vL = -B / 2, vR = B / 2, hs = [[vL, 1], [lerp(vL, nk, .5), 0], [nk, 0], [lerp(nk, vR, .5), 0], [vR, 1]];
-    for (const [v] of hs) { let uT = uW; const s = Math.sign(u0 - uW); for (let q = 0; q < 60; q++) { const u = uW + s * q * .05; if (s * (u - u0) > 0) break; uT = u; const a = D.onder(u, v), b = D.onder(u + s * .05, v); if (b - a < .04) break; }
-      if (Math.abs(uT - uW) > .1) balk('schildspoor', 3, orde, [uT, v, yR(uT, v)], [uW, v, yR(uW, v)], .1, sp); balk('schildspoor', 3, orde, [uW, v, yR(uW, v)], [ue, v, yR(ue, v)], .1, sp); }
-    for (const [vh, hy] of [[vL, hwF], [vR, hw]]) { const n = 1; balk('hoekkeper', 3, orde, [u0, nk, Y + nkY - .14], [uW + 0, vh, yR(uW, vh)], .12, sp); } };
-  schild(D.nokU0, -L / 2, D.u0 + .16, .8); if (schildV) schild(D.nokU1, L / 2, D.u1 - .16, .85);
+  for (const u of us) trek(u); if (portaal) trek(uP);
+  balk('regel', 2, .7, [-L / 2, -B / 2, Y + hB], [L / 2, -B / 2, Y + hB], .13, .14);   // regel in de hoge voorwand: draagt de zolderbalken en is de bovendorpel van de deur
+ 
+  const yT = Y + hB - .07; for (const u of sch ? [L / 2] : [-L / 2, L / 2]) stijl(u, 0, yS, Y + D.onder(u, 0) - .13, .5);
+  if (!g.open) for (const s of [-1, 1]) stijl(d.u + s * (d.b / 2 + S / 2), -B / 2, yS, yT, .5);
+  // --- kap: doorlopende sporen van de voorwand over de achterwand tot in de overstek ---
+  const sp = .13, yR = v => Y + D.onder(0, v) - .075, stap = []; { const bs = [...us, ...(portaal ? [uP] : [])]; for (let k = 0; k + 1 < bs.length; k++) { const q = Math.max(1, Math.round((bs[k + 1] - bs[k]) / .7)); for (let j = 0; j < q; j++) stap.push(lerp(bs[k], bs[k + 1], j / q)); } stap.push(bs[bs.length - 1]); if (sch) stap[0] = -L / 2 + .37; else stap.unshift(-L / 2 - .26); if (!portaal) stap.push(L / 2 + .26); }
+  stap.forEach((u, k) => { const o_ = .3 + .4 * k / stap.length; balk('spoor', 3, o_, [u, D.v0 + .2, yR(D.v0 + .2)], [u, B / 2, yR(B / 2)], .1, sp); balk('spoor', 3, o_, [u, B / 2, yR(B / 2)], [u, D.v1 - .16, yR(D.v1 - .16)], .1, sp); });
   // latten: dragen het riet, alleen te zien tijdens het bouwen en onder de luifel
-  for (const kant of [-1, 1]) { const vE = kant < 0 ? D.v0 + .2 : D.v1 - .2, n = Math.round(Math.abs(vE - nk) / .45); for (let k = 1; k <= n; k++) { const v = lerp(nk, vE, k / n), y = D.onder(0, v); let a = D.u0 + .2, b = D.u1 - .15; while (a < 0 && D.onder(a, v) < y - .02) a += .08; while (b > 0 && D.onder(b, v) < y - .02) b -= .08; if (b - a > .5) balk('lat', 3, .9 + .1 * (1 - k / n), [a, v, Y + y - .012], [b, v, Y + y - .012], .045, .03, { dek: 1 }); } }
+  { const n = Math.round((D.v1 - D.v0 - .4) / .45); for (let k = 0; k <= n; k++) { const v = lerp(D.v0 + .2, D.v1 - .2, k / n), y = Y + D.onder(0, v) - .012; balk('lat', 3, .9 + .1 * (1 - k / n), [D.u0 + (sch ? 0 : .2), v, y], [D.u1 - .2, v, y], .045, .03, { dek: 1 }); } }
   // --- riet ---
   uit.push({ t: 'dak', rol: 'riet', fase: 4, orde: 1, g, dak: D });
-  // nokrol: een dikke streng riet over de nok, vastgezet met gekruiste stokken; ze houdt de twee dakvlakken samen dicht
-  { const a = D.nokU0 + .05, b = schildV ? D.nokU1 - .05 : D.u1 - .32, n = Math.max(3, Math.round((b - a) / .55)), yN = u => Y + D.boven(u, nk) + zakVan(D, u); uit.push({ t: 'rol', rol: 'nokrol', fase: 4, orde: .95, g, as: Array.from({ length: n + 1 }, (_, k) => { const u = lerp(a, b, k / n); return [u, nk, yN(u) - .03]; }), r: .2 });
-    for (let k = 1; k < n; k++) { const u = lerp(a, b, k / n), y = yN(u); for (const s of [-1, 1]) balk('nokstok', 4, .98, [u - s * .1, nk + s * .5, y - .34], [u + s * .1, nk - s * .13, y + .26], .05, .05); } }
+  // kruin: een dikke streng riet dekt de hoge rand af, vastgezet met stokken
+  { const a = D.u0 + (sch ? .02 : .22), b = D.u1 - .22, v = D.v0 + .2, n = Math.max(3, Math.round((b - a) / .6)), yN = u => Y + D.boven(u, v) + zakVan(D, u) * .3; uit.push({ t: 'rol', rol: 'nokrol', fase: 4, orde: .95, g, as: Array.from({ length: n + 1 }, (_, k) => { const u = lerp(a, b, k / n); return [u, v, yN(u) - .02]; }), r: .17 });
+    for (let k = 1; k < n; k++) { const u = lerp(a, b, k / n), y = yN(u); balk('nokstok', 4, .98, [u, v - .16, y + .2], [u, v + .62, y + .2 - .78 * D.tp], .045, .045); } }
   // --- wanden: vlechtwerk met leem tussen de stijlen, bovenkant sluit op de onderkant van het riet ---
   if (true) {
-    const W = .1, naarDak = (a, b, laag) => { const l = lang(a, b), n = Math.max(2, Math.ceil(l / .2)), out = []; for (let k = 0; k <= n; k++) { const t = k / n, u = lerp(a[0], b[0], t), v = lerp(a[1], b[1], t); out.push([t * l, Y + D.onder(u, v) + (laag ?? 0)]); } if (Math.abs(a[0] - b[0]) < .01) { const tn = (nk - a[1]) / (b[1] - a[1]) * l; if (tn > 0 && tn < l) out.push([tn, Y + D.onder(a[0], nk)]); out.sort((p, q) => p[0] - q[0]); } return out; };
+    const W = .1, naarDak = (a, b, laag) => { const l = lang(a, b), n = Math.max(2, Math.ceil(l / .2)), out = []; for (let k = 0; k <= n; k++) { const t = k / n, u = lerp(a[0], b[0], t), v = lerp(a[1], b[1], t); out.push([t * l, Y + D.onder(u, v) + (laag ?? 0)]); } if (Math.abs(a[0] - b[0]) < .01) { const tn = (9 - a[1]) / (b[1] - a[1]) * l; if (tn > 0 && tn < l) out.push([tn, Y]); out.sort((p, q) => p[0] - q[0]); } return out; };
     const wand = (a, b, orde, gaten = [], x = {}) => paneel('wand', 5, orde, a, b, W, vlak(a, b, yS), naarDak(a, b), { gaten, ...x });
     const H = .07, kz = .075, heeft = g.soort === 'hut' || g.soort === 'huis';
     // opening: gat in de wand met een houten kozijn; q(t) geeft de plaats op de as van de wand
     const kozijn = (g_, q, orde) => { const { t0, t1, y0, y1 } = g_, m0 = q(t0 + kz / 2), m1 = q(t1 - kz / 2), b0 = g_.deur ? y0 : y0 + kz / 2, d_ = g.steen ? .5 : .19; balk('kozijn', 5, orde, [...q(t0 - (g.steen ? .09 : 0)), y1 - kz / 2 + (g.steen ? .03 : 0)], [...q(t1 + (g.steen ? .09 : 0)), y1 - kz / 2 + (g.steen ? .03 : 0)], g.steen ? .5 : d_, g.steen ? .1 : kz); if (!g_.deur) balk('kozijn', 5, orde, [...q(t0), y0 + kz / 2], [...q(t1), y0 + kz / 2], d_, kz); if (g_.deur && !g.steen) return; balk('kozijn', 5, orde, [...m0, b0], [...m0, y1 - kz], g.steen ? .12 : kz, g.steen ? .12 : kz); balk('kozijn', 5, orde, [...m1, b0], [...m1, y1 - kz], g.steen ? .12 : kz, g.steen ? .12 : kz); };
     // een raam zit midden in een vak tussen twee stijlen, onder de dakrand, op zithoogte boven de sokkel
     const raam = (as, plek, t, rand) => { const y1 = Y + Math.min(1.72, rand - .1), y0 = Math.max(yS + .25, y1 - .8); return y1 - y0 > .3 ? { t0: t - .32, t1: t + .32, y0, y1, luik: 1 } : null; };
-    const deur = d.zijde === 'v0' && !g.open ? { t0: d.u - d.b / 2 + L / 2 + H, t1: d.u + d.b / 2 + L / 2 + H, y0: Y, y1: Y + 1.9, deur: 1 } : d.zijde === 'u1' ? { t0: d.v - d.b / 2 + B / 2, t1: d.v + d.b / 2 + B / 2, y0: Y, y1: Y + (g.poten ? 1.3 : hB - .07), deur: 1 } : null;
+    const deur = d.zijde === 'v0' && !g.open ? { t0: d.u - d.b / 2 + L / 2 + H, t1: d.u + d.b / 2 + L / 2 + H, y0: Y, y1: Y + hB - .07, deur: 1 } : d.zijde === 'u1' ? { t0: d.v - d.b / 2 + B / 2, t1: d.v + d.b / 2 + B / 2, y0: Y, y1: Y + hB - .07, deur: 1 } : null;
     const vakM = k => -L / 2 + (k + .5) * st, eave = (u, v) => D.onder(u, v), GAT = { v0: [], v1: [], u0: [], u1: [] }, zet = (k, q) => q && GAT[k].push(q);
-    if (heeft) { const vrijV = vakken - 1 - Math.floor(r() * 1.4);
-      if (loggia) { for (let k = 0; k < vakken; k++) if (Math.abs(vakM(k) - d.u) > st * .6 && k % 2 === (Math.round((d.u + L / 2) / st - .5) + 1) % 2) zet('v0', raam('u', 0, vakM(k) + L / 2 + H, 2.4)); }
-      else zet('v0', raam('u', 0, vakM(Math.min(vakken - 1, vrijV)) + L / 2 + H, eave(0, D.v0)));
-      if (!loggia && vakken > 2) zet('v0', raam('u', 0, vakM(vrijV > 1 ? 0 : vakken - 1) + L / 2 + H, eave(0, D.v0)));
-      if (!opslag) { zet('v1', raam('u', 0, vakM(vakken > 2 ? 1 : 0) + L / 2 + H, eave(0, D.v1))); if (vakken > 3) zet('v1', raam('u', 0, vakM(vakken - 2) + L / 2 + H, eave(0, D.v1))); }
-      { const k = r() < .5 ? .27 : .73; zet('u0', raam('v', 0, B * k, eave(D.u0, 0))); if (B > 4.4) zet('u0', raam('v', 0, B * (1 - k), eave(D.u0, 0))); }
-      if (d.zijde === 'u1') { const kant = d.v > 0 ? -1 : 1, q = raam('v', 0, B / 2 + (d.v + kant * d.b / 2 + kant * S + kant * B / 2) / 2, 3); zet('u1', q); const yg = Y + hB + .55; if (nkY - hB > 1.5) zet('u1', { t0: nk + B / 2 - .24, t1: nk + B / 2 + .24, y0: yg, y1: yg + .42 }); }
-      if (d.zijde !== 'u1') { zet('u1', raam('v', 0, B * .27, 1.62)); zet('u1', raam('v', 0, B * .73, 1.62)); if (nkY > 3.6) { const tn = nk + B / 2; zet('u1', { t0: tn - .32, t1: tn + .32, y0: Y + 2.45, y1: Y + 3.05 }); } } }
-    if (g.open) for (let k = 0; k < vakken; k += 2) zet('v1', raam('u', 0, vakM(k) + L / 2 + H, eave(0, D.v1)));
+    if (heeft) { const kD = Math.floor((d.u + L / 2) / st);
+      // hoge voorwand: ramen naast de deur, en boven de regel een luik voor de zolder
+      for (let k = 0; k < vakken; k++) { const t = vakM(k) + L / 2 + H; if (k !== kD && (vakken < 4 || (k - kD) % 2)) zet('v0', raam('u', 0, t, 9)); if (!loggia ? k !== kD || vakken < 3 : (k + kD) % 2 === 0) { const y0 = Y + hB + (loggia ? .5 : .42), y1 = Math.min(y0 + .55, Y + D.onder(0, -B / 2) - .42); if (y1 - y0 > .3) zet('v0', { t0: t - .27, t1: t + .27, y0, y1, luik: 1 }); } }
+      if (!opslag) for (let k = 0; k < vakken; k++) if (k % 2 === 0) zet('v1', raam('u', 0, vakM(k) + L / 2 + H, D.onder(0, D.v1) + .1));
+      if (!sch) zet('u0', raam('v', 0, B * .27, 9)); zet('u1', raam('v', 0, B * .27, 9)); }
+    if (g.open) for (let k = 0; k < vakken; k += 2) zet('v1', null);
     if (deur) GAT[d.zijde].push(deur);
     const qV = v => t => [t - L / 2 - H, v], qU = u => t => [u, t - B / 2];
     if (!g.open) wand([-L / 2 - H, -B / 2], [L / 2 + H, -B / 2], .2, GAT.v0, { gevel: 'v0' });
     wand([-L / 2 - H, B / 2], [L / 2 + H, B / 2], .3, GAT.v1, { gevel: opslag ? 'binnen' : 'v1' });
-    wand([-L / 2, -B / 2], [-L / 2, B / 2], .4, GAT.u0, { gevel: 'u0' });
+    if (!sch) wand([-L / 2, -B / 2], [-L / 2, B / 2], .4, GAT.u0, { gevel: 'u0' });
     wand([L / 2, -B / 2], [L / 2, B / 2], .5, GAT.u1, { gevel: 'u1' });
-    for (const q of GAT.v0) kozijn(q, qV(-B / 2), .7); for (const q of GAT.v1) kozijn(q, qV(B / 2), .7); for (const q of GAT.u0) kozijn(q, qU(-L / 2), .7); for (const q of GAT.u1) kozijn(q, qU(L / 2), .7);
+    als('v0', () => GAT.v0.forEach(q => kozijn(q, qV(-B / 2), .7))); als('v1', () => { GAT.v1.forEach(q => kozijn(q, qV(B / 2), .7)); GAT.u0.forEach(q => kozijn(q, qU(-L / 2), .7)); GAT.u1.forEach(q => kozijn(q, qU(L / 2), .7)); });
     // luik: hangt aan de bovendorpel en staat op een kier naar buiten, schaduw en regenscherm tegelijk
     const luik = (q, f, uitw) => { if (!q.luik) return; const h = (q.y1 - q.y0) * .82, dw = g.steen ? .24 : .1, a = f(q.t0), b = f(q.t1), k = (p, e, y) => P(p[0] + uitw[0] * e, p[1] + uitw[1] * e, y); uit.push({ t: 'vlak', rol: 'luik', fase: 5, orde: .85, d: .045, p: [k(a, dw, q.y1), k(b, dw, q.y1), k(b, dw + h * .62, q.y1 - h * .74), k(a, dw + h * .62, q.y1 - h * .74)] }); };
-    for (const q of GAT.v0) luik(q, qV(-B / 2), [0, -1]); for (const q of GAT.v1) if (!opslag) luik(q, qV(B / 2), [0, 1]); for (const q of GAT.u0) luik(q, qU(-L / 2), [-1, 0]); for (const q of GAT.u1) luik(q, qU(L / 2), [1, 0]);
+als('v0', () => GAT.v0.forEach(q => luik(q, qV(-B / 2), [0, -1]))); als('v1', () => { if (!opslag) GAT.v1.forEach(q => luik(q, qV(B / 2), [0, 1])); GAT.u0.forEach(q => luik(q, qU(-L / 2), [-1, 0])); GAT.u1.forEach(q => luik(q, qU(L / 2), [1, 0])); });
     // deurblad: staat naar binnen open tegen de dagkant
     if (deur) { const v1 = d.zijde === 'v0', h0 = v1 ? [d.u - d.b / 2 + .04, -B / 2 + .06] : [L / 2 - .06, d.v - d.b / 2 + .04], h1 = v1 ? [h0[0] + .12, h0[1] + d.b - .12] : [h0[0] - d.b + .12, h0[1] + .12]; paneel('deur', 5, .8, h0, h1, .05, vlak(h0, h1, Y + .02), vlak(h0, h1, deur.y1 - .08)); }
     g.openingen = Object.values(GAT).flat().length;
     if (opslag) { const uM = L / 2 - st * vakOpen; const y1 = Y + D.onder(0, B / 2 + opslag) - .2, spleet = []; for (let k = 0; k < vakken - vakOpen; k++) if (y1 - .26 > yS + .05) spleet.push({ t0: vakM(k) + L / 2 + H - .24, t1: vakM(k) + L / 2 + H + .24, y0: y1 - .26, y1 });
       wand([-L / 2 - H, B / 2 + opslag], [uM, B / 2 + opslag], .6, spleet, { licht: 1, gevel: 'v1' }); const st0 = g.steen; g.steen = 0; for (const q of spleet) kozijn(q, qV(B / 2 + opslag), .7); g.steen = st0;   // lage luchtspleten: hout en voorraad blijven droog
-      wand([-L / 2, B / 2], [-L / 2, B / 2 + opslag], .6, [], { licht: 1, gevel: 'u0' }); if (vakOpen > 0) wand([uM, B / 2], [uM, B / 2 + opslag], .6, [], { licht: 1, gevel: 'binnen' }); else wand([L / 2, B / 2], [L / 2, B / 2 + opslag], .6, [], { licht: 1, gevel: 'u1' }); }
+      if (!sch) wand([-L / 2, B / 2], [-L / 2, B / 2 + opslag], .6, [], { licht: 1, gevel: 'u0' }); if (vakOpen > 0) wand([uM, B / 2], [uM, B / 2 + opslag], .6, [], { licht: 1, gevel: 'binnen' }); else wand([L / 2, B / 2], [L / 2, B / 2 + opslag], .6, [], { licht: 1, gevel: 'u1' }); }
   }
-  // versteend: de houten kern maakt plaats voor muren van verzamelde steen op dezelfde sokkel; vloer, deuren en kap blijven
-  const klaar = g.steen ? uit.filter(q => !(q.rol === 'stijl' && q.kern)) : uit; if (g.steen) for (const q of klaar) if (q.rol === 'wand' && Math.abs(q.d - .1) < .01 && !q.licht) { q.rol = 'muur'; q.d = .42; }
+  // ombouw naar steen, met de bewoners in huis en het riet erboven: de muren groeien vanaf de haardmuur, eerst de lage achterwand (weerkant, minste steen), de hoge voorgevel het laatst.
+  // Een stijl verdwijnt pas als de muur op zijn plaats de wandplaat draagt. Vloer, deur, kap, pergola en opslag blijven.
+  const klaar = g.steen ? uit.filter(q => !(q.rol === 'stijl' && q.kern && (g.steen >= 2 || naarLokaal(g, q.a[0], q.a[2])[1] > -B / 2 + .1))) : uit; if (g.steen) for (const q of klaar) if (q.rol === 'wand' && Math.abs(q.d - .1) < .01 && !q.licht && inSteen(q.gevel)) { q.rol = 'muur'; q.d = .42; }
   for (const s of klaar) s.gid = g.id;
   return klaar;
 }
@@ -274,26 +259,25 @@ export function planNederzetting({ hoogte, vrij = () => true, midden, wind = -PI
   const tot = (e, x, z) => { let d = 9e9; const n = e.pts.length; for (let i = 0; i < n; i++) d = Math.min(d, totLijn(x, z, e.pts[i], e.pts[(i + 1) % n])[0]); return d; };
   for (const e of erven) {
     const leeft = jaar - e.jaar, steil = Math.hypot(...grad(...P(e.sm, front(e.sm, e.k) + e.diep / 2, e.k))), t = raak(e.sm), at = Math.atan2(t[1], t[0]);
-    // de as: langs de hoogtelijn (= het pad) als het helt, anders de as die het best in de wind ligt; u1 (open kop) wijst naar de luwte
-    const naarMeent = a => { const m = P(2.4, .8, 1), c = P(e.sm, front(e.sm, e.k) + e.diep / 2, e.k), dx = m[0] - c[0], dz = m[1] - c[1], l = Math.hypot(dx, dz) || 1; return (Math.cos(a) * dx + Math.sin(a) * dz) / l; };   // aan de meent keert het huis zijn open kop naar de put
-    const lij = a => -(Math.cos(a) * W[0] + Math.sin(a) * W[1]), wiebel = (rng(zaad * 53 + e.id)() - .5) * .28 * variatie;
-    const assen = [at, at + PI, at + PI / 2, at - PI / 2].map(a => ({ a, s: lij(a) - (Math.abs(Math.sin(a - at)) > .5 ? Math.max(0, steil - .08) * 9 : 0) + (e.q === 0 ? naarMeent(a) * .75 : 0) })).sort((p, q) => q.s - p.s);
+    // de as volgt de hoogtelijn (= het pad). De lage achterkant (v1) keert naar de wind en de berg, de hoge voorkant naar de luwte, het erf en de meent
+    const mP = P(2.4, .8, 1), cP = P(e.sm, front(e.sm, e.k) + e.diep / 2, e.k), lM = Math.hypot(mP[0] - cP[0], mP[1] - cP[1]) || 1, g0 = grad(...cP), wiebel = (rng(zaad * 53 + e.id)() - .5) * .28 * variatie;
+    const waarde = a => { const v = [-Math.sin(a), Math.cos(a)]; return v[0] * W[0] + v[1] * W[1] + (v[0] * g0[0] + v[1] * g0[1]) * 9 - (e.q === 0 ? (v[0] * (mP[0] - cP[0]) + v[1] * (mP[1] - cP[1])) / lM * .7 : 0) - (Math.abs(Math.sin(a - at)) > .5 ? Math.max(0, steil - .08) * 9 : 0); };
+    const assen = [at, at + PI, at + PI / 2, at - PI / 2].map(a => ({ a, s: waarde(a) })).sort((p, q) => q.s - p.s);
     e.as = assen[0].a + wiebel; const groot = e.id === 2 || e.id % 5 === 0;
     const windkant = (g, { cx, cz }) => ((g.x - cx) * W[0] + (g.z - cz) * W[1]) * .55;
-    const zet = groot => plaats(e, groot ? 'huis' : 'hut', { klein: fase === 1, opslag: leeft > 1 && fase > 1 && rng(zaad * 7 + e.id * 13)() < .2 + aanbouw }, { assen: () => groot ? [e.as, e.as + PI, e.as + PI / 2, e.as - PI / 2] : [e.as],
-      score: (g, c) => { const [px, pz] = naarWereld(g, 0, omtrek(g).v1); const ra = tot(e, px, pz), rb = tot(e, ...naarWereld(g, omtrek(g).u0, 0)), rest = q => q > AAN && q < 1.9 ? 1.5 : 0; return windkant(g, c) - ra * .9 - rb * .5 - rest(ra) - rest(rb) + (g.m.loggia ? (() => { const vd = voorDeur(g, 1); return -((vd[0] - g.x) * W[0] + (vd[1] - g.z) * W[1]) * 1.2; })() : 0); } });
+    const zet = groot => plaats(e, groot ? 'huis' : 'hut', { klein: fase === 1, opslag: leeft > 1 && fase > 1 && rng(zaad * 7 + e.id * 13)() < .2 + aanbouw, portaal: leeft > 1 && fase > 1 && rng(zaad * 11 + e.id * 5)() < aanbouw * .9, loggia: fase > 1 && leeft > 1 && (groot || rng(zaad * 3 + e.id * 7)() < aanbouw * .8) }, { assen: () => [e.as],
+      score: (g, c) => { const [px, pz] = naarWereld(g, 0, omtrek(g).v1); const ra = tot(e, px, pz), rb = tot(e, ...naarWereld(g, omtrek(g).u0, 0)), rest = q => q > AAN && q < 1.9 ? 1.5 : 0; return windkant(g, c) - ra * .9 - rb * .5 - rest(ra) - rest(rb) + 0; } });
     const hoofd = (groot && leeft > 3 && zet(true)) || zet(false);
     if (!hoofd) { leeg.push(e); continue; } e.hoofd = hoofd.id;
     if (fase === 1) { hoofd.stand = [99, 3.7, 1.8][e.id - 1] ?? .9; for (let q = 0; q < (e.id === 1 ? 1 : 2); q++) plaats(e, 'tent', { jaar: e.jaar }, { assen: () => [e.as, e.as + .5, e.as - .4], score: (g, c) => windkant(g, c) * .2 - tot(e, g.x, g.z) * .3 - Math.hypot(g.x - hoofd.x, g.z - hoofd.z) * .35 }); continue; }
-    if (fase === 3 && leeft > 6) hoofd.steen = 1;
     if (leeft > 1) { const s2 = e.id % 4 === 2 ? 'schuur' : 'stal', vd = voorDeur(hoofd, 4);
-      const bij = plaats(e, s2, { jaar: e.jaar + 2 }, { assen: () => [e.as + PI / 2, e.as - PI / 2, e.as, e.as + PI], score: (g, c) => { const dd = voorDeur(g, 2), d = Math.hypot(dd[0] - vd[0], dd[1] - vd[1]); return windkant(g, c) * .4 - Math.min(...c.h.map(([x, z]) => tot(e, x, z))) * 2 - Math.abs(d - 4.5) * .5 - tot(e, g.x, g.z) * .4; } }); if (bij) e.bij = bij.id; }
-    if (leeft > 3 && e.id % 3 !== 2) { const s3 = e.id % 4 === 1 ? 'schuur' : 'stal'; plaats(e, s3, { jaar: e.jaar + 5 }, { assen: () => [e.as + PI / 2, e.as - PI / 2, e.as, e.as + PI], score: (g, c) => -Math.min(...c.h.map(([x, z]) => tot(e, x, z))) * 1.4 - tot(e, g.x, g.z) * .5 + ((g.x - c.cx) * W[0] + (g.z - c.cz) * W[1]) * .1 }); }
+      const bij = plaats(e, s2, { jaar: e.jaar + 2 }, { assen: () => [e.as, e.as + PI / 2, e.as - PI / 2], score: (g, c) => { const dd = voorDeur(g, 2), d = Math.hypot(dd[0] - vd[0], dd[1] - vd[1]); return windkant(g, c) * .4 - Math.min(...c.h.map(([x, z]) => tot(e, x, z))) * 2 - Math.abs(d - 4.5) * .5 - tot(e, g.x, g.z) * .4; } }); if (bij) e.bij = bij.id; }
+    if (leeft > 3 && e.id % 3 !== 2) { const s3 = e.id % 4 === 1 ? 'schuur' : 'stal'; plaats(e, s3, { jaar: e.jaar + 5 }, { assen: () => [e.as, e.as + PI / 2, e.as - PI / 2], score: (g, c) => -Math.min(...c.h.map(([x, z]) => tot(e, x, z))) * 1.4 - tot(e, g.x, g.z) * .5 + ((g.x - c.cx) * W[0] + (g.z - c.cz) * W[1]) * .1 }); }
   }
   erven = erven.filter(e => !leeg.includes(e));
   const plan = { zaad, wind, jaar, fase, lijn, i0, pad: null, erven, gebouwen, midden: P(2.4, .8, 1), front, P };
-  // de jongste stenen huizen zijn nog niet gekalkt: daar zie je de verzamelde steen op de oude sokkel (eerst een lang huis, dat valt op)
-  { const S = gebouwen.filter(g => g.steen).sort((a, b) => (b.soort === 'huis') - (a.soort === 'huis') || b.jaar - a.jaar); if (S.length) S[0].rauw = 1; }
+  // ombouw woning per woning (Thomas 22 dec): de oudste zijn klaar, één is bezig, de rest is nog hout. Wat pas klaar is, is nog niet gekalkt.
+  if (fase === 3) { const S = gebouwen.filter(g => g.soort === 'huis' || g.soort === 'hut').sort((a, b) => a.jaar - b.jaar || a.id - b.id), n = Math.round(S.length * .4); S.forEach((g, i) => { g.steen = i < n ? 2 : i === n ? 1 : 0; }); if (n > 1) S[n - 1].rauw = 1; }
   // 1b. zichtbaar pad: tot voorbij de laatste erven
   const sA = Math.min(-9, ...erven.map(e => e.s0)) - 5, sB = Math.max(9, ...erven.map(e => e.s1)) + 5; plan.pad = []; const uitloop = 13; { const a = Math.max(-i0 + 1, sA - uitloop), b = Math.min(N - i0 - 2, sB + uitloop); for (let s = a; s <= b; s += 1) plan.pad.push([...punt(s), lerp(.4, Math.min(front(s, 1), 1.3 + 4.6 * Math.exp(-((s / 8) ** 2))), klem(Math.min(s - a, b - s) / 14, 0, 1))]); }
   tussenruimte(plan, { hoogte });
