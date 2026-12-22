@@ -1,0 +1,40 @@
+/* Kasteelbouwer – materiaal voor het dorpsmodel: ruwe steen, kalk, plaveisel en droge grond, in één shader (een klein programma dat de
+   kleur per beeldpunt berekent). Alles hangt aan de plaats in het rooster en niet aan het vlak: een muur loopt dus zonder naad door
+   boven en onder een raam, om een hoek en van huis naar tuinmuur. De contrasten zijn klein en verdwijnen op afstand.
+   attribuut plek = [langs, hoogte, dwars] in meter; wit = 0..1 hoe ver een vlak gekalkt is. */
+import * as THREE from 'three';
+const GEDEELD = /* glsl */`
+varying vec3 vPlek; varying float vWit; varying vec3 vNw;
+float h21(vec2 p){p=fract(p*vec2(123.34,345.45));p+=dot(p,p+34.345);return fract(p.x*p.y);}
+float ruis(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
+float wolk(vec2 p){return ruis(p)*.55+ruis(p*2.3+7.1)*.3+ruis(p*5.1+3.7)*.15;}
+// gestapelde steen in lagen van ongelijke hoogte: x = toon per steen, y = voeg (0 in de voeg, 1 op de steen)
+vec2 steen(vec2 p,float lh,float br){p.y+=(ruis(p*.9)-.5)*.16+(ruis(p*2.6+5.)-.5)*.09;float r=floor(p.y/lh),fy=fract(p.y/lh);float x=p.x/br+h21(vec2(r,3.))*7.+(ruis(vec2(p.x*1.7,r*5.))-.5)*1.1;float k=floor(x),fx=fract(x);
+ vec2 e=min(vec2(fx,fy),1.-vec2(fx,fy))*vec2(br,lh);return vec2(h21(vec2(k,r)),smoothstep(-.01,.06,min(e.x,e.y)+(ruis(p*11.)-.5)*.05));}
+`;
+const KLEUR = {
+  // muur: zandkleurige breuksteen met kalkvoeg, daarover een kalklaag die dun begint en per plek afslijt
+  muur: `vec2 q=vec2(vPlek.x+vPlek.z,vPlek.y);float ver=1.-smoothstep(18.,70.,vZ);vec2 s=steen(q,.2,.34);float w=wolk(q*.55);
+   vec3 st=uSteen*(.93+.14*w)*(1.+ver*(s.x-.5)*.16);st=mix(mix(st,uKalk*.9,.26),st,mix(.8,s.y,ver));
+   float dek=smoothstep(.0,.34,vWit*1.36-(wolk(q*.8+20.)*.75+(1.-s.y)*-.12*ver+.1));
+   vec3 ka=uKalk*(.965+.05*w)*(1.+ver*(s.y-.6)*.018);ka=mix(ka,uSteen*1.12,.13*(1.-vWit)+.07*smoothstep(.55,.8,wolk(q*vec2(1.6,.35)+9.)));
+   c=mix(st,ka,dek*.96);`,
+  dak: `vec2 q=vPlek.xz;float w=wolk(q*.5);vec3 a=mix(uSteen*1.13,uKalk*.97,.35+.6*vWit);c=a*(.94+.1*w);c=mix(c,uSteen,.12*smoothstep(.55,.85,wolk(q*1.3+4.)));`,
+  // plaveisel: grote platte stenen met gewitte voegen
+  vloer: `vec2 q=vPlek.xz;float ver=1.-smoothstep(14.,55.,vZ);vec2 s=steen(q+vec2(0.,ruis(q*.7)*.3),.52,.66);float w=wolk(q*.6);vec3 st=uSteen*vec3(.93,.94,.95)*(.92+.14*w)*(1.+ver*(s.x-.5)*.16);c=mix(mix(st,uKalk*.93,(.32*vWit+.06)),st,mix(.85,s.y,ver));`,
+  keermuur: `vec2 q=vec2(vPlek.x+vPlek.z,vPlek.y);float ver=1.-smoothstep(18.,70.,vZ);vec2 s=steen(q,.3,.5);float w=wolk(q*.55);vec3 st=uSteen*vec3(.86,.85,.83)*(.9+.18*w)*(1.+ver*(s.x-.5)*.26);c=mix(st*.72,st,mix(.88,s.y,ver));`,
+  land: `vec2 q=vPlek.xz;float w=wolk(q*.09),k=wolk(q*.75),f=1.-smoothstep(30.,170.,vZ);vec3 a=mix(uSteen*vec3(.8,.79,.7),vec3(.235,.225,.115),smoothstep(.25,.75,w));float pol=smoothstep(.5,.66,k)*f;c=mix(a*(1.-.12*f+.24*f*ruis(q*3.)),vec3(.135,.15,.07)*(.8+.5*ruis(q*2.)),pol*.75);c=mix(c,uSteen*.8,smoothstep(.93,.72,vNw.y)*.6);`,
+  aarde: `vec2 q=vPlek.xz;float r=.5+.5*sin(q.y*9.+ruis(q)*2.),f=1.-smoothstep(12.,45.,vZ);c=vec3(.2,.135,.08)*(.85+.3*wolk(q*1.5)-.18*r*f);c=mix(c,vec3(.12,.17,.06),smoothstep(.42,.6,wolk(q*1.7+3.))*.75);` };
+export function stofMateriaal(soort, { steen = '#c0a98a', kalk = '#f4efe4', ...opt } = {}) { const m = new THREE.MeshLambertMaterial({ vertexColors: true, shadowSide: THREE.DoubleSide, ...opt }), u = { uSteen: { value: new THREE.Color(steen) }, uKalk: { value: new THREE.Color(kalk) } };
+  m.onBeforeCompile = s => { Object.assign(s.uniforms, u);
+    s.vertexShader = 'attribute vec3 plek; attribute float wit; varying float vZ;\n' + GEDEELD.split('\n').slice(0, 2).join('\n') + '\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vPlek=plek; vWit=wit; vNw=normal; vZ=-mvPosition.z;');
+    s.fragmentShader = 'uniform vec3 uSteen,uKalk; varying float vZ;\n' + GEDEELD + s.fragmentShader.replace('#include <color_fragment>', `{ vec3 c; ${KLEUR[soort]} diffuseColor.rgb=c*vColor.rgb; }`); };
+  m.customProgramCacheKey = () => 'stof-' + soort; return m; }
+export const HEEFT = new Set(Object.keys(KLEUR));
+
+/* een eigen patroon van een piste: GLSL-tekst met vec3 kleur(vec3 basis, vec3 p, vec3 n), p = plaats in de wereld (m), n = normaal.
+   De hulpjes h21, ruis, wolk en steen hierboven mogen gebruikt worden. */
+export function patroonMateriaal({ patroon, groep, ...opt }) { const m = new THREE.MeshLambertMaterial({ vertexColors: true, shadowSide: THREE.DoubleSide, ...opt }); m.onBeforeCompile = s => {
+    s.vertexShader = 'varying vec3 vP3, vN3;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vP3=position; vN3=normal;');
+    s.fragmentShader = 'varying vec3 vP3, vN3;\n' + GEDEELD.split('\n').slice(2).join('\n') + patroon + '\n' + s.fragmentShader.replace('#include <color_fragment>', 'diffuseColor.rgb=kleur(vColor.rgb,vP3,normalize(vN3));'); };
+  m.customProgramCacheKey = () => 'patroon-' + groep; return m; }
