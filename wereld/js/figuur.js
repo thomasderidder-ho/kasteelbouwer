@@ -15,7 +15,7 @@
               groet: 0..1 (zwaaien en knikken), kijk: hoek waarheen het hoofd draait }
    F.figuurVan(index) → de beschrijving van de figuur die als index-de getekend werd (voor aanklikken: F.romp is de klikbare mesh). */
 import * as THREE from 'three';
-import { nevelPatch } from './render.js';
+let nevelPatch = m => m; export const zetNevel = f => { nevelPatch = f; };   // render.js geeft de mist door; het Dorpsmodel gebruikt de figuren zonder
 
 /* ---------- vormen: kleine geometrieën met hun draaipunt in de oorsprong; vertexkleur = schaduw/accent, instancekleur = stof ---------- */
 const C = c => new THREE.Color(c);
