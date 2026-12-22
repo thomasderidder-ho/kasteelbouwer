@@ -60,7 +60,7 @@ export function maakPlan({ hoogte, midden, seed = 1, breed = 96, diep = 76, vari
   const leg = (k, vorig, r) => { const st = stroken.get(k), v0 = new Int16Array(nu), T = Tk(k); let vv = null;
     const doel = um => { let v = vc(k); for (let n = 0; n < 14; n++) v += klem((T - g(um, v + 2)) / helling / MOD * .5, -3, 3); return klem(v, vc(k) - (sn ? 5 : 9), vc(k) + (sn ? 5 : 9)); };
     const mk = st.kav.findIndex(p => p.u1 > cu);
-    const een = (p, buur) => { let v = Math.round(doel((p.u0 + p.u1) / 2)); if (buur != null) v = p.trap || p.kloof ? buur : klem(v, buur - 2, buur + 2);
+    const een = (p, buur) => { let v = Math.round(doel((p.u0 + p.u1) / 2)); if (buur != null) v = p.trap || p.kloof || st.kav[p.i - 1]?.kloof || st.kav[p.i + 1]?.kloof ? buur : klem(v, buur - 2, buur + 2);
       if (vorig) { let lo = -1e9, hi = 1e9; for (let u = p.u0; u < p.u1; u++) { const w = vorig[u]; if (r > 0) { lo = Math.max(lo, w + pMin(k - 1)); hi = Math.min(hi, w + pMax(k - 1)); } else { lo = Math.max(lo, w - pMax(k)); hi = Math.min(hi, w - pMin(k)); } } v = klem(v, Math.min(lo, hi), Math.max(lo, hi)); if (buur != null && Math.abs(v - buur) > 3) v = buur + Math.sign(v - buur) * 3; }
       p.v0 = v; p.breed = sn ? (k ? 4 : 5) : p.trap && buur != null ? 4 : R.kies([3, 3, 4, 4]); return v; };
     vv = null; for (let i = mk; i < st.kav.length; i++) vv = een(st.kav[i], vv); vv = st.kav[mk].v0; for (let i = mk - 1; i >= 0; i--) vv = een(st.kav[i], vv);
@@ -236,9 +236,9 @@ export function grondVorm(D) { const { nu, nv } = D.plan, max = new Float32Array
 export function uiteinden(D, stroken, nodig, KAV) { const { nu, nv, g } = D.plan, { niv, soort } = D, ix = (u, v) => v * nu + u, pad = D.pad = new Float32Array(nu * nv);
   for (const id of nodig) { const p = KAV.get(id), kav = stroken.get(p.k).kav; for (const r of [-1, 1]) { const o = kav[p.i + r]; if (o && (nodig.has(o.id) || o.kloof)) continue; const u0 = r > 0 ? p.u1 : p.u0 - 1; if (u0 < 2 || u0 >= nu - 2 || soort[ix(u0 - r, p.v0 + 1)] !== S.STEEG) continue;
     const y0 = niv[ix(u0 - r, p.v0 + 1)], Q = []; let m = p.v0 + p.breed / 2;
-    for (let q = 0; q < 34; q++) { const u = u0 + r * q; if (u < 3 || u >= nu - 3) break; let b = 0, bs = 1e9; for (const d of [-.5, 0, .5]) { const s = Math.abs(g(u + r * 3, m + d) - (y0 - .3)) + Math.abs(d) * .1; if (s < bs) { bs = s; b = d; } } if (q > 3) m += b; let vrij = true; const h = p.breed / 2 * (q < 6 ? 1 : .75); for (let v = Math.floor(m - h); v < m + h; v++) { const i = ix(u, v); if (soort[i] !== S.LAND) { vrij = false; break; } } if (!vrij) break;
+    for (let q = 0; q < 34; q++) { const u = u0 + r * q; if (u < 3 || u >= nu - 3) break; let b = 0, bs = 1e9; for (const d of [-.5, 0, .5]) { const s = Math.abs(g(u + r * 3, m + d) - (y0 - .3)) + Math.abs(d) * .1; if (s < bs) { bs = s; b = d; } } if (q > 3) m += b; let vrij = true; const h = p.breed / 2 * (q < 6 ? 1 : .75); for (let v = Math.floor(m - h); v < m + h; v++) { const i = ix(u, v); if (soort[i] !== S.LAND || D.kloofM?.[i]) { vrij = false; break; } } if (!vrij) break;
       for (let v = Math.floor(m - h); v < m + h; v++) { const i = ix(u, v); pad[i] = Math.max(pad[i], 1 - q / 34); const y = y0 - .04 - q * .13; if (niv[i] < y) { niv[i] = y; Q.push(i); } } }
-    while (Q.length) { const i = Q.pop(), y = niv[i] - .3; for (const j of [i - 1, i + 1, i - nu, i + nu]) if (soort[j] === S.LAND && niv[j] < y - .02) { let dak = false; for (const k of [j - 1, j + 1, j - nu, j + nu]) if (soort[k] === S.DAK && niv[k] < y + 1.2) dak = true; if (dak) continue; niv[j] = y; Q.push(j); } } } } }
+    while (Q.length) { const i = Q.pop(), y = niv[i] - .3; for (const j of [i - 1, i + 1, i - nu, i + nu]) if (soort[j] === S.LAND && niv[j] < y - .02 && !D.kloofM?.[j]) { let dak = false; for (const k of [j - 1, j + 1, j - nu, j + nu]) if (soort[k] === S.DAK && niv[k] < y + 1.2) dak = true; if (dak) continue; niv[j] = y; Q.push(j); } } } } }
 
 /* randen: per zijde tussen twee modules een borstwering of tuinmuur. as 'u' = de zijde links van (u, v), 'v' = de zijde onder (u, v).
    De muur staat op de hoogste module (kant +1 = op (u, v) zelf). */
