@@ -4,16 +4,18 @@
    2 = steen (steen-op-sokkel.js); dan blijven alleen de houten galerij en het schuurtje. */
 import { matenVan, rietHuis, los, dakVan, restVan } from './riethuis.js';
 import { deelVan } from './gezin.js';
+import { breidUit, vernieuw, klaarleg, goot } from './uitbreiding.js'; import { eenHelling } from './eenhelling.js';
 import { werf, ladder, voorraadOp, wordtGeleverd, werkvloer, WERFKLEUR, WERFGROEP } from './werf.js';
 import { Vlakken, vul } from './nederzetting-vlak.js';
 import { inVeelhoek, naarWereld, overlapt } from './nederzetting.js';
 import { piste } from './piste-nederzetting.js';
 
-const GROEP = { riet: 'riet', nokrol: 'rietnok', nokstok: 'hout', sokkel: 'steen', vloer: 'erf', plaatsteen: 'steen', rugmuur: 'keer', ruine: 'keer', muur: 'keer', schouw: 'steen', schouwsteen: 'steen', deksteen: 'steen', haard: 'steen', goot: 'steen', waterlijst: 'steen', wand: 'leem', kruik: 'klei', deur: 'deur' };
+const GROEP = { riet: 'riet', nokrol: 'rietnok', nokstok: 'hout', sokkel: 'steen', vloer: 'erf', plaatsteen: 'steen', rugmuur: 'keer', ruine: 'keer', muur: 'keer', schouw: 'steen', schouwsteen: 'steen', deksteen: 'steen', haard: 'steen', goot: 'steen', waterlijst: 'steen', wand: 'leem', kruik: 'klei', deur: 'deur', pan: 'pan', plaat: 'plaat', rietmat: 'rietnok' };
 const kleuren = Object.fromEntries(['riet', 'rietnok', 'hout', 'steen', 'erf', 'leem', 'kalk', 'scherm', 'vlecht', 'bed', 'blad'].map(k => [k, piste.kleuren[k]]));
 kleuren.leem = { ...kleuren.leem, materiaal: '#b79b78' }; kleuren.deur = { ...kleuren.hout, materiaal: '#b08a5c' }; kleuren.klei = { grijs: '#a19c94', materiaal: '#a8704c' };
 for (const k of ['steen', 'keer']) kleuren[k] = { ...kleuren.steen, patroon: undefined, stof: k === 'keer' ? 'keermuur' : 'sokkel' };   // zelfde gestapelde steen als de dorpssokkel
 Object.assign(kleuren, WERFKLEUR); for (const k of ['werfhout', 'balkhout']) kleuren[k] = { ...WERFKLEUR[k], patroon: kleuren.hout.patroon };
+kleuren.pan = { grijs: '#b3aba4', materiaal: '#b58d70' }; kleuren.plaat = { grijs: '#94928e', materiaal: '#938d80' };
 const K = s => ({ c: s.groep || GROEP[s.rol] || WERFGROEP[s.rol] || 'hout', m: 0 });
 
 // een lagere opslag onder het doorgetrokken dak komt er alleen als het erf ervoor diep genoeg is en de poort vrij blijft
@@ -73,7 +75,9 @@ export function bouwsels(W, o = {}) {
     if (g.soort === 'bij') h.omzet = 0; else if (deel) h.omzet = kk(6) < .5 ? 0 : 1; else if (g.omzet === 0 && g.zaad % 3 === 0 && W.fase > 1) h.omzet = .5;   // hier en daar staat al vroeg een tweede stenen muur (Thomas 22 dec)
     // staan twee daken te dicht bij elkaar, dan eindigt het riet van beide gelijk met de voet
     if (voeten.some(q => q !== g && Math.hypot(q.x - g.x, q.z - g.z) < 14 && overlapt(hoek4(h), hoek4({ ...q, m: matenVan({ ...q, tegenMuur: q.soort !== 'bij' || langsMuur(W, q) }) })))) m.kop = g.soort === 'bij' ? 0 : .3;
-    const r = deel ? restVan(h, deel) : h; if (deel && bouwt < 14) r.m.zonderLijst = 1; const st = rietHuis(r, { peil: g.peil }).filter(s => (s.t !== 'voet' || s.top < g.vloer - .001) && !(s.rol === 'goot' && W.grond && W.grond((s.a[0] + s.b[0]) / 2, (s.a[2] + s.b[2]) / 2) < s.a[1] - .5));   // geen goot waar de helling wegvalt
+    // uitbreiding (voet.uitbreiding = { vorm, zijde, dekking, oud: 'riet'|'nieuw', stand }): eerst komt het nieuwe deel, het oude blijft staan tot het later (of nooit) aan de beurt is
+    const ub = g.soort !== 'bij' && (g.uitbreiding || o.uitbreiding?.[g.id]); let basis = h; if (ub && !deel) { const opt = { zijde: ub.zijde, dekking: ub.dekking, L: ub.L, erf: ub.erfdiepte, peil: g.peil }; if (ub.stand === 0) uit.push({ g, st: klaarleg(h, ub.vorm, opt) }); else { const B = breidUit(h, ub.vorm, opt); uit.push({ g, st: eenHelling(B.nieuw, { peil: g.peil }), stand: ub.stand ?? 99, nieuw: 1 }); if ((ub.stand ?? 9) > 1.9) basis = B.oud; if (ub.vorm === 'haaks') uit.push({ g, st: goot(h, opt) }); if (ub.oud === 'nieuw') { uit.push({ g, st: eenHelling(vernieuw(h, ub.vorm, opt), { peil: g.peil }), stand: ub.standOud ?? 99, nieuw: 1 }); if ((ub.standOud ?? 9) > 1) continue; } } }
+    const r = deel ? restVan(h, deel) : basis; if (deel && bouwt < 14) r.m.zonderLijst = 1; const st = rietHuis(r, { peil: g.peil }).filter(s => (s.t !== 'voet' || s.top < g.vloer - .001) && !(s.rol === 'goot' && W.grond && W.grond((s.a[0] + s.b[0]) / 2, (s.a[2] + s.b[2]) / 2) < s.a[1] - .5));   // geen goot waar de helling wegvalt
     huisraad(g, r.m === m ? m : { ...m, loggia: 0 }, st); uit.push({ g, h: r, st, oud: W.fase === 1 ? oud * 1.4 : oud * 4.99, stand: bouwt >= 10 ? 99 : bouwt }); }
   return uit;
 }
