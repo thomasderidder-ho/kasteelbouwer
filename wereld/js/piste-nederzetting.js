@@ -33,6 +33,7 @@ const PATROON = {
   doek: `${HULP}vec3 kleur(vec3 b,vec3 p,vec3 n){return b*(.9+.2*wolk(p.xz*.8+p.y*.5));}`,
   bed: `${HULP}vec3 kleur(vec3 b,vec3 p,vec3 n){vec2 q=p.xz;vec3 c=b*(.75+.4*wolk(q*2.));float g=smoothstep(.45,.6,ruis(q*5.5));return n.y>.6?mix(c,vec3(.115,.17,.05)*(.7+.7*ruis(q*17.)),g*.9):c;}`,
   erf: `${HULP}vec3 kleur(vec3 b,vec3 p,vec3 n){return b*(.88+.24*wolk(p.xz*1.1));}`,
+  blad: `${HULP}vec3 kleur(vec3 b,vec3 p,vec3 n){vec2 q=vec2(p.x+p.z*.6,p.y+p.z*.7);float f=scherp(q*9.);return b*(.62+.5*wolk(q*.9)+(ruis(q*9.)-.5)*.5*f)*(.75+.3*n.y);}`,
   // maaiveld: basis bevat hoe betreden de grond is; onbetreden is gelijk aan het land rondom (stof.js, land)
   grond: `${HULP}vec3 kleur(vec3 b,vec3 p,vec3 n){float t=clamp((b.r-.864)/.136,0.,1.);vec2 q=p.xz;float w=wolk(q*.09),k=wolk(q*.75);vec2 v=q*3.;float f=clamp(scherp(v*1.2),0.,1.);vec3 st=vec3(.527,.397,.254);vec3 a=mix(st*vec3(.8,.79,.7),vec3(.235,.225,.115),smoothstep(.25,.75,w));float pol=smoothstep(.5,.66,k)*f;
    vec3 c=mix(a*(1.-.12*f+.24*f*ruis(v)),vec3(.135,.15,.07)*(.8+.5*ruis(q*2.)),pol*.75);c=mix(c,st*.8,smoothstep(.93,.72,n.y)*.6);
@@ -41,10 +42,10 @@ const PATROON = {
 const kleuren = {
   riet: { grijs: '#b9b7b1', materiaal: '#b39c70' }, rietnok: { grijs: '#aeaca6', materiaal: '#94805a' }, hout: { grijs: '#8f8d88', materiaal: '#86705a' }, leem: { grijs: '#c4c2bc', materiaal: '#c29f74' },
   steen: { grijs: '#a5a39e', materiaal: '#b09c7e' }, kalk: { grijs: '#d2d0ca', materiaal: '#ece3d2' }, scherm: { grijs: '#adaba5', materiaal: '#bfa672' }, vlecht: { grijs: '#a19f99', materiaal: '#8f7452' },
-  doek: { grijs: '#c9c7c1', materiaal: '#d6c9ab' }, bed: { grijs: '#8b8984', materiaal: '#6d5038' }, erf: { grijs: '#a3a19b', materiaal: '#b4946c' }, grond: { grijs: '#a6a49e', materiaal: '#ffffff' }, land: { grijs: '#9b9a94', materiaal: '#a39c6c' },
+  doek: { grijs: '#c9c7c1', materiaal: '#d6c9ab' }, bed: { grijs: '#8b8984', materiaal: '#6d5038' }, erf: { grijs: '#a3a19b', materiaal: '#b4946c' }, grond: { grijs: '#a6a49e', materiaal: '#ffffff' }, blad: { grijs: '#a9a8a2', materiaal: '#65713f' }, land: { grijs: '#9b9a94', materiaal: '#a39c6c' },
 };
 for (const k in PATROON) kleuren[k].patroon = PATROON[k];
-const GROEP = { riet: 'riet', nokrol: 'rietnok', sokkel: 'steen', stoep: 'steen', vloer: 'erf', trede: 'steen', poot: 'steen', plaatsteen: 'steen', wand: 'leem', deur: 'hout', luik: 'hout', emmer: 'hout', muur: 'steen', vlecht: 'vlecht', doek: 'doek', bed: 'bed' };
+const GROEP = { riet: 'riet', nokrol: 'rietnok', sokkel: 'steen', stoep: 'steen', vloer: 'erf', trede: 'steen', poot: 'steen', plaatsteen: 'steen', wand: 'leem', deur: 'hout', luik: 'hout', emmer: 'hout', muur: 'steen', vlecht: 'vlecht', doek: 'doek', bed: 'bed', blad: 'blad' };
 const groepVan = s => s.groep || (s.rol === 'riet' && s.t === 'paneel' ? 'scherm' : GROEP[s.rol]) || 'hout';
 const lerp = (a, b, t) => a + (b - a) * t, klem = (v, a, b) => Math.max(a, Math.min(b, v)), kopie = o => JSON.parse(JSON.stringify(o));
 const R = 48;   // straal van het eigen gebied (m)
@@ -69,7 +70,7 @@ function maak({ hoogte, midden, zaad = 1 }) {
   function planVan(staat) {
     let p = cache.get(staat); if (p) return p;
     const gebouwen = staat.gebouwen.map(s => N.herstel(s, hoogte));
-    p = { zaad: staat.zaad, wind: staat.wind, jaar: staat.jaar, pad: staat.pad, midden: staat.put, erven: staat.erven.map(e => ({ ...kopie(e) })), gebouwen, hekken: staat.hekken, fase: staat.fase };
+    p = { zaad: staat.zaad, wind: staat.wind, jaar: staat.jaar, pad: staat.pad, midden: staat.put, erven: staat.erven.map(e => ({ ...kopie(e) })), gebouwen, hekken: staat.hekken, fase: staat.fase, later: (staat.later || []).map(s => N.herstel(s, hoogte)) };
     N.tussenruimte(p, { hoogte }); cache.set(staat, p); return p;
   }
 
@@ -78,7 +79,7 @@ function maak({ hoogte, midden, zaad = 1 }) {
   const gewit = (p, g, wit) => p.fase === 3 && (g.soort === 'huis' || g.soort === 'hut') && wit > (g.steen ? .1 : .4) + .5 * (((g.id * 37) % 11) / 11);
   function vlakken(staat, { wit = staat.wit ?? .5, stand } = {}) {
     const p = planVan(staat), out = new Vlakken(), K = s => ({ c: groepVan(s), m: 0 });
-    for (const g of p.gebouwen) { out.data = { id: g.id }; const st = N.stukken(g, { hoogte: p.grond }); if (gewit(p, g, wit)) for (const s of st) if (s.rol === 'muur' || (s.rol === 'wand' && !s.licht)) s.groep = 'kalk'; vul(out, st, K, stand ?? g.stand ?? 99); }
+    for (const g of p.gebouwen) { out.data = { id: g.id }; const st = N.stukken(g, { hoogte: p.grond }); if (gewit(p, g, wit)) for (const s of st) if (s.rol === 'muur' || s.rol === 'wand') s.groep = 'kalk'; vul(out, st, K, stand ?? g.stand ?? 99); }
     for (const e of p.erven) { out.data = { id: 'erf' + e.id }; vul(out, e.stukken || [], K); }
     out.data = { id: null }; vul(out, p.los || [], K);
     grond(p, out); return out.groep;
@@ -93,8 +94,8 @@ function maak({ hoogte, midden, zaad = 1 }) {
       if (e.poort || !p.hekken) { const o = e.poort || vh, q = L.reduce((b, l) => { const d = Math.hypot(l[0] - o[0], l[1] - o[1]); return d < b.d ? { d, l } : b; }, { d: 1e9 }).l; lijn(q, o, .7, 1); lijn(o, vh, .6, 1); } }
     const betreden = (x, z) => { let t = 0; for (const [a, b, w] of L) { const d = Math.hypot(x - a, z - b); if (d < w + 1.2) t = Math.max(t, 1 - vloei(d, w - .35, w + .55)); } if (t < 1) for (const l of lijnen) { const d = N.totLijn(x, z, l.a, l.b)[0]; if (d < l.r + .7) t = Math.max(t, l.w * (1 - vloei(d, l.r - .3, l.r + .6))); }
       if (t < .7) for (const q of E) if (Math.hypot(x - q.c[0], z - q.c[1]) < q.r && N.inVeelhoek(q.e.pts, x, z)) { let d = 9; const P = q.e.pts; for (let i = 0; i < P.length; i++) d = Math.min(d, N.totLijn(x, z, P[i], P[(i + 1) % P.length])[0]); t = Math.max(t, .7 * vloei(d, 0, 1.1)); } return t; };
-    const B = Math.ceil(R + 9), n = 2 * B, y = (x, z) => p.grond(x, z) - .09 * Math.max(0, Math.hypot(x - M[0], z - M[1]) - R - 3) ** 1.3, C = new Map(), pt = (i, j) => { const k = i * 1024 + j; let q = C.get(k); if (!q) { const x = M[0] - B + i / 2, z = M[1] - B + j / 2; C.set(k, q = [x, y(x, z), z, betreden(x, z)]); } return q; };
-    const in_ = (i, j) => Math.hypot(i + .5 - B, j + .5 - B) <= R + 9, fijnC = new Map(), fijn = (i, j) => { const k = i * 512 + j; let f = fijnC.get(k); if (f == null) { f = in_(i, j) && (pt(2 * i, 2 * j)[3] + pt(2 * i + 2, 2 * j)[3] + pt(2 * i, 2 * j + 2)[3] + pt(2 * i + 2, 2 * j + 2)[3] + pt(2 * i + 1, 2 * j + 1)[3] > .02 || p.gebouwen.some(g => Math.hypot(g.x - M[0] + B - i - .5, g.z - M[1] + B - j - .5) < 6.5)); fijnC.set(k, f); } return f; };
+    const B = Math.ceil(R + 14), n = 2 * B, y = (x, z) => { const d = Math.hypot(x - M[0], z - M[1]); return p.grond(x, z) + .3 * vloei(d, R - 5, R + 1) * (1 - vloei(d, R + 6, R + 14)) - .7 * vloei(d, R + 8, R + 14); }, C = new Map(), pt = (i, j) => { const k = i * 1024 + j; let q = C.get(k); if (!q) { const x = M[0] - B + i / 2, z = M[1] - B + j / 2; C.set(k, q = [x, y(x, z), z, betreden(x, z)]); } return q; };
+    const in_ = (i, j) => Math.hypot(i + .5 - B, j + .5 - B) <= R + 14, fijnC = new Map(), fijn = (i, j) => { const k = i * 512 + j; let f = fijnC.get(k); if (f == null) { f = in_(i, j) && (pt(2 * i, 2 * j)[3] + pt(2 * i + 2, 2 * j)[3] + pt(2 * i, 2 * j + 2)[3] + pt(2 * i + 2, 2 * j + 2)[3] + pt(2 * i + 1, 2 * j + 1)[3] > .02 || p.gebouwen.some(g => Math.hypot(g.x - M[0] + B - i - .5, g.z - M[1] + B - j - .5) < 6.5)); fijnC.set(k, f); } return f; };
     const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, (a[3] + b[3]) / 2];
     // een fijn punt halverwege een grove rand volgt die rand, zodat er geen kier ontstaat
     const pf = (i, j) => { if (i % 2 && !(j % 2)) { const a = (i - 1) / 2, b = j / 2; if (!fijn(a, b) || !fijn(a, b - 1)) return mid(pt(i - 1, j), pt(i + 1, j)); } if (j % 2 && !(i % 2)) { const a = i / 2, b = (j - 1) / 2; if (!fijn(a, b) || !fijn(a - 1, b)) return mid(pt(i, j - 1), pt(i, j + 1)); } return pt(i, j); };
@@ -142,6 +143,6 @@ function maak({ hoogte, midden, zaad = 1 }) {
     const e = p.erven[0], g = e && p.gebouwen.find(q => q.id === e.hoofd); if (g) { const P = N.voorDeur(g, 7.5), d = N.naarWereld(g, 0, 0); C.erf = { van: h(P[0] + (d[1] - P[1]) * .3, P[1] - (d[0] - P[0]) * .3, 1.65), naar: h(d[0], d[1], 1.8), fov: 58 }; const o = N.omtrek(g), q = N.naarWereld(g, o.u1 + 3, o.v1 + 1.5), t = N.naarWereld(g, o.u1 - 1.6, 0); C.dichtbij = { van: h(q[0], q[1], 1.6), naar: h(t[0], t[1], 1.5), fov: 55 }; }
     return C; }
   // groei: de eerste n gebouwen; het jongste staat nog in de steigers, met een erf zodra er een huis is
-  function groei(staat, n) { const G = staat.gebouwen.slice().sort((a, b) => a.jaar - b.jaar || a.id - b.id), aan = G.slice(0, n), st = kopie(staat); st.gebouwen = aan.map((g, i) => ({ ...kopie(g), stand: Math.min(g.stand ?? 99, i === n - 1 && n < G.length ? 2.9 : i === n - 2 && n < G.length ? 4.6 : 99) })); st.erven = st.erven.filter(e => aan.some(g => g.erf === e.id)); for (const e of st.erven) if (!aan.some(g => g.id === e.hoofd)) e.hoofd = aan.find(g => g.erf === e.id).id; return st; }
-  return { voorstel, groei, vlakken, binnen: (x, z) => Math.hypot(x - M[0], z - M[1]) < R - 7, bewerk, info, cameras, planVan, midden: M };
+  function groei(staat, n) { const G = staat.gebouwen.slice().sort((a, b) => a.jaar - b.jaar || a.id - b.id), aan = G.slice(0, n), st = kopie(staat); st.gebouwen = aan.map((g, i) => ({ ...kopie(g), stand: Math.min(g.stand ?? 99, i === n - 1 && n < G.length ? 2.9 : i === n - 2 && n < G.length ? 4.6 : 99) })); st.later = G.slice(n).map(kopie); st.erven = st.erven.filter(e => aan.some(g => g.erf === e.id)); for (const e of st.erven) if (!aan.some(g => g.id === e.hoofd)) e.hoofd = aan.find(g => g.erf === e.id).id; return st; }
+  return { voorstel, groei, vlakken, binnen: (x, z) => Math.hypot(x - M[0], z - M[1]) < R - 1, bewerk, info, cameras, planVan, midden: M };
 }
