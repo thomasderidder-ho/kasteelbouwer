@@ -37,18 +37,21 @@ function paneel(geo, s, tot = 1) {
     for (const [p0, p1, q0, q1] of rij) strook(t0, t1, p0, p1, Math.max(p0, q0), Math.max(p1, q1), { b: 1, o: gt.length > 0, l: i === 0 || s.gaten.some(g => Math.abs(g.t1 - t0) < .003), r: i + 2 === ts.length || s.gaten.some(g => Math.abs(g.t0 - t1) < .003) }); }
 }
 // het riet: één gesloten pakket. Buitenhuid, onderkant en een schuin afgesneden rand met een zachte lip.
+const RT = D => D.boven((D.u0 + D.u1) / 2, D.rug ? D.lagen[0] - .03 : D.lagen[0] + .03) - D.onder(0, D.rug ? D.lagen[0] - .03 : D.lagen[0] + .03) - .0;   // dikte van het pakket net onder de bovenrand van een laag
 function dak(geo, s, tot = 1) {
   const { g, dak: D } = s, Y = g.vloer, { c, m } = K(s), uit = [], cs = Math.cos(g.hoek), sn = Math.sin(g.hoek);
   const as = (a, b, st, vast = []) => { const n = Math.max(2, Math.round((b - a) / st)), o = [a, a + .1, b - .1, b]; for (let k = 1; k < n; k++) o.push(lerp(a, b, k / n)); for (const v of vast) o.push(v); return o.filter(v => v >= a && v <= b).sort((p, q) => p - q).filter((v, i, arr) => !i || v - arr[i - 1] > .07 || i === arr.length - 1); };
   const U = as(D.u0, D.u1, .42, [D.u0 + .25, D.u0 + .55, D.nokU0, -g.m.L / 2, g.m.L / 2, D.nokU1]), R = as(0, 1, .075, []), kn = (D.nokV - D.v0) / (D.v1 - D.v0), kB = (g.m.B / 2 + D.nokV) / (D.nokV - D.v0), kC = (g.m.B / 2 - D.nokV) / (D.v1 - D.nokV);   // roosterlijnen precies op de knik boven de wandplaten
-  const met = (k) => [...R.filter(t => Math.abs(t - k) > .03), k].sort((a, b) => a - b), T = [...met(1 - kB).map(t => t * kn), ...met(kC).map(t => kn + t * (1 - kn))].filter((v, i, a) => !i || v - a[i - 1] > 1e-4);
+  const met = (k) => !(k > .02 && k < .98) ? R : [...R.filter(t => Math.abs(t - k) > .03), k].sort((a, b) => a - b), T = [...met(1 - kB).map(t => t * kn), ...met(kC).map(t => kn + t * (1 - kn))].filter((v, i, a) => !i || v - a[i - 1] > 1e-4);
+  // lagen riet: aan elke laagrand twee roosterlijnen vlak bij elkaar, zodat de sprong scherp blijft
+  if (D.lagen) { const w = v => (v - D.v0) / (D.v1 - D.v0), e = .02 / (D.v1 - D.v0); for (const v of D.lagen) { for (let i = T.length - 2; i > 0; i--) if (Math.abs(T[i] - w(v)) < .02) T.splice(i, 1); T.push(w(v) - e, w(v) + e); } T.sort((a, b) => a - b); }
   const W3 = (u, v, y) => [g.x + u * cs - v * sn, Y + y, g.z + u * sn + v * cs];
   const zak = (u) => { const t = (u - D.nokU0) / (D.nokU1 - D.nokU0); return t > 0 && t < 1 ? -.07 * Math.sin(Math.PI * t) : 0; };
   const ruis = (u, v) => .018 * Math.sin(u * 2.3 + g.zaad) * Math.sin(v * 1.9 + g.zaad * .7);
   const boven = [], onder = [];
   U.forEach((u, i) => { const [a, b] = D.rand(u), rb = [], ro = []; const hoekR = (a - D.v0) > .001;
     T.forEach((t, j) => { let v = t < kn ? lerp(a, D.nokV, t / kn) : lerp(D.nokV, b, (t - kn) / (1 - kn)); const ed = Math.min(i, U.length - 1 - i, j, T.length - 1 - j), uu = u;
-      let yb = D.boven(uu, v) + ruis(u, v) + zak(u) * Math.max(0, 1 - Math.abs(v - D.nokV) / 2) - (ed === 0 ? .1 + .04 * Math.sin(u * 5.1 + v * 7.7 + g.zaad) : 0);
+      let yb = D.boven(uu, v) + ruis(u, v) + zak(u) * 1 - (ed === 0 ? .1 + .04 * Math.sin(u * 5.1 + v * 7.7 + g.zaad) : 0);
       // onderkant: iets naar binnen, zodat de rand schuin onder de buitenhuid wijkt
       const uo = Math.max(D.u0 + .17, Math.min(D.u1 - .14, u)), vo = lerp(v, D.nokV, .17 / Math.max(.6, Math.abs((t < kn ? a : b) - D.nokV)) * (Math.abs(v - D.nokV) / Math.abs((t < kn ? a : b) - D.nokV)));
       rb.push(W3(uu, v, yb)); ro.push(W3(uo, vo, D.onder(uo, vo))); });
@@ -63,6 +66,8 @@ function dak(geo, s, tot = 1) {
     // rafels: losse plukken halmen die over de snijrand hangen
     let nx = q[2] - p[2], nz = p[0] - q[0]; const l = Math.hypot(nx, nz) || 1; if (nx * uit_[0] + nz * uit_[2] < 0) { nx = -nx; nz = -nz; } nx /= l; nz /= l; const n = Math.max(1, Math.round(Math.hypot(l, p[1] - q[1]) / .17)), M = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
     for (let k = 0; k < n; k++) { const h = Math.abs(Math.sin((p[0] + k * .37) * 91.7 + p[2] * 47.3)), h2 = Math.abs(Math.sin((p[2] + k * .71) * 63.1 + p[0] * 29.9)), t0 = (k - .15) / n, t1 = (k + 1.15) / n, tm = (k + .2 + .6 * h2) / n, z = .55 + .62 * h, o = (w, d) => [w[0] + nx * d, w[1], w[2] + nz * d], top = [M(p, q, t0), M(p, q, t1)], bo = [M(po, qo, tm - .22 / n), M(po, qo, tm + .22 / n)]; naar(o(top[0], .004), o(top[1], .004), o(M(top[1], bo[1], z), .035 + .03 * h2), o(M(top[0], bo[0], z), .035 + .03 * h2), uit_); } };
+  // losse plukken over de onderrand van elke laag riet
+  if (D.lagen && tot >= 1) for (const v of D.lagen) { const e = .02, zin = D.rug ? -1 : 1; for (let u = D.u0 + .1, k = 0; u < D.u1 - .2; k++) { const h = Math.abs(Math.sin(k * 91.7 + v * 47.3 + g.zaad)), b = .13 + .12 * Math.abs(Math.sin(k * 37.1 + v * 11)), va = v - zin * e * 1.2, vb = v + zin * (.03 + .1 * h), ya = D.boven(u, va) + zak(u) + .012, yb = D.onder(u, vb) + RT(D) + .012 + zak(u); naar(W3(u, va, ya), W3(u + b, va, ya), W3(u + b * .72, vb, yb), W3(u + b * .28, vb, yb), [0, 1, 0]); u += b * (.85 + .9 * h); } }
   for (let i = 0; i < nI; i++) for (let j = 0; j < nJ; j++) { if (!aan(i, j)) continue;
     if (!aan(i - 1, j)) rand(boven[i][j], boven[i][j + 1], onder[i][j], onder[i][j + 1]); if (!aan(i + 1, j)) rand(boven[i + 1][j], boven[i + 1][j + 1], onder[i + 1][j], onder[i + 1][j + 1]);
     if (!aan(i, j - 1)) rand(boven[i][j], boven[i + 1][j], onder[i][j], onder[i + 1][j]); if (!aan(i, j + 1)) rand(boven[i][j + 1], boven[i + 1][j + 1], onder[i][j + 1], onder[i + 1][j + 1]); }
