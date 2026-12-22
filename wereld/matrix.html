@@ -16,7 +16,7 @@
   .deel h3 { margin: 0 0 6px; font: 700 16px 'Alegreya SC', serif; }
   .opt { padding: 6px 8px; border-radius: 6px; margin: 3px 0; cursor: pointer; border-left: 4px solid transparent; }
   .opt.logisch { border-color: var(--ok); } .opt.nadeel { border-color: var(--nad); } .opt.uit { border-color: var(--uit); color: var(--uit); cursor: default; }
-  .opt.gekozen { background: #efe7d6; } .opt b { font-weight: 500; } .opt small { display: block; color: var(--mut); font-size: 13px; } .opt.uit small { color: var(--uit); }
+  .opt.gekozen { background: #efe7d6; } .opt b { font-weight: 500; } .opt small { display: block; overflow-wrap: anywhere; color: var(--mut); font-size: 13px; } .opt.uit small { color: var(--uit); }
   table { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid var(--lijn); border-radius: 10px; overflow: hidden; font-size: 15px; }
   th, td { text-align: left; padding: 6px 10px; border-bottom: 1px solid #eee6d6; vertical-align: top; } th { font-weight: 500; color: var(--mut); background: #fbf8f1; }
   td.sc { font-variant-numeric: tabular-nums; width: 56px; } td .nad { color: var(--nad); font-size: 13px; }
@@ -33,16 +33,22 @@
 <h2>Bouwdelen</h2>
 <div class="leg"><span class="l">logisch</span><span class="n">kan, met een nadeel</span><span class="u">uitgesloten</span></div>
 <div class="delen" id="delen"></div>
+<h2>Mengvormen</h2>
+<p class="uitleg">Naast de hoofdmethode mag een gebouw een tweede methode hebben, telkens op een vaste plaats en met een reden. De hoofdmethode blijft het gros van het dorp. Zonder eigen keuze geldt het advies van de raad als hoofdmethode.</p>
+<div class="delen" id="meng"></div>
+<h2>Uitzonderlijk goed</h2>
+<p class="uitleg">Soms past plek, bouwwijze en functie zo goed samen dat er een eigen, karaktervol gebouw uit ontstaat. Dat blijft zeldzaam: hoogstens twee per dorp, en de raad stelt het voor als kans. Met bron: een echt voorbeeld. Gemarkeerd als nieuw: afgeleid, nog na te kijken.</p>
+<div class="delen" id="tref"></div>
 <h2>Beste combinaties</h2>
 <p class="uitleg">Alle combinaties die kunnen, gerangschikt. Bovenaan staat wat de raad zou aanraden. Een nadeel sluit een keuze niet uit, maar kost iets.</p>
 <table><thead><tr><th>Muur</th><th>Dak</th><th>Afwerking</th><th>Schikking</th><th>Score</th></tr></thead><tbody id="comb"></tbody></table>
 </main>
 <script type="module">
-import { BOUWDELEN, opties, combinaties } from './js/bouwmatrix.js';
-const CTX = [['helling', 'Helling van de bouwgrond'], ['hout', 'Hout'], ['steen', 'Bouwsteen'], ['kalk', 'Kalksteen'], ['riet', 'Riet'], ['klei', 'Klei'], ['lei', 'Leisteen'], ['leem', 'Leem'], ['wind', 'Wind']];
+import { BOUWDELEN, opties, combinaties, mengOpties, treffers } from './js/bouwmatrix.js';
+const CTX = [['helling', 'Helling van de bouwgrond'], ['hout', 'Hout'], ['steen', 'Bouwsteen'], ['kalk', 'Kalksteen'], ['riet', 'Riet'], ['klei', 'Klei'], ['lei', 'Leisteen'], ['leem', 'Leem'], ['wind', 'Wind'], ['tuf', 'Zacht gesteente (tuf, puimsteen)'], ['droog', 'Droogte'], ['kust', 'Kust']];
 const KENT = [['kalk', 'Kalk branden'], ['zadeldak', 'Zadeldak'], ['pannen', 'Pannen bakken'], ['gewelf', 'Gewelf'], ['pigment', 'Pigment (oker)']];
-const VB = { 'Steil, kaal, kalk': { helling: .6, hout: .1, steen: .7, kalk: .7, riet: .1, klei: .3, lei: 0, leem: .3, wind: .7 }, 'Delta met riet': { helling: .05, hout: .3, steen: .15, kalk: .2, riet: .8, klei: .7, lei: 0, leem: .8, wind: .3 },
-  'Bosrijk dal': { helling: .3, hout: .8, steen: .4, kalk: .3, riet: .3, klei: .3, lei: 0, leem: .5, wind: .3 }, 'Leisteenberg': { helling: .5, hout: .4, steen: .8, kalk: .2, riet: .1, klei: .3, lei: .7, leem: .3, wind: .6 }, 'Winderige vlakte': { helling: .1, hout: .2, steen: .6, kalk: .4, riet: .4, klei: .4, lei: 0, leem: .6, wind: .85 } };
+const VB = { 'Steil, kaal, kalk': { tuf: .5, droog: .8, kust: .6,  helling: .6, hout: .1, steen: .7, kalk: .7, riet: .1, klei: .3, lei: 0, leem: .3, wind: .7 }, 'Delta met riet': { tuf: 0, droog: .3, kust: .5,  helling: .05, hout: .3, steen: .15, kalk: .2, riet: .8, klei: .7, lei: 0, leem: .8, wind: .3 },
+  'Bosrijk dal': { tuf: 0, droog: .2, kust: .1,  helling: .3, hout: .8, steen: .4, kalk: .3, riet: .3, klei: .3, lei: 0, leem: .5, wind: .3 }, 'Leisteenberg': { tuf: 0, droog: .4, kust: .2,  helling: .5, hout: .4, steen: .8, kalk: .2, riet: .1, klei: .3, lei: .7, leem: .3, wind: .6 }, 'Winderige vlakte': { tuf: 0, droog: .7, kust: .3,  helling: .1, hout: .2, steen: .6, kalk: .4, riet: .4, klei: .4, lei: 0, leem: .6, wind: .85 } };
 const NAAM = {}; for (const d in BOUWDELEN) for (const o of BOUWDELEN[d]) NAAM[o.id] = o.naam;
 const c = { ...VB['Steil, kaal, kalk'] }, K = new Set(['kalk', 'gewelf']); let keuze = {};
 const $ = id => document.getElementById(id);
@@ -60,6 +66,10 @@ function teken() {
   for (const d of volg) { const op = opties(c, kent, keuze)[d]; if (keuze[d] && op.find(o => o.id === keuze[d])?.status === 'uit') delete keuze[d]; }
   const O = opties(c, kent, keuze);
   $('delen').innerHTML = volg.map(d => `<div class="deel"><h3>${titel[d]}</h3>${O[d].map(o => `<div class="opt ${o.status}${keuze[d] === o.id ? ' gekozen' : ''}" data-d="${d}" data-id="${o.id}"><b>${o.naam}</b><small>${o.reden}</small></div>`).join('')}</div>`).join('');
+  const hoofd = { ...(combinaties(c, kent)[0]?.keuze || {}), ...keuze }, MG = mengOpties(c, kent, hoofd).filter(m => m.status !== 'uit');
+  $('meng').innerHTML = MG.length ? MG.map(m => `<div class="deel"><div class="opt ${m.status}"><b>${m.naam}</b><small>${m.reden}</small><small><i>plaats: ${m.plaats}${m.toets !== '—' ? ' · toets: ' + m.toets : ''}</i></small></div></div>`).join('') : '<p class="uitleg">Geen mengvorm bij deze hoofdmethode.</p>';
+  const TR = treffers(c, kent, keuze);
+  $('tref').innerHTML = TR.length ? TR.map(t => `<div class="deel"><h3>${t.naam}${t.nieuw ? ' <small style="color:var(--nad)">nieuw</small>' : ''}</h3><div class="opt logisch"><b>${t.functie}</b><small>${t.kenmerk}</small><small>Waarom: ${t.waarom}</small><small>Bron: ${t.bron.replace(/(https:\/\/\S+)/, '<a href="$1" target="_blank">$1</a>')}</small></div></div>`).join('') : '<p class="uitleg">Geen treffer op deze plek met deze keuzes.</p>';
   const cs = combinaties(c, kent).filter(x => volg.every(d => !keuze[d] || x.keuze[d] === keuze[d])).slice(0, 12);
   $('comb').innerHTML = cs.length ? cs.map(x => `<tr>${volg.map(d => `<td>${NAAM[x.keuze[d]]}</td>`).join('')}<td class="sc">${(x.score * 100).toFixed(0)}${x.nadelen.length ? `<div class="nad">${x.nadelen.length} nadeel</div>` : ''}</td></tr>`).join('') : '<tr><td colspan="5">Geen combinatie mogelijk met deze plek en kennis.</td></tr>';
 }

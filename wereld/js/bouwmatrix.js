@@ -17,7 +17,7 @@
      variatie(keuze, kans) → zachte variatie per gebouw binnen een keuze (witgraad, ouderdom, dakhelling, randen)
      naarBouwwijze(keuze) → velden voor de wereld (dakvorm, dak, bouw, wit, hellingdorp) zoals bouwwijzeVoor ze geeft */
 
-const GEM = { helling: .2, hout: .35, steen: .6, kalk: .4, riet: .3, klei: .3, lei: 0, leem: .5, wind: .4 };
+const GEM = { helling: .2, hout: .35, steen: .6, kalk: .4, riet: .3, klei: .3, lei: 0, leem: .5, wind: .4, tuf: 0, droog: .5, kust: .3 };   // tuf: zacht, uitgraafbaar gesteente (puimsteen, tufsteen); droog: weinig regen; kust: aandeel kust in de buurt
 const st = (status, reden, score = status === 'logisch' ? .8 : status === 'nadeel' ? .45 : 0) => [status, reden, status === 'nadeel' ? Math.min(score, .45) : status === 'uit' ? 0 : score];   // een nadeel scoort nooit hoger dan .45
 
 export const BOUWDELEN = {
@@ -76,4 +76,74 @@ export function naarBouwwijze(keuze, kans = .5) {
   const v = variatie(keuze, kans);
   return { ...DAKVORM[keuze.dak] || DAKVORM.plat, bouw: keuze.muur === 'houtskelet' ? 'houtskelet' : keuze.muur === 'leem' ? 'leem' : 'steen', wit: v.witgraad, witOud: v.witOud,
     hellingdorp: keuze.schikking === 'terras' && keuze.dak === 'gewelf' && keuze.afwerking === 'kalkwit', schikking: keuze.schikking, afwerking: keuze.afwerking, muur: keuze.muur };
+}
+
+/* Uitzonderlijk goed (Thomas 22 dec): soms past een combinatie van plek, bouwwijze en functie zo goed dat er een karaktervol,
+   eigen gebouw uit ontstaat; dat geeft vernaculaire architectuur haar eigenheid. Elke treffer: functie, waarom, het zichtbare
+   kenmerk, en de bron (een echt voorbeeld) of 'nieuw' (afgeleid in de simulatie, nog na te kijken). Treffers blijven zeldzaam: de
+   voorwaarden zijn streng, en het spel laat er hoogstens twee per dorp toe (de raad stelt ze voor als kans, nooit als plicht). */
+export const FUNCTIES = ['wonen', 'stal', 'opslag', 'kaas', 'wijn', 'vis', 'duiven', 'water', 'dorsen'];
+export const TREFFERS = [
+  { id: 'kraaghut', functie: 'kaas', naam: 'Kraaggewelfhut bij de weide', kenmerk: 'ronde hut van droog gestapelde platte stenen, die naar binnen uitkragen tot een stenen koepel; buiten het dorp bij de zomerweide',
+    waarom: 'geen hout nodig, dikke stenen schil houdt de kaas koel; de herder maakt en bewaart er zijn kaas', bron: 'Kreta, mitato: https://en.wikipedia.org/wiki/Mitato',
+    test: (c, K, k) => c.hout < .25 && (c.steen >= .75 || c.lei >= .4) && c.helling >= .45 && (!k.muur || k.muur === 'raapsteen') },
+  { id: 'duiventil', functie: 'duiven', naam: 'Duiventil met opengewerkte gevel', kenmerk: 'twee lagen; boven een gevel met een geometrisch rasterwerk van platte stenen (driehoeken, ruiten), gewit; bij water en vruchtbaar land',
+    waarom: 'platte stenen laten zich tot een raster stapelen; duiven geven vlees en mest voor de velden, het rasterwerk toont de welvaart', bron: 'Tinos: https://www.visitgreece.gr/en/experiences/architecture/local-architecture/the-dovecotes-of-tinos',
+    test: (c, K, k) => c.lei >= .4 && K.has('kalk') && c.kalk >= .3 },
+  { id: 'kanava', functie: 'wijn', naam: 'Uitgegraven wijnkelder', kenmerk: 'een gewelfde deur in de helling; binnen uitgehouwen ruimtes met persvloer en kuipen in de grond',
+    waarom: 'zacht vulkanisch gesteente is makkelijk uit te graven maar stevig; de kelder blijft het hele jaar koel en vochtig', bron: 'Santorini, kanaves: https://www.greekgastronomyguide.gr/en/item/kanaves-santorini-wine-cellars/',
+    test: (c) => c.tuf >= .4 && c.helling >= .2 },
+  { id: 'regendak', functie: 'water', naam: 'Gewit dak dat regen opvangt', kenmerk: 'platte daken met een lichte helling naar een spuwer; naast elk huis een regenbak met een gewitte kap',
+    waarom: 'waar regen schaars is, is elk dak een opvangvlak; kalk houdt het dak schoon', bron: 'Cycladen: https://www.adfwebmagazine.jp/en/?p=267220',
+    test: (c, K, k) => c.droog >= .6 && K.has('kalk') && (!k.dak || k.dak === 'plat' || k.dak === 'gewelf') },
+  { id: 'veldkegel', functie: 'opslag', naam: 'Kegelschuur van veldsteen', kenmerk: 'ronde stenen schuur met een kegeldak van schuin gelegde platte kalkstenen en een topsteen, alleen in het veld',
+    waarom: 'de stenen komen uit het veld en uit de uitgegraven regenbak; zonder mortel en snel te bouwen', bron: 'Apulië, trullo: https://en.wikipedia.org/wiki/Trullo',
+    test: (c, K, k) => c.steen >= .7 && c.kalk >= .4 && c.hout < .35 && c.helling < .35 },
+  { id: 'dorsrug', functie: 'dorsen', naam: 'Dorsvloer op de winderige rug', kenmerk: 'ronde, met stenen geplaveide vloer met een opstaande rand, op een open rug of half in de helling (wie toekijkt, zit op de helling)',
+    waarom: 'de wind blaast het kaf weg bij het wannen', bron: 'Kreta, alonia: https://explorecrete.com/traditions/alonia',
+    test: (c) => c.wind >= .65 && c.helling >= .15 && c.helling < .5 },
+  { id: 'boothuis', functie: 'vis', naam: 'Vissershuis met botenstalling', kenmerk: 'rij smalle huisjes vlak aan het water: beneden een grote poort voor de boot (winterstalling), boven de woning; felle deuren',
+    waarom: 'de boot staat droog in de winter, de visser woont erboven aan het water', bron: 'Milos, syrmata: https://en.wikipedia.org/wiki/Klima,_Milos',
+    test: (c) => c.kust >= .5 && c.helling >= .3 },
+  { id: 'gewelfstal', functie: 'stal', naam: 'Gewelfde stal onder het voorplein', kenmerk: 'onderaan de helling een tongewelf met een grote boogopening voor de lastdieren; erboven het voorplein en de woning',
+    waarom: 'het gewelf draagt het plein van het hogere huis en blijft koel voor de dieren', bron: 'referentiefoto Thomas 22 dec (gewelvendorp op een helling)',
+    test: (c, K, k) => K.has('gewelf') && c.kalk >= .3 && c.helling >= .35 && (!k.dak || k.dak === 'gewelf') && (!k.schikking || k.schikking === 'terras') },
+  { id: 'rietschuur', functie: 'opslag', naam: 'Graanschuur op stenen poten', kenmerk: 'een smalle schuur met rieten lessenaarsdak op vier of zes stenen poten met platte kapstenen (muizen kunnen er niet langs)',
+    waarom: 'riet en steen liggen bij de hand; het graan blijft droog en buiten bereik van muizen', bron: 'nieuw, naar de hórreo (Galicië, Asturië): algemene kennis, na te kijken', nieuw: true,
+    test: (c, K, k) => c.riet >= .5 && c.steen >= .4 && c.droog < .5 },
+  { id: 'windmuurtuin', functie: 'wonen', naam: 'Tuin in een ronde windmuur', kenmerk: 'een kleine ronde of ovale ommuurde tuin van droge steen tegen de wind, met één boom of moestuin in de luwte',
+    waarom: 'waar de wind alles uitdroogt, maakt een hoge droge muur een eigen klimaat', bron: 'nieuw: afgeleid uit wind + losse steen; vergelijk Lanzarote (zocos), algemene kennis, na te kijken', nieuw: true,
+    test: (c, K, k) => c.wind >= .8 && c.steen >= .5 && c.hout < .3 && c.helling < .3 },
+];
+export function treffers(ctx, kent = [], keuze = {}, functie = null) {
+  const c = ctxVan(ctx), K = new Set(kent);
+  return TREFFERS.filter(t => (!functie || t.functie === functie) && t.test(c, K, keuze)).map(({ test, ...t }) => t);
+}
+
+/* Mengvormen (Thomas 22 dec: "gewelf en plat dak, houtskelet en steen"): naast de hoofdmethode van het dorp (die blijft het gros:
+   geen rommelig dorpsbeeld) mag een gebouw een tweede methode hebben, telkens op een vaste plaats en met een reden.
+   Plaatsen: 'verdieping' (boven elkaar), 'sokkel' (de voet), 'volume' (een ander deel van het huis), 'boven' (bovenop het dak),
+   'functie' (stal, schuur, werkplaats). Constructieve toets: zwaar draagt licht, de spatkracht van een gewelf wordt opgevangen
+   (dikke muur, buurvolume of helling), en waar twee daken samenkomen loopt het water af.
+   bouwkeuze (voor het spel): { hoofd: { muur, dak, afwerking, schikking }, neven: [{ id, deel, plaats }] (hoogstens 2), jaar } */
+export const MENG = [
+  { id: 'houtskelet-boven', deel: 'muur', plaats: 'verdieping', naam: 'Houtskelet op een stenen benedenverdieping', toets: 'zwaar draagt licht: steen onder, licht hout boven',
+    eis: (c, K, h) => !['kalksteen', 'raapsteen'].includes(h.muur) ? st('uit', 'alleen op een stenen benedenverdieping') : c.hout < .3 ? st('uit', 'te weinig recht hout') : st('logisch', 'een lichte verdieping zonder de muur te verzwaren; snel bij te bouwen') },
+  { id: 'steen-onder-hout', deel: 'muur', plaats: 'verdieping', naam: 'Steen boven op houtskelet', toets: 'zwaar op licht', eis: () => st('uit', 'zwaar kan niet op licht rusten') },
+  { id: 'stenen-sokkel', deel: 'muur', plaats: 'sokkel', naam: 'Leem of houtskelet op een stenen sokkel', toets: 'de voet blijft droog',
+    eis: (c, K, h) => !['leem', 'houtskelet'].includes(h.muur) ? st('uit', 'alleen onder leem of houtskelet') : c.steen < .2 ? st('nadeel', 'steen voor de sokkel moet aangevoerd worden') : st('logisch', 'opspattend regenwater en vocht uit de grond raken het leem niet') },
+  { id: 'gewelf-plat', deel: 'dak', plaats: 'volume', naam: 'Gewelf over de hoofdkamer, plat dak over de aanbouw', toets: 'het lagere platte volume stut de voet van het gewelf; het platte dak watert af weg van de gewelfvoet',
+    eis: (c, K, h) => h.dak !== 'gewelf' && h.dak !== 'plat' ? st('uit', 'past bij een dorp van gewelven of platte daken') : !K.has('gewelf') ? st('uit', 'gewelf nog niet gekend') : c.hout < .1 ? st('nadeel', 'ook een klein plat dak vraagt een paar balken') : st('logisch', 'de grote kamer krijgt het gewelf, bijkamers het goedkopere platte dak') },
+  { id: 'gewelf-terras', deel: 'dak', plaats: 'boven', naam: 'Gewelf opgevuld tot een plat terras', toets: 'de vulling over de flanken drukt de spatkracht naar beneden in de dikke muur',
+    eis: (c, K, h) => h.dak !== 'gewelf' ? st('uit', 'alleen op een gewelf') : c.kalk < .3 ? st('nadeel', 'de vulling vraagt een kalklaag om waterdicht te zijn') : st('logisch', 'een vlak terras voor drogen en slapen, en het hogere huis krijgt een voorplein') },
+  { id: 'riet-aanbouw', deel: 'dak', plaats: 'functie', naam: 'Rieten lessenaar over stal of schuur', toets: 'het lichte dak leunt tegen de stenen gevel; de goot ligt aan de buitenkant',
+    eis: (c, K, h) => c.riet < .35 ? st('uit', 'geen riet in de buurt') : h.dak === 'riet' ? st('uit', 'het hoofddak is al riet') : st('logisch', 'een stal of schuur hoeft geen duur dak; riet ligt bij de beek') },
+  { id: 'pannen-loggia', deel: 'dak', plaats: 'volume', naam: 'Pannendak met een plat terras over de loggia', toets: 'het platte deel ligt lager dan de goot van het pannendak',
+    eis: (c, K, h) => h.dak !== 'pannen' ? st('uit', 'alleen bij een dorp van pannendaken') : st('logisch', 'het terras boven de loggia vangt de zon; het pannendak houdt het huis droog') },
+  { id: 'naakt-stal', deel: 'afwerking', plaats: 'functie', naam: 'Stal en schuur ongewit', toets: '—',
+    eis: (c, K, h) => h.afwerking !== 'kalkwit' && h.afwerking !== 'kleur' ? st('uit', 'het dorp wit niet') : st('logisch', 'kalk gaat eerst naar de woningen; stallen blijven in de steen') },
+];
+export function mengOpties(ctx, kent = [], hoofd = {}) {
+  const c = ctxVan(ctx), K = new Set(kent);
+  return MENG.map(m => { const [status, reden] = m.eis(c, K, hoofd); return { id: m.id, deel: m.deel, plaats: m.plaats, naam: m.naam, toets: m.toets, status, reden }; });
 }
