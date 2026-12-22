@@ -87,6 +87,8 @@ export function voor(s, pr, proef = false) {
       else if (kentP && !bw.kan.pannen && ORDE[d] < ORDE.pannen && (s.munten || 0) >= 6) { d = 'pannen'; handel = { pannen: 6 }; } } }
   const vorm = d === 'plat' ? { dakvorm: 'plat', dak: 'aarde' } : d === 'riet' ? { dakvorm: 'zadel', dak: 'riet' } : d === 'leien' ? { dakvorm: 'zadel', dak: 'steen' } : d === 'pannen' ? { dakvorm: 'zadel', dak: 'pannen' } : { dakvorm: 'gewelf', dak: 'steen' };
   const uit = { ...vorm, dakNaam: d, bouw: rg === 1 && bw.muur === 'leem' ? 'houtskelet' : bw.muur, schouw: bw.schouw };
+  if (bw.afwerking) uit.afwerking = bw.afwerking; if (bw.schikking) uit.schikking = bw.schikking;
+  if (pr.soort === 'huis' && s.bouwKeus?.neven?.length) uit.neven = [...s.bouwKeus.neven];   // mengvorm: vast bij het plannen, latere keuzes veranderen dit huis niet
   if (handel) { s.munten -= 6; uit.handel = handel; s.kroniek?.push({ jaar: s.jaar, wat: `Een handelaar brengt ${handel.kalk ? 'kalk' : 'pannen'} voor ${pr.soort === 'kapel' ? 'de kapel' : 'het ' + pr.soort}` }); }
   // rang 3-4: meteen gewit als het dorp kalk kent (of die via handel kwam)
   if (rg >= 3 && (bw.wit || handel?.kalk)) { uit.wit = 1; uit.gewit = s.jaar; }
@@ -147,4 +149,21 @@ export function kiesBouw(s, keuze) {
   const zin = `De raad besluit over het bouwen: ${['muur', 'dak', 'afwerking', 'schikking'].map(d => DEELNAAM[d][keuze[d]].toLowerCase()).join(', ')}`;
   s.kroniek.push({ jaar: s.jaar, wat: zin }); return zin;
 }
+/* naast de hoofdkeuze: hoogstens 2 mengvormen (logisch volgens de matrix) en hoogstens 2 uitzonderlijke gebouwen (treffers) per dorp,
+   als kans, nooit als plicht. Een treffer wordt het eerstvolgende gebouw met die functie. */
+export const TREF_PLAN = { opslag: 'graanschuur', water: 'stortbak', vis: 'visplaats' };
+export function extraVoor(s, keuze) {
+  const ctx = matrixCtx(s), kk = kent(s), al = s.treffers || [];
+  const meng = BM.mengOpties(ctx, kk, keuze).filter(m => m.status === 'logisch' && m.id !== 'gewelf-terras');
+  const tref = al.length >= 2 ? [] : BM.treffers(ctx, kk, keuze).filter(t => TREF_PLAN[t.functie] && !al.some(x => x.id === t.id)).slice(0, 2 - al.length);
+  return { meng, tref };
+}
+export function kiesExtra(s, neven = [], tref = []) {
+  if (!s.bouwKeus) return; s.bouwKeus.neven = neven.slice(0, 2);
+  const maxId = Math.max(0, ...s.projecten.map(p => p.id));
+  for (const id of tref) { const t = BM.treffers(matrixCtx(s), kent(s), s.bouwKeus.combo).find(x => x.id === id); if (!t || (s.treffers || []).length >= 2) continue;
+    (s.treffers ||= []).push({ id, functie: t.functie, plan: TREF_PLAN[t.functie], naam: t.naam, jaar: s.jaar, na: maxId, pr: null }); s.kroniek.push({ jaar: s.jaar, wat: `De raad wil het eens proberen: ${t.naam.toLowerCase()}` }); }
+}
+// bij het plannen: is dit het gebouw voor een gekozen treffer?
+export function trefferVoor(s, pr) { const t = (s.treffers || []).find(x => !x.pr && x.plan === pr.soort && pr.id > x.na); if (!t) return null; t.pr = pr.id; pr.treffer = t.id; return t; }
 export function slaBouwOver(s) { s.bouwLaterJaar = s.jaar; }   // later: volgend jaar komt het weer op tafel

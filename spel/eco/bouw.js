@@ -172,7 +172,8 @@ export function plan(s, soort, cellen, opt = {}) {
 
   if (soort === 'watermolen') { pr.molen = s.ontdekking?.waterrad != null && s.r.water?.[cellen[0]] > .5 ? 'water' : s.ontdekking?.windmolen != null && (s.r.hoogte?.[cellen[0]] ?? 0) > (s.r.hoogte?.[s.c] ?? 0) + .04 ? 'wind' : 'ezel';
     if (pr.molen === 'wind') { pr.nodig = { steen: 6, hout: 5 }; pr.aanwezig = { steen: 0, hout: 0 }; pr.arbeid = 2.4; pr.minDagen = 20; pr.naam = 'Windmolen'; } if (pr.molen === 'water') { pr.nodig = { steen: 8, hout: 6, kalk: 2 }; pr.aanwezig = { steen: 0, hout: 0, kalk: 0 }; pr.arbeid = 3; pr.minDagen = 24; pr.naam = 'Watermolen'; } }   // het waterrad: duur en veel werk
-  if (DAK_BOUW.has(soort)) Object.assign(pr, DB.voor(s, pr, opt.proef));   // bouwwijze van het dorp (dorpsbouw.js)
+  if (DAK_BOUW.has(soort)) Object.assign(pr, DB.voor(s, pr, opt.proef));
+  if (!opt.proef) DB.trefferVoor(s, pr);   // een uitzonderlijk gebouw dat de raad als kans koos   // bouwwijze van het dorp (dorpsbouw.js)
   if (soort === 'huis' && buren.length) pr.buren = buren;
   if (soort === 'huis') { const bo = bovenOp(s, pr.werf); if (bo != null) pr.bovenOp = bo; }
   if (riet) { pr.riet = true; pr.naam = soort === 'omheining' ? 'Rietomheining' : 'Rietwand'; }
