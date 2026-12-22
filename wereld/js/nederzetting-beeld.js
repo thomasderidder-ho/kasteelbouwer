@@ -17,7 +17,7 @@ export function maakNederzetting({ THREE, V, scene, mat, hoogte, kleur }) {
   const weg = id => { const m = per.get(id); if (m) { m.removeFromParent(); m.geometry.dispose(); per.delete(id); } };
   function zet(plan, { stand = () => 99 } = {}) {
     const over = new Set(per.keys()), doe = (id, lijst, st) => { const sl = JSON.stringify([st]); weg(id); over.delete(id); const m = maak(lijst, st); if (m) { m.userData = { kind: 'nederzetting', id }; per.set(id, m); groep.add(m); } };
-    for (const g of plan.gebouwen) doe('g' + g.id, stukken(g, { hoogte }), stand(g));
+    for (const g of plan.gebouwen) doe('g' + g.id, stukken(g, { hoogte: plan.grond || hoogte }), stand(g));
     for (const e of plan.erven) if (e.stukken?.length) doe('e' + e.id, e.stukken, 99);
     if (plan.los?.length) doe('los', plan.los, 99);
     for (const id of over) weg(id);
