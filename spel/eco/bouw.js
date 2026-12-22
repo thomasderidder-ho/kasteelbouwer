@@ -304,8 +304,10 @@ export function nieuweAmbachten(s) {
 }
 
 /* Terraswoning (Thomas 22 dec, Santorini): op de helling staat een huis op hexafstand 2 boven een lager huis, één bouwlaag hoger
-   (2 à 3 niveaus = 2,4-3,6 m). Het dak van het lagere huis is dan het voorplein van het hogere. Geeft het id van het lagere huis, of null. */
+   (2 à 3 niveaus = 2,4-3,6 m), alleen bij steenbouw en een plat of gewelfd dak eronder. Het dak van het lagere huis is dan het voorplein van het hogere. Geeft het id van het lagere huis, of null. */
 export function bovenOp(s, i) {
-  const L = s.r.lev, p = s.projecten.find(q => q.soort === 'huis' && q.werf !== i && s.w.hexDist(i, q.werf) === 2 && L[i] - L[q.werf] >= 2 && L[i] - L[q.werf] <= 3);
+  // alleen in de passende context (Thomas 22 dec: 'geen regel voor elk dorp'): een dorp dat in steen bouwt, en een lager huis met een beloopbaar dak (plat of gewelf)
+  if (DB.dorp(s).muur !== 'steen') return null;
+  const L = s.r.lev, p = s.projecten.find(q => q.soort === 'huis' && (q.dakvorm === 'plat' || q.dakvorm === 'gewelf') && q.werf !== i && s.w.hexDist(i, q.werf) === 2 && L[i] - L[q.werf] >= 2 && L[i] - L[q.werf] <= 3);
   return p ? p.id : null;
 }
