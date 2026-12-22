@@ -6,7 +6,7 @@
 import { MOD, S, LOOP, toeval } from './hellingdorp.js';
 import { gevels } from './hellingdorp-gevel.js';
 const klem = (v, a, b) => Math.max(a, Math.min(b, v)), kans = n => { const s = Math.sin(n * 47.13 + 1.7) * 43758.5453; return s - Math.floor(s); };
-export const STANDEN = { 2: 'Voet, rugmuur en schouw', 3: 'Houtskelet', 4: 'Kap', 5: 'Riet', 10: 'Riet eraf, voorgevel optrekken', 11: 'Muren op hoogte, houten lateien', 12: 'Balken', 13: 'Riet en aarde op de balken', 14: 'Dakrand', 15: 'Eerste laag kalk', 16: 'Af' };
+export const STANDEN = { 2: 'Voet, rugmuur en schouw', 3: 'Houtskelet', 4: 'Kap', 5: 'Riet', 9: 'Kap eraf, rugmuur zakt tot dakhoogte', 10: 'Voorgevel optrekken met die stenen', 11: 'Muren op hoogte, houten lateien', 12: 'Balken', 13: 'Riet en aarde op de balken', 14: 'Dakrand', 15: 'Eerste laag kalk', 16: 'Af' };
 
 // plaatselijke zijde van een voet → roosterlijn: v0 is de kant van het erf, u1 de kop van de travee; m = plaats langs die zijde (m)
 function zijdeVan(g, zijde, m) { const a = g.l / 2 + m / MOD, d = g.b / 2 + m / MOD; if (g.kant === 'v0') return zijde === 'v0' ? { as: 'v', a: g.v0, kant: 1, m: g.u0 + a } : { as: 'u', a: g.u0 + g.l, kant: -1, m: g.v0 + d };

@@ -75,7 +75,7 @@ function wissel(p) { nu.kies = null; nu.stand = null; if (p) tekenLand(); schuiv
 
 /* ---------- tikken en slepen ---------- */
 const straal = new THREE.Raycaster(), pt = new THREE.Vector2();
-function tref(e) { pt.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2); straal.setFromCamera(pt, cam); const h = straal.intersectObjects([...dorp.children, land.children[0]], false)[0]; if (!h) return null; const Q = h.object.userData.vl[Math.floor(h.faceIndex / 2)]; return { p: h.point, id: Q[4]?.id ?? null }; }
+function tref(e) { pt.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2); straal.setFromCamera(pt, cam); const h = straal.intersectObjects([...dorp.children, land.children[0]], false)[0]; if (!h) return null; const Q = h.object.userData.vl[Math.floor(h.faceIndex / 2)]; return { p: h.point, id: Q[4]?.id ?? null, groep: h.object.userData.groep, vlak: Q }; }
 let neer = null; const el = renderer.domElement;
 el.addEventListener('pointerdown', e => { if (!e.isPrimary) { neer = null; return; } neer = { x: e.clientX, y: e.clientY, t: tref(e) }; if (neer.t && nu.kies != null && neer.t.id === nu.kies && !nu.stand) { neer.sleep = true; ctl.enabled = false; } }, true);
 el.addEventListener('pointermove', e => { if (!neer?.sleep || Math.hypot(e.clientX - neer.x, e.clientY - neer.y) < 8) return; const t = tref(e); if (t) { ring.visible = true; ring.position.copy(t.p).y += .15; vuil = true; } });
