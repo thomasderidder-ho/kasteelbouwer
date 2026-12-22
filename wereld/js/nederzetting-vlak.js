@@ -50,7 +50,7 @@ function dak(geo, s, tot = 1) {
   const ruis = (u, v) => .018 * Math.sin(u * 2.3 + g.zaad) * Math.sin(v * 1.9 + g.zaad * .7);
   const boven = [], onder = [];
   U.forEach((u, i) => { const [a, b] = D.rand(u), rb = [], ro = []; const hoekR = (a - D.v0) > .001;
-    T.forEach((t, j) => { let v = t < kn ? lerp(a, D.nokV, t / kn) : lerp(D.nokV, b, (t - kn) / (1 - kn)); const ed = Math.min(i, U.length - 1 - i, j, T.length - 1 - j), uu = u;
+    T.forEach((t, j) => { let v = t < kn ? lerp(a, D.nokV, t / kn) : lerp(D.nokV, b, (t - kn) / (1 - kn)); const ed = Math.min(D.naad?.[0] ? 9 : i, D.naad?.[1] ? 9 : U.length - 1 - i, j, T.length - 1 - j), uu = u;
       let yb = D.boven(uu, v) + ruis(u, v) + zak(u) * 1 - (ed === 0 ? .1 + .04 * Math.sin(u * 5.1 + v * 7.7 + g.zaad) : 0);
       // onderkant: iets naar binnen, zodat de rand schuin onder de buitenhuid wijkt
       const uo = Math.max(D.u0 + .17, Math.min(D.u1 - .14, u)), vo = lerp(v, D.nokV, .17 / Math.max(.6, Math.abs((t < kn ? a : b) - D.nokV)) * (Math.abs(v - D.nokV) / Math.abs((t < kn ? a : b) - D.nokV)));

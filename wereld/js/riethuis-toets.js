@@ -6,7 +6,7 @@ const lerp = (a, b, t) => a + (b - a) * t, op = (L, t) => { if (t <= L[0][0]) re
 export function toetsHuis(g, { peil }) {
   const st = rietHuis(g, { peil }), D = dakVan(g), Y = g.vloer, fout = [], c = Math.cos(g.hoek), s_ = Math.sin(g.hoek), lok = (x, z) => { const dx = x - g.x, dz = z - g.z; return [dx * c + dz * s_, -dx * s_ + dz * c]; };
   // alles in huisassen: elk onderdeel wordt een wolk punten en een binnen-test
-  const daken = [D, D.ext].filter(Boolean), V = st.map(s => {
+  const daken = [...D.stukken(D), D.ext].filter(Boolean), V = st.map(s => {
     if (s.t === 'balk') { const [a, b] = [s.a, s.b].map(p => { const [u, v] = lok(p[0], p[2]); return [u, v, p[1] - Y]; }), d = b.map((w, i) => w - a[i]), l = Math.hypot(...d), f = d.map(w => w / l), pts = []; for (let k = 0; k <= 10; k++) pts.push(a.map((w, i) => w + d[i] * k / 10)); if (Math.abs(f[2]) < .9) for (const e of [-s.h / 2, s.h / 2]) for (let k = 0; k <= 10; k += 2) pts.push([a[0] + d[0] * k / 10, a[1] + d[1] * k / 10, a[2] + d[2] * k / 10 + e]);
       return { s, pts, in_: (p, m) => { const w = p.map((q, i) => q - a[i]), t = w[0] * f[0] + w[1] * f[1] + w[2] * f[2]; if (t < -m || t > l + m) return false; const r = Math.hypot(w[0] - f[0] * t, w[1] - f[1] * t, w[2] - f[2] * t); return r < Math.max(Math.min(s.w, s.h) / 2, Math.hypot(s.w, s.h) * .42) + m; } }; }
     if (s.t === 'paneel') { const a = lok(...s.a), b = lok(...s.b), l = Math.hypot(b[0] - a[0], b[1] - a[1]), f = [(b[0] - a[0]) / l, (b[1] - a[1]) / l], pts = []; for (let k = 0; k <= 12; k++) for (let j = 0; j <= 6; j++) { const t = l * k / 12, y0 = op(s.onder, t), y1 = op(s.boven, t); pts.push([a[0] + f[0] * t, a[1] + f[1] * t, lerp(y0, y1, j / 6) - Y]); }
