@@ -62,7 +62,7 @@ export function maakPlan({ hoogte, midden, seed = 1, breed = 96, diep = 76, vari
     const mk = st.kav.findIndex(p => p.u1 > cu);
     const een = (p, buur) => { let v = Math.round(doel((p.u0 + p.u1) / 2)); if (buur != null) v = p.trap || p.kloof || st.kav[p.i - 1]?.kloof || st.kav[p.i + 1]?.kloof ? buur : klem(v, buur - 2, buur + 2);
       if (vorig) { let lo = -1e9, hi = 1e9; for (let u = p.u0; u < p.u1; u++) { const w = vorig[u]; if (r > 0) { lo = Math.max(lo, w + pMin(k - 1)); hi = Math.min(hi, w + pMax(k - 1)); } else { lo = Math.max(lo, w - pMax(k)); hi = Math.min(hi, w - pMin(k)); } } v = klem(v, Math.min(lo, hi), Math.max(lo, hi)); if (buur != null && Math.abs(v - buur) > 3) v = buur + Math.sign(v - buur) * 3; }
-      p.v0 = v; p.breed = sn ? (k ? 4 : 5) : p.trap && buur != null ? 4 : R.kies([3, 3, 4, 4]); return v; };
+      p.v0 = v; p.breed = sn ? sn.breed(k, p) : p.trap && buur != null ? 4 : R.kies([3, 3, 4, 4]); return v; };
     vv = null; for (let i = mk; i < st.kav.length; i++) vv = een(st.kav[i], vv); vv = st.kav[mk].v0; for (let i = mk - 1; i >= 0; i--) vv = een(st.kav[i], vv);
     for (let i = 1; i < st.kav.length; i++) { const A = st.kav[i - 1], B = st.kav[i], d = B.v0 - A.v0; if (d > 0) A.breed = Math.max(A.breed, d + 2); else if (d < 0) B.breed = Math.max(B.breed, 2 - d); }   // stukken steeg overlappen minstens 1 m
     for (const p of st.kav) for (let u = p.u0; u < p.u1; u++) v0[u] = p.v0;
@@ -77,8 +77,9 @@ export function maakPlan({ hoogte, midden, seed = 1, breed = 96, diep = 76, vari
     // grenzen: een trap naar een strook die al een peil heeft, mag niet steiler dan RMAX per module
     const lo = K.map(() => -1e9), hi = K.map(() => 1e9), L = K.map(p => { let s = 0; for (let u = p.u0; u < p.u1; u++) s += g(u, p.v0 + (sn ? 6 : p.breed / 2)); return lerp(T, s / (p.u1 - p.u0), .7); });
     const treden = t => { let top = 1e9; for (let u = t.u0; u < t.u1; u++) top = Math.min(top, lijn.get(t.k + 1)[u]); return top - t.v0 - t.breed + 1; };
-    if (k > 0) for (const t of stroken.get(k - 1).kav) if (t.trap) { const um = Math.floor((t.u0 + t.u1) / 2), i = K.findIndex(p => p.u0 <= um && p.u1 > um); if (i >= 0) { hi[i] = Math.min(hi[i], t.peil + RMAX * treden(t)); lo[i] = Math.max(lo[i], t.peil + 1); } }
-    if (k < 0) K.forEach((t, i) => { if (t.trap) { const um = Math.floor((t.u0 + t.u1) / 2), q2 = peil.get(k + 1)[um]; lo[i] = Math.max(lo[i], q2 - RMAX * treden(t)); hi[i] = Math.min(hi[i], q2 - 1); } });
+    const stijg = t => sn ? Math.min(4.2, RMAX * treden(t)) : RMAX * treden(t);   // een trap met luie treden op een strook van 8 m overbrugt hoogstens 4,2 m
+    if (k > 0) for (const t of stroken.get(k - 1).kav) if (t.trap) { const um = Math.floor((t.u0 + t.u1) / 2), i = K.findIndex(p => p.u0 <= um && p.u1 > um); if (i >= 0) { hi[i] = Math.min(hi[i], t.peil + stijg(t)); lo[i] = Math.max(lo[i], t.peil + 1); } }
+    if (k < 0) K.forEach((t, i) => { if (t.trap) { const um = Math.floor((t.u0 + t.u1) / 2), q2 = peil.get(k + 1)[um]; lo[i] = Math.max(lo[i], q2 - stijg(t)); hi[i] = Math.min(hi[i], q2 - 1); } });
     for (let n = 0; n < 60; n++) { for (let i = 1; i < K.length; i++) { const m = K[i].trap ? 0 : .8, d = L[i] - L[i - 1]; if (Math.abs(d) > m) { const c2 = (Math.abs(d) - m) / 2 * Math.sign(d); L[i] -= c2; L[i - 1] += c2; } } for (let i = 0; i < K.length; i++) L[i] = klem(L[i], lo[i], hi[i]); }
     K.forEach((p, i) => { p.peil = (p.trap || p.kloof) && i ? K[i - 1].peil : Math.min(rond(L[i], TREDE), hi[i] < 1e8 ? Math.floor(hi[i] / TREDE + 1e-6) * TREDE : 1e9); for (let u = p.u0; u < p.u1; u++) P[u] = p.peil; });
     for (let i = 1; i < st.kav.length; i++) { const A = st.kav[i - 1], B = st.kav[i], d = Math.round((B.peil - A.peil) / TREDE); if (!d) continue; const n = Math.abs(d) - 1;

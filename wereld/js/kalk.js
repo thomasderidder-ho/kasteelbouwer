@@ -16,7 +16,7 @@ export function kalkMee(G, D) { if (!D.witVan) return G; const { nu, nv } = D.pl
   for (const k of ['massa', 'keermuur', 'boogsteen']) for (const Q of G[k] || []) { const o = Q[4]; if (!o || Q[0][3] == null) continue;
     if (huis.has(o.id)) { if (k !== 'massa') { const w = huis.get(o.id).w; if (w > .05 && k === 'keermuur') o.wit = w; } continue; }   // de wang van de buitentrap
     const naam = String(o.id ?? ''), erf = naam.startsWith('erf') ? +naam.slice(3) : null; if (erf == null && !/^(as|pad)/.test(naam)) continue; if (k === 'boogsteen') continue;
-    if (!o.rand && !(o.y1 - o.y0 < LAAG)) continue;
+    if (!o.rand && (erf == null || !(o.y1 - o.y0 < LAAG))) continue;   // de keermuur onder een pad blijft steen, ook waar ze laag is
     const [a, b, c, d] = Q, e = [c[3] - a[3], c[1] - a[1], c[4] - a[4]], f = [d[3] - b[3], d[1] - b[1], d[4] - b[4]], n = [e[1] * f[2] - e[2] * f[1], e[2] * f[0] - e[0] * f[2], e[0] * f[1] - e[1] * f[0]], l = Math.hypot(...n) || 1, m = [0, 1, 2, 3].reduce((s, i) => [s[0] + Q[i][3] / 4, s[1] + Q[i][4] / 4], [0, 0]), plat = Math.abs(n[1]) / l > .6;
     const uit = s => ix(m[0] + n[0] / l * s * .8, m[1] + n[2] / l * s * .8), zijde = i => D.soort[i] === S.HOF || D.soort[i] === S.SOKKEL ? D.huis[i] >= 0 ? huis.get(D.huis[i])?.g.erf ?? D.huis[i] : null : null, i = uit(1), kijkt = plat ? null : zijde(i), grond = D.niv[i];
     const wie = [...new Set([kijkt ?? erf, ...(plat ? [erf, ...[[1, 0], [-1, 0], [0, 1], [0, -1]].map(([x, y]) => zijde(ix(m[0] + x, m[1] + y)))] : [])])].filter(q => q != null);
