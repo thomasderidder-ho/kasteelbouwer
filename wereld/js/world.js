@@ -1948,10 +1948,11 @@ export function spelLaag(w) { return { weg: new Uint8Array(w.N), oversteek: new 
 export function applySpelLaag(w, L) {
   const N = w.N, changed = [];
   if (!w.kindNat) w.kindNat = Uint8Array.from(w.kind);
+  if (!w.hm0) { w.hm0 = Float32Array.from(w.hm); w.leveled0 = Uint8Array.from(w.leveled); }   // om gelijkgemaakte grond terug te zetten als het gebruik verdwijnt
   if (!w.fields) w.fields = []; if (!w.bridges) w.bridges = [];
   w.gebruik = Uint8Array.from(L.gebruik);
   if (L.verkeer) { w.verkeer = Float32Array.from(L.verkeer); w.verkeerV = (w.verkeerV || 0) + 1; }   // vertrapt gras: de weergave leest het zelf
-  const KG = { 1: K.AKKER, 2: K.TUIN, 3: K.BOOMGAARD, 4: K.WEIDE, 8: K.TERRAS };
+  const KG = { 1: K.AKKER, 2: K.TUIN, 3: K.BOOMGAARD, 4: K.WEIDE, 8: K.TERRAS, 10: K.HUIS, 11: K.HOF };   // 10 grond onder en tegen een gebouw, 11 erf/hof: aangestampt of geplaveid tot tegen de gevel (samenhang, Thomas 22 dec)
   w.fields = w.fields.filter(f => !f.spel); w.bridges = w.bridges.filter(b => !b.spel);
   for (let i = 0; i < N; i++) {
     const was = w.kind[i], nat = w.kindNat[i];
@@ -1959,7 +1960,8 @@ export function applySpelLaag(w, L) {
     let k = nat;
     if (KG[L.gebruik[i]] !== undefined && nat !== K.RIVIER) k = KG[L.gebruik[i]];
     if (L.weg[i] && nat !== K.RIVIER) { k = K.PAD; w.path[i] = Math.max(w.path[i], [0, 3, 10, 14][L.weg[i]]); w.paved[i] = L.weg[i] >= 2 ? 1 : 0; if (L.weg[i] === 3) w.route[i] = 1; }
-    if (k === K.TUIN || k === K.TERRAS) { w.leveled[i] = 1; w.hm[i] = w.lev[i] * LEVEL + .6; }
+    if (k === K.TUIN || k === K.TERRAS || k === K.HUIS || k === K.HOF) { w.leveled[i] = 1; w.hm[i] = w.lev[i] * LEVEL + .6; }
+    else if (w.leveled[i] && !w.leveled0[i]) { w.leveled[i] = 0; w.hm[i] = w.hm0[i]; }
     w.kind[i] = k; if (k !== was) changed.push(i);
   }
   // velden: samenhangende stukken van hetzelfde gebruik, voren langs de hoogtelijn

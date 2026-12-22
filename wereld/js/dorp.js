@@ -5,7 +5,7 @@
    Een huis neemt zijn cel en de 6 buurcellen in (5,8 × 4,7 m op cellen van 3 m): 'aansluiten' = twee huizen op 2 cellen afstand. */
 import { maakWereldBeeld } from './beeld.js';
 import { spelLaag, applySpelLaag, K, resourceMap } from './world.js';
-import { bouwwijze, bouwwijzeVoor, DAKEN } from './bouwwijze.js';
+import { bouwwijze, bouwwijzeVoor, dorpThema, DAKEN } from './bouwwijze.js';
 
 const q = new URLSearchParams(location.search);
 let seed = +(q.get('seed') || 12);
@@ -53,6 +53,11 @@ const GROEPEN = [
     { id: 'jaren', prim: 1, label: 'Jaren dat het dorp bestaat', min: 0, max: 40, step: 1, waarde: 14, fmt: v => `${v} jaar` },
     { id: 'boeren', prim: 1, label: 'Boeren en herders', min: 0, max: 1, step: .05, waarde: .35, fmt: pct },
     { id: 'ambacht', label: 'Ambachtslui (de rest: dagloners)', min: 0, max: 1, step: .05, waarde: .45, fmt: pct },
+  ] },
+  { naam: 'Samenhang', open: true, uitleg: 'Eén dorp, één organisme (Thomas 22 dec): de grond loopt aangestampt of geplaveid tot tegen de gevels, en alle delen delen één thema (steen, wit, plint, muurkruin, bestrating).', sch: [
+    { id: 'grond', prim: 1, label: 'Grond tot tegen de gevel (erf, hof)', min: 0, max: 1, step: 1, waarde: 1, fmt: aanuit },
+    { id: 'thema', prim: 1, label: 'Eén dorpsthema voor alle delen', min: 0, max: 1, step: 1, waarde: 1, fmt: aanuit },
+    { id: 'verbind', prim: 1, label: 'Restruimte verbinden (muren, poorten, trappen)', min: 0, max: 1, step: 1, waarde: 1, fmt: aanuit },
   ] },
   { naam: 'Bouwwijze', open: true, uitleg: 'Eén methode voor het gros van de huizen, uit de grondstoffen en wat men kent. Afwijken met een reden: de oudste huizen hebben nog de vorige techniek, de nieuwste al de volgende; stal en afdak zijn eenvoudiger; in de kern wordt meer gewit.', sch: [
     { id: 'dak', prim: 1, label: 'Dak van het gros', min: 0, max: 5, step: 1, waarde: 0, fmt: v => ['volgens het eiland', 'plat (aarde)', 'zadeldak riet', 'zadeldak leien', 'zadeldak pannen', 'tongewelf'][+v] },
@@ -207,12 +212,39 @@ function groei(nieuwBeeld) {
   const kernH = huizen.filter(h => h.zone === 'kern').sort((a, b) => dP[a.cel] - dP[b.cel]);
   for (let k = 0; k < Math.min(P('gaanderij'), kernH.length); k++) { const h = kernH[k * 3] || kernH[k]; if (!h) break; const fx = Math.sin(h.hoek), fz = -Math.cos(h.hoek), x = cx(h.cel) + fx * 4.2, z = cz(h.cel) + fz * 4.2, ux = Math.cos(h.hoek) * 4.6, uz = Math.sin(h.hoek) * 4.6;
     extra.push({ id: 3100 + k, soort: 'gaanderij', lijn: [[x - ux, z - uz], [x + ux, z + uz]], cel: h.cel, plein: boom, fase: 'klaar', wit: h.wit > .5 ? 1 : 0 }); }
+  // samenhang 1: de grond onder en tegen de gebouwen en de erven en hoven ertussen is aangestampt (vertrapt): geen gras tot tegen de
+  // gevel. Via het verkeer en niet als gelijkgemaakte cel, zodat de grond de helling blijft volgen (geen zeshoekige plateaus).
+  // In de kern ook elke vrije cel die aan twee of meer bebouwde cellen grenst (de ruimte tussen de huizen wordt hof of steeg).
+  if (P('grond')) { const vrijG = c => inU[c] && !plein.has(c) && !L.weg[c] && W.kindNat[c] !== K.ZEE && W.kindNat[c] !== K.RIVIER && !W.kloof?.[c] && !W.cliff?.[c];
+    for (const h of huizen) for (const c of [h.cel, ...nb[h.cel]]) if (vrijG(c)) L.verkeer[c] = Math.max(L.verkeer[c], c === h.cel ? 1 : h.zone === 'kern' ? .985 : .975);
+    const r2 = c => [...new Set(nb[c].flatMap(j => nb[j]))].filter(j => j !== c && !nb[c].includes(j));
+    for (const h of huizen) for (const c of r2(h.cel)) if (vrijG(c)) L.verkeer[c] = Math.max(L.verkeer[c], h.zone === 'kern' ? .97 : .93);   // een stoep rondom: de grond loopt door tot tegen de gevel
+    for (const h of huizen) { if (h.zone === 'rand') for (const c of h.erf || []) if (vrijG(c)) L.verkeer[c] = Math.max(L.verkeer[c], .8); }
+    for (let c = 0; c < N; c++) if (vrijG(c) && L.verkeer[c] < .5 && dP[c] <= Math.max(3, ...huizen.filter(h => h.zone === 'kern').map(h => dP[h.cel])) + 1 && nb[c].filter(j => L.verkeer[j] >= .97).length >= 2) L.verkeer[c] = .97; }
   applySpelLaag(W, L);
   // bomen: weg van huizen, plein, paden en terrassen; op de erven blijft een deel staan (een boom op het erf)
   if (!W.bomen0) W.bomen0 = W.trees.slice();
-  W.trees = W.bomen0.filter((t, k) => { const c = B.celOp(t.x, t.z); if (c < 0) return true; if (bezet[c] === 1 || plein.has(c) || L.weg[c] || L.gebruik[c] || terrVrij.has(c)) return false; if (erfV[c]) return ((k * 2654435761) >>> 0) % 3 === 0; return true; });
-  B.herbouwCellen(); B.groei?.verfris?.(); if (brug || W._brugDorp) { B.herbouw(['bruggen']); W._brugDorp = brug; }   // een brug over de kloof (en weg als ze niet meer nodig is)
+  W.trees = W.bomen0.filter((t, k) => { const c = B.celOp(t.x, t.z); if (c < 0) return true; if (bezet[c] === 1 || plein.has(c) || L.weg[c] || L.gebruik[c] || terrVrij.has(c) || L.verkeer[c] >= .96) return false; if (erfV[c]) return ((k * 2654435761) >>> 0) % 3 === 0; return true; });
+  B.herbouwCellen(); B.groei?.verfris?.(); B.herbouw(['props']); if (brug || W._brugDorp) { B.herbouw(['bruggen']); W._brugDorp = brug; }   // een brug over de kloof (en weg als ze niet meer nodig is)
+  // samenhang 2: één dorpsthema (steen van het dorp, wit, plint, kruin, hoeken, grond) voor woningen, publieke gebouwen en muren
+  B.bouwplaats.thema(P('thema') ? dorpThema(BW, { geo: W.geo[boom], kalk: gem(RM.kalk), seed, wit: P('wit') > .05 ? null : 0 }) : null);
   B.bouwplaats.zet([...huizen, ...extra]);
+  // samenhang 3: verbinden. Tussen twee kernhuizen die elkaar net niet raken, sluit een tuinmuur de restruimte af (met een poort
+  // als ze lang is), zodat huizen en hoven één doorlopende wand vormen. Paden, het plein en voordeuren blijven vrij.
+  if (P('verbind')) { const muren = [], vols = new Map(huizen.map(h => [h.id, B.bouwplaats.plan(h.id) || []]));
+    const hoeken = h => (vols.get(h.id) || []).flatMap(v => { const ca = Math.cos(v.an), sa = Math.sin(v.an); return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b2]) => [v.mx + a * v.fw / 2 * ca - b2 * v.fd / 2 * sa, v.mz + a * v.fw / 2 * sa + b2 * v.fd / 2 * ca]); });
+    const binnen = (x, z) => huizen.some(h => (vols.get(h.id) || []).some(v => { const dx = x - v.mx, dz = z - v.mz, ca = Math.cos(v.an), sa = Math.sin(v.an); return Math.abs(dx * ca + dz * sa) < v.fw / 2 + .3 && Math.abs(-dx * sa + dz * ca) < v.fd / 2 + .3; }));
+    const voor = h => [cx(h.cel) + Math.sin(h.hoek) * 4.5, cz(h.cel) - Math.cos(h.hoek) * 4.5];
+    const kern = huizen.filter(h => h.zone === 'kern'), vrijLijn = (A, Bp) => { for (let t = .15; t < .9; t += .14) { const x = A[0] + (Bp[0] - A[0]) * t, z = A[1] + (Bp[1] - A[1]) * t, c = B.celOp(x, z);
+        if (c < 0 || L.weg[c] || plein.has(c) || binnen(x, z) || GEUL[c]) return false; } return true; };
+    for (let a = 0; a < kern.length; a++) for (let b2 = a + 1; b2 < kern.length; b2++) { const h1 = kern[a], h2 = kern[b2]; if (d3(h1.cel, h2.cel) > 4.2) continue;
+      let best = null, bd = 1e9; for (const A of hoeken(h1)) for (const Bp of hoeken(h2)) { const d = Math.hypot(A[0] - Bp[0], A[1] - Bp[1]); if (d > 1.2 && d < 7.5 && d < bd) { bd = d; best = [A, Bp]; } }
+      if (!best || !vrijLijn(...best)) continue;
+      if ([h1, h2].some(h => { const [fx, fz] = voor(h); return Math.hypot(fx - (best[0][0] + best[1][0]) / 2, fz - (best[0][1] + best[1][1]) / 2) < 2.2; })) continue;   // niet voor een voordeur
+      const [A, Bp] = best, Lm = bd, ux = (Bp[0] - A[0]) / Lm, uz = (Bp[1] - A[1]) / Lm;
+      if (Lm > 4.2) { const m0 = Lm / 2 - .7, m1 = Lm / 2 + .7; muren.push([A, [A[0] + ux * m0, A[1] + uz * m0]], [[A[0] + ux * m1, A[1] + uz * m1], Bp]); }   // een poort in het midden
+      else muren.push([A, Bp]); }
+    if (muren.length) B.bouwplaats.zet([...huizen, ...extra, ...muren.map((l, k) => ({ id: 3500 + k, soort: 'tuinmuur', lijn: l, fase: 'klaar', voortgang: 1 }))]); }
   B.dorpsboom.zet({ cel: boom, geplant: 0, leeftijd: 35 });
   B.versiering?.zet(['bank', 'kruiken'], { centrum: boom });
   midden = [cx(boom), cz(boom)]; if (nieuwBeeld) kijk(.6);

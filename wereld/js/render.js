@@ -34,6 +34,9 @@ export const U = {
   uKen: { value: null }, uKenOn: { value: 0 }, uKenKleur: { value: .5 },
   // het spel op de grond: R verkeer (vertrapt gras, 0..1), G nat rond een bron (blijft groen, ook in de zomer), B vers werk dat verweert (ingreep.jaar)
   uSpel: { value: null }, uSpelOn: { value: 0 }, uZomerDroog: { value: 0 },
+  // de grond van het dorp (samenhang): waar het verkeer ≥ .9 is (gewone paden blijven daaronder), is de grond tegen en tussen de gebouwen aangestampt of geplaveid in de
+  // kleur van het dorpsthema (bestrating); wit gekalkte voegen als het dorp kalkt
+  uErfKl: { value: new THREE.Color(.62, .55, .45) }, uErfVoeg: { value: 0 }, uErfSteen: { value: 1 },
   // droogte 0..1: de grond verdort en barst open (klei en aarde, uSpel A = barstgevoeligheid per cel); uOuder = extra ouderdom (generaties) voor de verwering
   uDroog: { value: 0 }, uOuder: { value: 0 },
   // uitsnede (proefscène): alleen wat binnen x0..x1, z0..z1 ligt wordt getekend
@@ -93,7 +96,7 @@ const int BVOLG[8] = int[8](1, 4, 2, 0, 3, 5, 7, 6); const int BBRAAK[3] = int[3
 const float BHGRAS[8] = float[8](1., 1., 1., 1., 1., .15, .4, 1.); const float BHPHRY[8] = float[8](.6, .35, .3, .7, .4, 1., 1., 1.);
 uniform sampler2D uWeer; uniform vec2 uWeerMap; uniform float uWeerOn, uFrost;
 uniform sampler2D uKen; uniform float uKenOn, uKenKleur;
-uniform sampler2D uEros; uniform float uErosOn; uniform float uVolum, uVolumD, uTrans; uniform mat4 uSchMat; uniform sampler2D uSpel; uniform float uSpelOn, uDroog, uOuder, uKlemOn; uniform vec4 uKlem;
+uniform sampler2D uEros; uniform float uErosOn; uniform float uVolum, uVolumD, uTrans; uniform mat4 uSchMat; uniform vec3 uErfKl; uniform float uErfVoeg, uErfSteen; uniform sampler2D uSpel; uniform float uSpelOn, uDroog, uOuder, uKlemOn; uniform vec4 uKlem;
 uniform float uMist, uMistTop, uMistBank; uniform vec3 uMistCol; uniform vec4 uRook; uniform float uRookY; uniform sampler2D uMistMap;
 float gAge = 1.; float gOcc = 1.;
 float h21(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p+45.32); return fract(p.x*p.y); }
@@ -468,6 +471,12 @@ vec3 spelLaag(vec3 c, vec3 p, vec3 n, float m){
   float vt = sp.r * up, kaal = smoothstep(.3, .7, vt + (nz - .5) * .5);
   c = mix(c, c * vec3(1.08, 1., .76) + vec3(.04, .03, 0.), smoothstep(.04, .3, vt) * .7);
   c = mix(c, vec3(.55, .46, .35) * (.85 + .3 * vn(p.xz * 3.3)), kaal * .92);
+  // dorpsgrond: een rafelige rand (ruis), binnenin vlakken van aangestampte grond of platte stenen met lichte voegen
+  float erf = smoothstep(.86, .93, sp.r + (nz - .5) * .06) * up;
+  if (erf > .001) { vec2 q = p.xz * vec2(.8, 1.15); q.x += floor(q.y) * .5 + vn(vec2(floor(q.y) * 3.1, 7.)) * .7; vec2 f = fract(q) - .5; f += (vec2(vn(q * 2.3), vn(q.yx * 2.3)) - .5) * .12;   // platte stenen in verspringende rijen, ongelijk
+    float voeg = smoothstep(.41, .49, max(abs(f.x), abs(f.y)));
+    vec3 ek = uErfKl * (.9 + .2 * vn(floor(q) * 1.7)); ek = mix(ek, mix(ek * .8, vec3(.9, .89, .86), uErfVoeg), voeg * .55 * step(.001, uErfVoeg + uErfSteen));
+    c = mix(c, ek, erf * .96); }
   return c;
 }
 `;
@@ -3069,6 +3078,7 @@ export function buildProps(w, terr, R, mobile) {
     for (let d = 1; d <= 9 && fr.length; d++) { const nx = []; for (const c of fr) for (const j of w.nb[c]) if (vd[j] > d) { vd[j] = d; nx.push(j); } fr = nx; } }
   for (let i = 0; i < w.N; i++) {
     if (w.uitsnede && !w.uitsnede[i]) continue;   // proefscène: alleen binnen de uitsnede
+    if (w.verkeer && w.verkeer[i] >= .9) continue;   // dorpsgrond (stoep, hof): aangestampt of geplaveid, geen kussens of pollen
     const k = w.kind[i], x0 = w.cx(i), z0 = w.cz(i), top = terr.top[i];
     if (vd[i] <= 6 && k !== K.BEDDING && k !== K.STRAND && R() < .85 - vd[i] * .08) { if (k === K.NAT || k === K.WEIDE) { /* enkel gras */ } else continue; }
     const put = (t, n, col, s0, s1) => { for (let q = 0; q < n; q++) { if (R() > dens) continue; const x = x0 + (R() - .5) * 2.6, z = z0 + (R() - .5) * 2.6; per[t].push({ x, z, y: terrainY(w, terr, x, z), col, s: s0 + R() * (s1 - s0), cell: i }); } };

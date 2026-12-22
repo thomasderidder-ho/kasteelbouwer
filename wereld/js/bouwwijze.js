@@ -39,3 +39,22 @@ export function bouwwijzeVoor(bw, { soort = 'huis', ouderdom = .5, zone = 'kern'
   // gewit is gewit: kleine verschillen in ouderdom van de kalklaag, geen lappendeken van half en niet
   return { ...VORM[d], hellingdorp: !!bw.hellingdorp, wit: gewit ? .78 + kans * .22 : kans * .12, bouw: bw.muur, dakNaam: d };
 }
+
+/* Dorpsthema (samenhang, Thomas 22 dec: "1 organisme, eindeloze variatie op hetzelfde thema"): één keer per dorp afgeleid uit de
+   bouwwijze en de plek, en gedeeld door alle delen: woningen, publieke gebouwen, tuin- en erfmuren, keermuren, trappen, de grond.
+   Variatie per gebouw blijft (ouderdom van de kalk, deurkleur, grootte), maar binnen dit kader. Geeft gewone gegevens (geen kleuren):
+   de wereld leidt de kleuren af uit het gesteente van de plek (geo).
+   geo    : het gesteente van het dorp (de bouwsteen van iedereen, niet per huis van de eigen cel)
+   wit    : hoeveel het dorp kalkt (0..1); donker : zwart gesteente en kalk → alles gewit, zonder kalk → lichte steen
+   plint  : hoogte van de stenen voet onder het witwerk (m), voor alle gebouwen gelijk
+   kruin  : 'rond' (kalk, afgeronde muurkoppen) | 'plat' (platte dekstenen)
+   hoek   : afgeronde hoeken (gewit dorp) ja/nee
+   grond  : 'kalkvoeg' (platte stenen met witte voegen) | 'steen' (platte stenen) | 'aarde' (aangestampt), tot tegen de gevel
+   tint   : kleine kleurverschuiving van de steen voor dit dorp (-1..1), zodat twee dorpen met dezelfde steen toch verschillen */
+export function dorpThema(bw, { geo = 0, kalk = .4, seed = 1, wit = null } = {}) {
+  const h = k => { const t = Math.sin((seed * 9.13 + k) * 12.9898) * 43758.5453; return t - Math.floor(t); };
+  const w = wit ?? (bw.wit ? .7 + h(1) * .3 : 0), donker = geo === 1, kalkt = w > .4 || (donker && kalk >= .3);
+  return { geo, wit: donker && kalk >= .3 ? Math.max(w, .85) : w, donker: donker ? (kalk >= .3 ? 'kalk' : 'licht') : null,
+    plint: kalkt ? (h(2) < .5 ? .35 : .55) : 0, kruin: kalkt ? 'rond' : 'plat', hoek: kalkt && bw.muur === 'steen',
+    grond: kalkt ? (h(3) < .6 ? 'kalkvoeg' : 'steen') : bw.muur === 'leem' || bw.muur === 'houtskelet' ? 'aarde' : 'steen', tint: h(4) * 2 - 1 };
+}

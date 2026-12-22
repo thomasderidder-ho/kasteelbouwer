@@ -13,7 +13,7 @@
    de voorkant naar de open ruimte: plein, kade, uitzicht). */
 export const PUBLIEK = new Set(['kapel', 'dorpshuis', 'schooltje', 'herberg', 'koffiehuis', 'fontein', 'wasplaats', 'dorpsoven', 'dorsvloer', 'olijfpers', 'wijnpers', 'werkplaats', 'pakhuis', 'botenhuis', 'zoutpan', 'treffer']);
 export function maakPubliek(H) {
-  const { V, W, terr, KL, C, M, PAL, gy, hh, muurStuk, balk, rietDak, tonGewelf, schoorsteen, voet, kruikJe, rondKap, vakwerk, hoop, steiger, bol } = H;
+  const { thema, themaSteen, V, W, terr, KL, C, M, PAL, gy, hh, muurStuk, balk, rietDak, tonGewelf, schoorsteen, voet, kruikJe, rondKap, vakwerk, hoop, steiger, bol } = H;
   // een kruin: een gladde, wat onregelmatige koepel van blad, geen blokken
   const kruin = (g, x, z, y, r, col, R) => bol(g, x, z, y - r * .45, r, r * 1.25, col, M.LOOF, R, { kegel: false, nA: 12, nH: 6, lang: 1 + R() * .25, an: R() * 3 });
   const WATER = C('#5d7f86'), ZOUT = C('#f2efe8');
@@ -30,7 +30,8 @@ export function maakPubliek(H) {
     if (dak === 'zadel' && !dek) dek = !kent.has('zadeldak') ? 'riet' : kent.has('pannen') && kl >= .3 ? 'pannen' : bouw === 'houtskelet' || ri >= .5 ? 'riet' : st >= .7 ? 'platen' : 'riet';
     const cel = p.cel ?? 0, rots = (V.rockCol ? V.rockCol(W.geo[cel]) : KL.raap.clone()).lerp(C('#cdb790'), .6);   // zandsteenkleurig, zoals de woningen
     { const lum = rots.r * .3 + rots.g * .55 + rots.b * .15; if (lum < .24) rots.lerp(C('#9a9284'), .5); }
-    const muurC = bouw === 'leem' ? KL.leem.clone().lerp(C('#c8a27a'), .3) : rots, wit = Math.max(0, Math.min(1, p.wit ?? (bouw === 'steen' && ka > .6 ? .5 : 0)));
+    const TH = thema(), muurC = bouw === 'leem' ? KL.leem.clone().lerp(C('#c8a27a'), .3) : TH ? themaSteen(p.id || 0) : rots;   // dorpsthema: dezelfde steen als de woningen
+    const wit = Math.max(0, Math.min(1, p.wit ?? (TH ? TH.wit : bouw === 'steen' && ka > .6 ? .5 : 0)));
     return { bouw, dak, dek, muurC, wit, kent, ka, ho, mortel: ka >= .5 && bouw === 'steen', ruw: bouw === 'steen' ? (ka >= .5 ? .25 : .45) : .2 };
   }
 

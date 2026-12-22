@@ -808,6 +808,7 @@ function herbouw(delen = ['terrein']) {
   if (D.has('huizen')) { const h = V.buildHouses(W, terr, V.zaadRng(seed * 7 + 3)); zetTegels(MESH.h, h.tegels, new Set(MESH.h.userData.tegels.keys())); }
   if (D.has('werken') || D.has('bruggen')) { const wk = V.buildWorks(W, terr, V.zaadRng(seed * 7 + 2)); zetTegels(MESH.wk, wk.tegels, new Set(MESH.wk.userData.tegels.keys())); if (wheels) world.remove(wheels.group); wheels = V.buildWheels(wk.wheels); world.add(wheels.group); }
   if (D.has('rivieren')) { world.remove(riversRef.group); riversRef = V.buildRivers(W, terr); world.add(riversRef.group); }
+  if (D.has('props')) { for (const m of props) { world.remove(m); m.geometry?.dispose(); } props = V.buildProps(W, terr, V.zaadRng(seed * 7 + 5), zwak); world.add(...props); }   // kussens en pollen opnieuw (bv. na dorpsgrond)
   if (D.has('bomen')) { for (const m of trees) world.remove(m); trees = V.buildTrees(W, terr); world.add(...trees); trees.update(camera, true); }
   if (lopers) lopers.zet(lopers.lijst);
   SNAP = momentopname();
