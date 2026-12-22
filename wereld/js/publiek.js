@@ -323,10 +323,14 @@ export function maakPubliek(H) {
   // stenen in een ring (droge steen): laag per laag, met een open sector (deur) waar a binnen [a0, a1] valt
   function steenRing(g, P, an, r, y, h, n, col, R, gat = null, m = M.DROOG, dik = .5) {
     for (let q = 0; q < n; q++) { const a = (q + .5) / n * 6.2832; if (gat && Math.abs(((a - gat[0]) % 6.2832 + 9.4248) % 6.2832 - 3.1416) < gat[1]) continue;
-      const [x, z] = P(Math.cos(a) * r, Math.sin(a) * r); g.box(x, z, y, y + h, r * 6.2832 / n + .06, dik, an + a + Math.PI / 2, col.clone().multiplyScalar(.88 + R() * .2), m, [0, 99]); }
+      const a0 = q / n * 6.2832, a1 = (q + 1) / n * 6.2832, A = P(Math.cos(a0) * r, Math.sin(a0) * r), B = P(Math.cos(a1) * r, Math.sin(a1) * r), L = Math.hypot(B[0] - A[0], B[1] - A[1]);
+      g.box((A[0] + B[0]) / 2, (A[1] + B[1]) / 2, y, y + h, L + dik * .45, dik, Math.atan2(B[1] - A[1], B[0] - A[0]), col.clone().multiplyScalar(.88 + R() * .2), m, [0, 99]); }
   }
+  const bordes = (g, P0, u, w, y, R, kant) => plaveisel(g, [P0(u - .9, w - 1.3), P0(u + .9, w - 1.3), P0(u + .9, w), P0(u - .9, w)], y, null, R, { kant, tb: 1.6 });
   function trefferTeken(g, p, c, x) {
-    const { P0, y0, an, mt, R } = c, T = p.treffer, steen = mt.muurC, wit = KL.kalk, VOOR = -Math.PI / 2;   // de voorkant ligt op w2 < 0 (hoek -90° in het lokale vlak)
+    let { P0, y0, an, mt, R } = c;
+    const laag = (D) => Math.min(...[-1, 0, 1].map(f => gy(...P0(f * 1.5, -D / 2 - .6)))) + .08;   // de grond voor de voorgevel: poort en deur op straatpeil, de rest in de helling
+    const T = p.treffer, steen = mt.muurC, wit = KL.kalk, VOOR = -Math.PI / 2;   // de voorkant ligt op w2 < 0 (hoek -90° in het lokale vlak)
     if (T === 'kraaghut') {   // mitato: muur tot 1,3 m, daarna kragen de lagen naar binnen tot een koepel; een lage ronde kraal ernaast
       const r0 = 2.3, lh = .22, nW = 6, nK = 10; const P = (u, w2) => P0(u, w2);
       for (let l = 0; l < nW + nK; l++) { const t = l < nW ? 0 : (l - nW + 1) / nK, r = l < nW ? r0 : r0 * Math.cos(t * Math.PI / 2) * .92 + .25, n = Math.max(5, Math.round(r * 6.5)), y = y0 + l * lh;
@@ -354,7 +358,7 @@ export function maakPubliek(H) {
       teken(g, { ...p, soort: 'dorsvloer', niveau: 2 }, { mx: x.mx, mz: x.mz, werk: x.werk });
       for (let q = 0; q < 7; q++) { const a = Math.PI * .2 + q / 6 * Math.PI * .6, [sx, sz] = P0(Math.cos(a) * 6.4, Math.sin(a) * 6.4), sy = gy(sx, sz); g.box(sx, sz, sy - .2, sy + .42, 1.1, .45, an + a + Math.PI / 2, steen.clone().multiplyScalar(.9 + R() * .15), M.DROOG, [0, 99]); }
     } else if (T === 'duiventil') {   // twee lagen; boven een gewitte gevel met een rasterwerk van platte stenen (driehoeken en ruiten)
-      const L = 3.8, D = 3.8, Hm = 5.6, h = hal(g, { ...c, mt: { ...mt, wit: 1, muurC: wit, dak: 'plat' } }, { L, D, H: Hm, op: [{ k: 0, t: .5, br: .5, h: 2 }], bw: .3 });
+      bordes(g, P0, 0, -1.9, y0, R, steen); const L = 3.8, D = 3.8, Hm = 5.6, h = hal(g, { ...c, mt: { ...mt, wit: 1, muurC: wit, dak: 'plat' } }, { L, D, H: Hm, op: [{ k: 0, t: .5, br: .5, h: 2 }], bw: .3 });
       for (let k = 0; k < 4; k++) { const A = h.hk[k], B = h.hk[(k + 1) % 4], a2 = Math.atan2(B[1] - A[1], B[0] - A[0]), [cx0, cz0] = P0(0, 0), sg = Math.sign(Math.sin(a2) * ((A[0] + B[0]) / 2 - cx0) - Math.cos(a2) * ((A[1] + B[1]) / 2 - cz0)) || 1, o = [Math.sin(a2) * .5 * sg, -Math.cos(a2) * .5 * sg], Lk = Math.hypot(B[0] - A[0], B[1] - A[1]);
         const Q = (t, yy) => [A[0] + (B[0] - A[0]) * t + o[0], yy, A[1] + (B[1] - A[1]) * t + o[1]], nR = 5, yb = y0 + 3.2, hR = 1.9;
         g.ref = [cx0, yb + 1, cz0];
@@ -364,7 +368,7 @@ export function maakPubliek(H) {
         void Lk; }
       g.ref = null; for (const [u, w2] of [[-L / 2, -D / 2], [L / 2, -D / 2], [L / 2, D / 2], [-L / 2, D / 2]]) { const [px, pz] = P0(u, w2); g.box(px, pz, h.top, h.top + .55, .3, .3, an, wit, M.KALKWIT, [0, 99]); g.box(px, pz, h.top + .55, h.top + .8, .14, .14, an + .78, wit, M.KALKWIT, [0, 99]); }
     } else if (T === 'regendak') {   // gewit plat dak dat licht helt naar een spuwer; ernaast een regenbak met een gewitte koepelkap
-      const L = 5.6, D = 4.6, h = hal(g, { ...c, mt: { ...mt, wit: 1, muurC: wit, dak: 'plat' } }, { L, D, H: 3, op: [{ k: 0, t: .4, br: .5, h: 2.05 }, { k: 0, t: .78, br: .3, h: 1.8, h0: 1 }], bw: .45 });
+      bordes(g, P0, -.6, -2.3, y0, R, wit); const L = 5.6, D = 4.6, h = hal(g, { ...c, mt: { ...mt, wit: 1, muurC: wit, dak: 'plat' } }, { L, D, H: 3, op: [{ k: 0, t: .4, br: .5, h: 2.05 }, { k: 0, t: .78, br: .3, h: 1.8, h0: 1 }], bw: .45 });
       const [sx, sz] = P0(L / 2 + .3, .4); g.box(sx, sz, h.top - .25, h.top - .1, .9, .16, an, KL.kalk.clone().multiplyScalar(.9), M.KALKWIT, [0, 99]);   // de spuwer
       const [bx, bz] = P0(L / 2 + 1.3, .4), by = gy(bx, bz); g.prism(ringXZ((a, b) => [bx + a, bz + b], 1, 14), by - .2, by + 1, wit, M.KALKWIT, [0, 99], {}); bol(g, bx, bz, by + 1, 1.02, .75, wit.clone().multiplyScalar(.97), M.KALKWIT, R, { kegel: false, nA: 14, nH: 5 });
       g.box(...P0(L / 2 + .55, .4), by + .7, by + 1.0, .5, .5, an, C('#3a332c'), M.GAT, [0, 99]);
@@ -377,16 +381,20 @@ export function maakPubliek(H) {
       for (let q = 0; q < 3; q++) kruikJe(g, ...P0(-2.5 + q * .5, -2.6), gy(...P0(-2.5 + q * .5, -2.6)), 1.3, R);
     } else if (T === 'boothuis') {   // syrmata: rij smalle huisjes aan het water, beneden een grote boogpoort voor de boot, boven de woning; felle deuren
       const n = 3, B = 3.4, D = 5.6, Hm = 5.2, kleur = ['#2f6f9a', '#b8452e', '#3e8a5c', '#d0a03a'];
-      for (let q = 0; q < n; q++) { const u = -B * (n - 1) / 2 + q * B, dk = C(kleur[(q + c.kS) % 4]); const h = hal(g, { ...c, mt: { ...mt, wit: q % 2 ? 1 : mt.wit, muurC: q % 2 ? wit : steen, dak: 'plat' } }, { L: B, D, H: Hm, u, w: 0, op: [{ k: 0, t: .5, br: 1.05, h: 2.3, boog: true }, { k: 0, t: .7, br: .3, h: 4.4, h0: 3.2 }], bw: .3 });
+      y0 = laag(D); const cB = { ...c, y0 };
+      for (let q = 0; q < n; q++) { const u = -B * (n - 1) / 2 + q * B, dk = C(kleur[(q + c.kS) % 4]); const h = hal(g, { ...cB, mt: { ...mt, wit: q % 2 ? 1 : mt.wit, muurC: q % 2 ? wit : steen, dak: 'plat' } }, { L: B, D, H: Hm, u, w: 0, op: [{ k: 0, t: .5, br: 1.05, h: 2.3, boog: true }, { k: 0, t: .7, br: .3, h: 4.4, h0: 3.2 }], bw: .3 });
         g.box(...P0(u, -D / 2 + .12), y0 - .05, y0 + 2.3, 2, .08, an, dk, M.HOUT, [0, 99]); g.box(...P0(u + .55, -D / 2 - .1), y0 + 3.2, y0 + 4.4, .7, .06, an, dk, M.HOUT, [0, 99]); void h; }
       const [bx, bz] = P0(-B, -D / 2 - 2.6), by = gy(bx, bz); g.prism([[bx - .7, bz], [bx - .5, bz - 1.6], [bx, bz - 2.4], [bx + .5, bz - 1.6], [bx + .7, bz], [bx + .5, bz + 1.6], [bx, bz + 2.4], [bx - .5, bz + 1.6]], by + .05, by + .55, C('#2f6f9a'), M.HOUT, [0, 99], {});
-    } else if (T === 'gewelfstal') {   // onderaan een tongewelf met een grote boog voor de lastdieren; erboven het voorplein; de woning erachter, hoger
-      const L = 4.6, D = 5, Hs = 2.4; hal(g, { ...c, mt: { ...mt, dak: 'gewelf', wit: Math.max(mt.wit, .6) } }, { L, D, H: Hs, op: [{ k: 0, t: .5, br: 1, h: 2.1, boog: true }] });
-      const yT = y0 + Hs + 1.1; g.box(...P0(0, 0), yT - .2, yT + .06, L + .5, D + .3, an, KL.steen.clone().multiplyScalar(.85), M.PLAVEI, [0, 99]);   // het voorplein op het gewelf
-      { const n = Math.ceil((yT - y0) / .2); for (let i = 0; i < n; i++) { const [tx, tz] = P0(-L / 2 - .75, -D / 2 + .3 + i * (D - .6) / n); g.box(tx, tz, y0 - .1, y0 + (i + 1) * (yT - y0) / n, .9, (D - .6) / n + .02, an, wit.clone().multiplyScalar(.95), M.KALKWIT, [0, 99]); } }   // buitentrap langs de flank
-      g.box(...P0(L / 2 + .1, 0), yT - .1, yT + .9, .3, D + .3, an, wit, M.KALKWIT, [0, 99]); g.box(...P0(.4, -D / 2 - .1), yT - .1, yT + .9, L - .5, .3, an, wit, M.KALKWIT, [0, 99]);   // borstwering, open naar de trap
-      hal(g, { ...c, y0: yT, mt: { ...mt, dak: 'gewelf', wit: 1, muurC: wit } }, { L: L + .6, D: 4.4, H: 2.8, u: 0, w: D / 2 + 2.2, zweef: true, op: [{ k: 0, t: .4, br: .5, h: 2.05 }, { k: 0, t: .75, br: .3, h: 1.8, h0: 1 }] });
-      g.prism([P0(-L / 2 - .3, D / 2 - .2), P0(L / 2 + .3, D / 2 - .2), P0(L / 2 + .3, D / 2 + 4.6), P0(-L / 2 - .3, D / 2 + 4.6)], Math.min(gy(...P0(0, D / 2 + 2)), y0) - .3, yT, steen, M.DROOG, [0, 99], {});   // de sokkel onder de woning
+    } else if (T === 'gewelfstal') {   // onderaan de helling een tongewelf (as naar het dal) met een grote boog voor de lastdieren; het gewelf
+      // blijft zichtbaar als witte ton; de woning staat erachter, hoger in de helling, met haar voorplein op de hoogte van de kruin
+      const L = 4.6, D = 6, Hs = 2.1, ys = laag(D), wk = Math.max(mt.wit, .7), kl = wit.clone().multiplyScalar(.97);
+      hal(g, { ...c, y0: ys, mt: { ...mt, dak: 'gewelf', wit: wk, muurC: kl } }, { L, D, H: Hs, op: [{ k: 0, t: .5, br: 1.1, h: 2.3, boog: true }] });
+      g.box(...P0(0, -D / 2 + .35), ys - .05, ys + 2.3, 2, .1, an, C('#241e1a'), M.GAT, [0, 99]);   // donker binnen
+      const yK = ys + Hs + L / 2 * .55, yT = yK + .15, wH = D / 2 + 2.3;
+      { const n = Math.max(3, Math.ceil((yT - ys) / .22)); for (let i = 0; i < n; i++) { const [tx, tz] = P0(-L / 2 - .7, -D / 2 + .4 + i * (D - .8) / n); g.box(tx, tz, gy(tx, tz) - .2, ys + (i + 1) * (yT - ys) / n, .85, (D - .8) / n + .03, an, kl, M.KALKWIT, [0, 99]); } }   // buitentrap langs de flank naar het voorplein
+      g.prism([P0(-L / 2 - 1.1, D / 2), P0(L / 2 + .6, D / 2), P0(L / 2 + .6, wH + 2.4), P0(-L / 2 - 1.1, wH + 2.4)], Math.min(ys, gy(...P0(0, D / 2 + .3))) - .3, yT, steen, M.DROOG, [0, 99], { topCol: KL.steen.clone().multiplyScalar(.85), topMat: M.PLAVEI });   // voorplein op een keermuur, achter de kruin
+      hal(g, { ...c, y0: yT, mt: { ...mt, dak: 'plat', wit: 1, muurC: wit } }, { L: L + .4, D: 4, H: 2.8, u: 0, w: wH + .4, zweef: true, op: [{ k: 0, t: .4, br: .5, h: 2.05 }, { k: 0, t: .78, br: .3, h: 1.8, h0: 1 }] });
+      deurblad(g, (u, w2) => P0(u, w2), -.36, wH - 1.6 + .12, yT, .5, an, x.deurK);
     }
   }
   return { teken, methode };

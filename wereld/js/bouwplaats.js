@@ -415,12 +415,14 @@ export function maakBouwplaatsen({ THREE, V, W, terr, scene, mat }) {
         for (let q = 0; q < 3; q++) { const [hx, hz] = P(-fw / 4 + q * fw / 4, fd / 2 + ext * .45); balk(g, [hx - .5, y + .15 + (q % 2) * .1, hz], [hx + .5, y + .15 + (q % 2) * .1, hz], .22, hout.clone().multiplyScalar(1.05)); } }
       else { const [ax, az] = P(-fw / 4, fd / 2 + .4), [bx, bz] = P(fw / 4, fd / 2 + .4); balk(g, [ax, y + .45, az], [bx, y + .45, bz], .28, hout.clone().multiplyScalar(1.1)); } }
     // riet in lagen van de goot naar boven: een pakket van een halve meter, de dikte zichtbaar aan de goot en de zijkanten
-    if (fdk > 0) { const nl = 9 + Math.round(ext * 1.5), dik = .5, uE = fw / 2 + .45, Lw = wL - wH;
+    if (fdk > 0) { const nl = Math.max(9, Math.round((fd + ext) / .42)), dik = .5, uE = fw / 2 + .45, Lw = wL - wH;
       g.ref = [...P(0, 0)].flatMap((q, i) => i === 0 ? [q, y] : [q]);
       for (let l = 0; l < nl; l++) { if (l / nl >= fdk) break; const w0 = wL - Lw * l / nl, w1 = Math.max(wH, wL - Lw * (l + 1.35) / nl), c = riet.clone().multiplyScalar(.86 + R() * .16 - (l % 2) * .04);
-        const a = P3(-uE, w0, dik), b = P3(uE, w0, dik), cc = P3(uE, w1, dik), d = P3(-uE, w1, dik), a0 = P3(-uE, w0, -.02), b0 = P3(uE, w0, -.02);
+        // elke laag ligt schuin over de vorige: dik aan de onderrand, dunner naar boven; zo tekent elke laag een schaduwlijn en is het dak niet één vlak
+        const uL = -uE - (R() - .5) * .08, uR = uE + (R() - .5) * .08, dA = dik + .09, dB = dik - .07;
+        const a = P3(uL, w0, dA), b = P3(uR, w0, dA), cc = P3(uR, w1, dB), d = P3(uL, w1, dB), a0 = P3(uL, w0, -.02), b0 = P3(uR, w0, -.02);
         g.quad(a, b, cc, d, c, M.LEEMDAK, [0, 99], c, ye); g.quad(a0, b0, b, a, c.clone().multiplyScalar(.8), M.LEEMDAK, [0, 99], c, ye);
-        for (const e of [-1, 1]) g.quad(P3(e * uE, w0, -.02), P3(e * uE, w0, dik), P3(e * uE, w1, dik), P3(e * uE, w1, -.02), c.clone().multiplyScalar(.82), M.LEEMDAK, [0, 99], c, ye); }
+        for (const [e, ue] of [[-1, uL], [1, uR]]) g.quad(P3(ue, w0, -.02), P3(ue, w0, dA), P3(ue, w1, dB), P3(ue, w1, -.02), c.clone().multiplyScalar(.82), M.LEEMDAK, [0, 99], c, ye); }
       // de hoge rand: een gebonden kam van riet en leem
       if (fdk >= 1) { const a = P3(-uE, wH, -.02), b = P3(uE, wH, -.02), a2 = P3(-uE, wH, dik), b2 = P3(uE, wH, dik); g.quad(a, b, b2, a2, riet.clone().multiplyScalar(.78), M.LEEMDAK, [0, 99], riet, ye); balk(g, P3(-uE - .05, wH + .15, dik + .08), P3(uE + .05, wH + .15, dik + .08), .3, KL.leem.clone().lerp(riet, .4), M.LEEMDAK); }
       g.ref = null; }
@@ -825,7 +827,11 @@ export function maakBouwplaatsen({ THREE, V, W, terr, scene, mat }) {
           // het gewelf ligt met zijn kop naar het dal (Santorini): de as volgt de helling als die duidelijk langs de korte zijde loopt
           const gyP = (u, w2) => { const q = P(u, w2); return gy(q[0], q[1]); }, gU = (gyP(fw / 2, 0) - gyP(-fw / 2, 0)) / fw, gW = (gyP(0, fd / 2) - gyP(0, -fd / 2)) / fd, wit2 = st?.ups.has('witdak') || (st && st.wit > .4) ? 1 : 0;
           if (Math.abs(gW) > Math.abs(gU) * 1.2 && Math.abs(gW) > .06 && fw <= 5.4) tonGewelf(g, (u, w2) => P(-w2, u), y, fd, fw, H, fgeb, fdk, R, wcol, wit2, true, gW > 0 ? -1 : 1);
-          else tonGewelf(g, P, y, fw, fd, H, fgeb, fdk, R, wcol, wit2, false, Math.abs(gU) > .04 ? (gU > 0 ? -1 : 1) : 0); } }
+          else tonGewelf(g, P, y, fw, fd, H, fgeb, fdk, R, wcol, wit2, false, Math.abs(gU) > .04 ? (gU > 0 ? -1 : 1) : 0);
+          if (NEV.has('gewelf-terras') && fdk >= 1) {   // mengvorm: de flanken van het gewelf opgevuld tot een plat dakterras met een lage borstwering
+            const yK = y + H + Math.min(fw, fd) / 2 * .55 + .18, kc = wit2 ? KL.kalk.clone().multiplyScalar(.96) : wcol.clone().multiplyScalar(.95), mk = wit2 ? M.KALKWIT : M.DROOG;
+            g.prism(hoeken, y + H - .05, yK, kc, mk, [0, 99], { topCol: wit2 ? KL.kalk.clone().multiplyScalar(.9) : PAL.dak, topMat: M.LEEMDAK });
+            for (let k = 0; k < hoeken.length; k++) { const A = hoeken[k], B = hoeken[(k + 1) % hoeken.length]; g.box((A[0] + B[0]) / 2, (A[1] + B[1]) / 2, yK - .05, yK + .55, Math.hypot(B[0] - A[0], B[1] - A[1]) + .3, .3, Math.atan2(B[1] - A[1], B[0] - A[0]), kc, mk, [0, 99]); } } } }
         else if (WON && (DAK === 'riet' || DAK === 'zadel')) { if (fgeb > 0) { const dek = DAK === 'riet' ? 'riet' : DEK || 'pannen', yN = rietDak(g, P, y, fw, fd, H, fgeb, fdk, R, HS ? KL.leem.clone().lerp(KL.kalk, fpl * .6) : wcol, HS, p.fase === 'klaar' ? (p.ouder ?? .3) : 0, dek, dek === 'platen' ? null : p.dakKleur ? C(p.dakKleur) : null);
             // ronde schouw door het dak, tegen de topgevel, zodra de dekking ligt
             if (S === 'huis' && eerste && fdk >= 1 && !HS) { const lang = fw >= fd, [sx, sz] = lang ? P(fw / 2 - .5, -.35) : P(-.35, fd / 2 - .5); schoorsteen(g, sx, sz, yN - .25, schouwKl(p, st ? st.wit : 0, wcol), R, 1, an); } } }
