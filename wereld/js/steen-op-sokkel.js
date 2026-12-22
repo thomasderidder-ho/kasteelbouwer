@@ -14,10 +14,14 @@ function zijdeVan(g, zijde, m) { const a = g.l / 2 + m / MOD, d = g.b / 2 + m / 
   if (g.kant === 'u0') return zijde === 'v0' ? { as: 'u', a: g.u0, kant: 1, m: g.v0 + g.l - a } : { as: 'v', a: g.v0, kant: 1, m: g.u0 + d }; return zijde === 'v0' ? { as: 'u', a: g.u0 + g.b, kant: -1, m: g.v0 + a } : { as: 'v', a: g.v0 + g.l, kant: -1, m: g.u0 + g.b - d }; }
 
 // welke stand een voet heeft: hout (null), in aanbouw (10..15) of af (16)
-export function standVan(g, o) { if (o.bouw?.id === g.id) return o.bouw.stand >= 10 ? Math.min(16, o.bouw.stand) : null; return g.omzet < 1.5 ? null : g.werf ?? 16; }
+/* pannen en steenplaten liggen op een hellend dak: die huizen tekent eenhelling.js in hun geheel */
+export const hellend = g => (g.dekking === 'pan' || g.dekking === 'plaat') && !g.deel && g.soort !== 'bij';
+export function standVan(g, o) { if (hellend(g) && g.omzet >= 2) return null; if (o.bouw?.id === g.id && !o.bouw.uit) return o.bouw.stand >= 10 ? Math.min(16, o.bouw.stand) : null; return g.omzet < 1.5 ? null : g.werf ?? 16; }
 
 function vul(SP, D0, o, sloop) { const P = D0.plan, { nu, nv } = P, D = { ...D0, niv: D0.niv.slice(), soort: D0.soort.slice(), huis: D0.huis.slice(), vol: D0.vol.slice(), volumes: [], huizen: [], openingen: null, ladders: [], over: [], hoeken: null, witVan: new Map(), oudVan: new Map(), deelsWit: (id, q) => { if (o.bouw?.id === id) return 1; const k = kans(id * 7.3 + 1), V = D.volumes?.[q.vol]; return k > .5 ? 1 : k < .16 ? .42 : V ? (k < .34 ? !V.laag : V.laag || q.vert === false) ? 1 : .34 : .7; },   // een gezin kalkt soms enkel de gevel, enkel beneden, of maar dun
      werven: [], rand: { u: D0.rand.u.slice(), v: D0.rand.v.slice(), ku: D0.rand.ku.slice(), kv: D0.rand.kv.slice() }, ruw: new Set(D0.ruw), landHoogte: null }, ix = (u, v) => v * nu + u;
+  // een stenen huis met een hellend dak tekent eenhelling.js, maar het wordt volgens dezelfde regel gewit
+  for (const g of D0.voeten) if (hellend(g) && g.omzet >= 2) { const b = o.bouw?.id === g.id && !o.bouw.uit ? o.bouw.stand : 16, r = kans(g.id) * .5 + Math.min(1, g.rang / 12) * .35 + (g.hoofdas ? -.18 : .14); D.witVan.set(g.id, b < 15 ? 0 : b === 15 ? .42 : klem(((o.wit ?? .5) * 1.45 - r) / .3, 0, 1)); D.oudVan.set(g.id, klem(((o.steen ?? .9) - (g.moment ?? .5)) * 1.1 + .15 + .55 * kans(g.id * 41 + 3), .05, 1)); }
   for (const g of D0.voeten) { const st = standVan(g, o); if (st == null || sloop?.has(g.id)) continue; const R = toeval(g.id * 31 + 7), [ku, kU, v0, v1] = SP.delen(g)[0].r, dl = g.deel, u0 = dl ? ku + Math.round((dl.u0 + g.l * MOD / 2) / MOD) : ku, u1 = dl ? ku + Math.round((dl.u1 + g.l * MOD / 2) / MOD) : kU, w = u1 - u0, d = v1 - v0, p = P.KAV.get(g.erf), bij = g.soort === 'bij', langs = w >= d, len = langs ? w : d;
     const H = { id: g.id, kavel: { ...p, v0: -99 }, vloer: g.vloer, vols: [], deuren: [], stadium: bij ? 0 : 1, u0, u1, v0, vg: v0, v1, g }; D.huizen.push(H);
     // het peil erboven: ligt daar een pad of plein op een verdieping hoogte, dan sluit het dak erop aan

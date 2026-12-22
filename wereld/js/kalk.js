@@ -22,7 +22,8 @@ export function kalkMee(G, D) { if (!D.witVan) return G; const { nu, nv } = D.pl
     const wie = [...new Set([kijkt ?? erf, ...(plat ? [erf, ...[[1, 0], [-1, 0], [0, 1], [0, -1]].map(([x, y]) => zijde(ix(m[0] + x, m[1] + y)))] : [])])].filter(q => q != null);
     const W = [0, 1, 2, 3].map(q => { const [, y, , u, v] = Q[q]; const w = Math.max(vlakbij(u, v), ...wie.map(z => van(z, u, v))); return w * (plat ? 1 : .72 + .28 * glad(.05, .6, y - grond)); });
     if (Math.max(...W) < .04) continue; o.witV = W; if (k === 'massa') { const oud = Math.max(...wie.flatMap(z => (perErf.get(z) || []).map(h => h.oud)), .35); o.slijt = [0, 1, 2, 3].map(q => [plat ? 9 : Q[q][1] - grond, 9, 9, oud]); } }
+  // een huis onder pannen of steenplaten wordt gewit tot op de vloer.
   // het deel dat onder riet bleef: een dunne laag op leem en rugmuur, een volle op de schouw; de sokkel blijft steen
-  for (const k of ['h:leem', 'h:keer', 'h:steen']) for (const Q of G[k] || []) { const h = huis.get(Q[4]?.id); if (!h || h.w < .05 || !h.g.deel && h.g.omzet !== 2) continue; const y0 = h.g.vloer ?? h.g.peil ?? 0;
-    if (k === 'h:leem') Q[4] = { ...Q[4], kleur: hex(.62 * h.w), wit: .6 * h.w }; else if (Q.slice(0, 4).every(p => p[1] > y0 + (k === 'h:steen' ? .7 : .1))) Q[4] = { ...Q[4], wit: h.w * (k === 'h:steen' ? .95 : .75) }; }
+  for (const k of ['h:leem', 'h:keer', 'h:steen']) for (const Q of G[k] || []) { const h = huis.get(Q[4]?.id); if (!h || h.w < .05 || !h.g.deel && h.g.omzet !== 2) continue; const heel = (h.g.dekking === 'pan' || h.g.dekking === 'plaat') && !h.g.deel, y0 = h.g.vloer ?? h.g.peil ?? 0;
+    if (k === 'h:leem') Q[4] = { ...Q[4], kleur: hex(.62 * h.w), wit: .6 * h.w }; else if (Q.slice(0, 4).every(p => p[1] > y0 + (heel ? -.08 : k === 'h:steen' ? .7 : .1))) Q[4] = { ...Q[4], wit: h.w * (heel || k === 'h:steen' ? .95 : .75) }; }
   return G; }
