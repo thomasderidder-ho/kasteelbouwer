@@ -3001,8 +3001,9 @@ export function buildProps(w, terr, R, mobile) {
     kussen: { geo: () => shape([{ ico: 1, det: 1, s: [.5, .3, .48], t: [0, .04, 0], c: '#ffffff', m: M.KUSSEN }, { ico: 1, s: [.34, .24, .32], t: [.3, .02, .14], c: '#f2f2f2', m: M.KUSSEN }, { ico: 1, s: [.28, .2, .3], t: [-.24, .01, -.2], c: '#e8e8e8', m: M.KUSSEN }]), fade: [55, 115] },
     steen: { geo: () => shape([{ oct: 1, s: [.55, .3, .45], t: [0, .08, 0], c: '#ffffff', m: M.LOOF }]), fade: [45, 110] },
     // karst: uitgevreten kalk, een tros scherpe pieken op een gekloofde voet (hoekig: harde normalen)
-    karst: { geo: () => shape([{ oct: 1, hard: 1, s: [.9, .35, .75], t: [0, .1, 0], c: '#ffffff', m: M.LOOF }, { cyl: 1, rt: .12, seg: 5, s: [.32, 1.1, .28], t: [.15, .5, .05], rot: .18, c: '#f2f0ea', m: M.LOOF },
-      { cyl: 1, rt: .1, seg: 4, s: [.26, .8, .3], t: [-.35, .38, .2], rot: -.3, c: '#e6e3da', m: M.LOOF }, { cyl: 1, rt: .15, seg: 4, s: [.22, .6, .2], t: [.3, .28, -.38], rot: .4, c: '#ffffff', m: M.LOOF }, { oct: 1, hard: 1, s: [.3, .45, .25], t: [-.1, .42, -.3], c: '#ebe8e0', m: M.LOOF }]), fade: [160, 320] },   // acht vlakken met bolle normalen: op deze maat niet te onderscheiden van twintig
+    // karst: uitgevreten kalk als een groep afgeronde, gekloofde knobbels op een brede voet (geen spitse pieken: die lazen als witte driehoeken)
+    karst: { geo: () => shape([{ oct: 1, s: [.95, .32, .8], t: [0, .08, 0], c: '#ffffff', m: M.LOOF }, { ico: 1, s: [.42, .5, .36], t: [.18, .32, .05], c: '#f2f0ea', m: M.LOOF },
+      { ico: 1, s: [.34, .4, .38], t: [-.36, .26, .2], c: '#e6e3da', m: M.LOOF }, { ico: 1, s: [.3, .32, .26], t: [.3, .2, -.36], c: '#ffffff', m: M.LOOF }, { ico: 1, s: [.28, .36, .24], t: [-.12, .3, -.3], c: '#ebe8e0', m: M.LOOF }]), fade: [160, 320] },   // acht vlakken met bolle normalen: op deze maat niet te onderscheiden van twintig
     bloem: { geo: () => { const g = new Geo(), wc = C('#ffffff'), hart = C('#e8c45a'), groen = C('#7d8a5a');   // stengel, twee blaadjes, vijf kroonblaadjes rond een geel hart
       g.tri([-.012, 0, 0], [.012, 0, 0], [0, .34, .01], groen, M.LOOF); g.tri([0, 0, -.012], [0, 0, .012], [.01, .34, 0], groen, M.LOOF);
       g.tri([0, .06, 0], [.1, .12, .03], [.02, .14, 0], groen, M.LOOF); g.tri([0, .1, 0], [-.09, .17, -.04], [-.01, .18, 0], groen, M.LOOF);
@@ -3033,7 +3034,7 @@ export function buildProps(w, terr, R, mobile) {
         for (let q = 0; q < n; q++) { const a = R() * 6.283, dd = q ? .3 + R() * .5 : 0, x = gx + Math.cos(a) * dd, z = gz + Math.sin(a) * dd, sc = (q ? .7 : 1.1) * (.8 + R() * .5), h = tint * .6 + R() * .4;
           per.pol.push({ x, z, y: terrainY(w, terr, x, z), col: h < .35 ? '#869656' : h < .65 ? '#7b8c4c' : h < .85 ? '#979a62' : '#6f8044', s: sc, sy: sc * (.55 + R() * .45), cell: i }); } }
     }
-    if (k === K.ROTS || k === K.BEDDING || k === K.GRACHT || k === K.STRAND || w.cliff[i]) put('steen', k === K.BEDDING ? 7 : 4, k === K.BEDDING ? '#c9bfae' : w.geo[i] === 1 ? '#7a736b' : '#c4b59c', .4, 1.6);
+    if (k === K.ROTS || k === K.BEDDING || k === K.GRACHT || k === K.STRAND || w.cliff[i]) put('steen', k === K.BEDDING ? 6 : 2, k === K.BEDDING ? '#c9bfae' : w.geo[i] === 1 ? '#7a736b' : '#b3a68e', .35, 1.1);   // minder en kleinere losse stenen: anders een veld witte platen
     if (w.karst && w.karst[i]) put('karst', w.karst[i] === 2 ? 3 : 1, w.geo[i] === 3 ? '#b89c80' : '#a9a397', .7, w.karst[i] === 2 ? 2.2 : 1.4);   // grijs verweerd, niet het verse wit
     if ((k === K.NAT || k === K.WEIDE || (k === K.AKKER && w.crop[i] === 1)) && w.zone[i] < .75) {   // losse bloemen enkel in de kern van een bloeivlek, in de kleur van die soort
       const hab = k === K.AKKER ? 2 : w.zone[i] >= .3 ? 1 : 0;
@@ -3143,6 +3144,17 @@ export function buildFauna(w, terr, R) {
       const pts = [t0, ...trees.filter(o => o !== t0 && Math.hypot(o.x - t0.x, o.z - t0.z) < 16).slice(0, 4)]; if (pts.length < 2) continue;
       anim.push({ pts: pts.map(o => [o.x, Y(o.x, o.z) + 2.4 * o.s + .4, o.z]), ph: R() * 50, sp: .5 + R() * .4, song: 1 }); }
     const m = mk(g, anim.length, false); fly.push({ kind: 'zang', m, anim, act: h => h > 5.5 && h < 20 }); }
+  // zwermen die eten zoeken (mussen, spreeuwen, vinken): bij opslag (graanschuur, dorsvloer, pakhuis), in fruitbomen en op gedorste
+  // stoppelvelden. Ze pikken op de grond of zitten in de kruin; komt er iemand aan (mens, ezel, kar), dan vliegen ze samen op,
+  // draaien een paar rondjes en strijken weer neer als het rustig is. voer = [{ x, z, soort: 'opslag'|'fruit'|'stoppel', n?, y? }]
+  const ZW = { g: birdGeo(.17, .085, '#7a6650', '#5a4a3a'), max: 360, plekken: [], mensen: null };
+  ZW.m = mk(ZW.g, ZW.max, false);
+  const zetVoer = lijst => { const oud = new Map(ZW.plekken.map(p => [p.sl, p]));
+    ZW.plekken = (lijst || []).slice(0, 40).map((v, k) => { const sl = Math.round(v.x * 2) + ',' + Math.round(v.z * 2) + v.soort, o = oud.get(sl); if (o) return o;
+      const n = Math.max(3, Math.min(18, v.n ?? (v.soort === 'stoppel' ? 14 : v.soort === 'fruit' ? 7 : 10))), yg = v.y ?? Y(v.x, v.z);
+      return { sl, x: v.x, z: v.z, yg, soort: v.soort, op: 0, rust: 0, r: v.soort === 'stoppel' ? 5 : v.soort === 'fruit' ? 1.6 : 2.6, kruin: v.soort === 'fruit' ? (v.kruin ?? 2.4) : 0,
+        vg: Array.from({ length: n }, (_, q) => ({ a: R() * 6.28, d: R(), ph: R() * 6.28, sp: .7 + R() * .6, kl: R() })) }; }); };
+  fly.push({ kind: 'zwerm', m: ZW.m, anim: [], act: h => h > 6 && h < 19.5 });
   // steenarenden: één paar, hoog boven het eiland, cirkelend op de thermiek boven de bergrug
   { let top = 0; for (let i = 0; i < w.N; i++) if (w.hm[i] > w.hm[top]) top = i;
     const g = birdGeo(1.05, .45, '#4a3624', '#3a2a1c'), anim = [];
@@ -3169,6 +3181,20 @@ export function buildFauna(w, terr, R) {
     }
     for (const F of fly) {
       let n = 0;
+      if (F.kind === 'zwerm') { if (F.act(hour) && ZW.plekken.length) { const mens = ZW.mensen ? ZW.mensen() : [];
+          for (const P of ZW.plekken) { if (!near(P.x, P.z, 220)) continue;
+            // verstoord? iemand binnen 7 m doet ze opvliegen; ze strijken neer als er 4 s niemand binnen 10 m was
+            let dm = 1e9; for (const q of mens) { const d = (q[0] - P.x) ** 2 + (q[1] - P.z) ** 2; if (d < dm) dm = d; }
+            if (dm < 49) { P.op = Math.min(1, P.op + dt * 2.5); P.rust = 0; } else { P.rust += dt; if (dm > 100 && P.rust > 4) P.op = Math.max(0, P.op - dt * .45); }
+            for (const b of P.vg) { if (n >= ZW.max) break;
+              // op de grond (of in de kruin): korte hupjes en pikken; in de lucht: samen een ronde boven de plek
+              const hop = Math.max(0, Math.sin(t * 3.1 * b.sp + b.ph)) ** 6, aG = b.a + Math.sin(t * .23 + b.ph) * .8, rG = P.r * (.25 + b.d * .75);
+              const gx = P.x + Math.cos(aG) * rG, gz = P.z + Math.sin(aG) * rG, gy = (P.kruin ? P.yg + P.kruin + b.d * .8 : Y(gx, gz)) + .05 + hop * .12;
+              const aL = t * (1.3 + b.sp * .3) + b.ph * .4, rL = 3 + b.d * 3.5, lx = P.x + Math.cos(aL) * rL, lz = P.z + Math.sin(aL) * rL, ly = P.yg + 5 + b.kl * 3 + Math.sin(t * 2 + b.ph) * .8;
+              const f = P.op * P.op * (3 - 2 * P.op), x = gx + (lx - gx) * f, z = gz + (lz - gz) * f, y = gy + (ly - gy) * f;
+              const head = f > .05 ? aL + Math.PI / 2 : aG + b.ph, flap = f > .05 ? Math.sin(t * 26 + b.ph) : hop > .3 ? Math.sin(t * 30) * .6 : .12;
+              e.set(f > .05 ? 0 : -.3 * Math.max(0, Math.sin(t * 2.3 + b.ph)), -head, 0); q.setFromEuler(e); m4.compose(v.set(x, y, z), q, sc.set(1.2, flap, 1.2)); F.m.setMatrixAt(n++, m4); } } }
+        F.m.count = n; F.m.instanceMatrix.needsUpdate = true; continue; }
       if (F.kind === 'zang') { if (F.act(hour)) for (const a of F.anim) {
           const n0 = a.pts.length, u = t * a.sp * .25 + a.ph, k = Math.floor(u) % n0, f = u - Math.floor(u), P0 = a.pts[k], P1 = a.pts[(k + 1) % n0];
           if (!near(P0[0], P0[2], 160)) continue;
@@ -3187,7 +3213,7 @@ export function buildFauna(w, terr, R) {
   };
   // wildstand per maquiszone uit het spel: { zone-id: 0..1 } (0 = verdwenen); zonder laag: volle stand
   const setWild = laag => { WILD = laag || null; };
-  return { group, update, list, fly, setWild };
+  return { group, update, list, fly, setWild, vogels: { zet: zetVoer, mensen: fn => { ZW.mensen = fn; }, get plekken() { return ZW.plekken.map(p => ({ x: p.x, z: p.z, soort: p.soort, op: +p.op.toFixed(2) })); } } };
 }
 
 /* ---------- kuddes ---------- */
@@ -3947,7 +3973,7 @@ export function buildLopers(w, terr, max = 200) {
       const vooruit = l.dir * l.sp * dt; l.d += vooruit;
       const groep = l.soort === 'groep', aan = l.d >= l.len;
       if (l.d >= l.len) { if (l.heenEnTerug) { l.d = l.len; l.dir = -1; } else if (groep || l.blijf) l.d = l.len; else l.d = 0; } else if (l.d <= 0 && l.dir < 0) { l.d = 0; l.dir = 1; }
-      const [x, y, z, ang] = plek(l);
+      const [x, y, z, ang] = plek(l); l._xz = [x, z];   // voor de vogels: wie er voorbij komt
       if (l.soort === 'ezel') ezel(x, y, z, ang, l.last);
       else if (l.soort === 'kar') {
         // trekdier voorop, kar erachter; de wielen draaien met de afgelegde weg

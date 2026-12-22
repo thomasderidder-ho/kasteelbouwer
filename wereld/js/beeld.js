@@ -620,6 +620,7 @@ function frame() {
   if (SPEL && W && (W.verkeerV || 0) !== verkeerV) spelTex();
   if (spook) { const a = .34 + .14 * Math.sin(t * 3); spook.traverse(m => { if (m.material && m.material.opacity !== undefined && m.isMesh) m.material.opacity = a; }); }
   opts.opFrame?.(dt, t);
+  if (fauna?.vogels) { vogelT -= dt; if (vogelT <= 0) { vogelT = 3; vogelsBijwerken(); } }
   if (fauna) fauna.update(dt, t, state.hour, camera.position);
   if (motes) { const u = motes.material.uniforms; u.uCam.value.copy(camera.position); u.uAmt.value = (1 - NIGHT) * Math.max(0, 1 - dist / 90) * .9; u.uScale.value = renderer.domElement.height * .9; }
   V.U.uCloud.value = (1 - NIGHT) * Math.min(1.4, (VERLOOP ? VERLOOP.wolk * 1.25 : .6) + RAIN * .3);
@@ -942,6 +943,16 @@ const API = { get versiering() { return versieringAPI; }, get bos() { return bos
   nevelKleur: v => { if (v != null) V.U.uKenKleur.value = Math.max(0, Math.min(1, +v)); return V.U.uKenKleur.value; },   // kleur in de nevel van het onbekende land: 0 grijswit, .5 standaard, 1 bijna volle kleur
   zetJaar: yt => { state.year = false; state.yt = ((yt % 4) + 4) % 4; state.season = Math.round(state.yt) % 4; applySeason(); }, dichtheid, kapRond, groeiJaren, verkeerRond,
   K, herbouw, herbouwCellen, celXYZ, kiesCel, zetTijd, zetWeer, naar, geluid, muziek: () => window.__muziek, get audio() { return audio; }, stilstand: aan => { state.stilstand = !!aan; }, bouw: s => { state.seed = s; return build(s); }, klaar: null };
+// vogels die eten zoeken: vanzelf bij afgewerkte opslag (graanschuur, pakhuis, dorsvloer); het spel voegt fruitbomen en gedorste
+// velden toe met API.vogels.zet([{ x, z, soort: 'fruit'|'stoppel'|'opslag', n?, kruin? }]) (cel mag ook: { cel, soort })
+let vogelSpel = [], vogelT = 0;
+function vogelsBijwerken() {
+  if (!fauna?.vogels || !W) return;
+  if (!fauna._mensen) { fauna._mensen = 1; fauna.vogels.mensen(() => { const o = []; for (const l of lopers?.lijst || []) if (l._xz) o.push(l._xz); for (const p of W.people || []) if (p._pos) o.push([p._pos[0], p._pos[2]]); return o; }); }
+  const auto = []; for (const p of plaatsen?.lijst || []) if (p.fase === 'klaar' && p.cel != null && ['graanschuur', 'pakhuis', 'dorsvloer'].includes(p.soort)) { const a = (p.hoek || 0) + 1.2; auto.push({ x: W.cx(p.cel) + Math.cos(a) * 4.2, z: W.cz(p.cel) + Math.sin(a) * 4.2, soort: 'opslag' }); }
+  fauna.vogels.zet([...auto, ...vogelSpel.map(v => v.cel != null ? { ...v, x: W.cx(v.cel), z: W.cz(v.cel) } : v)]);
+}
+API.vogels = { zet: l => { vogelSpel = l || []; vogelsBijwerken(); }, get plekken() { return fauna?.vogels.plekken || []; } };
 window.__beeld = API;
 API.klaar = new Promise(res => { const c = () => window.__ready && W ? res(API) : setTimeout(c, 50); c(); });
 return API;
