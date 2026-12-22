@@ -35,8 +35,10 @@ const PATROON = {
   erf: `${HULP}vec3 kleur(vec3 b,vec3 p,vec3 n){return b*(.88+.24*wolk(p.xz*1.1));}`,
   blad: `${HULP}vec3 kleur(vec3 b,vec3 p,vec3 n){vec2 q=vec2(p.x+p.z*.6,p.y+p.z*.7);float f=scherp(q*9.);return b*(.62+.5*wolk(q*.9)+(ruis(q*9.)-.5)*.5*f)*(.75+.3*n.y);}`,
   // maaiveld: basis bevat hoe betreden de grond is; onbetreden is gelijk aan het land rondom (stof.js, land)
-  grond: `${HULP}vec3 kleur(vec3 b,vec3 p,vec3 n){float t=clamp((b.r-.864)/.136,0.,1.);vec2 q=p.xz;float w=wolk(q*.09),k=wolk(q*.75);vec2 v=q*3.;float f=clamp(scherp(v*1.2),0.,1.);vec3 st=vec3(.527,.397,.254);vec3 a=mix(st*vec3(.8,.79,.7),vec3(.235,.225,.115),smoothstep(.25,.75,w));float pol=smoothstep(.5,.66,k)*f;
-   vec3 c=mix(a*(1.-.12*f+.24*f*ruis(v)),vec3(.135,.15,.07)*(.8+.5*ruis(q*2.)),pol*.75);c=mix(c,st*.8,smoothstep(.93,.72,n.y)*.6);
+  grond: `${HULP}vec3 kleur(vec3 b,vec3 p,vec3 n){float t=clamp((b.r-.864)/.136,0.,1.);vec2 q=p.xz;float z=1./gl_FragCoord.w,w=wolk(q*.09),k=wolk(q*.75),f=1.-smoothstep(30.,170.,z);vec3 st=vec3(.527,.397,.254),a=mix(st*vec3(.8,.79,.7),vec3(.235,.225,.115),smoothstep(.25,.75,w));float pol=smoothstep(.45,.8,k)*f;
+   vec3 c=mix(a*(1.-.12*f+.24*f*ruis(q*3.)),vec3(.135,.15,.07)*(.8+.5*ruis(q*2.)),pol*.5);float df=1.-smoothstep(12.,75.,z),gp=smoothstep(.42,.82,ruis(q*2.6)*.5+ruis(q*7.3+9.)*.3+ruis(q*17.)*.2);c=mix(c,vec3(.11,.125,.055)*(.75+.6*ruis(q*9.)),gp*df*.55);
+   float ks=smoothstep(.76,.84,ruis(q*4.7+40.)*.6+ruis(q*11.)*.4);c=mix(c,st*(.7+.3*ruis(q*7.)),ks*df*.6);c=mix(c,st*.8,smoothstep(.93,.72,n.y)*.6);
+   float ro=smoothstep(.15,.6,.5*(ruis(q*1.1)-.5));c=mix(c,st*vec3(.66,.66,.67)*(.62+.4*wolk(vec2(q.x*.35+q.y*.2,p.y*2.1))+.28*wolk(q*1.6)),ro);
    float e=smoothstep(.22,.62,t+(wolk(q*1.6+5.)-.5)*.55+(ruis(q*7.)-.5)*.16*f);vec3 aarde=vec3(.46,.325,.195)*(.88+.24*wolk(q*.8))*(1.+.09*(ruis(q*14.)-.5)*scherp(q*14.));aarde=mix(aarde,vec3(.55,.42,.275),smoothstep(.75,1.,t)*.7);return mix(c,aarde,e);}`,
 };
 const kleuren = {
