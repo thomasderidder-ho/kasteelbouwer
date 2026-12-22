@@ -49,7 +49,8 @@ export function bouwVlakken(D, V = maakVlakken()) {
     if (!w.land) { paneel(b0, b1, w.y0, w.y1); return; }
     if (b1 - b0 < 2 && T(b0) - w.y0 < .5 && T(b1) - w.y0 < .5) return;   // geen losse steen van een halve meter
     const p = [Q(b0, w.y0), Q(b1, w.y0), Q(b1, T(b1)), Q(b0, T(b0))]; if (!om) p.reverse();
-    { const e = w.kant * .7, R2 = (b, y) => vert ? P(a + e, b, y) : P(b, a + e, y), L2 = b => { const q = c => vert ? hp(c, b) : hp(b, c), h = q(a), k = q(a + w.kant) || h; return Math.min(T(b), h + (k - h) * .7 + .1); }, k = [Q(b0, T(b0)), Q(b1, T(b1)), R2(b1, L2(b1)), R2(b0, L2(b0))], m = [R2(b0, L2(b0)), R2(b1, L2(b1)), R2(b1, L2(b1) - .6), R2(b0, L2(b0) - .6)]; if (!om) { k.reverse(); m.reverse(); } V.vier('keermuur', ...k); V.vier('keermuur', ...m); }
+    // een afdekking enkel op een muur die ongeveer waterpas loopt; een zijmuur die met de helling oploopt eindigt in het gras
+    if (Math.abs(T(b1) - T(b0)) < .1 * (b1 - b0) || !D.groepVan) { const e = w.kant * .7, R2 = (b, y) => vert ? P(a + e, b, y) : P(b, a + e, y), L2 = b => { const q = c => vert ? hp(c, b) : hp(b, c), h = q(a), k = q(a + w.kant) || h; return Math.min(T(b), h + (k - h) * .7 + .1); }, k = [Q(b0, T(b0)), Q(b1, T(b1)), R2(b1, L2(b1)), R2(b0, L2(b0))], m = [R2(b0, L2(b0)), R2(b1, L2(b1)), R2(b1, L2(b1) - .6), R2(b0, L2(b0) - .6)]; if (!om) { k.reverse(); m.reverse(); } V.vier('keermuur', ...k); V.vier('keermuur', ...m); }
     V.vier('keermuur', ...p, info); };
   strook(true); strook(false);
   const muurtje = randVlakken(D, V, P);
