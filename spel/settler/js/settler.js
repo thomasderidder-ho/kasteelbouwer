@@ -611,15 +611,12 @@ function toonQueeste(q, poging = 0) {
 /* de bouwraad (Thomas 22 dec): één bouwkeuze per jaar, in de Zaaitijd (dorpsbouw.js) */
 function toonBouwRaad(v, poging = 0) {
   const s = G.s; if (!v) return; if (!$('kaart').hidden || G.plaatsen) { if (poging < 20) setTimeout(() => toonBouwRaad(v, poging + 1), 4000); return; }   // wacht tot de open kaart weg is
-  const keuze = Object.fromEntries(v.vragen.map(q => [q.id, (q.opties.find(o => o.advies) || q.opties.find(o => o.nu) || q.opties[0]).k]));
-  const teken = () => kaart(`<div class="tag">DE DORPSRAAD · BOUWEN</div><h2>Hoe bouwen we de komende jaren?</h2><p>${v.reden} Wat jullie kiezen, geldt voor nieuwe huizen en herstellingen. De oude huizen blijven zoals ze zijn, en geen twee huizen worden gelijk.</p>
-    ${v.vragen.map(q => `<h3>${q.vraag}</h3><div class="lijst">${q.opties.map(o => `<button class="optie${keuze[q.id] === o.k ? ' gevraagd' : ''}" data-bv="${q.id}" data-bk="${o.k}"><span><b>${o.naam}</b><small>${o.uitleg} ${o.reden}</small></span>${o.advies ? '<span class="tag">RAAD</span>' : o.nu ? '<span class="tag">ZOALS NU</span>' : ''}</button>`).join('')}</div>`).join('')}
-    <div class="rij"><button class="knop hoofd" id="bkJa">Zo besluiten we</button><button class="knop licht" id="bkLater">Later</button></div>`);
-  const passend = () => { const k = $('kaart'); k.style.maxHeight = 'calc(100% - 24px)'; k.style.overflowY = 'auto'; };   // lang op een gsm: scrollen
-  const bind = () => { passend(); document.querySelectorAll('[data-bk]').forEach(b => b.onclick = () => { keuze[b.dataset.bv] = b.dataset.bk; teken(); bind(); });
-    $('bkJa').onclick = () => { const zin = DB.kiesBouw(s, keuze); sluitKaart(); melding(zin + '.'); tekenWerven(s); hud(); };
-    $('bkLater').onclick = () => { DB.slaBouwOver(s); sluitKaart(); }; };
-  teken(); bind();
+  const SOORT = { behouden: 'Zo blijven bouwen', verbeteren: 'Een stap verder', anders: 'Een andere manier' };
+  const deel = (k, d) => DB.DEELNAAM[d][k[d]];
+  kaart(`<div class="tag">DE DORPSRAAD · BOUWEN</div><h2>Hoe bouwen we de komende jaren?</h2><p>${v.reden} De keuze geldt voor nieuwe huizen en herstellingen. Wat er staat, blijft staan, en geen twee huizen worden gelijk.</p><div class="lijst">${v.voorstellen.map((o, i) => `<button class="optie${i === 0 ? ' gevraagd' : ''}" data-bv="${i}"><span><b>${SOORT[o.soort] || 'Voorstel'}</b><small>${['muur', 'dak', 'afwerking', 'schikking'].map(d => deel(o.keuze, d)).join(' · ')}<br>${esc(o.reden)}${o.nadelen?.length ? '<br>Nadeel: ' + esc(o.nadelen.map(n => n.replace(/^[a-z]+: /, '')).join('; ')) : ''}</small></span>${i === 0 ? '<span class="tag">RAAD</span>' : ''}</button>`).join('')}</div><div class="rij"><button class="knop licht" id="bkLater">Volgend jaar</button></div>`);
+  { const k = $('kaart'); k.style.maxHeight = 'calc(100% - 24px)'; k.style.overflowY = 'auto'; }   // lang op een gsm: scrollen
+  document.querySelectorAll('[data-bv]').forEach(b => b.onclick = () => { const zin = DB.kiesBouw(s, v.voorstellen[+b.dataset.bv].keuze); sluitKaart(); melding(zin + '.'); tekenWerven(s); hud(); });
+  $('bkLater').onclick = () => { DB.slaBouwOver(s); sluitKaart(); };
 }
 window.KS.bouwRaad = () => { sluitKaart(); const v = DB.bouwVraag(G.s, { altijd: true }); toonBouwRaad(v); return v; };
 function toonRaad(keuzes) {
