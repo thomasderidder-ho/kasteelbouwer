@@ -9,16 +9,16 @@ float h21(vec2 p){p=fract(p*vec2(123.34,345.45));p+=dot(p,p+34.345);return fract
 float ruis(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
 float wolk(vec2 p){return ruis(p)*.55+ruis(p*2.3+7.1)*.3+ruis(p*5.1+3.7)*.15;}
 // gestapelde steen in lagen van ongelijke hoogte: x = toon per steen, y = voeg (0 in de voeg, 1 op de steen)
-vec2 steen(vec2 p,float lh,float br){p.y+=(ruis(p*.9)-.5)*.16+(ruis(p*2.6+5.)-.5)*.09;float r=floor(p.y/lh),fy=fract(p.y/lh);float x=p.x/br+h21(vec2(r,3.))*7.+(ruis(vec2(p.x*1.7,r*5.))-.5)*1.1;float k=floor(x),fx=fract(x);float d=h21(vec2(k,r+9.));if(d>.55){fy=fract(fy*2.);r+=.5*step(.5,fract(p.y/lh));}
+vec2 steen(vec2 p,float lh,float br){p.y+=(ruis(p*.9)-.5)*.07+(ruis(p*2.6+5.)-.5)*.045;float r=floor(p.y/lh),fy=fract(p.y/lh);float x=p.x/br+h21(vec2(r,3.))*7.+(ruis(vec2(p.x*1.7,r*5.))-.5)*1.1;float k=floor(x),fx=fract(x);float d=h21(vec2(k,r+9.));if(d>.55){fy=fract(fy*2.);r+=.5*step(.5,fract(p.y/lh));}
  vec2 e=min(vec2(fx,fy),1.-vec2(fx,fy))*vec2(br,lh);return vec2(h21(vec2(k,r)),smoothstep(-.01,.06,min(e.x,e.y)+(ruis(p*11.)-.5)*.05));}
 `;
 const KLEUR = {
   // muur: zandkleurige breuksteen met kalkvoeg, daarover een kalklaag die dun begint en per plek afslijt
-  muur: `vec3 vk=abs(cross(dFdx(vPlek),dFdy(vPlek)));vec2 q=vNw.y>.7?vPlek.xz:vec2(vk.x>vk.z?vPlek.z+vPlek.x*.4:vPlek.x+vPlek.z*.4,vPlek.y);float ver=1.-smoothstep(18.,70.,vZ);q+=(vec2(ruis(q*2.1),ruis(q*2.1+31.))-.5)*.22;vec2 s=steen(q,.24,.36);float w=wolk(q*.55);
+  muur: `vec3 vk=abs(cross(dFdx(vPlek),dFdy(vPlek)));vec2 q=vNw.y>.7?vPlek.xz:vec2(vk.x>vk.z?vPlek.z+vPlek.x*.4:vPlek.x+vPlek.z*.4,vPlek.y);float ver=1.-smoothstep(18.,70.,vZ);q+=(vec2(ruis(q*2.1),ruis(q*2.1+31.))-.5)*.1;vec2 s=steen(q,.24,.36);float w=wolk(q*.55);
    vec3 st=uSteen*(.93+.14*w)*(1.+ver*(s.x-.5)*.16);st=mix(mix(st,uKalk*.9,.26),st,mix(.8,s.y,ver));
    // slijt = hoogte boven de grond, afstand tot de as van de dichtste opening, hoogte boven haar dorpel, ouderdom van de laag. Spattend water onderaan,
    // lekstrepen onder de dorpel en handen rond de deur nemen de kalk eerst weg; een oude laag wordt ook warmer van kleur
-   float oud=vSlijt.w,rn=wolk(q*vec2(1.5,1.1)+3.),hv=vSlijt.x+(rn-.5)*.8;float sl=oud*(.62*(1.-smoothstep(.1,.85,hv))+.3*(1.-smoothstep(.8,2.4,hv+rn*.6))*rn);float ds=vSlijt.z+(rn-.5)*.3;sl+=oud*.5*(1.-smoothstep(.2,.46,abs(vSlijt.y)+(ruis(q*vec2(9.,1.))-.5)*.2))*smoothstep(.1,-.08,vSlijt.z)*smoothstep(-1.3,-.1,ds);
+   float oud=vSlijt.w,rn=wolk(q*vec2(1.5,1.1)+3.),hv=vSlijt.x+(rn-.5)*.8;float sl=oud*(.62*(1.-smoothstep(.1,.85,hv))+.3*(1.-smoothstep(.8,2.4,hv+rn*.6))*rn);float ds=vSlijt.z+(rn-.5)*.3;sl+=oud*.5*(1.-smoothstep(.1,.29,abs(vSlijt.y)+(ruis(q*vec2(9.,1.))-.5)*.12))*(1.-smoothstep(-.08,.05,vSlijt.z))*smoothstep(-1.3,-.1,ds);
    float dek=smoothstep(.0,.34,vWit*1.36-(wolk(q*.8+20.)*.75+(1.-s.y)*-.12*ver+.1)-sl*1.25);
    vec3 ka=uKalk*(.965+.05*w)*(1.+ver*(s.y-.6)*.018);ka=mix(ka,uSteen*1.12,.13*(1.-vWit)+oud*(.1+.2*(1.-smoothstep(.2,1.6,hv)))+.07*smoothstep(.55,.8,wolk(q*vec2(1.6,.35)+9.)));
    c=mix(st,ka,dek*.96);`,
