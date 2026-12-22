@@ -2,6 +2,7 @@
    maar elk vraagt zijn grondstof uit de voorraad en soms een ambacht. Een upgrade toont dat het dorp verder is.
    Sommige volgen vanzelf uit wat al gebeurt (pannendak = het dak, verdieping en pergola = aanbouw, luiken = verf).
    Elk jaar in de Droge tijd (na het witten), hoogstens een paar per jaar, netjes gezinnen eerst. */
+import { rietBij } from './bouw.js';
 const h = (a, b = 0) => (((a * 2654435761) ^ (b * 40503 + 0x9e37)) >>> 0) % 1000 / 1000;
 // uit de voorraad; raapsteen, leem en hout mag het gezin ook zelf halen bij een winplaats van het dorp
 const RAAP = new Set(['raapsteen', 'leem', 'hout']);
@@ -17,8 +18,13 @@ export const UPGRADE = {
   oven:      { kan: (s, p, g) => s.mensen >= 30 && (g.volw + g.kind) >= 4 && !buurOven(s, p), kost: { leem: 1, raapsteen: 2 }, zin: 'een buitenoven, ook voor de buren' },
   dakgoot:   { kan: (s, p) => s.ambacht?.pleisteraar && s.gebouwen?.stortbak && p.dakvorm !== 'plat', kost: { kalk: 1 }, zin: 'een dakgoot die het regenwater naar de stortbak leidt' },
   tegels:    { kan: (s, p) => s.ambacht?.pottenbakker && p.dakvorm === 'plat', kost: { potten: 2 }, zin: 'terracotta tegels op het dakterras' },
+  // zomerschaduw (Thomas 22 dec): eerst rieten matten waar riet groeit, later doek (ontdekking 'zonnedoek'); boven loggia/pergola en het steegje.
+  // Ze hangen alleen in de warme seizoenen (Groeitijd, Oogsttijd, Droge tijd) en dekken een deel af.
+  rietmat:   { kan: (s, p, g) => dorpRiet(s) && (p.zone === 'kern' || (p.aanbouw || []).some(a => a.soort === 'pergola')) && g.karakter.tuin + g.karakter.netjes > .6, kost: {}, zin: 'rieten matten als zomerschaduw boven de loggia en het steegje' },
+  zonnedoek: { kan: (s, p) => s.ontdekking?.zonnedoek != null && (p.zone === 'kern' || (p.upgrades || []).includes('rietmat')), kost: { stof: 1 }, zin: 'gespannen doeken tegen de zomerzon, over de loggia en half over het steegje' },
   duiventil: { kan: (s, p, g) => s.mensen >= 40 && p.zone !== 'kern' && g.karakter.vee > .5, kost: { hout: 2, raapsteen: 1 }, zin: 'een duiventil: mest voor de tuin en af en toe een duif in de pot' },
 };
+function dorpRiet(s) { if (s.rietJaar !== s.jaar) { s.rietJaar = s.jaar; s.rietDorp = rietBij(s, [s.c]); } return s.rietDorp; }
 function buurOven(s, p) { return s.projecten.some(q => q !== p && q.soort === 'huis' && (q.upgrades || []).includes('oven') && Math.abs(q.id - p.id) <= 3); }   // één oven per straatje
 
 /* elk jaar: een paar gezinnen voegen iets toe. zone(p) = 'kern'|'rand' (van spel.js), om de duiventil buiten de kern te houden */
@@ -42,5 +48,6 @@ export function lijst(p) {
   if (p.deurKleur) u.add('luiken');
   for (const a of p.aanbouw || []) { if (a.soort === 'pergola') u.add('pergola'); if (a.soort === 'verdieping') u.add('verdieping'); }
   if (p.dakvorm === 'gewelf' && (p.wit || 0) > .7) u.add('witdak');
+  if (u.has('zonnedoek')) u.delete('rietmat');
   return [...u];
 }

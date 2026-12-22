@@ -214,6 +214,9 @@ export function plekKlasse(r, i) {
    Nieuws van handelaars (s.kennis) maakt de kans groter. */
 const huizenKlaar = s => s.projecten.filter(p => p.soort === 'huis' && p.fase === 'klaar').length;
 export const ONTDEK = {
+  // zonnedoek (Thomas 22 dec): wie stof heeft, spant in de zomer doeken over loggia en steegjes
+  zonnedoek: { naam: 'het zonnedoek', zin: 'Iemand spant een oud doek tussen twee huizen tegen de middagzon. Het steegje eronder blijft koel. Voortaan hangen er in de zomer doeken, waar eerst rieten matten hingen.',
+    kan: s => s.mensen >= 30 && (s.ambacht.weefster || (s.voorraad.stof || 0) >= 2) && huizenKlaar(s) >= 6, kans: .35 },
   // windhaag (Thomas 22 dec): na een storm of na jaren wind leren ze dat een haag de tuinen spaart
   windhaag: { naam: 'de windhaag', zin: 'Na de wind zien de bewoners dat de tuin achter de oude rietkraag gespaard bleef. Ze planten hagen van cipres en tamarisk aan de windzijde. Over een paar jaar staan ze hoog en beschutten ze akkers, tuinen en bomen.',
     kan: s => s.jaar >= 3 && ((s.stormen || 0) >= 1 || s.jaar >= 6) && [...s.cellen.values()].filter(u => u === 'tuin' || u === 'akker' || GA.isGaard(u)).length >= 4, kans: .3 },
