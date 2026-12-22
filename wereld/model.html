@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Dorpsmodel</title>
+<meta name="claude:search" content="Interactief 3D-model van een groeiend dorp op een helling aan zee, in twee bouwwijzen (hout en riet, steen en kalk) en drie fasen. Je tikt een huis aan om het te verschuiven, te spiegelen, groter te maken of een verdieping te geven, zet opmerkingen op een plek en wisselt tussen vaste standpunten, ook op ooghoogte. Maquette in effen grijs of in materiaal.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbf8f1,#1d2a30);--ink:light-dark(#22303a,#f1ece0);--zacht:light-dark(#5b666c,#b3bcbf);--lijn:light-dark(#d5cfc0,#3c4b52);--ac:#1f5f78;--op:#fff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;background:#cdd6d8;color:var(--ink);font:16px/1.4 'Alegreya Sans',system-ui,sans-serif;-webkit-user-select:none;user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+button{font:500 16px/1.1 'Alegreya Sans',system-ui,sans-serif;color:var(--ink);background:transparent;border:0;border-radius:9px;min-height:44px;padding:0 13px;cursor:pointer;white-space:nowrap}
+button:hover{background:light-dark(#ece6d8,#2c3b42)}button[aria-pressed=true]{background:var(--ac);color:var(--op)}button:disabled{opacity:.38;cursor:default}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #d98a3c;outline-offset:1px}
+.vlak{background:var(--bg);border-radius:13px;box-shadow:0 2px 14px rgba(20,32,40,.22)}
+#boven{position:fixed;left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));top:max(10px,env(safe-area-inset-top));display:flex;gap:8px;flex-wrap:wrap;pointer-events:none}
+#boven>*{pointer-events:auto;display:flex;padding:3px}
+#onder{position:fixed;left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;pointer-events:none}
+#onder>*{pointer-events:auto}#kijk button{flex:none}#kijk{display:flex;padding:3px;overflow-x:auto;max-width:100%;scrollbar-width:none}#doe{display:flex;padding:3px}
+#regel{width:min(270px,100%);padding:6px 14px 10px}#regel summary{cursor:pointer;min-height:38px;display:flex;align-items:center;font-weight:700}
+.s{display:grid;grid-template-columns:86px 1fr;align-items:center;gap:8px;min-height:40px}.s input{width:100%;min-height:32px;accent-color:var(--ac)}
+#kaart{position:fixed;right:max(10px,env(safe-area-inset-right));top:calc(max(10px,env(safe-area-inset-top)) + 60px);width:min(300px,calc(100% - 20px));padding:12px 14px}
+#kaart h2{font-size:19px;line-height:1.15;margin:0}#kaart p{margin:3px 0 8px;color:var(--zacht)}#acties{display:grid;grid-template-columns:1fr 1fr;gap:6px}#acties button,#nota button{border:1px solid var(--lijn)}
+textarea{width:100%;font:16px/1.35 'Alegreya Sans',system-ui,sans-serif;color:var(--ink);background:transparent;border:1px solid var(--lijn);border-radius:9px;padding:8px;min-height:76px;user-select:text;-webkit-user-select:text}
+#meld{position:fixed;left:50%;transform:translateX(-50%);top:calc(max(10px,env(safe-area-inset-top)) + 62px);padding:9px 15px;max-width:calc(100% - 24px);z-index:3}
+#laad{position:fixed;inset:0;display:grid;place-items:center;font-size:20px;background:#cdd6d8;color:#22303a}
+.speld{position:fixed;left:0;top:0;width:30px;min-height:30px;height:30px;padding:0;border-radius:50% 50% 50% 4px;background:#b4472e;color:#fff;font-weight:700;rotate:-45deg}.speld span{display:block;rotate:45deg}.speld:hover{background:#8f3522}
+@media(max-width:700px){button{padding:0 10px}#kaart{top:auto;bottom:calc(max(10px,env(safe-area-inset-bottom)) + 114px)}#regel{order:-1}}
+</style></head><body>
+<canvas id="c" aria-label="Driedimensionaal model van het dorp"></canvas>
+<div id="spelden"></div>
+<div id="boven"><div class="vlak" id="piste" role="group" aria-label="Bouwwijze"></div><div class="vlak" id="fase" role="group" aria-label="Fase"></div><div class="vlak"><button id="stof" aria-pressed="false">Materiaal</button></div></div>
+<div id="onder"><details class="vlak" id="regel"><summary>Voorstel bijstellen</summary><div id="schuif"></div></details>
+<div class="vlak" id="doe"><button id="terug" disabled aria-label="Ongedaan maken">↶</button><button id="weer" disabled aria-label="Opnieuw doen">↷</button><button id="nieuw" aria-pressed="false">+ Huis</button><button id="op" aria-pressed="false">Opmerking</button><button id="her" disabled>Voorstel terug</button></div>
+<div class="vlak" id="kijk" role="group" aria-label="Standpunt"></div></div>
+<div id="kaart" class="vlak" hidden><h2 id="kt"></h2><p id="kp"></p><div id="acties"></div></div>
+<div id="nota" class="vlak" hidden style="position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(380px,calc(100% - 24px));padding:14px;z-index:4"><label for="tekst" style="font-weight:700">Opmerking op deze plek</label><textarea id="tekst"></textarea><div style="display:flex;gap:8px;margin-top:8px"><button id="nok" aria-pressed="true">Bewaren</button><button id="nweg">Verwijderen</button><button id="nx">Sluiten</button></div></div>
+<div id="meld" class="vlak" role="status" hidden></div>
+<div id="laad">Het dorp wordt opgebouwd…</div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.186.0/examples/jsm/"}}</script>
+<script type="module" src="js/model.js"></script></body></html>

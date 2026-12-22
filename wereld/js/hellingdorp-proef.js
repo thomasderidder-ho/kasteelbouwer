@@ -7,7 +7,7 @@ import { maakPlan, volgorde, vulDorp, MOD, S } from './hellingdorp.js';
 import { bouwVlakken, hemel } from './hellingdorp-beeld.js';
 import { cameras } from './hellingdorp-camera.js';
 
-const q = new URLSearchParams(location.search), seed = +(q.get('seed') || 12), n0 = +(q.get('n') || 34), zaad = +(q.get('zaad') || 1), plek = (q.get('plek') || '399,163').split(',').map(Number);
+const q = new URLSearchParams(location.search), seed = +(q.get('seed') || 14), n0 = +(q.get('n') || 34), zaad = +(q.get('zaad') || 1), plek = (q.get('plek') || '568,357').split(',').map(Number);
 const W = generateWorld(seed, { natuur: true });
 // gladde hoogte: het doorlopende reliëf van het eiland, gemiddeld over enkele meters
 export const hoogte = (x, z) => { let s = 0, w = 0; const r0 = Math.round(z / (3 * Math.sqrt(3) / 2)), c0 = Math.round(x / 3); for (let r = r0 - 3; r <= r0 + 3; r++) for (let c = c0 - 3; c <= c0 + 3; c++) { if (r < 0 || c < 0 || r >= W.H || c >= W.W) continue; const i = r * W.W + c, d2 = (W.cx(i) - x) ** 2 + (W.cz(i) - z) ** 2, g = Math.exp(-d2 / 16); s += g * W.hm[i]; w += g; } return w ? s / w : -3; };
@@ -16,7 +16,7 @@ const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('c'),
 const scene = new THREE.Scene(); scene.background = new THREE.Color(0xcfd3d4); scene.fog = new THREE.Fog(0xcfd3d4, 150, 700);
 const cam = new THREE.PerspectiveCamera(40, 1, .1, 2000), ctl = new MapControls(cam, renderer.domElement); ctl.maxPolarAngle = 1.5;
 const hemi = new THREE.HemisphereLight(0xdfe7ee, 0x9a9184, 1.5), zon = new THREE.DirectionalLight(0xfff1dd, 2.7); zon.castShadow = true; zon.shadow.mapSize.set(4096, 4096); zon.shadow.bias = -.0004; zon.shadow.normalBias = .02;
-const sc = zon.shadow.camera; sc.left = sc.bottom = -62; sc.right = sc.top = 62; sc.far = 260; scene.add(hemi, zon, zon.target);
+const sc = zon.shadow.camera; sc.left = sc.bottom = -66; sc.right = sc.top = 66; sc.far = 260; scene.add(hemi, zon, zon.target);
 const KL = { massa: 0xd6d3cc, dak: 0xc9c5bc, vloer: 0xaaa69d, aarde: 0x8d8475, keermuur: 0x9d978b, land: 0x99937f, hout: 0x5b5148, donker: 0x3a3733 };
 const dorp = new THREE.Group(), rond = new THREE.Group(); scene.add(dorp, rond);
 // normalen: vlakken die minder dan ~25° verschillen delen hun normaal (een zacht geknikte muur leest als één muur)

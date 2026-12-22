@@ -18,5 +18,5 @@ export function controle(D) { const { nu, nv } = D.plan, { niv, soort, rand, hui
   // land dat door gebouwen ingesloten is
   const B = new Uint8Array(N); let q = []; for (let i = 0; i < N; i++) { const [u, v] = uv(i); if ((!u || !v || u === nu - 1 || v === nv - 1) && soort[i] === S.LAND) { B[i] = 1; q.push(i); } } while (q.length) { const i = q.pop(); for (const j of buur(i)) if (j >= 0 && j < N && !B[j] && soort[j] === S.LAND) { B[j] = 1; q.push(j); } }
   for (let i = 0; i < N; i++) if (soort[i] === S.LAND && !B[i]) { const l = [i]; B[i] = 1; for (let k = 0; k < l.length; k++) for (const j of buur(l[k])) if (soort[j] === S.LAND && !B[j]) { B[j] = 1; l.push(j); } F.restruimte.push([...uv(i), l.length]); }
-  for (const V of D.volumes) { if (V.top - V.vloer < 2.1) F.kamerTeLaag.push([V.huis, V.rol, +(V.top - V.vloer).toFixed(1)]); }
+  for (const V of D.volumes) { if (V.top - V.vloer < (V.rol === 'half' ? 1.7 : 2.1)) F.kamerTeLaag.push([V.huis, V.rol, +(V.top - V.vloer).toFixed(1)]); }
   return { fout: F }; }

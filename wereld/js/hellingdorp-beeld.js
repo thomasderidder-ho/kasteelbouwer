@@ -13,7 +13,7 @@ export function bouwVlakken(D, V = maakVlakken()) {
   for (let v = 0; v < nv; v++) for (let u = 0; u < nu; u++) { const i = ix(u, v); if (klaar[i] || soort[i] === S.LAND) continue; const zelfde = j => !klaar[j] && soort[j] === soort[i] && niv[j] === niv[i] && vol[j] === vol[i];
     const uM = Math.min(nu, (Math.floor(u / VAK) + 1) * VAK), vM = Math.min(nv, (Math.floor(v / VAK) + 1) * VAK); let u1 = u + 1; while (u1 < uM && zelfde(ix(u1, v))) u1++; let v1 = v + 1; lus: while (v1 < vM) { for (let q = u; q < u1; q++) if (!zelfde(ix(q, v1))) break lus; v1++; }
     for (let b = v; b < v1; b++) for (let a = u; a < u1; a++) klaar[ix(a, b)] = 1; const y = niv[i];
-    V.vier(GR(soort[i]), P(u, v, y), P(u, v1, y), P(u1, v1, y), P(u1, v, y), { soort: soort[i], i }); }
+    V.vier(GR(soort[i]), P(u, v, y), P(u, v1, y), P(u1, v1, y), P(u1, v, y), { soort: soort[i], i, h: D.huis[i] }); }
   // het land: zachte hoogtes per roosterpunt
   const hp = (u, v) => { let s = 0, n = 0; for (const [a, b] of [[u - 1, v - 1], [u, v - 1], [u - 1, v], [u, v]]) { if (a < 0 || b < 0 || a >= nu || b >= nv) continue; const i = ix(a, b); if (soort[i] === S.LAND) { s += niv[i]; n++; } } return n ? s / n : 0; };
   D.landHoogte = hp;
@@ -28,10 +28,10 @@ export function bouwVlakken(D, V = maakVlakken()) {
   const vlak = (a, b0, b1, w, vert) => { const Q = (b, y) => vert ? P(a, b, y) : P(b, a, y), om = vert ? w.kant > 0 : w.kant < 0; const T = w.land ? b => Math.max(w.y0 + .05, (vert ? hp(a, b) : hp(b, a)) + .22) : () => w.y1;
     const p = [Q(b0, w.y0), Q(b1, w.y0), Q(b1, T(b1)), Q(b0, T(b0))]; if (!om) p.reverse();
     if (w.land) { const e = w.kant * .7, R2 = (b, y) => vert ? P(a + e, b, y) : P(b, a + e, y), k = [Q(b0, T(b0)), Q(b1, T(b1)), R2(b1, T(b1)), R2(b0, T(b0))], m = [R2(b0, T(b0)), R2(b1, T(b1)), R2(b1, T(b1) - .6), R2(b0, T(b0) - .6)]; if (!om) { k.reverse(); m.reverse(); } V.vier('keermuur', ...k); V.vier('keermuur', ...m); }
-    V.vier(soort[w.hi] === S.LAND || soort[w.hi] === S.TUIN ? 'keermuur' : 'massa', ...p, { vol: vol[w.hi], a, b0, b1, vert, y0: niv[w.lo], y1: w.y1 }); };
+    V.vier(soort[w.hi] === S.LAND || soort[w.hi] === S.TUIN ? 'keermuur' : 'massa', ...p, { h: soort[w.hi] === S.LAND ? D.huis[w.lo] : D.huis[w.hi], vol: vol[w.hi], a, b0, b1, vert, y0: niv[w.lo], y1: w.y1 }); };
   strook(true); strook(false);
   randVlakken(D, V, P);
-  for (const p of D.poorten) { const i = ix(p.u0, p.v), kant = D.rand.kv[ix(p.u0 - 1, p.v)] || 1, a = p.v, b = p.v + kant * DIK / MOD; doos(V, P, p.u0 - .02, p.u1 + .02, Math.min(a, b), Math.max(a, b), p.y + 2.02, p.y + 2.35, 'massa'); }
+  for (const p of D.poorten) { const i = ix(p.u0, p.v), kant = D.rand.kv[ix(p.u0 - 1, p.v)] || 1, a = p.v, b = p.v + kant * DIK / MOD; doos(V, P, p.u0 - .02, p.u1 + .02, Math.min(a, b), Math.max(a, b), p.y + 2.02, p.y + 2.35, 'massa', { h: p.huis }); }
   return V.G;
 }
 
@@ -50,10 +50,10 @@ function randVlakken(D, V, P) { const { nu, nv } = D.plan, { niv, rand, soort } 
         const t = top(i), v0 = b > 0 && H[i - stap] && K[i - stap] === K[i] ? top(i - stap) : null, v1 = b < B - 1 && H[i + stap] && K[i + stap] === K[i] ? top(i + stap) : null;
         const y0 = v0 != null && Math.abs(v0 - t) < .45 ? (v0 + t) / 2 : t, y1 = v1 != null && Math.abs(v1 - t) < .45 ? (v1 + t) / 2 : t, bs = basis(i), vlakS = y0 === t && y1 === t;
         if (st && !(vlakS && st.plat && st.t === t && st.bs === bs && st.k === K[i] && b % VAK)) af(b);
-        if (!st) st = { b, t, c0: b === 0 || !(H[i - stap] && K[i - stap] === K[i] && Math.abs(top(i - stap) - t) < .45), i, bs, k: K[i], y0, y1, plat: vlakS, open0: v0 == null || Math.abs(v0 - t) >= .45 || true, soort: soort[K[i] > 0 ? i : i - buur] }; else st.y1 = y1; }
+        if (!st) st = { b, t, c0: b === 0 || !(H[i - stap] && K[i - stap] === K[i] && Math.abs(top(i - stap) - t) < .45), i, bs, k: K[i], y0, y1, plat: vlakS, open0: v0 == null || Math.abs(v0 - t) >= .45 || true, soort: soort[K[i] > 0 ? i : i - buur], h: D.huis[K[i] > 0 ? i : i - buur] }; else st.y1 = y1; }
       af(B); } }
   function stuk(a, b0, b1, s, vert) { const Q = (b, uit, y) => { const p = a + uit * d * s.k; return vert ? P(p, b, y) : P(b, p, y); }, g = s.soort === S.LAND ? 'keermuur' : 'massa', lo = s.bs - .02;
-    const A0 = Q(b0, 0, lo), A1 = Q(b1, 0, lo), B0 = Q(b0, 1, lo), B1 = Q(b1, 1, lo), a0 = Q(b0, 0, s.y0), a1 = Q(b1, 0, s.y1), c0 = Q(b0, 1, s.y0), c1 = Q(b1, 1, s.y1), om = vert ? s.k > 0 : s.k < 0, o = { rand: 1 };
+    const A0 = Q(b0, 0, lo), A1 = Q(b1, 0, lo), B0 = Q(b0, 1, lo), B1 = Q(b1, 1, lo), a0 = Q(b0, 0, s.y0), a1 = Q(b1, 0, s.y1), c0 = Q(b0, 1, s.y0), c1 = Q(b1, 1, s.y1), om = vert ? s.k > 0 : s.k < 0, o = { rand: 1, h: s.h };
     const f = (x, y, z, w) => om ? V.vier(g, x, y, z, w, o) : V.vier(g, w, z, y, x, o);
     f(A0, A1, a1, a0); f(B1, B0, c0, c1); f(a0, a1, c1, c0); if (s.c0) f(B0, A0, a0, c0); if (s.c1) f(A1, B1, c1, a1); } }
 
