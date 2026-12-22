@@ -33,12 +33,12 @@ export function bouwsels(W, o = {}) {
   // de galerij komt er meestal later bij: tot dan ligt de stoep open en zakt het riet laag, met een hap boven de deur
   const later = q => q.soort === 'huis' && q.omzet < 1 && Math.abs(Math.sin(q.zaad * 3.917 + 1.3) * 7919.7) % 1 < [0, .75, .5, .3][W.fase || 3], voeten = W.voeten.map(q => later(q) ? { ...q, aanbouw: { ...q.aanbouw, loggia: 0 } } : q);
   for (const g of voeten) { const erf = W.erven.find(e => e.id === g.erf), m = matenVan({ ...g, tegenMuur: g.soort !== 'bij' || langsMuur(W, g) }), h = { ...g, m, ruine: g.erf === W.zaal && g.soort !== 'bij' ? { staat: 1 } : null, berg: W.geul?.has(g.id) ? g.boven - g.vloer : 0 };
-    if (g.omzet >= 2) { if (g.soort !== 'bij' && g.aanbouw.travee) uit.push({ g, st: los(g, 'travee', { peil: g.peil }) }); if (g.soort !== 'bij' && g.aanbouw.loggia) uit.push({ g, st: los(g, 'loggia', { peil: g.peil, diep: 1.2 }).filter(s => s.t !== 'voet') }); if (g.soort !== 'bij') continue; }
+    if (g.omzet >= 2) { if (g.soort !== 'bij' && g.aanbouw.travee) uit.push({ g, st: los(g, 'travee', { peil: g.peil }) }); if (g.soort !== 'bij' && g.aanbouw.loggia) uit.push({ g, st: los(g, 'loggia', { peil: g.peil, diep: 1.2 }).filter(s => s.t !== 'voet') }); continue; }
     if (plaatsVoorOpslag(g, m, erf)) m.opslag = 1; const kk = n => Math.abs(Math.sin(g.zaad * 5.371 + n * 9.73) * 9137.13) % 1; if (m.loggia && g.soort !== 'bij') galerij(g, m, kk);
     const oud = kk(3); if (g.soort !== 'bij' && oud > .55 && !m.hap && !m.opslag) m.nieuwRiet = kk(4) < .5 ? 1 : m.vakken - 1;
     if (g.soort === 'bij') h.omzet = 0; else if (g.omzet === 0 && g.zaad % 3 === 0 && W.fase > 1) h.omzet = .5;   // hier en daar staat al vroeg een tweede stenen muur (Thomas 22 dec)
     // staan twee daken te dicht bij elkaar, dan eindigt het riet van beide gelijk met de voet
-    if (voeten.some(q => q !== g && q.erf === g.erf && overlapt(hoek4(h), hoek4({ ...q, m: matenVan({ ...q, tegenMuur: q.soort !== 'bij' || langsMuur(W, q) }) })))) m.kop = g.soort === 'bij' ? 0 : .3;
+    if (voeten.some(q => q !== g && Math.hypot(q.x - g.x, q.z - g.z) < 14 && overlapt(hoek4(h), hoek4({ ...q, m: matenVan({ ...q, tegenMuur: q.soort !== 'bij' || langsMuur(W, q) }) })))) m.kop = g.soort === 'bij' ? 0 : .3;
     const st = rietHuis(h, { peil: g.peil }).filter(s => (s.t !== 'voet' || s.top < g.vloer - .001) && !(s.rol === 'goot' && W.grond && W.grond((s.a[0] + s.b[0]) / 2, (s.a[2] + s.b[2]) / 2) < s.a[1] - .5));   // geen goot waar de helling wegvalt
     huisraad(g, m, st); uit.push({ g, h, st, oud: W.fase === 1 ? oud * 1.4 : oud * 4.99, stand: o.bouw?.id === g.id ? o.bouw.stand : 99 }); }
   return uit;
