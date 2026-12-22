@@ -9,7 +9,7 @@ float h21(vec2 p){p=fract(p*vec2(123.34,345.45));p+=dot(p,p+34.345);return fract
 float ruis(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
 float wolk(vec2 p){return ruis(p)*.55+ruis(p*2.3+7.1)*.3+ruis(p*5.1+3.7)*.15;}
 // gestapelde steen in lagen van ongelijke hoogte: x = toon per steen, y = voeg (0 in de voeg, 1 op de steen)
-vec2 steen(vec2 p,float lh,float br){p.y+=(ruis(p*.9)-.5)*.16+(ruis(p*2.6+5.)-.5)*.09;float r=floor(p.y/lh),fy=fract(p.y/lh);float x=p.x/br+h21(vec2(r,3.))*7.+(ruis(vec2(p.x*1.7,r*5.))-.5)*1.1;float k=floor(x),fx=fract(x);
+vec2 steen(vec2 p,float lh,float br){p.y+=(ruis(p*.9)-.5)*.16+(ruis(p*2.6+5.)-.5)*.09;float r=floor(p.y/lh),fy=fract(p.y/lh);float x=p.x/br+h21(vec2(r,3.))*7.+(ruis(vec2(p.x*1.7,r*5.))-.5)*1.1;float k=floor(x),fx=fract(x);float d=h21(vec2(k,r+9.));if(d>.55){fy=fract(fy*2.);r+=.5*step(.5,fract(p.y/lh));}
  vec2 e=min(vec2(fx,fy),1.-vec2(fx,fy))*vec2(br,lh);return vec2(h21(vec2(k,r)),smoothstep(-.01,.06,min(e.x,e.y)+(ruis(p*11.)-.5)*.05));}
 `;
 const KLEUR = {

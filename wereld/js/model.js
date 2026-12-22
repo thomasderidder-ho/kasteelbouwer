@@ -23,7 +23,7 @@ function hier() { const k = sleutel(); if (!werk.has(k)) { const P = model(nu.pi
 const renderer = new THREE.WebGLRenderer({ canvas: $('c'), antialias: true, preserveDrawingBuffer: q.has('test') }); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false; renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 const LUCHT = 0xcdd6d8, scene = new THREE.Scene(); scene.background = new THREE.Color(LUCHT); scene.fog = new THREE.Fog(LUCHT, 140, 520);
 const cam = new THREE.PerspectiveCamera(40, 1, .1, 1500), ctl = new MapControls(cam, renderer.domElement); Object.assign(ctl, { maxPolarAngle: 1.53, minDistance: 2, maxDistance: 260, enableDamping: true, dampingFactor: .12, zoomToCursor: true });
-const hemi = new THREE.HemisphereLight(0xdde8f2, 0xc2ae92, 1.75), zon = new THREE.DirectionalLight(0xfff0da, 2.75); zon.castShadow = true; zon.shadow.mapSize.set(4096, 4096); zon.shadow.bias = -.0005; zon.shadow.normalBias = .02;
+const hemi = new THREE.HemisphereLight(0xd3e2f4, 0xb89f80, 1.42), zon = new THREE.DirectionalLight(0xfff1dc, 3.05); zon.castShadow = true; zon.shadow.mapSize.set(4096, 4096); zon.shadow.bias = -.0005; zon.shadow.normalBias = .02;
 { const s = zon.shadow.camera; s.left = s.bottom = -60; s.right = s.top = 60; s.far = 260; } scene.add(hemi, zon, zon.target);
 const dorp = new THREE.Group(), land = new THREE.Group(), gloed = new THREE.Group(); scene.add(land, dorp, gloed);
 const ring = new THREE.Mesh(new THREE.RingGeometry(1.5, 2, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xd98a3c, depthTest: false, transparent: true, opacity: .9 })); ring.visible = false; ring.renderOrder = 5; scene.add(ring);

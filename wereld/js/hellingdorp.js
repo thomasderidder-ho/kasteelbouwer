@@ -93,8 +93,10 @@ export function maakPlan({ hoogte, midden, seed = 1, breed = 96, diep = 76, vari
   for (let k = kMin; k <= kMax; k++) for (const p of stroken.get(k).kav) { p.id = id++; p.bruikbaar = !p.trap && p.u0 >= 6 && p.u1 <= nu - 6; kavels.push(p); }
   const plan = { seed, nu, nv, cu, cv, punt, G, g, hoogte, helling, pitch, dL, L0, kMin, kMax, stroken, lijn, peil, kavels, as, midden };
   // het plein: twee kavels naast elkaar in de middelste strook, waar de steeg breder wordt
-  { const st = stroken.get(0).kav; let best = null, bs = 1e9; for (let i = 0; i + 1 < st.length; i++) { const A = st[i], B = st[i + 1]; if (A.trap || B.trap) continue; const s = Math.abs((A.u0 + B.u1) / 2 - cu) + Math.abs(A.peil - B.peil) * 30; if (s < bs) { bs = s; best = [A, B]; } }
-    if (best) { best[0].plein = best[1].plein = true; plan.plein = best; } }
+  // een plein van 6 tot 11 m breed volstaat; pas als er geen brede kavel is, zijn het er twee
+  { const st = stroken.get(0).kav; let best = null, bs = 1e9; for (const A of st) { const w = A.u1 - A.u0; if (A.trap || w < 12) continue; const s = Math.abs((A.u0 + A.u1) / 2 - cu); if (s < 26 && s < bs) { bs = s; best = [A]; } }
+    if (!best) for (let i = 0; i + 1 < st.length; i++) { const A = st[i], B = st[i + 1]; if (A.trap || B.trap) continue; const s = Math.abs((A.u0 + B.u1) / 2 - cu) + Math.abs(A.peil - B.peil) * 30; if (s < bs) { bs = s; best = [A, B]; } }
+    if (best) { for (const p of best) p.plein = true; plan.plein = best; } }
   return plan;
 }
 
@@ -214,7 +216,10 @@ export function bovenVan(plan, p) { const um = (p.u0 + p.u1) / 2; return plan.st
 function grondVorm(D) { const { nu, nv } = D.plan, max = new Float32Array(nu * nv).fill(1e9), Q = [];
   for (let v = 1; v < nv - 1; v++) for (let u = 1; u < nu - 1; u++) { const i = v * nu + u; if (D.soort[i] !== S.LAND) continue; let m = 1e9; for (const j of [i - 1, i + 1, i - nu, i + nu]) if (D.soort[j] !== S.LAND) m = Math.min(m, D.soort[j] === S.DAK ? D.niv[j] - .25 : D.niv[j] + 1); if (m < D.niv[i]) { max[i] = m; Q.push(i); } }
   while (Q.length) { const i = Q.pop(); for (const j of [i - 1, i + 1, i - nu, i + nu]) if (j >= 0 && j < max.length && D.soort[j] === S.LAND && max[i] + .5 < Math.min(max[j], D.niv[j])) { max[j] = max[i] + .5; Q.push(j); } }
-  for (let i = 0; i < max.length; i++) if (max[i] < D.niv[i]) D.niv[i] = max[i]; }
+  for (let i = 0; i < max.length; i++) if (max[i] < D.niv[i]) D.niv[i] = max[i];
+  // aan de benedenkant is tegen de keermuur aangevuld: er blijft hoogstens 0,7 m muur boven het land, geen vestingwal
+  const A = []; for (let v = 1; v < nv - 1; v++) for (let u = 1; u < nu - 1; u++) { const i = v * nu + u, s = D.soort[i + nu]; if (D.soort[i] === S.LAND && (LOOP.has(s) || s === S.TUIN) && D.niv[i] < D.niv[i + nu] - .7) { D.niv[i] = D.niv[i + nu] - .7; A.push(i); } }
+  while (A.length) { const i = A.pop(), y = D.niv[i] - .36; for (const j of [i - 1, i + 1, i - nu]) if (D.soort[j] === S.LAND && D.niv[j] < y - .02) { if ([j - 1, j + 1, j - nu, j + nu].some(k => D.soort[k] === S.DAK)) continue; D.niv[j] = y; A.push(j); } } }
 
 /* waar een steeg het dorp uit loopt, houdt ze niet op met een muur in de lucht: het land is er aangevuld tot op steeghoogte en loopt
    flauw af, en een voetpad volgt van daar de hoogtelijn. */

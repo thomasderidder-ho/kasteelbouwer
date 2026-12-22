@@ -5,8 +5,8 @@
    - naast de deur een raam, in een zijgevel een raam per ~3 m; nooit een groot vlak zonder opening;
    - een opening staat vrij: niet in een hoek, niet achter een dwarsmuur, niet half onder de grond. */
 import { S, LOOP, MOD, VAK, toeval } from './hellingdorp.js';
-// deurblad 1,0 × 1,9 m, raam 0,6 × 0,8 m
-export const MAAT = { deur: [1, 1.9], raam: [.6, .8], licht: [.45, .45] };
+// deurblad 0,9 × 1,9 m, raam 0,6 × 0,8 m
+export const MAAT = { deur: [.9, 1.9], raam: [.6, .8], licht: [.45, .45] };
 const M = (soort) => [MAAT[soort][0] / MOD, MAAT[soort][1]];
 
 // aaneengesloten gevelstukken per volume: as 'v' = gevel dwars op v (kop), as 'u' = zijgevel; kant +1: het volume ligt aan de hoge kant
@@ -66,5 +66,6 @@ function ladders(D, stukken) { const { nu } = D.plan, Z = bereik(D), { soort, vo
   for (const V of D.volumes) { if (!V.laag || !V.deur || V.bereikbaar) continue; const o = V.deur, lo = o.kant > 0 ? o.a - 1 : o.a, m = Math.floor((o.b0 + o.b1) / 2), start = o.as === 'v' ? lo * nu + m : m * nu + lo; if (Z[start] || soort[start] === S.LAND) { V.bereikbaar = true; continue; }   // van een dak op steeghoogte, of recht van de helling
     // het dakvlak voor de deur, en een gevel eronder waar beneden iemand kan staan
     const T = new Set([start]), st = [start]; while (st.length) { const i = st.pop(); for (const j of [i - 1, i + 1, i - nu, i + nu]) if (!T.has(j) && soort[j] === S.DAK && Math.abs(niv[j] - niv[i]) < .65) { T.add(j); st.push(j); } } if ([...T].some(i => Z[i])) { V.bereikbaar = true; continue; }
-    let best = null; for (const g of stukken) { if (D.volumes[g.vol].huis !== V.huis || !T.size) continue; for (let q = 0; q < g.buiten.length; q++) { const b = g.b0 + q, hi = g.kant > 0 ? g.a : g.a - 1, l2 = g.kant > 0 ? g.a - 1 : g.a, i = g.as === 'v' ? hi * nu + b : b * nu + hi, l = g.as === 'v' ? l2 * nu + b : b * nu + l2, h = niv[i] - niv[l]; if (!T.has(i) || !(Z[l] || LOOP.has(soort[l])) || h > 4.7) continue; const dw = g.as === 'v' ? 1 : nu; if (Math.max(niv[l - dw], niv[l + dw]) > niv[l] + .4) continue; const d = g.o.filter(p => p.b0 < b + 1.2 && p.b1 > b - .2); if (d.some(p => p.soort === 'deur')) continue; const s = h + d.length * 2 + (soort[l] === S.HOF ? -1 : 0) + (g.as === 'u' ? .5 : 0); if (!best || s < best.s) best = { s, as: g.as, a: g.a, kant: g.kant, b: b + .5, y0: niv[l], y1: niv[i] + (D.volumes[g.vol].kruin || 0), huis: V.huis }; } }
+    let best = null; for (const g of stukken) { if (D.volumes[g.vol].huis !== V.huis || !T.size) continue; for (let q = 0; q < g.buiten.length; q++) { const b = g.b0 + q, hi = g.kant > 0 ? g.a : g.a - 1, l2 = g.kant > 0 ? g.a - 1 : g.a, i = g.as === 'v' ? hi * nu + b : b * nu + hi, l = g.as === 'v' ? l2 * nu + b : b * nu + l2, h = niv[i] - niv[l]; if (!T.has(i) || !(Z[l] || LOOP.has(soort[l])) || h > 4.7) continue; const dw = g.as === 'v' ? 1 : nu, uit = -g.kant * (g.as === 'v' ? nu : 1), arr = g.as === 'v' ? D.rand.v : D.rand.u, l3 = l + uit; if (Math.abs(niv[l3] - niv[l]) > .3 || arr[Math.max(l, l3)] || arr[Math.max(l3, l3 + uit)] || [l, l3, l + dw, l3 + dw].some(k => (g.as === 'v' ? D.rand.u : D.rand.v)[k])) continue;   // de voet staat vrij, niet in een hofmuur
+      if (Math.max(niv[l - dw], niv[l + dw]) > niv[l] + .4) continue; const d = g.o.filter(p => p.b0 < b + 1.2 && p.b1 > b - .2); if (d.some(p => p.soort === 'deur')) continue; const s = h + d.length * 2 + (soort[l] === S.HOF ? -1 : 0) + (g.as === 'u' ? .5 : 0); if (!best || s < best.s) best = { s, as: g.as, a: g.a, kant: g.kant, b: b + .5, y0: niv[l], y1: niv[i] + (D.volumes[g.vol].kruin || 0), huis: V.huis }; } }
     if (best) { D.ladders.push(best); V.bereikbaar = true; } } }
