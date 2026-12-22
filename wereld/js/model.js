@@ -7,6 +7,8 @@ import { MapControls } from 'three/addons/controls/MapControls.js';
 import { T, hoogte } from './terrein.js';
 import { stofMateriaal, patroonMateriaal, HEEFT } from './stof.js';
 import { maakDorp } from './dorp.js';
+import { maakVolk } from './volk.js';
+import { bouwplan } from './bouwvolk.js';
 
 const $ = id => document.getElementById(id), q = new URLSearchParams(location.search), zaad = +(q.get('zaad') || 1);
 let hout = null, steen = null, STANDEN = {}; try { hout = (await import('./hout-op-sokkel.js')).hout; } catch (e) { console.info('hout ontbreekt', e?.message); } try { ({ steen, STANDEN } = await import('./steen-op-sokkel.js')); } catch (e) { console.info('steen ontbreekt', e?.message); }
@@ -26,7 +28,7 @@ const LUCHT = 0xcdd6d8, scene = new THREE.Scene(); scene.background = new THREE.
 const cam = new THREE.PerspectiveCamera(40, 1, .1, 1500), ctl = new MapControls(cam, renderer.domElement); Object.assign(ctl, { maxPolarAngle: 1.53, minDistance: 2, maxDistance: 260, enableDamping: true, dampingFactor: .12, zoomToCursor: true });
 const hemi = new THREE.HemisphereLight(0xd3e2f4, 0xb89f80, 1.42), zon = new THREE.DirectionalLight(0xfff1dc, 3.05); zon.castShadow = true; zon.shadow.mapSize.set(4096, 4096); zon.shadow.bias = -.0005; zon.shadow.normalBias = .02;
 { const s = zon.shadow.camera; s.left = s.bottom = -72; s.right = s.top = 72; s.far = 280; } scene.add(hemi, zon, zon.target);
-const dorp = new THREE.Group(), land = new THREE.Group(), gloed = new THREE.Group(); scene.add(land, dorp, gloed);
+const dorp = new THREE.Group(), land = new THREE.Group(), gloed = new THREE.Group(), volk = maakVolk(); scene.add(land, dorp, gloed, volk.group);
 const ring = new THREE.Mesh(new THREE.RingGeometry(1.5, 2, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xd98a3c, depthTest: false, transparent: true, opacity: .9 })); ring.visible = false; ring.renderOrder = 5; scene.add(ring);
 // vlakken die weinig verschillen delen hun normaal: een zacht geknikte muur leest als één muur
 function zacht(g, vl) { g.computeVertexNormals(); const P = g.attributes.position.array, N = g.attributes.normal.array, M = new Map(), n = P.length / 3, F = N.slice(), K = i => (Math.round(P[i * 3] * 40) * 73856093 ^ Math.round(P[i * 3 + 1] * 40) * 19349663 ^ Math.round(P[i * 3 + 2] * 40) * 83492791) | 0;
@@ -45,7 +47,7 @@ let vuil = true, info = {};
 function teken() { const t0 = performance.now(); leeg(dorp); const G = P.vlakken(w.staat, opt()); let tri = 0;
   for (const [g, vl] of Object.entries(G)) { const K = kleurVan(g), m = mesh(vl, nu.stof ? K.materiaal : K.grijs, { ...(K.dubbel ? { side: THREE.DoubleSide } : {}), ...(nu.stof && K.patroon ? { patroon: K.patroon, groep: g } : {}) }, nu.stof && HEEFT.has(K.stof) ? K.stof : null); m.userData.groep = g; dorp.add(m); tri += vl.length * 2; }
   const c = P.cameras(w.staat, opt()).overzicht, [x, y, z] = c.naar, h = Math.atan2(c.van[2] - z, c.van[0] - x) + .8; zon.target.position.set(x, y, z); zon.position.set(x + Math.cos(h) * 80, y + 78, z + Math.sin(h) * 80); renderer.shadowMap.needsUpdate = true;
-  info = { ms: Math.round(performance.now() - t0), tri, huizen: P.SP.voeten(w.staat, opt()).length }; markeer(); balk(); vuil = true; }
+  info = { ms: Math.round(performance.now() - t0), tri, huizen: P.SP.voeten(w.staat, opt()).length }; volk.zet(bouwplan(P.SP, w.staat, opt())); markeer(); balk(); vuil = true; }
 function markeer() { leeg(gloed); if (nu.kies == null) { $('kaart').hidden = true; vuil = true; return; } const I = P.info(w.staat, opt(), nu.kies); if (!I) { nu.kies = null; $('kaart').hidden = true; return; }
   const vl = []; for (const m of dorp.children) for (const Q of m.userData.vl) if (Q[4]?.id === nu.kies) vl.push(Q); if (vl.length) { const m = mesh(vl, '#ffffff'); m.material.dispose(); m.material = new THREE.MeshBasicMaterial({ color: 0xe08a35, transparent: true, opacity: .38, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, depthWrite: false }); m.castShadow = m.receiveShadow = false; gloed.add(m); }
   $('kaart').hidden = false; $('kt').textContent = I.titel; $('kp').textContent = I.tekst || ''; $('acties').replaceChildren(...I.kan.filter(a => a !== 'nieuw').map(a => { const b = document.createElement('button'); b.textContent = I.namen?.[a] || NAAM[a] || a; if (b.textContent.length > 20) b.className = 'breed'; if (a === I.nu) b.setAttribute('aria-pressed', true); if (a === 'verschuif') b.setAttribute('aria-pressed', nu.stand === 'verschuif'); b.onclick = () => a === 'bouw' ? toonBouw(nu.kies) : a === 'verschuif' ? zetStand(nu.stand === 'verschuif' ? null : 'verschuif') : doe({ actie: a, id: nu.kies }); return b; })); vuil = true; }
@@ -62,7 +64,7 @@ $('nieuw').onclick = () => zetStand(nu.stand === 'nieuw' ? null : 'nieuw'); $('o
 $('stof').onclick = () => { nu.stof = !nu.stof; tekenLand(); teken(); };
 // groei: het dorp huis per huis zien ontstaan, in de volgorde waarin het gebouwd is
 // het bouwproces van één woning: van voet en houtskelet tot de laatste laag kalk, op dezelfde plek
-function toonBouw(id) { if (gT) return groei(); const S2 = Object.entries(STANDEN).map(([s, naam]) => ({ stand: +s, naam })); let i = 0; nu.kies = null; const stap = () => { if (i >= S2.length) { gT = setTimeout(() => { gT = 0; nu.bouw = nu.groei = null; nu.kies = id; teken(); }, 2200); return; } const s = S2[i++]; nu.bouw = { id, stand: s.stand }; nu.groei = i; teken(); meld(`${i} van ${S2.length}: ${s.naam}`, 2600); gT = setTimeout(stap, 1500); }; stap(); }
+function toonBouw(id) { if (gT) return groei(); const S2 = Object.entries(STANDEN).map(([s, naam]) => ({ stand: +s, naam })); let i = 0; nu.kies = null; const stap = () => { if (i >= S2.length) { gT = setTimeout(() => { gT = 0; nu.bouw = nu.groei = null; nu.kies = id; teken(); }, 2200); return; } const s = S2[i++]; nu.bouw = { id, stand: s.stand }; nu.groei = i; teken(); meld(`${i} van ${S2.length}: ${s.naam}`, 4600); gT = setTimeout(stap, 4500); }; stap(); }
 let gT = 0; function groei() { const stop = () => { clearInterval(gT); gT = 0; nu.groei = null; nu.steen = nu.bouw = nu.uitvoering = null; if (nu.faseVoor) { nu.fase = nu.faseVoor; nu.faseVoor = null; } teken(); balk(); }; if (gT) return stop(); let i = 0; nu.kies = null; nu.faseVoor = nu.fase; const S2 = nu.modus === 'sokkel' ? Array.from({ length: 21 }, (_, q) => ({ uitvoering: q / 20, fase: q < 5 ? 1 : q < 12 ? 2 : 3 })) : [{ fase: 1, steen: 0 }, { fase: 2, steen: 0 }, { fase: 2, steen: .1 }, { fase: 2, steen: .2 }, ...Array.from({ length: 16 }, (_, q) => ({ fase: 3, steen: .2 + q * .05 }))]; const stap = () => { if (i >= S2.length) { clearInterval(gT); gT = setTimeout(stop, 1600); return; } Object.assign(nu, S2[i++]); nu.groei = i; teken(); }; gT = setInterval(stap, 800); stap(); }
 $('groei').onclick = groei;
 function schuiven() { $('schuif').replaceChildren(...SCHUIF.filter(([id]) => nu.modus === 'dorp' ? id !== 'uitvoering' : id === 'uitvoering' || !PERFASE.has(id)).map(([id, naam]) => { const d = document.createElement('div'), l = document.createElement('label'), i = document.createElement('input'); d.className = 's'; l.textContent = naam; l.htmlFor = 's-' + id; Object.assign(i, { type: 'range', id: 's-' + id, min: 0, max: 1, step: .05, value: PERFASE.has(id) ? w.schuif[id][nu.fase] : w.schuif[id] });
@@ -100,7 +102,7 @@ const v3 = new THREE.Vector3(); function zetSpelden() { for (const b of $('speld
 
 /* ---------- start ---------- */
 function maat() { renderer.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); vuil = true; } addEventListener('resize', maat); ctl.addEventListener('change', () => { vuil = true; });
-function beeld() { ctl.update(); if (vuil) { vuil = false; renderer.render(scene, cam); zetSpelden(); } } renderer.setAnimationLoop(q.has('test') ? null : beeld);
+function beeld() { ctl.update(); if (volk.actief) { volk.beeld(performance.now() / 1000); vuil = true; } if (vuil) { vuil = false; renderer.render(scene, cam); zetSpelden(); } } renderer.setAnimationLoop(q.has('test') ? null : beeld);
 if (q.has('kaal')) for (const i of ['boven', 'onder']) $(i).style.display = 'none';
 if (innerWidth > 900) $('regel').open = true;
 { const l = lokaal(); for (const [k, d] of Object.entries(l.staten || {})) neem(k, d); for (const [k, n] of Object.entries(l.nota || {})) notities.set(k, n); }
