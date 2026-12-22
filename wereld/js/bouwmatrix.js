@@ -43,7 +43,7 @@ export const BOUWDELEN = {
   schikking: [
     { id: 'vrij', naam: 'Vrijstaand met erf', eis: (c) => st('logisch', 'ruimte voor tuin en vee', .55 + (1 - c.helling) * .15) },
     { id: 'rij', naam: 'Aaneengesloten (gedeelde muren)', eis: (c, K, k) => k.dak === 'riet' || k.muur === 'houtskelet' ? st('nadeel', 'brand slaat over van dak naar dak', .35) : st('logisch', 'minder muur per huis; beschut', .6 + c.wind * .15) },
-    { id: 'terras', naam: 'Gestapeld op de helling (dak = voorplein)', eis: (c, K, k) => c.helling < .35 ? st('uit', 'te vlak: niets om op te stapelen') : k.dak && !(k.dak === 'plat' || k.dak === 'gewelf') ? st('uit', 'alleen een plat dak of gewelf kan een plein zijn') : k.muur && k.muur !== 'kalksteen' && k.muur !== 'raapsteen' ? st('uit', 'de muren moeten het huis erboven dragen') : st('logisch', 'de helling wordt bouwgrond; elk dak een terras', .55 + c.helling * .3) },
+    { id: 'terras', naam: 'Gestapeld op de helling (dak = voorplein)', eis: (c, K, k) => c.helling < .35 ? st('uit', 'te vlak: niets om op te stapelen') : k.dak && !(k.dak === 'plat' || k.dak === 'gewelf') ? st('uit', 'alleen een plat dak of gewelf kan een plein zijn') : k.muur && k.muur !== 'kalksteen' && k.muur !== 'raapsteen' ? st('uit', 'de muren moeten het huis erboven dragen') : k.muur === 'raapsteen' ? st('nadeel', 'droge muren dragen het huis erboven maar laag; geen gewelf', .45) : st('logisch', 'de helling wordt bouwgrond; elk dak een terras', .55 + c.helling * .3) },
     { id: 'hof', naam: 'Rond een ommuurde hof', eis: (c, K, k) => c.helling > .5 ? st('nadeel', 'een hof vraagt een vlakke plek', .35) : st(c.wind >= .55 ? 'logisch' : 'nadeel', c.wind >= .55 ? 'beschut tegen de wind; tuin en vee binnen de muur' : 'veel muur voor weinig voordeel', .5 + c.wind * .3) },
   ],
 };
@@ -89,28 +89,28 @@ export const TREFFERS = [
     test: (c, K, k) => c.hout < .25 && (c.steen >= .75 || c.lei >= .4) && c.helling >= .45 && (!k.muur || k.muur === 'raapsteen') },
   { id: 'duiventil', functie: 'duiven', naam: 'Duiventil met opengewerkte gevel', kenmerk: 'twee lagen; boven een gevel met een geometrisch rasterwerk van platte stenen (driehoeken, ruiten), gewit; bij water en vruchtbaar land',
     waarom: 'platte stenen laten zich tot een raster stapelen; duiven geven vlees en mest voor de velden, het rasterwerk toont de welvaart', bron: 'Tinos: https://www.visitgreece.gr/en/experiences/architecture/local-architecture/the-dovecotes-of-tinos',
-    test: (c, K, k) => c.lei >= .4 && K.has('kalk') && c.kalk >= .3 },
+    test: (c, K, k) => c.lei >= .5 && K.has('kalk') && c.kalk >= .4 },
   { id: 'kanava', functie: 'wijn', naam: 'Uitgegraven wijnkelder', kenmerk: 'een gewelfde deur in de helling; binnen uitgehouwen ruimtes met persvloer en kuipen in de grond',
     waarom: 'zacht vulkanisch gesteente is makkelijk uit te graven maar stevig; de kelder blijft het hele jaar koel en vochtig', bron: 'Santorini, kanaves: https://www.greekgastronomyguide.gr/en/item/kanaves-santorini-wine-cellars/',
-    test: (c) => c.tuf >= .4 && c.helling >= .2 },
+    test: (c) => c.tuf >= .55 && c.helling >= .25 },
   { id: 'regendak', functie: 'water', naam: 'Gewit dak dat regen opvangt', kenmerk: 'platte daken met een lichte helling naar een spuwer; naast elk huis een regenbak met een gewitte kap',
     waarom: 'waar regen schaars is, is elk dak een opvangvlak; kalk houdt het dak schoon', bron: 'Cycladen: https://www.adfwebmagazine.jp/en/?p=267220',
-    test: (c, K, k) => c.droog >= .6 && K.has('kalk') && (!k.dak || k.dak === 'plat' || k.dak === 'gewelf') },
+    test: (c, K, k) => c.droog >= .8 && K.has('kalk') && (!k.dak || k.dak === 'plat' || k.dak === 'gewelf') },
   { id: 'veldkegel', functie: 'opslag', naam: 'Kegelschuur van veldsteen', kenmerk: 'ronde stenen schuur met een kegeldak van schuin gelegde platte kalkstenen en een topsteen, alleen in het veld',
     waarom: 'de stenen komen uit het veld en uit de uitgegraven regenbak; zonder mortel en snel te bouwen', bron: 'Apulië, trullo: https://en.wikipedia.org/wiki/Trullo',
     test: (c, K, k) => c.steen >= .7 && c.kalk >= .4 && c.hout < .35 && c.helling < .35 },
   { id: 'dorsrug', functie: 'dorsen', naam: 'Dorsvloer op de winderige rug', kenmerk: 'ronde, met stenen geplaveide vloer met een opstaande rand, op een open rug of half in de helling (wie toekijkt, zit op de helling)',
     waarom: 'de wind blaast het kaf weg bij het wannen', bron: 'Kreta, alonia: https://explorecrete.com/traditions/alonia',
-    test: (c) => c.wind >= .65 && c.helling >= .15 && c.helling < .5 },
+    test: (c) => c.wind >= .75 && c.helling >= .15 && c.helling < .45 },
   { id: 'boothuis', functie: 'vis', naam: 'Vissershuis met botenstalling', kenmerk: 'rij smalle huisjes vlak aan het water: beneden een grote poort voor de boot (winterstalling), boven de woning; felle deuren',
     waarom: 'de boot staat droog in de winter, de visser woont erboven aan het water', bron: 'Milos, syrmata: https://en.wikipedia.org/wiki/Klima,_Milos',
-    test: (c) => c.kust >= .5 && c.helling >= .3 },
+    test: (c) => c.kust >= .75 && c.helling >= .4 },
   { id: 'gewelfstal', functie: 'stal', naam: 'Gewelfde stal onder het voorplein', kenmerk: 'onderaan de helling een tongewelf met een grote boogopening voor de lastdieren; erboven het voorplein en de woning',
     waarom: 'het gewelf draagt het plein van het hogere huis en blijft koel voor de dieren', bron: 'referentiefoto Thomas 22 dec (gewelvendorp op een helling)',
     test: (c, K, k) => K.has('gewelf') && c.kalk >= .3 && c.helling >= .35 && (!k.dak || k.dak === 'gewelf') && (!k.schikking || k.schikking === 'terras') },
   { id: 'rietschuur', functie: 'opslag', naam: 'Graanschuur op stenen poten', kenmerk: 'een smalle schuur met rieten lessenaarsdak op vier of zes stenen poten met platte kapstenen (muizen kunnen er niet langs)',
     waarom: 'riet en steen liggen bij de hand; het graan blijft droog en buiten bereik van muizen', bron: 'nieuw, naar de hórreo (Galicië, Asturië): algemene kennis, na te kijken', nieuw: true,
-    test: (c, K, k) => c.riet >= .5 && c.steen >= .4 && c.droog < .5 },
+    test: (c, K, k) => c.riet >= .6 && c.steen >= .4 && c.droog < .4 },
   { id: 'windmuurtuin', functie: 'wonen', naam: 'Tuin in een ronde windmuur', kenmerk: 'een kleine ronde of ovale ommuurde tuin van droge steen tegen de wind, met één boom of moestuin in de luwte',
     waarom: 'waar de wind alles uitdroogt, maakt een hoge droge muur een eigen klimaat', bron: 'nieuw: afgeleid uit wind + losse steen; vergelijk Lanzarote (zocos), algemene kennis, na te kijken', nieuw: true,
     test: (c, K, k) => c.wind >= .8 && c.steen >= .5 && c.hout < .3 && c.helling < .3 },
@@ -128,7 +128,7 @@ export function treffers(ctx, kent = [], keuze = {}, functie = null) {
    bouwkeuze (voor het spel): { hoofd: { muur, dak, afwerking, schikking }, neven: [{ id, deel, plaats }] (hoogstens 2), jaar } */
 export const MENG = [
   { id: 'houtskelet-boven', deel: 'muur', plaats: 'verdieping', naam: 'Houtskelet op een stenen benedenverdieping', toets: 'zwaar draagt licht: steen onder, licht hout boven',
-    eis: (c, K, h) => !['kalksteen', 'raapsteen'].includes(h.muur) ? st('uit', 'alleen op een stenen benedenverdieping') : c.hout < .3 ? st('uit', 'te weinig recht hout') : st('logisch', 'een lichte verdieping zonder de muur te verzwaren; snel bij te bouwen') },
+    eis: (c, K, h) => !['kalksteen', 'raapsteen'].includes(h.muur) ? st('uit', 'alleen op een stenen benedenverdieping') : c.hout < .3 ? st('uit', 'te weinig recht hout') : c.hout < .5 ? st('nadeel', 'hout is net genoeg; voor een verdieping in steen of een lager volume kiezen') : st('logisch', 'een lichte verdieping zonder de muur te verzwaren; snel bij te bouwen') },
   { id: 'steen-onder-hout', deel: 'muur', plaats: 'verdieping', naam: 'Steen boven op houtskelet', toets: 'zwaar op licht', eis: () => st('uit', 'zwaar kan niet op licht rusten') },
   { id: 'stenen-sokkel', deel: 'muur', plaats: 'sokkel', naam: 'Leem of houtskelet op een stenen sokkel', toets: 'de voet blijft droog',
     eis: (c, K, h) => !['leem', 'houtskelet'].includes(h.muur) ? st('uit', 'alleen onder leem of houtskelet') : c.steen < .2 ? st('nadeel', 'steen voor de sokkel moet aangevoerd worden') : st('logisch', 'opspattend regenwater en vocht uit de grond raken het leem niet') },
@@ -146,4 +146,25 @@ export const MENG = [
 export function mengOpties(ctx, kent = [], hoofd = {}) {
   const c = ctxVan(ctx), K = new Set(kent);
   return MENG.map(m => { const [status, reden] = m.eis(c, K, hoofd); return { id: m.id, deel: m.deel, plaats: m.plaats, naam: m.naam, toets: m.toets, status, reden }; });
+}
+
+/* De raad (stap 4): om de 5 jaar of bij een bepalende gebeurtenis legt de raad 2-3 mogelijkheden voor, met advies en reden.
+   Traagheid hoort erbij (geen rommelig dorp): wat er is blijft eerste voorstel, tenzij het niet meer kan of een andere keuze
+   duidelijk beter is (WINST). De muur wisselt het traagst (de bouwers kennen hun ambacht); dak en afwerking eerst.
+   raadVoorstel(ctx, kent, huidig) → [{ keuze, soort: 'behouden'|'verbeteren'|'anders', reden, score, nadelen }] (eerste = advies) */
+export const WINST = .07;
+export function raadVoorstel(ctx, kent = [], huidig = null) {
+  const cs = combinaties(ctx, kent); if (!cs.length) return [];
+  const delen = ['muur', 'dak', 'afwerking', 'schikking'], gelijk = (a, b) => delen.every(d => a[d] === b[d]), verschil = (a, b) => delen.filter(d => a[d] !== b[d]);
+  const nu = huidig && cs.find(c => gelijk(c.keuze, huidig));
+  // beste keuze die hoogstens twee bouwdelen verandert en de muur behoudt (een geleidelijke stap)
+  const nuS = nu ? nu.score : 0, stap = huidig ? cs.find(c => !gelijk(c.keuze, huidig) && verschil(c.keuze, huidig).length <= 2 && (c.keuze.muur === huidig.muur || c.score - nuS > 2 * WINST)) : null;   // een andere muur alleen bij een grote winst (bv. kalk ontdekt)
+  const beste = cs[0], out = [];
+  if (nu && !(stap && stap.score - nu.score > WINST)) out.push({ ...nu, soort: 'behouden', reden: nu.nadelen.length ? 'wat we kennen, al blijft: ' + nu.nadelen.join('; ') : 'het dorp bouwt zoals het bouwt; niets dwingt tot verandering' });
+  if (stap && (!nu || stap.score - nu.score > WINST)) out.push({ ...stap, soort: 'verbeteren', reden: 'nieuw: ' + verschil(stap.keuze, huidig).map(d => d + ' ' + stap.keuze[d]).join(', ') + (nu ? '' : ' (de oude manier kan niet meer)') });
+  if (nu && !out.some(o => o.soort === 'behouden')) out.push({ ...nu, soort: 'behouden', reden: 'blijven bij wat we kennen' });
+  const alt = cs.find(c => !out.some(o => gelijk(o.keuze, c.keuze)) && (!huidig || c.keuze.muur !== huidig.muur || verschil(c.keuze, huidig).length > 2));
+  if (alt && out.length < 3) out.push({ ...alt, soort: 'anders', reden: 'een andere manier van bouwen; oude huizen blijven zoals ze zijn' });
+  if (!out.length) out.push({ ...beste, soort: 'anders', reden: 'de eerste bouwwijze van het dorp' });
+  return out.slice(0, 3);
 }

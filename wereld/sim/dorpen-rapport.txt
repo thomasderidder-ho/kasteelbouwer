@@ -1,0 +1,16 @@
+60 dorpen, 50 jaar, keuze elke 5 jaar of bij een ontdekking
+  advies: gem. 0.8 wissels, hoofdmethode 96% van de huizen, 1.2 bouwwijzen naast elkaar
+  behoudend: gem. 0.0 wissels, hoofdmethode 100% van de huizen, 1.0 bouwwijzen naast elkaar
+  avontuurlijk: gem. 6.6 wissels, hoofdmethode 48% van de huizen, 4.6 bouwwijzen naast elkaar
+verschillende eindbeelden: 36 van 60
+  5× raapsteen/plat/naakt/rij
+  4× raapsteen/plat/kalkwit/rij
+  3× raapsteen/riet/naakt/hof
+  3× houtskelet/riet/leempleister/vrij
+  3× leem/plat/leempleister/rij
+  3× raapsteen/plat/naakt/vrij
+rommelig (hoofdmethode < 50 %): 12
+keuze werd later onmogelijk: 1 dorpen
+treffers: {"kraaghut":3,"boothuis":9,"kanava":3,"regendak":4,"duiventil":8,"rietschuur":4,"dorsrug":7,"gewelfstal":2,"windmuurtuin":1}; dorpen met treffer: 27
+mengvormen: {"houtskelet-boven":8,"riet-aanbouw":9,"naakt-stal":17,"stenen-sokkel":16,"gewelf-plat":23,"gewelf-terras":2,"pannen-loggia":5}
+tweelingen (zelfde beeld, heel andere plek): 2 paren
