@@ -2,4 +2,4 @@
 import { planNederzetting } from '../js/nederzetting.js'; import { toets } from '../js/nederzetting-toets.js';
 const n = +(process.argv[2] || 6), LAND = { vlak: () => 0, zacht: (x, z) => z * .06 + Math.sin(x * .05) * .8, helling: (x, z) => z * .14 + Math.sin(x * .04) * 1.2, bult: (x, z) => 4 * Math.exp(-(x * x + (z - 25) ** 2) / 900) + x * .03 };
 const som = {}; for (const [naam, hoogte] of Object.entries(LAND)) for (let zaad = 1; zaad <= n; zaad++) { const plan = planNederzetting({ hoogte, midden: [0, 0], zaad, erven: 7, jaar: 8 }), t = toets(plan, { hoogte }); const k = som[naam] ||= { gebouwen: 0, zwevend: 0, open: 0, doorsnijding: 0, deuren: 0, blind: 0 }; k.gebouwen += plan.gebouwen.length; for (const s of ['zwevend', 'open', 'doorsnijding', 'deuren', 'blind']) k[s] += t[s]; if (process.argv[3]) for (const f of t.lijst) console.log(naam, zaad, f.soort, '|', f.wat, '|', f.bij, f.p?.join(' ')); }
-console.table(som);
+if (process.argv[3]) console.log(Object.values(som)); else console.table(som);

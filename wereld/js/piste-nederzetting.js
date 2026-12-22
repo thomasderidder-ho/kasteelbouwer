@@ -9,7 +9,7 @@ const kleuren = {
   steen: { grijs: '#a5a39e', materiaal: '#a8967a' }, kalk: { grijs: '#d2d0ca', materiaal: '#ece4d4' }, scherm: { grijs: '#adaba5', materiaal: '#bda878' }, vlecht: { grijs: '#a19f99', materiaal: '#8d7452' },
   doek: { grijs: '#c9c7c1', materiaal: '#d3c5a5' }, bed: { grijs: '#8b8984', materiaal: '#7a5c42' }, erf: { grijs: '#9b9993', materiaal: '#c0a27c' }, pad: { grijs: '#a6a49e', materiaal: '#cdb48e' }, land: { grijs: '#8d8b86', materiaal: '#a39c6c' },
 };
-const GROEP = { riet: 'riet', nokrol: 'rietnok', sokkel: 'steen', stoep: 'steen', vloer: 'erf', trede: 'steen', poot: 'steen', plaatsteen: 'steen', wand: 'leem', muur: 'steen', vlecht: 'vlecht', doek: 'doek', bed: 'bed' };
+const GROEP = { riet: 'riet', nokrol: 'rietnok', sokkel: 'steen', stoep: 'steen', vloer: 'erf', trede: 'steen', poot: 'steen', plaatsteen: 'steen', wand: 'leem', deur: 'hout', emmer: 'hout', muur: 'steen', vlecht: 'vlecht', doek: 'doek', bed: 'bed' };
 const groepVan = s => s.groep || (s.rol === 'riet' && s.t === 'paneel' ? 'scherm' : GROEP[s.rol]) || 'hout';
 const lerp = (a, b, t) => a + (b - a) * t, klem = (v, a, b) => Math.max(a, Math.min(b, v)), kopie = o => JSON.parse(JSON.stringify(o));
 const R = 48;   // straal van het eigen gebied (m)
@@ -18,7 +18,7 @@ export const piste = { id: 'nederzetting', naam: 'Hout en riet', kleuren, maak }
 
 function maak({ hoogte, midden, zaad = 1 }) {
   // de vlakste plek in de buurt: een nederzetting begint niet op een steile helling
-  const M = (() => { let best = null; for (let i = -9; i <= 9; i++) for (let j = -9; j <= 9; j++) { const x = midden[0] + i * 14, z = midden[1] + j * 14; let s = 0; for (let k = 0; k < 24; k++) { const r = 8 + (k % 3) * 11, a = k * .7854, dx = Math.cos(a), dz = Math.sin(a); s += Math.abs(hoogte(x + dx * (r + 2), z + dz * (r + 2)) - hoogte(x + dx * (r - 2), z + dz * (r - 2))) / 4; } s = s / 24 + Math.hypot(i, j) * .003; if (!best || s < best.s) best = { s, x, z }; } return [best.x, best.z]; })();
+  const M = (() => { let best = null; for (let i = -9; i <= 9; i++) for (let j = -9; j <= 9; j++) { const x = midden[0] + i * 14, z = midden[1] + j * 14; let s = 0; for (let k = 0; k < 24; k++) { const r = 8 + (k % 3) * 11, a = k * .7854, dx = Math.cos(a), dz = Math.sin(a); s += Math.abs(hoogte(x + dx * (r + 2), z + dz * (r + 2)) - hoogte(x + dx * (r - 2), z + dz * (r - 2))) / 4; } let nat = false; for (let k = 0; k < 16; k++) if (hoogte(x + Math.cos(k * .3927) * 46, z + Math.sin(k * .3927) * 46) < 1.2) nat = true; if (nat) continue; s = Math.abs(s / 24 - .05) + Math.hypot(i, j) * .002; if (!best || s < best.s) best = { s, x, z }; } return best ? [best.x, best.z] : midden; })();
   const vrij = (x, z) => Math.hypot(x - M[0], z - M[1]) < R - 3;
   const FASE = { 1: { erven: 3, jaar: 1 }, 2: { erven: 6, jaar: 5 }, 3: { erven: 8, jaar: 10 } };
 
@@ -99,9 +99,10 @@ function maak({ hoogte, midden, zaad = 1 }) {
   function info(staat, id) { if (isErf(id)) { const e = staat.erven.find(q => 'erf' + q.id === id); if (!e) return null; const n = staat.gebouwen.filter(g => g.erf === e.id).length; return { titel: 'Erf', tekst: `Een erf met ${n} ${n === 1 ? 'gebouw' : 'gebouwen'}. Verschuif het en alles wat erop staat gaat mee; omheining, poort en pad volgen.`, kan: ['verschuif', 'draai', 'groter', 'kleiner', 'weg'] }; }
     const s = staat.gebouwen.find(g => g.id === id); if (!s) return null; const m = s.m, d = [`${m.L.toFixed(1)} × ${m.B.toFixed(1)} m`]; if (m.portaal) d.push('portaal aan de luwe kant'); if (m.loggia) d.push('loggia langs de voorgevel'); if (m.opslag) d.push('opslag onder het doorgetrokken dak'); if (s.steen) d.push('stenen muren op de oude sokkel');
     return { titel: s.steen ? 'Huis met stenen muren' : NAAM[s.soort], tekst: d.join(', ') + '.', kan: ['verschuif', 'draai', 'groter', 'kleiner', ...(s.soort === 'hut' || s.soort === 'huis' ? ['laagErbij', 'laagEraf'] : []), 'weg'], namen: { laagErbij: 'Aanbouw erbij', laagEraf: 'Aanbouw eraf' } }; }
-  function cameras(staat) { const p = planVan(staat), h = (x, z, d) => [x, hoogte(x, z) + d, z], [mx, mz] = p.midden, C = { overzicht: { van: h(mx + 26, mz + 38, 24), naar: h(mx, mz, 0), fov: 42 }, silhouet: { van: h(mx + 14, mz + 46, 2.2), naar: h(mx, mz, 2.4), fov: 40 } };
+  function cameras(staat) { const p = planVan(staat), h = (x, z, d) => [x, hoogte(x, z) + d, z], G = p.gebouwen.length ? p.gebouwen : [{ x: p.midden[0], z: p.midden[1] }], mx = G.reduce((s, g) => s + g.x, 0) / G.length, mz = G.reduce((s, g) => s + g.z, 0) / G.length, wijd = Math.max(11, ...G.map(g => Math.hypot(g.x - mx, g.z - mz)));
+    const C = { overzicht: { van: h(mx + wijd * .95, mz + wijd * 1.75, wijd * 1.05), naar: h(mx, mz, 0), fov: 42 }, silhouet: { van: h(mx + wijd * .5, mz + wijd * 2.1, 2.2), naar: h(mx, mz, 2.4), fov: 40 }, vanboven: { van: h(mx, mz + 6, wijd * 3), naar: h(mx, mz, 0), fov: 42 } };
     const L = p.pad, a = L[Math.floor(L.length * .22)], b = L[Math.floor(L.length * .6)]; C.ooghoogte = { van: h(a[0], a[1], 1.65), naar: h(b[0], b[1], 1.7), fov: 58 };
-    const e = p.erven[0], g = e && p.gebouwen.find(q => q.id === e.hoofd); if (g) { const P = N.voorDeur(g, 6), d = N.naarWereld(g, 0, 0); C.erf = { van: h(P[0] + (d[1] - P[1]) * .3, P[1] - (d[0] - P[0]) * .3, 1.65), naar: h(d[0], d[1], 1.8), fov: 58 }; const o = N.omtrek(g), q = N.naarWereld(g, o.u1 + 3, o.v1 + 1.5), t = N.naarWereld(g, o.u1 - 1.6, 0); C.dichtbij = { van: h(q[0], q[1], 1.6), naar: h(t[0], t[1], 1.5), fov: 55 }; }
+    const e = p.erven[0], g = e && p.gebouwen.find(q => q.id === e.hoofd); if (g) { const P = N.voorDeur(g, 7.5), d = N.naarWereld(g, 0, 0); C.erf = { van: h(P[0] + (d[1] - P[1]) * .3, P[1] - (d[0] - P[0]) * .3, 1.65), naar: h(d[0], d[1], 1.8), fov: 58 }; const o = N.omtrek(g), q = N.naarWereld(g, o.u1 + 3, o.v1 + 1.5), t = N.naarWereld(g, o.u1 - 1.6, 0); C.dichtbij = { van: h(q[0], q[1], 1.6), naar: h(t[0], t[1], 1.5), fov: 55 }; }
     return C; }
   return { voorstel, vlakken, binnen: (x, z) => Math.hypot(x - M[0], z - M[1]) < R, bewerk, info, cameras, planVan, midden: M };
 }

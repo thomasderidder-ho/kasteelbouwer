@@ -55,7 +55,7 @@ function dak(geo, s, tot = 1) {
     boven.push(rb); onder.push(ro); });
   const lo = Math.min(...boven.flat().map(p => p[1])), hi = Math.max(...boven.flat().map(p => p[1])), grens = lo + (hi - lo + .01) * tot, uitk = [Math.sign(1), 0];
   const nI = U.length - 1, nJ = T.length - 1, by = Y - 9, op = q => tot >= 1 || (q[0][1] + q[1][1] + q[2][1] + q[3][1]) / 4 < grens;
-  const naar = (A, B, C, D4, dir) => { const ux = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], vx = [C[0] - A[0], C[1] - A[1], C[2] - A[2]], n = [ux[1] * vx[2] - ux[2] * vx[1], ux[2] * vx[0] - ux[0] * vx[2], ux[0] * vx[1] - ux[1] * vx[0]]; const s2 = n[0] * dir[0] + n[1] * dir[1] + n[2] * dir[2]; if (s2 >= 0) geo.quad(A, B, C, D4, c, m, G, c, by); else geo.quad(A, D4, C, B, c, m, G, c, by); };
+  const naar = (A, B, C, D4, dir) => { if (dir[1] > .5 && A[1] + C[1] < B[1] + D4[1]) [A, B, C, D4] = [B, C, D4, A]; const ux = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], vx = [C[0] - A[0], C[1] - A[1], C[2] - A[2]], n = [ux[1] * vx[2] - ux[2] * vx[1], ux[2] * vx[0] - ux[0] * vx[2], ux[0] * vx[1] - ux[1] * vx[0]]; const s2 = n[0] * dir[0] + n[1] * dir[1] + n[2] * dir[2]; if (s2 >= 0) geo.quad(A, B, C, D4, c, m, G, c, by); else geo.quad(A, D4, C, B, c, m, G, c, by); };
   const aan = (i, j) => i >= 0 && j >= 0 && i < nI && j < nJ && op([boven[i][j], boven[i + 1][j], boven[i + 1][j + 1], boven[i][j + 1]]);
   geo.smoothNext(3); for (let i = 0; i < nI; i++) for (let j = 0; j < nJ; j++) if (aan(i, j)) naar(boven[i][j], boven[i + 1][j], boven[i + 1][j + 1], boven[i][j + 1], [0, 1, 0]); geo.smoothNext(0);
   for (let i = 0; i < nI; i++) for (let j = 0; j < nJ; j++) if (aan(i, j)) naar(onder[i][j], onder[i + 1][j], onder[i + 1][j + 1], onder[i][j + 1], [0, -1, 0]);
@@ -64,6 +64,9 @@ function dak(geo, s, tot = 1) {
     if (!aan(i - 1, j)) rand(boven[i][j], boven[i][j + 1], onder[i][j], onder[i][j + 1]); if (!aan(i + 1, j)) rand(boven[i + 1][j], boven[i + 1][j + 1], onder[i + 1][j], onder[i + 1][j + 1]);
     if (!aan(i, j - 1)) rand(boven[i][j], boven[i + 1][j], onder[i][j], onder[i + 1][j]); if (!aan(i, j + 1)) rand(boven[i][j + 1], boven[i + 1][j + 1], onder[i][j + 1], onder[i + 1][j + 1]); }
 }
+// dun vel tussen vier punten (tentdoek): twee kanten, dikte d
+function vel(geo, s) { const [A, B, C, D] = s.p, u = [0, 1, 2].map(k => C[k] - A[k]), w = [0, 1, 2].map(k => D[k] - B[k]), n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]], l = Math.hypot(...n) || 1, { c, m } = K(s), sch = (p, k) => p.map((q, i) => q + n[i] / l * s.d / 2 * k), ref = geo.ref;
+  geo.ref = [0, 1, 2].map(k => (A[k] + B[k] + C[k] + D[k]) / 4); for (const k of [-1, 1]) geo.quad(sch(A, k), sch(B, k), sch(C, k), sch(D, k), c, m, G, c, -99); geo.ref = ref; }
 export function vul(geo, lijst, kleurVan, stand = 99) { K = kleurVan;
   for (const s of lijst) { const v = stand - s.fase; if (v <= 0 || (v < 1 && s.t !== 'dak' && s.orde > v)) continue; if (s.dek && stand >= 5) continue;
-    if (s.t === 'balk') balk(geo, s); else if (s.t === 'paneel') paneel(geo, s, v < 1 ? Math.min(1, (v - s.orde) * 4 + .25) : 1); else if (s.t === 'dak') dak(geo, s, Math.min(1, v)); } }
+    if (s.t === 'balk') balk(geo, s); else if (s.t === 'paneel') paneel(geo, s, v < 1 ? Math.min(1, (v - s.orde) * 4 + .25) : 1); else if (s.t === 'vlak') vel(geo, s); else if (s.t === 'dak') dak(geo, s, Math.min(1, v)); } }
