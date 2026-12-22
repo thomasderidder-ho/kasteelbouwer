@@ -472,11 +472,11 @@ vec3 spelLaag(vec3 c, vec3 p, vec3 n, float m){
   c = mix(c, c * vec3(1.08, 1., .76) + vec3(.04, .03, 0.), smoothstep(.04, .3, vt) * .7);
   c = mix(c, vec3(.55, .46, .35) * (.85 + .3 * vn(p.xz * 3.3)), kaal * .92);
   // dorpsgrond: een rafelige rand (ruis), binnenin vlakken van aangestampte grond of platte stenen met lichte voegen
-  float erf = smoothstep(.86, .93, sp.r + (nz - .5) * .06) * up;
+  float erf = smoothstep(.86, .95, sp.r + (nz - .5) * .1) * up * (.55 + .45 * smoothstep(.9, .99, sp.r));   // loopt uit in de grond: aan de rand dun en onderbroken
   if (erf > .001) { vec2 q = p.xz * vec2(.8, 1.15); q.x += floor(q.y) * .5 + vn(vec2(floor(q.y) * 3.1, 7.)) * .7; vec2 f = fract(q) - .5; f += (vec2(vn(q * 2.3), vn(q.yx * 2.3)) - .5) * .12;   // platte stenen in verspringende rijen, ongelijk
     float voeg = smoothstep(.41, .49, max(abs(f.x), abs(f.y)));
     vec3 ek = uErfKl * (.9 + .2 * vn(floor(q) * 1.7)); ek = mix(ek, mix(ek * .8, vec3(.9, .89, .86), uErfVoeg), voeg * .55 * step(.001, uErfVoeg + uErfSteen));
-    c = mix(c, ek, erf * .96); }
+    c = mix(c, ek, erf * .9); }
   return c;
 }
 `;

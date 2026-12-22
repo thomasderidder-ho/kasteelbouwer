@@ -57,7 +57,7 @@ const GROEPEN = [
   { naam: 'Samenhang', open: true, uitleg: 'Eén dorp, één organisme (Thomas 22 dec): de grond loopt aangestampt of geplaveid tot tegen de gevels, en alle delen delen één thema (steen, wit, plint, muurkruin, bestrating).', sch: [
     { id: 'grond', prim: 1, label: 'Grond tot tegen de gevel (erf, hof)', min: 0, max: 1, step: 1, waarde: 1, fmt: aanuit },
     { id: 'thema', prim: 1, label: 'Eén dorpsthema voor alle delen', min: 0, max: 1, step: 1, waarde: 1, fmt: aanuit },
-    { id: 'verbind', prim: 1, label: 'Restruimte verbinden (muren, poorten, trappen)', min: 0, max: 1, step: 1, waarde: 1, fmt: aanuit },
+    { id: 'verbind', prim: 1, label: 'Samenhang in plaatsing en restruimte (richting, muren, poorten)', min: 0, max: 1, step: 1, waarde: 1, fmt: aanuit },
   ] },
   { naam: 'Bouwwijze', open: true, uitleg: 'Eén methode voor het gros van de huizen, uit de grondstoffen en wat men kent. Afwijken met een reden: de oudste huizen hebben nog de vorige techniek, de nieuwste al de volgende; stal en afdak zijn eenvoudiger; in de kern wordt meer gewit.', sch: [
     { id: 'dak', prim: 1, label: 'Dak van het gros', min: 0, max: 5, step: 1, waarde: 0, fmt: v => ['volgens het eiland', 'plat (aarde)', 'zadeldak riet', 'zadeldak leien', 'zadeldak pannen', 'tongewelf'][+v] },
@@ -175,6 +175,11 @@ function groei(nieuwBeeld) {
     let pc = boom, pd = 1e9; for (const j of plein) { const d = d3(j, c); if (d < pd) { pd = d; pc = j; } }
     const dx = cx(pc) - cx(c), dz = cz(pc) - cz(c); let an = P('naarplein') ? Math.atan2(dx, -dz) : R() * 6.283;
     if (bZone === 'kern' && P('uitlijnen') && bur.length) { const b0 = bur[0].hoek; let bA = an, bd = 9; for (let m = 0; m < 4; m++) { const a = b0 + m * Math.PI / 2, dd = Math.abs(Math.atan2(Math.sin(a - an), Math.cos(a - an))); if (dd < bd) { bd = dd; bA = a; } } an = bA; }
+    // samenhang in de plaatsing: elk huis neemt de assen van het dichtste huis over (rij, haaks of rug aan rug), met een kleine afwijking:
+    // zo groeit het dorp als één weefsel in plaats van losse blokken die elk een eigen kant uit kijken
+    if (P('verbind') && huizen.length) { const nh = huizen.reduce((a2, o) => d3(o.cel, c) < d3(a2.cel, c) ? o : a2); if (d3(nh.cel, c) < 7) { let bA = an, bd = 9;
+      for (let m = 0; m < 4; m++) { const a2 = nh.hoek + m * Math.PI / 2, dd = Math.abs(Math.atan2(Math.sin(a2 - an), Math.cos(a2 - an))); if (dd < bd) { bd = dd; bA = a2; } }
+      const j = Math.sin(k * 78.233 + seed) * 43758.5453; an = bA + (j - Math.floor(j) - .5) * .09; } }
     const id = 2000 + k, bwH = bouwwijzeVoor(BW, { ouderdom: k / Math.max(1, nHuizen - 1), zone: bZone, kans: R(), oud: P('oud'), nieuw: P('nieuw'), wit }), { dakNaam, bouw: _b, ...dak } = bwH; dak.schouw = SCHOUW || BW.schouw;
     const h = { id, soort: 'huis', cel: c, cellen: [c], hoek: an, fase: 'klaar', zone: bZone, buren: bZone === 'kern' && P('aansluiten') ? bur.map(b => b.id) : [], kunde: .7, groei: Math.min(P('groei'), Math.floor(R() * (P('groei') + 1))), erfDiep: P('erf'), ...dak };
     { const mag = bZone === 'kern' ? P('lagenK') : P('lagenR'), kans = P('hoogK') * (P('pleinHoog') && dP[c] <= 2 ? 1.8 : P('pleinHoog') ? .6 : 1);
@@ -233,17 +238,30 @@ function groei(nieuwBeeld) {
   // als ze lang is), zodat huizen en hoven één doorlopende wand vormen. Paden, het plein en voordeuren blijven vrij.
   if (P('verbind')) { const muren = [], vols = new Map(huizen.map(h => [h.id, B.bouwplaats.plan(h.id) || []]));
     const hoeken = h => (vols.get(h.id) || []).flatMap(v => { const ca = Math.cos(v.an), sa = Math.sin(v.an); return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b2]) => [v.mx + a * v.fw / 2 * ca - b2 * v.fd / 2 * sa, v.mz + a * v.fw / 2 * sa + b2 * v.fd / 2 * ca]); });
-    const binnen = (x, z) => huizen.some(h => (vols.get(h.id) || []).some(v => { const dx = x - v.mx, dz = z - v.mz, ca = Math.cos(v.an), sa = Math.sin(v.an); return Math.abs(dx * ca + dz * sa) < v.fw / 2 + .3 && Math.abs(-dx * sa + dz * ca) < v.fd / 2 + .3; }));
-    const voor = h => [cx(h.cel) + Math.sin(h.hoek) * 4.5, cz(h.cel) - Math.cos(h.hoek) * 4.5];
-    const kern = huizen.filter(h => h.zone === 'kern'), vrijLijn = (A, Bp) => { for (let t = .15; t < .9; t += .14) { const x = A[0] + (Bp[0] - A[0]) * t, z = A[1] + (Bp[1] - A[1]) * t, c = B.celOp(x, z);
-        if (c < 0 || L.weg[c] || plein.has(c) || binnen(x, z) || GEUL[c]) return false; } return true; };
-    for (let a = 0; a < kern.length; a++) for (let b2 = a + 1; b2 < kern.length; b2++) { const h1 = kern[a], h2 = kern[b2]; if (d3(h1.cel, h2.cel) > 4.2) continue;
-      let best = null, bd = 1e9; for (const A of hoeken(h1)) for (const Bp of hoeken(h2)) { const d = Math.hypot(A[0] - Bp[0], A[1] - Bp[1]); if (d > 1.2 && d < 7.5 && d < bd) { bd = d; best = [A, Bp]; } }
-      if (!best || !vrijLijn(...best)) continue;
-      if ([h1, h2].some(h => { const [fx, fz] = voor(h); return Math.hypot(fx - (best[0][0] + best[1][0]) / 2, fz - (best[0][1] + best[1][1]) / 2) < 2.2; })) continue;   // niet voor een voordeur
-      const [A, Bp] = best, Lm = bd, ux = (Bp[0] - A[0]) / Lm, uz = (Bp[1] - A[1]) / Lm;
-      if (Lm > 4.2) { const m0 = Lm / 2 - .7, m1 = Lm / 2 + .7; muren.push([A, [A[0] + ux * m0, A[1] + uz * m0]], [[A[0] + ux * m1, A[1] + uz * m1], Bp]); }   // een poort in het midden
-      else muren.push([A, Bp]); }
+    const binnen = (x, z) => huizen.some(h => (vols.get(h.id) || []).some(v => { const dx = x - v.mx, dz = z - v.mz, ca = Math.cos(v.an), sa = Math.sin(v.an); return Math.abs(dx * ca + dz * sa) < v.fw / 2 + .25 && Math.abs(-dx * sa + dz * ca) < v.fd / 2 + .25; }));
+    const deuren = huizen.map(h => [cx(h.cel) + Math.sin(h.hoek) * 3.2, cz(h.cel) - Math.cos(h.hoek) * 3.2]);
+    const bezetM = [];   // muren die er al staan: niet kruisen of dubbelen
+    // een muur langs de lijn A-B: waar hij een pad of een voordeur kruist, blijft een poort van ~1,6 m open; plein, geul en huizen breken hem af
+    const leg = (A, Bp, minDeel = .45) => { const Lm = Math.hypot(Bp[0] - A[0], Bp[1] - A[1]), n = Math.max(2, Math.ceil(Lm / .25)), vrij = [];
+      for (let q = 0; q <= n; q++) { const t = q / n, x = A[0] + (Bp[0] - A[0]) * t, z = A[1] + (Bp[1] - A[1]) * t, c = B.celOp(x, z), rand = t < .06 || t > .94;
+        if (c < 0 || plein.has(c) || GEUL[c] || W.kindNat[c] === K.ZEE || W.kindNat[c] === K.RIVIER || (!rand && binnen(x, z))) return false;
+        if (bezetM.some(([mx, mz]) => Math.hypot(mx - x, mz - z) < 1.2)) return false;
+        vrij.push(!(L.weg[c] && !rand) && !deuren.some(([dx, dz]) => Math.hypot(dx - x, dz - z) < 1.6)); }
+      if (vrij.filter(Boolean).length / vrij.length < minDeel) return false;
+      // stukken tussen de poorten; een poort is minstens 1,4 m breed, een stuk minstens 1 m lang
+      let st = -1; const stukken = []; for (let q = 0; q <= n + 1; q++) { const v = q <= n && vrij[q]; if (v && st < 0) st = q; if (!v && st >= 0) { if ((q - 1 - st) * Lm / n >= 1) stukken.push([st / n, (q - 1) / n]); st = -1; } }
+      if (!stukken.length) return false;
+      if (stukken.length === 1 && Lm > 4.2 && stukken[0][0] < .05 && stukken[0][1] > .95) { const m0 = .5 - .7 / Lm, m1 = .5 + .7 / Lm; stukken.splice(0, 1, [0, m0], [m1, 1]); }   // lange dichte muur: een poort in het midden
+      for (const [t0, t1] of stukken) muren.push([[A[0] + (Bp[0] - A[0]) * t0, A[1] + (Bp[1] - A[1]) * t0], [A[0] + (Bp[0] - A[0]) * t1, A[1] + (Bp[1] - A[1]) * t1]]);
+      for (let q = 0; q <= n; q += 2) { const t = q / n; bezetM.push([A[0] + (Bp[0] - A[0]) * t, A[1] + (Bp[1] - A[1]) * t]); } return true; };
+    const paren = []; for (let a = 0; a < huizen.length; a++) for (let b2 = a + 1; b2 < huizen.length; b2++) { const h1 = huizen[a], h2 = huizen[b2], kern = h1.zone === 'kern' && h2.zone === 'kern';
+      let best = null, bd = 1e9; for (const A of hoeken(h1)) for (const Bp of hoeken(h2)) { const d = Math.hypot(A[0] - Bp[0], A[1] - Bp[1]); if (d > .8 && d < bd) { bd = d; best = [A, Bp]; } }
+      if (best && bd < (kern ? 11 : 22)) paren.push([bd, best, kern]); }
+    paren.sort((p1, p2) => p1[0] - p2[0]);
+    // kern: elke opening tussen twee huizen tot 11 m wordt een muur met poort (hof, steeg); rand: de dichtste buren worden verbonden door
+    // lange lage muren die het silhouet doortrekken (een huis krijgt hoogstens twee zulke muren)
+    const telR = new Map(); for (const [bd, [A, Bp], kern] of paren) { if (!kern) { const k1 = String(A), n1 = (telR.get(k1) || 0); if (n1 >= 1) continue; }
+      if (leg(A, Bp, kern ? .4 : .55) && !kern) telR.set(String(A), 1); }
     if (muren.length) B.bouwplaats.zet([...huizen, ...extra, ...muren.map((l, k) => ({ id: 3500 + k, soort: 'tuinmuur', lijn: l, fase: 'klaar', voortgang: 1 }))]); }
   B.dorpsboom.zet({ cel: boom, geplant: 0, leeftijd: 35 });
   B.versiering?.zet(['bank', 'kruiken'], { centrum: boom });

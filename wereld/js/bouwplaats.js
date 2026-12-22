@@ -948,7 +948,9 @@ export function maakBouwplaatsen({ THREE, V, W, terr, scene, mat }) {
     const kar = p.karakter || (hh(p.id * 97 + 5) < .5 ? 'netjes' : 'slordig');
     let wit = Math.max(0, Math.min(1, p.wit ?? 0));
     const lum = wcol.r * .3 + wcol.g * .55 + wcol.b * .15;
-    if (THEMA && p.afwerking !== 'naakt') wit = THEMA.wit > .4 ? Math.max(wit, .8) : Math.min(wit, .1);   // één dorp, één huid: een kalkend dorp kalkt elk huis (de ouderdom van de kalk verschilt), een stenen dorp toont zijn steen
+    // dorpsthema, kalk als vast patroon (niet alles of niets): in een kalkend dorp is de kern gewit; aan de rand is minstens de voorgevel
+    // gewit en blijft de lokale steen op flanken en achterkant zichtbaar, met dezelfde gewitte muurkruin als de rest. Een stenen dorp toont zijn steen.
+    if (THEMA && p.afwerking !== 'naakt') wit = THEMA.wit > .4 ? (p.zone === 'rand' ? Math.max(wit, .3) : Math.max(wit, .8)) : Math.min(wit, .1);
     if (THEMA ? THEMA.donker === 'kalk' && p.afwerking !== 'naakt' : (geoT === 1 || lum < .16) && p.afwerking !== 'naakt') wit = Math.max(wit, .85);   // zwart gesteente wordt gewit, tenzij het dorp koos voor naakte steen
     return { ups, groei, kar, wit };
   }
@@ -1005,7 +1007,7 @@ export function maakBouwplaatsen({ THREE, V, W, terr, scene, mat }) {
     // gewit: eerst de voorgevel, dan de zijgevels, de achtergevel het laatst; tot onder of met een stenen plint
     if (wit > 0) { const orde = hoeken.length === 5 ? [0, 1, 4, 2, 3] : [0, 1, 3, 2], n = wit >= .95 ? orde.length : Math.max(1, Math.round(wit * orde.length)), plint = Math.max(THEMA ? (THEMA.plint || -.1) : wit < .9 || hh(p.id * 3) < .4 ? .3 + hh(p.id * 5) * .25 : -.1, c.oudPlint ?? -1);
       const hT = c.dak && c.dak !== 'plat' ? H - .02 : ups.has('pannendak') && !ups.has('verdieping') ? H + .28 : H + .62 + (c.bw ? c.bw - .17 : 0);   // hellend dak of gewelf: geen opstand; plat: tot op de borstwering for (let q = 0; q < n; q++) gevelLagen(g, hoeken, y, fw, fd, hT, orde[q], kalk, R, plint, slordig || (wit < .6 && q === n - 1) ? .5 : 0);
-      if (wit > .6 && !ups.has('pannendak') && !c.plan) { /* de borstwering ook gewit */ const s = .05; for (let k = 0; k < hoeken.length; k++) laagOp(g, hoeken, y, k, 0, 1, H + .42, H + .66 + s, kalk, R); } }
+      if ((wit > .6 || THEMA?.wit > .4) && !ups.has('pannendak') && !c.plan) { /* de borstwering ook gewit (dorpsthema: ook bij een half gewit huis) */ const s = .05; for (let k = 0; k < hoeken.length; k++) laagOp(g, hoeken, y, k, 0, 1, H + .42, H + .66 + s, kalk, R); } }
     else { // ongewit: alleen een kalkrand rond deur en raam (vanaf de eerste generatie)
       const [x2, z2] = P(0, -fd / 2 - .3); g.box(x2, z2, y + 1.84, y + 2.02, 1.3, .05, an, kalk, M.PLEISTER, [0, 99]); }
     // deur en luiken in kleur
@@ -1325,7 +1327,7 @@ export function maakBouwplaatsen({ THREE, V, W, terr, scene, mat }) {
   // het dorpsthema zetten (null = uit): alle gebouwen opnieuw, de grond van het dorp in de kleur van de bestrating (grijzer en
   // vlakker dan het droge gras: de grond van het dorp leest als één vloer)
   api.thema = t => { THEMA = t || null; THSIG = t ? JSON.stringify(t) : ''; TH_STEEN = null;
-    if (V.U?.uErfKl) { const st = THEMA ? themaSteen(0) : C('#9e8c72'), g = THEMA?.grond || 'aarde'; V.U.uErfKl.value.copy(g === 'aarde' ? C('#9a7f62').lerp(st, .2) : st.clone().lerp(C('#c9c3b6'), g === 'kalkvoeg' ? .55 : .35).multiplyScalar(.88)); V.U.uErfVoeg.value = g === 'kalkvoeg' ? 1 : 0; V.U.uErfSteen.value = g === 'aarde' ? 0 : 1; }
+    if (V.U?.uErfKl) { const st = THEMA ? themaSteen(0) : C('#9e8c72'), g = THEMA?.grond || 'aarde'; V.U.uErfKl.value.copy(g === 'aarde' ? C('#9a7f62').lerp(st, .2) : st.clone().lerp(C('#c9c3b6'), g === 'kalkvoeg' ? .3 : .15).lerp(C('#a89270'), .35).multiplyScalar(.8)); V.U.uErfVoeg.value = g === 'kalkvoeg' ? 1 : 0; V.U.uErfSteen.value = g === 'aarde' ? 0 : 1; }
     zet(lijst); return THEMA; };
   return api;
 }

@@ -56,5 +56,5 @@ export function dorpThema(bw, { geo = 0, kalk = .4, seed = 1, wit = null } = {})
   const w = wit ?? (bw.wit ? .7 + h(1) * .3 : 0), donker = geo === 1, kalkt = w > .4 || (donker && kalk >= .3);
   return { geo, wit: donker && kalk >= .3 ? Math.max(w, .85) : w, donker: donker ? (kalk >= .3 ? 'kalk' : 'licht') : null,
     plint: kalkt ? (h(2) < .5 ? .35 : .55) : 0, kruin: kalkt ? 'rond' : 'plat', hoek: kalkt && bw.muur === 'steen',
-    grond: kalkt ? (h(3) < .6 ? 'kalkvoeg' : 'steen') : bw.muur === 'leem' || bw.muur === 'houtskelet' ? 'aarde' : 'steen', tint: h(4) * 2 - 1 };
+    dak: bw.dak, muur: bw.muur, grond: kalkt ? (h(3) < .6 ? 'kalkvoeg' : 'steen') : bw.muur === 'leem' || bw.muur === 'houtskelet' ? 'aarde' : 'steen', tint: h(4) * 2 - 1 };
 }

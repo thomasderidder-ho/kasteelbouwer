@@ -27,6 +27,11 @@ export function maakPubliek(H) {
       else if (kent.has('zadeldak') && (bouw === 'houtskelet' || ho >= .4 || span > 4.5)) dak = 'zadel';
       // zonder het zadeldak te kennen kan een dorp wel een steil rieten dak leggen: de oudste hellende dekking, op een eenvoudig gebinte
       else if (ri >= .3 && ho >= .25 && (bouw !== 'steen' || ho >= .4 || span > 4.5)) { dak = 'zadel'; dek = dek || 'riet'; } else dak = 'plat'; }
+    // dorpsthema: een publiek gebouw draagt het dak van het dorp, op grotere schaal; in een dorp van platte daken of gewelven
+    // is het herkenbare element het gewelf (een grote overspanning in steen met kalk), anders hetzelfde dak met dezelfde dekking
+    const TH0 = thema(); if (TH0 && !p.dakvorm && bouw === 'steen') { const d0 = TH0.dak;
+      if (d0 === 'plat' || d0 === 'gewelf') { dak = span > 4.5 && (ka >= .3 || TH0.wit > .4) ? 'gewelf' : 'plat'; dek = null; }
+      else { dak = 'zadel'; dek = d0 === 'pannen' ? 'pannen' : d0 === 'leien' ? 'platen' : 'riet'; } }
     if (dak === 'zadel' && !dek) dek = !kent.has('zadeldak') ? 'riet' : kent.has('pannen') && kl >= .3 ? 'pannen' : bouw === 'houtskelet' || ri >= .5 ? 'riet' : st >= .7 ? 'platen' : 'riet';
     const cel = p.cel ?? 0, rots = (V.rockCol ? V.rockCol(W.geo[cel]) : KL.raap.clone()).lerp(C('#cdb790'), .6);   // zandsteenkleurig, zoals de woningen
     { const lum = rots.r * .3 + rots.g * .55 + rots.b * .15; if (lum < .24) rots.lerp(C('#9a9284'), .5); }
