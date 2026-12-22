@@ -5,7 +5,7 @@ import { gevels } from './hellingdorp-gevel.js';
 
 const HR = .5;                                                      // straal van een afgeronde hoek (modules)
 export const DIK = .36;                                             // dikte van borstwering en tuinmuur (m)
-export function maakVlakken() { const G = {}; return { G, vier(groep, A, B, C, D, o) { (G[groep] = G[groep] || []).push([A, B, C, D, o || null]); } }; }
+export function maakVlakken() { const G = {}; return { G, vier(groep, A, B, C, D, o) { (G[groep] = G[groep] || []).push([A, B, C, D, o ? { ...o } : null]); } }; }
 
 export function bouwVlakken(D, V = maakVlakken()) {
   const { nu, nv, punt } = D.plan, { niv, soort, vol, rand } = D, ix = (u, v) => v * nu + u, P = (u, v, y) => { const [x, z] = punt(u, v); return [x, y, z, u, v]; };
@@ -23,7 +23,7 @@ export function bouwVlakken(D, V = maakVlakken()) {
   // het land: zachte hoogtes per roosterpunt
   const hp = (u, v) => { let s = 0, n = 0; for (const [a, b] of [[u - 1, v - 1], [u, v - 1], [u - 1, v], [u, v]]) { if (a < 0 || b < 0 || a >= nu || b >= nv) continue; const i = ix(a, b); if (soort[i] === S.LAND) { s += niv[i]; n++; } } return n ? s / n : 0; };
   D.landHoogte = hp;
-  for (let v = 0; v < nv; v++) for (let u = 0; u < nu; u++) if (soort[ix(u, v)] === S.LAND) V.vier('land', P(u, v, hp(u, v)), P(u, v + 1, hp(u, v + 1)), P(u + 1, v + 1, hp(u + 1, v + 1)), P(u + 1, v, hp(u + 1, v)));
+  for (let v = 0; v < nv; v++) for (let u = 0; u < nu; u++) if (soort[ix(u, v)] === S.LAND) V.vier('land', P(u, v, hp(u, v)), P(u, v + 1, hp(u, v + 1)), P(u + 1, v + 1, hp(u + 1, v + 1)), P(u + 1, v, hp(u + 1, v)), D.pad?.[ix(u, v)] ? { pad: D.pad[ix(u, v)] } : null);
   // gevels: het verschil tussen twee buurmodules
   const wand = (i, j) => { const a = niv[i], b = niv[j], li = soort[i] === S.LAND, lj = soort[j] === S.LAND; if (li && lj) return null; if (!li && !lj && Math.abs(a - b) < .005) return null; const hi = a >= b ? i : j, lo = hi === i ? j : i;
     let y1 = niv[hi], y0 = niv[lo]; if (soort[lo] === S.LAND) y0 -= 1.1; if (soort[hi] === S.LAND && soort[lo] === S.DAK) return null;
@@ -53,10 +53,12 @@ export function bouwVlakken(D, V = maakVlakken()) {
     f('massa', p(o.b0, 0, o.y0), p(o.b0, d, o.y0), p(o.b0, d, o.y1), p(o.b0, 0, o.y1)); f('massa', p(o.b1, d, o.y0), p(o.b1, 0, o.y0), p(o.b1, 0, o.y1), p(o.b1, d, o.y1)); if (o.boog) { const n = 8, r = (o.b1 - o.b0) / 2, pt = q => { const t = Math.PI * (1 - q / n); return [o.b0 + r + r * Math.cos(t), o.boog + r * MOD * Math.sin(t)]; }; for (let q = 0; q < n; q++) { const [a, ya] = pt(q), [b, yb] = pt(q + 1); f('massa', p(a, 0, ya), p(b, 0, yb), p(b, 0, o.y1), p(a, 0, o.y1)); f('massa', p(a, d, ya), p(b, d, yb), p(b, 0, yb), p(a, 0, ya)); } }
     else f('massa', p(o.b0, d, o.y1), p(o.b1, d, o.y1), p(o.b1, 0, o.y1), p(o.b0, 0, o.y1)); f('massa', p(o.b0, 0, o.y0), p(o.b1, 0, o.y0), p(o.b1, d, o.y0), p(o.b0, d, o.y0));
     f(o.soort === 'deur' || o.dicht ? 'hout' : 'donker', p(o.b0, d, o.y0), p(o.b1, d, o.y0), p(o.b1, d, o.y1), p(o.b0, d, o.y1)); }
+  for (const l of D.ladders || []) { const uit = -l.kant * 1.5, p = (b, t, y) => { const c = l.a + uit * t; return l.as === 'u' ? P(c, b, y) : P(b, c, y); }, h = l.y1 - l.y0 + .7, o = { h: l.huis }, balk = (b0, t0, y0, b1, t1, y1, d, e) => { const A = [p(b0, t0, y0), p(b0 + d, t0, y0), p(b0 + d, t0 - e, y0), p(b0, t0 - e, y0)], B = [p(b1, t1, y1), p(b1 + d, t1, y1), p(b1 + d, t1 - e, y1), p(b1, t1 - e, y1)]; for (let q = 0; q < 4; q++) { const r = (q + 1) % 4; V.vier('hout', A[q], A[r], B[r], B[q], o); V.vier('hout', B[q], B[r], A[r], A[q], o); } };
+    for (const s of [-.45, .35]) balk(l.b + s, 1, l.y0, l.b + s, .06 - .1, l.y0 + h, .13, .06); for (let q = 1; q * .32 < h - .1; q++) { const f = q * .32 / h, t = 1 - f * 1.04, y = l.y0 + q * .32, R = [p(l.b - .4, t, y), p(l.b + .45, t, y), p(l.b + .45, t, y + .06), p(l.b - .4, t, y + .06)], R2 = [p(l.b - .4, t - .06, y + .06), p(l.b + .45, t - .06, y + .06)]; V.vier('hout', ...R, o); V.vier('hout', ...[...R].reverse(), o); V.vier('hout', R[3], R[2], R2[1], R2[0], o); V.vier('hout', R2[0], R2[1], R[2], R[3], o); } }
   // één schouw per huis: rechte schacht met een platte steen, op de kop van de keuken of tegen de achterwand van de oudste kamer
   for (const H of D.huizen) { if (H.stadium < 1) continue; const L = H.vols.map(q => D.volumes[q]), W = L.find(q => q.rol === 'keuken') || L[0], s = H.id % 2, hoog = L.some(q => q.laag); let a = s ? W.u0 + 1 : W.u1 - 2, b = W.v1 - 2; if (soort[ix(a, b)] !== S.DAK || vol[ix(a, b)] !== W.id) { b = W.v0 + 1; if (soort[ix(a, b)] !== S.DAK) continue; } const y = niv[ix(a, b)], t = y + W.kruin + (hoog && vol[ix(a, b)] === W.id ? .7 : .55), o = { h: H.id, schouw: 1 };
     doos(V, P, a - .02, a + 1.02, b, b + 1, y - .05, t, 'massa', o); doos(V, P, a + .1, a + .4, b + .1, b + .9, t, t + .16, 'massa', o); doos(V, P, a + .65, a + .95, b + .1, b + .9, t, t + .16, 'massa', o); doos(V, P, a - .15, a + 1.15, b - .12, b + 1.12, t + .16, t + .25, 'massa', o); }
-  for (const p of D.poorten) { const i = ix(p.u0, p.v), kant = D.rand.kv[ix(p.u0 - 1, p.v)] || 1, a = p.v, b = p.v + kant * DIK / MOD; doos(V, P, p.u0 - .02, p.u1 + .02, Math.min(a, b), Math.max(a, b), p.y + 2.02, p.y + 2.35, 'massa', { h: p.huis }); }
+  for (const p of D.poorten) { const i = ix(p.u0, p.v), kant = D.rand.kv[ix(p.u0 - 1, p.v)] || 1, a = p.v, b = p.v + kant * DIK / MOD; doos(V, P, p.u0 - .02, p.u1 + .02, Math.min(a, b), Math.max(a, b), p.y + 1.95, p.y + 2.2, 'massa', { h: p.huis }); }
   return V.G;
 }
 

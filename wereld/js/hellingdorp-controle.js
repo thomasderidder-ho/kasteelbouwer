@@ -1,12 +1,11 @@
 /* Kasteelbouwer – automatische controle van een hellingdorp: telt wat niet mag, per soort, met de plaats (module u, v). */
 import { S, LOOP, MOD } from './hellingdorp.js';
-import { gevels } from './hellingdorp-gevel.js';
-export function controle(D) { const { nu, nv } = D.plan, { niv, soort, rand, huis, vol } = D, N = nu * nv, F = { onbereikbaar: [], huisZonderDeur: [], deurNietBereikbaar: [], trapTeSteil: [], valZonderRand: [], smalleSpleet: [], restruimte: [], hogeWand: [], kamerTeLaag: [], zwevend: [], blindeGevel: [], openingFout: [], celZonderDeur: [] };
+import { gevels, bereik } from './hellingdorp-gevel.js';
+export function controle(D) { const { nu, nv } = D.plan, { niv, soort, rand, huis, vol } = D, N = nu * nv, F = { onbereikbaar: [], huisZonderDeur: [], deurNietBereikbaar: [], trapTeSteil: [], valZonderRand: [], smalleSpleet: [], restruimte: [], hogeWand: [], kamerTeLaag: [], zwevend: [], blindeGevel: [], openingFout: [], celZonderDeur: [], bovenOnbereikbaar: [] };
   const buur = i => [i - 1, i + 1, i - nu, i + nu], loop = i => LOOP.has(soort[i]), uv = i => [i % nu, i / nu | 0];
   const muur = (i, j) => { const h = Math.max(i, j), u = Math.abs(i - j) === 1; return (u ? rand.u : rand.v)[h]; };
   // 1. alles waar men loopt is te voet bereikbaar vanaf het plein (stap ≤ 0,31 m, niet door een muur)
-  const Z = new Uint8Array(N); let st = []; for (let i = 0; i < N && !st.length; i++) if (soort[i] === S.PLEIN) st = [i]; if (!st.length) for (let i = 0; i < N && !st.length; i++) if (soort[i] === S.STEEG) st = [i]; for (const i of st) Z[i] = 1;
-  while (st.length) { const i = st.pop(); for (const j of buur(i)) if (!Z[j] && (loop(j) || soort[j] === S.DAK) && Math.abs(niv[i] - niv[j]) <= .31 && !muur(i, j)) { Z[j] = 1; st.push(j); } }
+  const Z = bereik(D);
   const eiland = new Uint8Array(N); for (let i = 0; i < N; i++) if (loop(i) && !Z[i] && !eiland[i]) { const l = [i]; eiland[i] = 1; for (let k = 0; k < l.length; k++) for (const j of buur(l[k])) if (loop(j) && !Z[j] && !eiland[j]) { eiland[j] = 1; l.push(j); } if (!l.some(a => buur(a).some(b => soort[b] === S.LAND && Math.abs(niv[a] - niv[b]) < 1.2))) F.onbereikbaar.push([...uv(i), l.length, soort[i]]); }   // de steeg erboven bestaat nog niet: men komt van het land
   D.bereikt = Z;
   for (const H of D.huizen) { if (!H.deuren.length) F.huisZonderDeur.push([H.id, H.vorm]); for (const d of H.deuren) for (let u = d.u0; u < d.u1; u++) { const i = (d.v - 1) * nu + u; if (!Z[i] || Math.abs(niv[i] - d.y) > .21) { F.deurNietBereikbaar.push([H.id, H.vorm, u, d.v]); break; } } }
@@ -24,5 +23,8 @@ export function controle(D) { const { nu, nv } = D.plan, { niv, soort, rand, hui
   if (!D.openingen) gevels(D);
   for (const g of D.gevelstukken) { const V = D.volumes[g.vol]; if (V.rol === 'half') continue; let m2 = 0; for (const n of g.buiten) m2 += (V.top - Math.max(n, V.vloer)) * MOD; if (m2 > 9 && !g.o.length) F.blindeGevel.push([V.huis, g.as, g.a, g.b0, g.b1, +m2.toFixed(0)]);
     for (const o of g.o) { if (o.y1 > V.top - .2 || o.b0 < g.b0 || o.b1 > g.b1) F.openingFout.push([V.huis, o.soort]); } }
-  for (const V of D.volumes) if (!V.deur && (V.rol === 'kamer' || V.rol === 'boven')) F.celZonderDeur.push([V.huis, V.rol, V.u1 - V.u0]);
+  // een cel zonder eigen buitendeur mag enkel achter een andere cel van hetzelfde huis op (bijna) hetzelfde peil liggen: men gaat er dan door
+  const doorloop = V => D.volumes.some(W => W !== V && W.huis === V.huis && W.deur && Math.abs(W.vloer - V.vloer) < .5 && W.u0 <= V.u1 && W.u1 >= V.u0 && W.v0 <= V.v1 && W.v1 >= V.v0);
+  for (const V of D.volumes) if (V.laag && V.deur && !V.bereikbaar) F.bovenOnbereikbaar.push([V.huis, V.u1 - V.u0]);
+  for (const V of D.volumes) if (!V.deur && !doorloop(V) && (V.rol === 'kamer' || V.rol === 'boven')) F.celZonderDeur.push([V.huis, V.rol, V.u1 - V.u0]);
   return { fout: F }; }

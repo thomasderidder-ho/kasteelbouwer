@@ -5,7 +5,7 @@ import { bouwVlakken, hemel } from './hellingdorp-beeld.js';
 import { cameras } from './hellingdorp-camera.js';
 
 const VORM = { vol: 'Kamers naast elkaar, over de volle diepte', L: 'Kamer met een hof ernaast', hof: 'Kamers achter een ommuurd hof', rij: 'Twee kamers aan de steeg', trap: 'Twee kamers met een eigen trap ertussen', terras: 'Kamer met een terras erachter' };
-const VERF = ['#7a6248', '#6f8b93', '#7f8a6c', '#8a6b4d'], kans = i => (Math.imul(i + 11, 2654435761) >>> 8) % 1000 / 1000;   // onbeschilderd hout, dan verbleekt blauw, groen, oker
+const BIJ = new Set(['keuken', 'half']), VERF = ['#7a6248', '#6f8b93', '#7f8a6c', '#8a6b4d'], kans = i => (Math.imul(i + 11, 2654435761) >>> 8) % 1000 / 1000;   // onbeschilderd hout, dan verbleekt blauw, groen, oker
 export const piste = { id: 'santorini', naam: 'Steen en kalk', versie: 1,
   stof: { steen: '#cdb898', kalk: '#f4efe4' },
   kleuren: { massa: { grijs: '#d6d3cc', materiaal: '#d8c9b0', stof: 'muur' }, dak: { grijs: '#c9c5bc', materiaal: '#d9cfbd', stof: 'dak' }, vloer: { grijs: '#aaa69d', materiaal: '#b8ab97', stof: 'vloer' }, aarde: { grijs: '#8d8475', materiaal: '#7d6549', stof: 'aarde' }, keermuur: { grijs: '#9d978b', materiaal: '#9c8a72', stof: 'keermuur' }, land: { grijs: '#99937f', materiaal: '#8d8262', stof: 'land' }, hout: { grijs: '#6f675c', materiaal: '#7a6248' }, donker: { grijs: '#4b4742', materiaal: '#4a4139' } },
@@ -19,7 +19,7 @@ export const piste = { id: 'santorini', naam: 'Steen en kalk', versie: 1,
         st.gebouwen = volgorde(plan, n).map((id, i) => ({ id, stadium: Math.min(2, fase === 1 ? (i === 0 ? 1 : 0) : Math.floor((n - 1 - i) / (fase === 2 ? 3 : 4))) })); return st; },
       // wit kalken gaat huis per huis: de kern en de oudste huizen eerst, en een muur die pas één laag kreeg toont nog steen
       vlakken(st, { wit = .5 } = {}) { const D = raster(st), G = bouwVlakken(D), plan = D.plan, KAV = new Map(plan.kavels.map(p => [p.id, p])), van = new Map(st.gebouwen.map((g, i) => { const p = KAV.get(g.id), ver = Math.hypot((p.u0 + p.u1) / 2 - plan.cu, (p.v0 - plan.cv) * 1.4) / 90, r = kans(g.id * 3 + 1) * .55 + Math.min(1, ver) * .3 + i / st.gebouwen.length * .15; return [g.id, Math.max(0, Math.min(1, (wit * 1.5 - r) / .32))]; })), straat = Math.max(0, Math.min(1, wit * 1.7 - .2));
-        for (const l of Object.values(G)) for (const q of l) { const o = q[4] || (q[4] = {}); o.id = o.h >= 0 ? o.h : null; o.wit = van.get(o.h) ?? straat; o.ao = hemel(D, q[0], q[1], q[2], q[3]); if (o.opening === 'deur' || o.opening === 'berging') o.kleur = VERF[o.h >= 0 && o.wit > .35 ? 1 + Math.floor(kans(o.h) * 3) : 0]; }
+        for (const [g, l] of Object.entries(G)) for (const q of l) { const o = q[4] || (q[4] = {}); o.id = o.h >= 0 ? o.h : null; o.wit = o.h >= 0 ? Math.max(van.get(o.h) ?? 0, wit * .8) - (BIJ.has(D.volumes[o.vol]?.rol) && kans(o.vol * 7) < .5 ? .3 : 0) : straat; if (g === 'land') o.wit = q[4].pad ?? 0; o.ao = hemel(D, q[0], q[1], q[2], q[3]); if (o.opening === 'deur' || o.opening === 'berging') o.kleur = VERF[o.h >= 0 && o.wit > .35 ? 1 + Math.floor(kans(o.h) * 3) : 0]; }
         return G; },
       // de eerste n huizen, met het stadium dat ze dan hebben: elk nieuw huis laat ook een ouder huis groeien
       groei(st, n) { const N = st.gebouwen.length; return { ...st, gebouwen: st.gebouwen.slice(0, n).map((g, i) => ({ ...g, stadium: Math.min(g.stadium ?? 2, Math.floor((n - 1 - i) / Math.max(1, N / 8))) })) }; },
