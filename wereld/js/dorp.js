@@ -6,7 +6,7 @@ import { MOD, S } from './hellingdorp.js';
 
 export function maakDorp({ hoogte, zaad = 1, hout = null, steen = null }) { const SP = maakSokkelplan({ hoogte, zaad });
   function vlakken(st, o) { const D = SP.raster(st, o); if (o.modus === 'sokkel') return sokkelVlakken(SP, D); 
-    const D2 = steen ? steen.opSokkel(SP, D, o) : D, G = sokkelVlakken(SP, D2, o); if (hout) { const W = SP.wereld(st, o), H = hout.vlakken({ ...W, grond: SP.grond }, o); for (const k in H) G['h:' + k] = H[k]; } return G; }
+    const D2 = steen ? steen.opSokkel(SP, D, o) : D, G = sokkelVlakken(SP, D2, o); if (hout) { const W = SP.wereld(st, o), P = D.plan, H = hout.vlakken({ ...W, grond: SP.grond, zaal: P.ruine?.zaal.id, geul: new Set(D.voeten.filter(g => g.kant === 'v0' && D.soort[(g.v0 + g.dv + 2) * P.nu + Math.round(g.u0 + g.du / 2)] === S.LAND).map(g => g.id)) }, o); for (const k in H) G['h:' + k] = H[k]; } return G; }
   function cameras(st, o) { const D = SP.raster(st, o), P = D.plan, W = (l, b, y) => { const [x, z] = SP.buiten(l, b); return [x, y, z]; }, L = D.erven.map(e => SP.lokaal(...P.punt((e.u0 + e.u1) / 2, (e.v0 + e.v1) / 2)).concat(e.y)), kern = L.filter((_, i) => !P.KAV.get(D.erven[i].id).los), m = (l, q) => l.reduce((s, p) => s + p[q], 0) / (l.length || 1), y0 = P.plein[0].peil, br = D.brug ? [SP.KL(0), 0, D.brug.y] : [19, 0, y0];
     const boven = (p, h = 2) => { const g = SP.grond(p[0], p[2]) + h; if (p[1] < g) p[1] = g; return p; }, c = [m(kern, 0), m(kern, 1), m(kern, 2)], C = {};
     C.overzicht = { van: boven(W(c[0] - 30, c[1] - 70, y0 + 44)), naar: W(c[0] + 1, c[1] - 5, c[2] - 3), fov: 44 };
