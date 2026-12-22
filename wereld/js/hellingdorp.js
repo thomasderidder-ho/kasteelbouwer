@@ -13,14 +13,14 @@
    3. vulDorp    het raster voor een lijst huizen; enkel wat nodig is om ze te bereiken wordt aangelegd. */
 
 export const MOD = .5, TREDE = .2, VAK = 8;                       // module (m), stap in een steeg (m), rechte stukken van 8 modules (4 m)
-export const S = { LAND: 0, STEEG: 1, TRAP: 2, HOF: 3, TUIN: 4, DAK: 5, TERRAS: 6, PLEIN: 7 };
-export const LOOP = new Set([S.STEEG, S.TRAP, S.HOF, S.TERRAS, S.PLEIN]);
+export const S = { LAND: 0, STEEG: 1, TRAP: 2, HOF: 3, TUIN: 4, DAK: 5, TERRAS: 6, PLEIN: 7, SOKKEL: 8 };
+export const LOOP = new Set([S.STEEG, S.TRAP, S.HOF, S.TERRAS, S.PLEIN, S.SOKKEL]);
 const RTRAP = .29, rond = (v, q) => Math.round(v / q) * q, klem = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t;
 export function toeval(seed) { let a = seed >>> 0 || 1; const f = () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   f.int = (a2, b) => a2 + Math.floor(f() * (b - a2 + 1)); f.tussen = (a2, b) => a2 + f() * (b - a2); f.kans = p => f() < p; f.kies = l => l[Math.floor(f() * l.length)]; return f; }
 
 /* ---------- 1. het plan ---------- */
-export function maakPlan({ hoogte, midden, seed = 1, breed = 96, diep = 76, variatie = .5, grenzen = {} }) {
+export function maakPlan({ hoogte, midden, seed = 1, breed = 96, diep = 76, variatie = .5, grenzen = {}, snede = null }) {   // snede: { golf, stroken(k-loze maten uit de helling), kloof } voor een dorpssokkel (sokkelplan.js)
   const R = toeval(seed * 7919 + 13), nu = Math.round(breed / MOD / VAK) * VAK, nv = Math.round(diep / MOD / VAK) * VAK, cu = nu / 2, cv = nv / 2;
   const [mx, mz] = midden;
   // de helling rond het midden: een vlak door de hoogtes
@@ -36,7 +36,7 @@ export function maakPlan({ hoogte, midden, seed = 1, breed = 96, diep = 76, vari
     const [x, z] = uit((p.h + best) / 2); as[c + r * k] = { x, z, h: best }; }
   // plaats van een roosterpunt: rechte lijnen binnen een vak van 4 × 4 m, elk hoekpunt van zo'n vak wat verschoven (met de hand gezet)
   const KV = nv / VAK, hx = new Float32Array((KN + 1) * (KV + 1)), hz = new Float32Array(hx.length), J = toeval(seed * 31 + 5);
-  for (let i = 0; i <= KN; i++) for (let j = 0; j <= KV; j++) { const p = as[i], v = (j * VAK - cv) * MOD, k = j * (KN + 1) + i; hx[k] = p.x + Math.cos(p.h) * v + (J() - .5) * 1.6 * variatie; hz[k] = p.z + Math.sin(p.h) * v + (J() - .5) * 1.6 * variatie; }
+  for (let i = 0; i <= KN; i++) for (let j = 0; j <= KV; j++) { const p = as[i], v = (j * VAK - cv) * MOD, k = j * (KN + 1) + i; hx[k] = p.x + Math.cos(p.h) * v + (snede ? snede.golf(i * VAK, j * VAK) * Math.cos(p.h) : (J() - .5) * 1.6 * variatie); hz[k] = p.z + Math.sin(p.h) * v + (snede ? snede.golf(i * VAK, j * VAK) * Math.sin(p.h) : (J() - .5) * 1.6 * variatie); }
   const punt = (u, v) => { const i = klem(Math.floor(u / VAK), 0, KN - 1), j = klem(Math.floor(v / VAK), 0, KV - 1), s = u / VAK - i, t = v / VAK - j, k = j * (KN + 1) + i, k2 = k + KN + 1;
     return [lerp(lerp(hx[k], hx[k + 1], s), lerp(hx[k2], hx[k2 + 1], s), t), lerp(lerp(hz[k], hz[k + 1], s), lerp(hz[k2], hz[k2 + 1], s), t)]; };
   const G = new Float32Array(nu * nv); for (let v = 0; v < nv; v++) for (let u = 0; u < nu; u++) { const [x, z] = punt(u + .5, v + .5); G[v * nu + u] = hoogte(x, z); }
@@ -44,10 +44,11 @@ export function maakPlan({ hoogte, midden, seed = 1, breed = 96, diep = 76, vari
 
   // stroken: diepte zo dat het land één verdieping stijgt
   const pitch = klem(3.1 / helling, 7.5, 9.6) / MOD, dL = helling * pitch * MOD, Pmin = Math.max(14, Math.round(pitch - 3)), Pmax = Math.round(pitch + 3);
-  const kMin = -Math.floor((cv - 14) / pitch), kMax = Math.floor((cv - 22) / pitch), stroken = new Map();
+  const sn = snede?.stroken({ g, cu, cv, nu, nv, helling, punt }), kMin = sn ? sn.kMin : -Math.floor((cv - 14) / pitch), kMax = sn ? sn.kMax : Math.floor((cv - 22) / pitch), stroken = new Map(), vc = k => sn ? sn.vc(k) : cv + k * pitch, Tk = k => sn ? sn.T(k) : L0 + k * dL, pMin = k => sn ? Math.max(17, vc(k + 1) - vc(k) - 3) : Pmin, pMax = k => sn ? vc(k + 1) - vc(k) + 3 : Pmax;
   // kavels per strook: eerst de trappen (versprongen per strook), daartussen kavels van 4 tot 7,5 m
   for (let k = kMin - 1; k <= kMax + 1; k++) { const kav = [], zet = (u0, u1, trap) => kav.push({ id: 0, k, i: kav.length, u0, u1, trap });
-    let u = 4, tr = R.int(14, 40) + (k & 1 ? 18 : 0);
+    if (sn) for (const q of sn.kavels(k, R)) { zet(q.u0, q.u1, !!q.trap); if (q.kloof) kav.at(-1).kloof = true; }
+    let u = sn ? nu : 4, tr = R.int(14, 40) + (k & 1 ? 18 : 0);
     while (u < nu - 8) { const eind = Math.min(tr, nu - 4); let rest = eind - u;
       while (rest > 0) { let w = R.kies([7, 8, 9, 10, 10, 11, 12, 13, 14, 16, 19, 22]); if (rest - w < 7) w = rest <= 16 ? rest : Math.round(rest / 2); if (w < 5) { if (kav.length) kav[kav.length - 1].u1 = eind; else zet(u, eind, false); u = eind; break; } zet(u, u + w, false); u += w; rest = eind - u; }
       if (u >= nu - 8) break; const b2 = R.kies([3, 3, 4]); zet(u, u + b2, true); u += b2; tr = u + R.int(38, 58); }
@@ -56,12 +57,12 @@ export function maakPlan({ hoogte, midden, seed = 1, breed = 96, diep = 76, vari
     stroken.set(k, { k, kav }); }
   // de stegen: volgen de hoogtelijn van hun strook, in kleine sprongen
   const lijn = new Map();
-  const leg = (k, vorig, r) => { const st = stroken.get(k), v0 = new Int16Array(nu), T = L0 + k * dL; let vv = null;
-    const doel = um => { let v = cv + k * pitch; for (let n = 0; n < 14; n++) v += klem((T - g(um, v + 2)) / helling / MOD * .5, -3, 3); return klem(v, cv + k * pitch - 9, cv + k * pitch + 9); };
+  const leg = (k, vorig, r) => { const st = stroken.get(k), v0 = new Int16Array(nu), T = Tk(k); let vv = null;
+    const doel = um => { let v = vc(k); for (let n = 0; n < 14; n++) v += klem((T - g(um, v + 2)) / helling / MOD * .5, -3, 3); return klem(v, vc(k) - (sn ? 5 : 9), vc(k) + (sn ? 5 : 9)); };
     const mk = st.kav.findIndex(p => p.u1 > cu);
-    const een = (p, buur) => { let v = Math.round(doel((p.u0 + p.u1) / 2)); if (buur != null) v = p.trap ? buur : klem(v, buur - 2, buur + 2);
-      if (vorig) { let lo = -1e9, hi = 1e9; for (let u = p.u0; u < p.u1; u++) { const w = vorig[u]; if (r > 0) { lo = Math.max(lo, w + Pmin); hi = Math.min(hi, w + Pmax); } else { lo = Math.max(lo, w - Pmax); hi = Math.min(hi, w - Pmin); } } v = klem(v, Math.min(lo, hi), Math.max(lo, hi)); if (buur != null && Math.abs(v - buur) > 3) v = buur + Math.sign(v - buur) * 3; }
-      p.v0 = v; p.breed = p.trap && buur != null ? 4 : R.kies([3, 3, 4, 4]); return v; };
+    const een = (p, buur) => { let v = Math.round(doel((p.u0 + p.u1) / 2)); if (buur != null) v = p.trap || p.kloof ? buur : klem(v, buur - 2, buur + 2);
+      if (vorig) { let lo = -1e9, hi = 1e9; for (let u = p.u0; u < p.u1; u++) { const w = vorig[u]; if (r > 0) { lo = Math.max(lo, w + pMin(k - 1)); hi = Math.min(hi, w + pMax(k - 1)); } else { lo = Math.max(lo, w - pMax(k)); hi = Math.min(hi, w - pMin(k)); } } v = klem(v, Math.min(lo, hi), Math.max(lo, hi)); if (buur != null && Math.abs(v - buur) > 3) v = buur + Math.sign(v - buur) * 3; }
+      p.v0 = v; p.breed = sn ? (k ? 4 : 5) : p.trap && buur != null ? 4 : R.kies([3, 3, 4, 4]); return v; };
     vv = null; for (let i = mk; i < st.kav.length; i++) vv = een(st.kav[i], vv); vv = st.kav[mk].v0; for (let i = mk - 1; i >= 0; i--) vv = een(st.kav[i], vv);
     for (let i = 1; i < st.kav.length; i++) { const A = st.kav[i - 1], B = st.kav[i], d = B.v0 - A.v0; if (d > 0) A.breed = Math.max(A.breed, d + 2); else if (d < 0) B.breed = Math.max(B.breed, 2 - d); }   // stukken steeg overlappen minstens 1 m
     for (const p of st.kav) for (let u = p.u0; u < p.u1; u++) v0[u] = p.v0;
@@ -71,15 +72,15 @@ export function maakPlan({ hoogte, midden, seed = 1, breed = 96, diep = 76, vari
   // peil van de steeg per kavel (veelvoud van 0,2 m), treden op de overgang en nooit voor een trap of midden voor een kavel
   const peil = new Map();
   const RMAX = .285, orde = [...stroken.keys()].sort((a2, b2) => Math.abs(a2) - Math.abs(b2));
-  for (const k of orde) { const st = stroken.get(k), P = new Float32Array(nu), T = L0 + k * dL, vast = new Uint8Array(nu), K = st.kav;
-    for (const kk of [k, k - 1]) for (const p of stroken.get(kk)?.kav || []) if (p.trap) for (let u = p.u0 - 1; u <= p.u1; u++) vast[u] = 1;
+  for (const k of orde) { const st = stroken.get(k), P = new Float32Array(nu), T = Tk(k), vast = new Uint8Array(nu), K = st.kav;
+    for (const kk of [k, k - 1]) for (const p of stroken.get(kk)?.kav || []) if (p.trap || p.kloof) for (let u = p.u0 - 1; u <= p.u1; u++) vast[u] = 1;
     // grenzen: een trap naar een strook die al een peil heeft, mag niet steiler dan RMAX per module
-    const lo = K.map(() => -1e9), hi = K.map(() => 1e9), L = K.map(p => { let s = 0; for (let u = p.u0; u < p.u1; u++) s += g(u, p.v0 + p.breed / 2); return lerp(T, s / (p.u1 - p.u0), .7); });
+    const lo = K.map(() => -1e9), hi = K.map(() => 1e9), L = K.map(p => { let s = 0; for (let u = p.u0; u < p.u1; u++) s += g(u, p.v0 + (sn ? 6 : p.breed / 2)); return lerp(T, s / (p.u1 - p.u0), .7); });
     const treden = t => { let top = 1e9; for (let u = t.u0; u < t.u1; u++) top = Math.min(top, lijn.get(t.k + 1)[u]); return top - t.v0 - t.breed + 1; };
     if (k > 0) for (const t of stroken.get(k - 1).kav) if (t.trap) { const um = Math.floor((t.u0 + t.u1) / 2), i = K.findIndex(p => p.u0 <= um && p.u1 > um); if (i >= 0) { hi[i] = Math.min(hi[i], t.peil + RMAX * treden(t)); lo[i] = Math.max(lo[i], t.peil + 1); } }
     if (k < 0) K.forEach((t, i) => { if (t.trap) { const um = Math.floor((t.u0 + t.u1) / 2), q2 = peil.get(k + 1)[um]; lo[i] = Math.max(lo[i], q2 - RMAX * treden(t)); hi[i] = Math.min(hi[i], q2 - 1); } });
     for (let n = 0; n < 60; n++) { for (let i = 1; i < K.length; i++) { const m = K[i].trap ? 0 : .8, d = L[i] - L[i - 1]; if (Math.abs(d) > m) { const c2 = (Math.abs(d) - m) / 2 * Math.sign(d); L[i] -= c2; L[i - 1] += c2; } } for (let i = 0; i < K.length; i++) L[i] = klem(L[i], lo[i], hi[i]); }
-    K.forEach((p, i) => { p.peil = p.trap && i ? K[i - 1].peil : Math.min(rond(L[i], TREDE), hi[i] < 1e8 ? Math.floor(hi[i] / TREDE + 1e-6) * TREDE : 1e9); for (let u = p.u0; u < p.u1; u++) P[u] = p.peil; });
+    K.forEach((p, i) => { p.peil = (p.trap || p.kloof) && i ? K[i - 1].peil : Math.min(rond(L[i], TREDE), hi[i] < 1e8 ? Math.floor(hi[i] / TREDE + 1e-6) * TREDE : 1e9); for (let u = p.u0; u < p.u1; u++) P[u] = p.peil; });
     for (let i = 1; i < st.kav.length; i++) { const A = st.kav[i - 1], B = st.kav[i], d = Math.round((B.peil - A.peil) / TREDE); if (!d) continue; const n = Math.abs(d) - 1;
       if (n > 0) { // n tussentreden: in B naast de grens, of in A
         const vrij = (s, e) => { for (let u = s; u < e; u++) if (u < 0 || u >= nu || vast[u]) return false; return true; };
@@ -90,11 +91,11 @@ export function maakPlan({ hoogte, midden, seed = 1, breed = 96, diep = 76, vari
     peil.set(k, P); }
   // kavels die bebouwd kunnen worden, met hun ontwerp
   const kavels = []; let id = 0;
-  for (let k = kMin; k <= kMax; k++) for (const p of stroken.get(k).kav) { p.id = id++; p.bruikbaar = !p.trap && p.u0 >= 6 && p.u1 <= nu - 6; kavels.push(p); }
+  for (let k = kMin; k <= kMax; k++) for (const p of stroken.get(k).kav) { p.id = id++; p.bruikbaar = !p.trap && !p.kloof && p.u0 >= 6 && p.u1 <= nu - 6; kavels.push(p); }
   const plan = { seed, nu, nv, cu, cv, punt, G, g, hoogte, helling, pitch, dL, L0, kMin, kMax, stroken, lijn, peil, kavels, as, midden };
   // het plein: twee kavels naast elkaar in de middelste strook, waar de steeg breder wordt
   // een plein van 6 tot 11 m breed volstaat; pas als er geen brede kavel is, zijn het er twee
-  { const st = stroken.get(0).kav; let best = null, bs = 1e9; for (const A of st) { const w = A.u1 - A.u0; if (A.trap || w < 12) continue; const s = Math.abs((A.u0 + A.u1) / 2 - cu); if (s < 26 && s < bs) { bs = s; best = [A]; } }
+  { const st = stroken.get(0).kav; let best = null, bs = 1e9; for (const A of st) { const w = A.u1 - A.u0; if (A.trap || A.kloof || w < 12) continue; const s = Math.abs((A.u0 + A.u1) / 2 - cu); if (s < 26 && s < bs) { bs = s; best = [A]; } }
     if (!best) for (let i = 0; i + 1 < st.length; i++) { const A = st[i], B = st[i + 1]; if (A.trap || B.trap) continue; const s = Math.abs((A.u0 + B.u1) / 2 - cu) + Math.abs(A.peil - B.peil) * 30; if (s < bs) { bs = s; best = [A, B]; } }
     if (best) { for (const p of best) p.plein = true; plan.plein = best; } }
   return plan;
@@ -104,12 +105,12 @@ export function maakPlan({ hoogte, midden, seed = 1, breed = 96, diep = 76, vari
 // het netwerk van stegen en trappen: van kavel naar kavel in een strook, en via een trap naar de strook erboven
 function netwerk(plan) {
   if (plan._net) return plan._net; const N = new Map(), voeg = (a, b, k) => { (N.get(a) || N.set(a, []).get(a)).push([b, k]); (N.get(b) || N.set(b, []).get(b)).push([a, k]); };
-  for (const [k, st] of plan.stroken) { if (k < plan.kMin || k > plan.kMax) continue; for (let i = 1; i < st.kav.length; i++) voeg(st.kav[i - 1].id, st.kav[i].id, (st.kav[i].u1 - st.kav[i - 1].u0) / 2);
+  for (const [k, st] of plan.stroken) { if (k < plan.kMin || k > plan.kMax) continue; for (let i = 1; i < st.kav.length; i++) if (!k || !st.kav[i].kloof && !st.kav[i - 1].kloof) voeg(st.kav[i - 1].id, st.kav[i].id, (st.kav[i].u1 - st.kav[i - 1].u0) / 2);
     if (k < plan.kMax) for (const p of st.kav) if (p.trap) { const um = (p.u0 + p.u1) / 2, o = plan.stroken.get(k + 1).kav.find(o2 => o2.u0 <= um && o2.u1 > um); if (o) voeg(p.id, o.id, 26); } }
   return plan._net = N;
 }
-function wortel(plan) { return (plan.plein?.[0] || plan.kavels.find(p => p.bruikbaar)).id; }
-function afstanden(plan, net = null) { const N = netwerk(plan), D = new Map(), van = new Map(), open = [[0, wortel(plan)]]; D.set(open[0][1], 0);
+export function wortel(plan) { return (plan.plein?.[0] || plan.kavels.find(p => p.bruikbaar)).id; }
+export function afstanden(plan, net = null) { const N = netwerk(plan), D = new Map(), van = new Map(), open = [[0, wortel(plan)]]; D.set(open[0][1], 0);
   while (open.length) { open.sort((a, b) => a[0] - b[0]); const [d, i] = open.shift(); if (d > D.get(i)) continue; for (const [j, w] of N.get(i) || []) { const nd = d + (net && net.has(i) && net.has(j) ? w * .25 : w); if (nd < (D.get(j) ?? 1e9)) { D.set(j, nd); van.set(j, i); open.push([nd, j]); } } }
   return { D, van }; }
 export function volgorde(plan, n) {
@@ -221,19 +222,19 @@ export function bovenVan(plan, p) { const um = (p.u0 + p.u1) / 2; return plan.st
    witte zitmuur) of 'wit' (borstwering). Nooit twee keer hetzelfde naast elkaar, zodat er geen balustrade rond het dorp loopt. */
 export function onderrand(D, u, v) { if (!D.randSoort) { D.randSoort = new Map(); D.randRij = [...D.plan.stroken.entries()].map(([k, s]) => [k, s.kav]); for (const [k, kav] of D.randRij) { let vorig = ''; for (const p of kav) { const R = toeval(D.plan.seed * 37 + p.id * 19); let s = p.trap ? 'zit' : R.kies(['land', 'land', 'ruw', 'ruw', 'zit', 'wit']); if (s === vorig) s = s === 'land' ? 'ruw' : 'land'; D.randSoort.set(p.id, s); vorig = s; } } }
   for (const [k, kav] of D.randRij) { if (Math.abs(D.plan.lijn.get(k)[u] - v) > 3) continue; const p = kav.find(q => q.u0 <= u && q.u1 > u); if (p) return D.randSoort.get(p.id); } return 'ruw'; }
-function grondVorm(D) { const { nu, nv } = D.plan, max = new Float32Array(nu * nv).fill(1e9), Q = [];
+export function grondVorm(D) { const { nu, nv } = D.plan, max = new Float32Array(nu * nv).fill(1e9), Q = [];
   for (let v = 1; v < nv - 1; v++) for (let u = 1; u < nu - 1; u++) { const i = v * nu + u; if (D.soort[i] !== S.LAND) continue; let m = 1e9; for (const j of [i - 1, i + 1, i - nu, i + nu]) if (D.soort[j] !== S.LAND) m = Math.min(m, D.soort[j] === S.DAK ? D.niv[j] - .25 : D.niv[j] + 1); if (m < D.niv[i]) { max[i] = m; Q.push(i); } }
   while (Q.length) { const i = Q.pop(); for (const j of [i - 1, i + 1, i - nu, i + nu]) if (j >= 0 && j < max.length && D.soort[j] === S.LAND && max[i] + .5 < Math.min(max[j], D.niv[j])) { max[j] = max[i] + .5; Q.push(j); } }
   for (let i = 0; i < max.length; i++) if (max[i] < D.niv[i]) D.niv[i] = max[i];
   // aan de benedenkant is tegen de keermuur aangevuld: er blijft hoogstens 0,7 m muur boven het land, geen vestingwal
-  const A = []; for (let v = 1; v < nv - 1; v++) for (let u = 1; u < nu - 1; u++) { const i = v * nu + u, s = D.soort[i + nu]; if (D.soort[i] === S.LAND && (LOOP.has(s) || s === S.TUIN)) { const t = D.niv[i + nu] - (s !== S.TUIN && onderrand(D, u, v + 1) === 'land' ? .12 : .7); if (D.niv[i] < t) { D.niv[i] = t; A.push(i); } }
+  const A = []; for (let v = 1; v < nv - 1; v++) for (let u = 1; u < nu - 1; u++) { const i = v * nu + u, s = D.soort[i + nu]; if (D.kloofM?.[i]) continue; if (D.soort[i] === S.LAND && (LOOP.has(s) || s === S.TUIN)) { const t = D.niv[i + nu] - (s !== S.TUIN && onderrand(D, u, v + 1) === 'land' ? .12 : .7); if (D.niv[i] < t) { D.niv[i] = t; A.push(i); } }
     for (const z of [i - 1, i + 1]) if (D.soort[i] === S.LAND && D.soort[z] === S.STEEG && D.niv[i] < D.niv[z] - .5) { D.niv[i] = D.niv[z] - .12; A.push(i); } }
-  while (A.length) { const i = A.pop(), y = D.niv[i] - .36; for (const j of [i - 1, i + 1, i - nu]) if (D.soort[j] === S.LAND && D.niv[j] < y - .02) { if ([j - 1, j + 1, j - nu, j + nu].some(k => D.soort[k] === S.DAK)) continue; D.niv[j] = y; A.push(j); } } }
+  while (A.length) { const i = A.pop(), y = D.niv[i] - .36; for (const j of [i - 1, i + 1, i - nu]) if (D.soort[j] === S.LAND && D.niv[j] < y - .02 && !D.kloofM?.[j]) { if ([j - 1, j + 1, j - nu, j + nu].some(k => D.soort[k] === S.DAK)) continue; D.niv[j] = y; A.push(j); } } }
 
 /* waar een steeg het dorp uit loopt, houdt ze niet op met een muur in de lucht: het land is er aangevuld tot op steeghoogte en loopt
    flauw af, en een voetpad volgt van daar de hoogtelijn. */
-function uiteinden(D, stroken, nodig, KAV) { const { nu, nv, g } = D.plan, { niv, soort } = D, ix = (u, v) => v * nu + u, pad = D.pad = new Float32Array(nu * nv);
-  for (const id of nodig) { const p = KAV.get(id), kav = stroken.get(p.k).kav; for (const r of [-1, 1]) { const o = kav[p.i + r]; if (o && nodig.has(o.id)) continue; const u0 = r > 0 ? p.u1 : p.u0 - 1; if (u0 < 2 || u0 >= nu - 2 || soort[ix(u0 - r, p.v0 + 1)] !== S.STEEG) continue;
+export function uiteinden(D, stroken, nodig, KAV) { const { nu, nv, g } = D.plan, { niv, soort } = D, ix = (u, v) => v * nu + u, pad = D.pad = new Float32Array(nu * nv);
+  for (const id of nodig) { const p = KAV.get(id), kav = stroken.get(p.k).kav; for (const r of [-1, 1]) { const o = kav[p.i + r]; if (o && (nodig.has(o.id) || o.kloof)) continue; const u0 = r > 0 ? p.u1 : p.u0 - 1; if (u0 < 2 || u0 >= nu - 2 || soort[ix(u0 - r, p.v0 + 1)] !== S.STEEG) continue;
     const y0 = niv[ix(u0 - r, p.v0 + 1)], Q = []; let m = p.v0 + p.breed / 2;
     for (let q = 0; q < 34; q++) { const u = u0 + r * q; if (u < 3 || u >= nu - 3) break; let b = 0, bs = 1e9; for (const d of [-.5, 0, .5]) { const s = Math.abs(g(u + r * 3, m + d) - (y0 - .3)) + Math.abs(d) * .1; if (s < bs) { bs = s; b = d; } } if (q > 3) m += b; let vrij = true; const h = p.breed / 2 * (q < 6 ? 1 : .75); for (let v = Math.floor(m - h); v < m + h; v++) { const i = ix(u, v); if (soort[i] !== S.LAND) { vrij = false; break; } } if (!vrij) break;
       for (let v = Math.floor(m - h); v < m + h; v++) { const i = ix(u, v); pad[i] = Math.max(pad[i], 1 - q / 34); const y = y0 - .04 - q * .13; if (niv[i] < y) { niv[i] = y; Q.push(i); } } }
@@ -268,7 +269,7 @@ function randen(D) { const { nu, nv } = D.plan, { soort, niv, huis, vol } = D;
 
 /* geen losse stompjes: muurtjes die elkaar raken vormen samen één stuk. Is dat stuk korter dan 2,5 m en schermt het geen val af, dan
    verdwijnt het; een los uiteinde korter dan 1,5 m voorbij een hoek ook. */
-function stompenWeg(D) { const { nu, nv } = D.plan, { soort, niv, rand } = D, N = nu * nv, dakrand = (i, dw, h) => (soort[i] === S.DAK || soort[i - dw] === S.DAK) && h !== .75;
+export function stompenWeg(D) { const { nu, nv } = D.plan, { soort, niv, rand } = D, N = nu * nv, dakrand = (i, dw, h) => (soort[i] === S.DAK || soort[i - dw] === S.DAK) && h !== .75;
   const mag = (i, u) => { const arr = u ? rand.u : rand.v, dw = u ? 1 : nu; return arr[i] > 0 && !dakrand(i, dw, arr[i]) && Math.abs(niv[i] - niv[i - dw]) < (soort[niv[i] < niv[i - dw] ? i : i - dw] === S.LAND ? 1.3 : .75) && arr[i] < 2; };
   // zijde → twee roosterpunten; punt → vier zijden
   const bij = p => [[p, 1], [p - nu, 1], [p, 0], [p - 1, 0]], eind = ([i, u]) => u ? [i, i + nu] : [i, i + 1], leeft = ([i, u]) => i > 0 && i < N && (u ? rand.u : rand.v)[i] > 0, sl = ([i, u]) => i * 2 + u;
