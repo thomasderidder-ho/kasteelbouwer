@@ -116,5 +116,5 @@ if (q.has('kaal')) for (const i of ['boven', 'onder']) $(i).style.display = 'non
 if (innerWidth > 900) $('regel').open = true;
 { const l = lokaal(); for (const [k, d] of Object.entries(l.staten || {})) neem(k, d); for (const [k, n] of Object.entries(l.nota || {})) notities.set(k, n); }
 maat(); tekenLand(); schuiven(); teken(); kijk(q.get('cam') || 'overzicht'); spelden(); beeld(); $('laad').hidden = true;
-window.__m = { nu, w, cam, ctl, P, opt, doe, kijk, teken, toonBouw, beeld, hier, tref, info: () => info, wissel, zet: o => { Object.assign(nu, o); wissel(true); beeld(); } }; window.__klaar = true;
+window.__m = { renderer, dorp, nu, w, cam, ctl, P, opt, doe, kijk, teken, toonBouw, beeld, hier, tref, info: () => info, wissel, zet: o => { Object.assign(nu, o); wissel(true); beeld(); } }; window.__klaar = true;
 if (window.claude?.use) try { db = await window.claude.use('db'); if (db) { const [s, n] = await Promise.all([db.collection('staten').get(), db.collection('opmerkingen').get()]); for (const d of s.docs) neem(d.id, structuredClone(d.data())); for (const d of n.docs) notities.set(d.id, { ...d.data() }); spelden(); } } catch (e) { console.warn('database', e?.message); }

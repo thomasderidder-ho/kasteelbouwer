@@ -99,7 +99,7 @@ function taluds(D, f, R) { const { nu, nv } = D.plan, { niv, soort } = D, ix = (
   const hoog = (q, i, k, a, b) => { const g = q ? niv[i] : D.landHoogte(a, b), y = F[q][k]; return y > g + .03 && y < g + 12 ? [y, 1] : [g, 0]; };
   for (let v = 2; v < nv - 2; v++) for (let u = 2; u < nu - 2; u++) { const i = ix(u, v); if (klasse(i) !== 1 || D.kloofM?.[i]) continue; for (const [w, n, P, Q] of [[-nu, [0, -1], [u, v], [u + 1, v]], [1, [1, 0], [u + 1, v], [u + 1, v + 1]], [nu, [0, 1], [u + 1, v + 1], [u, v + 1]], [-1, [-1, 0], [u, v + 1], [u, v]]]) { const j = i + w; if (klasse(j) !== 0 || D.kloofM?.[j]) continue; const [p0, q0] = [P, Q].map(c => hoog(0, j, ix(...c), ...c)), [p1, q1] = [P, Q].map(c => hoog(1, i, ix(...c), ...c)); if (!(p0[1] || q0[1] || p1[1] || q1[1]) || Math.max(Math.abs(p0[0] - p1[0]), Math.abs(q0[0] - q1[0])) < .04) continue;
     const wand = (A, B, ya, yb) => { if (Math.max(ya[1] - ya[0], yb[1] - yb[0]) > .02) f('kant', R(...A, Math.min(...ya) - .02), R(...A, Math.max(...ya)), R(...B, Math.max(...yb)), R(...B, Math.min(...yb) - .02), D.eig[i] ?? null, [.7, .92, .92, .7], { zacht: 1 }); };
-    wand(P, Q, [p0[0], p1[0]], [q0[0], q1[0]]); wand(Q, P, [q1[0], q0[0]], [p1[0], p0[0]]); } } }
+    const t = (p0[0] + q0[0] > p1[0] + q1[0] ? 1 : -1) * .06, A = [P[0] + n[0] * t, P[1] + n[1] * t], B = [Q[0] + n[0] * t, Q[1] + n[1] * t]; /* net achter een stenen muur die er al staat */ wand(A, B, [p0[0], p1[0]], [q0[0], q1[0]]); wand(B, A, [q1[0], q0[0]], [p1[0], p0[0]]); } } }
 
 /* deuren van planken in een houten kozijn, ramen met een kozijn en soms een luik, en een latei waar de steen nog zichtbaar is */
 function schrijnwerk(D, R, blok) { const kan = n => { const s = Math.sin(n * 91.7 + 3.3) * 43758.5453; return s - Math.floor(s); };

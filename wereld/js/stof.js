@@ -11,11 +11,13 @@ float wolk(vec2 p){return ruis(p)*.55+ruis(p*2.3+7.1)*.3+ruis(p*5.1+3.7)*.15;}
 // gestapelde steen in lagen van ongelijke hoogte: x = toon per steen, y = voeg (0 in de voeg, 1 op de steen)
 vec2 steen(vec2 p,float lh,float br){p.y+=(ruis(p*.9)-.5)*.07+(ruis(p*2.6+5.)-.5)*.045;float r=floor(p.y/lh),fy=fract(p.y/lh);float x=p.x/br+h21(vec2(r,3.))*7.+(ruis(vec2(p.x*1.7,r*5.))-.5)*1.1;float k=floor(x),fx=fract(x);float d=h21(vec2(k,r+9.));if(d>.55){fy=fract(fy*2.);r+=.5*step(.5,fract(p.y/lh));}
  vec2 e=min(vec2(fx,fy),1.-vec2(fx,fy))*vec2(br,lh);return vec2(h21(vec2(k,r)),smoothstep(-.01,.06,min(e.x,e.y)+(ruis(p*11.)-.5)*.05));}
+// ongelijke, geraapte steen zonder lagen: x = toon per steen, y = voeg (0 in de voeg, 1 op de steen), z = tweede toon
+vec3 raap(vec2 p){p+=(vec2(ruis(p*1.3),ruis(p*1.3+17.))-.5)*.5;vec2 n=floor(p),f=fract(p);float a=9.,b=9.;vec2 k=vec2(0.);for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 g=vec2(float(x),float(y)),c=n+g;vec2 o=g+.12+.76*vec2(h21(c),h21(c+41.3))-f;float d=dot(o,o)*(.75+.5*h21(c+7.7));if(d<a){b=a;a=d;k=c;}else if(d<b)b=d;}return vec3(h21(k+3.1),smoothstep(.0,.16,sqrt(b)-sqrt(a)),h21(k+19.7));}
 `;
 const KLEUR = {
   // muur: zandkleurige breuksteen met kalkvoeg, daarover een kalklaag die dun begint en per plek afslijt
-  muur: `vec3 vk=abs(cross(dFdx(vPlek),dFdy(vPlek)));vec2 q=vNw.y>.7?vPlek.xz:vec2(vk.x>vk.z?vPlek.z+vPlek.x*.4:vPlek.x+vPlek.z*.4,vPlek.y);float ver=1.-smoothstep(18.,70.,vZ);q+=(vec2(ruis(q*2.1),ruis(q*2.1+31.))-.5)*.1;vec2 s=steen(q,.24,.36);float w=wolk(q*.55);
-   vec3 st=uSteen*(.93+.14*w)*(1.+ver*(s.x-.5)*.16);st=mix(mix(st,uKalk*.9,.26),st,mix(.8,s.y,ver));
+  muur: `vec3 vk=abs(cross(dFdx(vPlek),dFdy(vPlek)));vec2 q=vNw.y>.7?vPlek.xz:vec2(vk.x>vk.z?vPlek.z+vPlek.x*.4:vPlek.x+vPlek.z*.4,vPlek.y);float ver=1.-smoothstep(18.,70.,vZ);q+=(vec2(ruis(q*2.1),ruis(q*2.1+31.))-.5)*.1;vec2 s=steen(q,.17,.31);float w=wolk(q*.55);
+   vec3 st=uSteen*vec3(1.05,1.,.92)*(.95+.12*w)*(1.+ver*(s.x-.5)*.13);st=mix(mix(st,uKalk*vec3(.9,.85,.76),.27),st,mix(.7,s.y,ver));
    // slijt = hoogte boven de grond, afstand tot de as van de dichtste opening, hoogte boven haar dorpel, ouderdom van de laag. Spattend water onderaan,
    // lekstrepen onder de dorpel en handen rond de deur nemen de kalk eerst weg; een oude laag wordt ook warmer van kleur
    float oud=vSlijt.w,rn=wolk(q*vec2(1.5,1.1)+3.),hv=vSlijt.x+(rn-.5)*.8;float sl=oud*(.62*(1.-smoothstep(.1,.85,hv))+.3*(1.-smoothstep(.8,2.4,hv+rn*.6))*rn);float ds=vSlijt.z+(rn-.5)*.3;sl+=oud*.5*(1.-smoothstep(.1,.29,abs(vSlijt.y)+(ruis(q*vec2(9.,1.))-.5)*.12))*(1.-smoothstep(-.08,.05,vSlijt.z))*smoothstep(-1.3,-.1,ds);
@@ -23,13 +25,13 @@ const KLEUR = {
    vec3 ka=uKalk*(.965+.05*w)*(1.+ver*(s.y-.6)*.018);ka=mix(ka,uSteen*1.12,.13*(1.-vWit)+oud*(.1+.2*(1.-smoothstep(.2,1.6,hv)))+.07*smoothstep(.55,.8,wolk(q*vec2(1.6,.35)+9.)));
    c=mix(st,ka,dek*.96);`,
   dak: `vec2 q=vPlek.xz;float w=wolk(q*.5);vec3 a=mix(uSteen*1.13,uKalk*.97,.35+.6*vWit);c=a*(.94+.1*w);c=mix(c,uSteen,.12*smoothstep(.55,.85,wolk(q*1.3+4.)));`,
-  // plaveisel: grote platte stenen met gewitte voegen
-  vloer: `vec2 q=vPlek.xz;float ver=1.-smoothstep(14.,55.,vZ);vec2 s=steen(q+vec2(0.,ruis(q*.7)*.3),.52,.66);float w=wolk(q*.6);vec3 st=uSteen*vec3(.93,.94,.95)*(.92+.14*w)*(1.+ver*(s.x-.5)*.16);c=mix(mix(st,uKalk*.93,(.32*vWit+.06)),st,mix(.85,s.y,ver));`,
-  keermuur: `vec3 vk=abs(cross(dFdx(vPlek),dFdy(vPlek)));vec2 q=vNw.y>.5?vPlek.xz:vec2(vk.x>vk.z?vPlek.z+vPlek.x*.4:vPlek.x+vPlek.z*.4,vPlek.y);float ver=1.-smoothstep(18.,70.,vZ);vec2 s=steen(q,.3,.5);float w=wolk(q*.55);vec3 st=uSteen*vec3(.86,.85,.83)*(.9+.18*w)*(1.+ver*(s.x-.5)*.26);c=mix(st*.72,st,mix(.88,s.y,ver));`,
+  // plaveisel: onregelmatige, afgesleten keien met stof in de voegen en in de luwte
+  vloer: `vec2 q=vPlek.xz;float ver=1.-smoothstep(14.,50.,vZ),w=wolk(q*.5);vec3 s=raap(q*vec2(1.35,1.6)+5.);vec3 st=uSteen*vec3(1.04,1.03,1.02)*(.94+.1*w)*(1.+ver*(s.x-.5)*.2),sf=mix(vec3(.42,.32,.21),uSteen,.2)*(.95+.12*w);c=mix(sf,st,mix(.72,.05+.95*s.y,ver));c=mix(c,sf,.06+.42*smoothstep(.48,.78,wolk(q*.42+11.)));c=mix(c,uKalk*.93,.12*vWit);`,
+  keermuur: `vec3 vk=abs(cross(dFdx(vPlek),dFdy(vPlek)));vec2 q=vNw.y>.5?vPlek.xz:vec2(vk.x>vk.z?vPlek.z+vPlek.x*.4:vPlek.x+vPlek.z*.4,vPlek.y);float ver=1.-smoothstep(20.,75.,vZ);vec3 s=raap(q*vec2(2.7,4.6));float w=wolk(q*.5);vec3 st=uSteen*mix(vec3(.78,.79,.80),vec3(.90,.86,.79),s.z)*(.86+.2*w)*(1.+ver*(s.x-.5)*.42);st=mix(st,vec3(.27,.28,.19),.2*smoothstep(.55,.8,wolk(q*1.1+9.)));c=mix(st*mix(1.,.56+.16*ruis(q*3.),ver),st,mix(.86,s.y,ver));`,
   // oude, grote blokken in lagen, verweerd: grijzer, met donkere voegen en korstmos
-  ruine: `vec3 vk=abs(cross(dFdx(vPlek),dFdy(vPlek)));vec2 q=vNw.y>.7?vPlek.xz:vec2(vk.x>vk.z?vPlek.z+vPlek.x*.4:vPlek.x+vPlek.z*.4,vPlek.y);float ver=1.-smoothstep(25.,95.,vZ);vec2 s=steen(q,.44,.82);float w=wolk(q*.45);vec3 st=uSteen*vec3(.80,.80,.80)*(.82+.3*w)*(1.+ver*(s.x-.5)*.3);st=mix(st,vec3(.30,.31,.23),.35*smoothstep(.5,.8,wolk(q*.9+13.))*(vNw.y>.7?1.6:1.));c=mix(st*.5,st,mix(.85,s.y,ver));`,
+  ruine: `vec3 vk=abs(cross(dFdx(vPlek),dFdy(vPlek)));vec2 q=vNw.y>.7?vPlek.xz:vec2(vk.x>vk.z?vPlek.z+vPlek.x*.4:vPlek.x+vPlek.z*.4,vPlek.y);float ver=1.-smoothstep(25.,95.,vZ);vec2 s=steen(q,.52,.98);float w=wolk(q*.45);vec3 st=uSteen*vec3(.66,.67,.69)*(.82+.3*w)*(1.+ver*(s.x-.5)*.3);st=mix(st,vec3(.30,.31,.23),.35*smoothstep(.5,.8,wolk(q*.9+13.))*(vNw.y>.7?1.6:1.));c=mix(st*.5,st,mix(.85,s.y,ver));`,
   boogsteen: `c=uSteen*vec3(1.02,1.,.96)*(.9+.12*wolk(vPlek.xz*1.3+vPlek.y))*(.95+.1*ruis(vPlek.xz*9.+vPlek.y*7.));`,
-  // de voet: verzamelde steen, iets lichter en fijner dan de keermuren
+  // de voet: verzamelde steen, in lagen gelegd, lichter en fijner dan de ruwe keermuren
   sokkel: `vec3 vk=abs(cross(dFdx(vPlek),dFdy(vPlek)));vec2 q=vNw.y>.7?vPlek.xz:vec2(vk.x>vk.z?vPlek.z+vPlek.x*.4:vPlek.x+vPlek.z*.4,vPlek.y);float ver=1.-smoothstep(18.,70.,vZ);vec2 s=steen(q,.2,.34);vec3 st=uSteen*vec3(1.08,1.06,1.02)*(.92+.16*wolk(q*.6))*(1.+ver*(s.x-.5)*.24);c=mix(st*.72,st,mix(.9,s.y,ver));`,
   sokkelvloer: `vec2 q=vPlek.xz;c=uSteen*vec3(1.42,1.36,1.24)*(.93+.14*wolk(q*.9));c*=1.+(1.-smoothstep(6.,30.,vZ))*(ruis(q*9.)-.5)*.1;`,
   erf: `vec2 q=vPlek.xz;float w=wolk(q*.8),f=1.-smoothstep(14.,70.,vZ);vec3 a=vec3(.46,.325,.195)*(.86+.26*w);a*=1.+.1*(ruis(q*13.)-.5)*f;c=mix(a,vec3(.2,.21,.095)*(.8+.4*ruis(q*3.)),smoothstep(.5,.74,wolk(q*.42+7.))*.6);float ks=smoothstep(.79,.85,ruis(q*4.7+40.)*.6+ruis(q*11.)*.4);c=mix(c,uSteen*.85,ks*f*.7);`,
