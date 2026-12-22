@@ -95,4 +95,4 @@ export function bouwsels(W, o = {}) {
   return uit;
 }
 
-export const hout = { kleuren, vlakken(W, o = {}) { const V = new Vlakken(); for (const { g, st, stand, oud = 2 } of bouwsels(W, o)) { const riet = s => s.rol === 'riet' || s.rol === 'nokrol'; V.data = { id: g.id }; vul(V, st.filter(s => !riet(s)), K, stand ?? 99); for (const s of st) if (riet(s)) { V.data = { id: g.id, kleur: RIETKLEUR[s.nieuw ? 0 : Math.floor(oud)] }; vul(V, [s], K, stand ?? 99); } } return V.groep; }, deel: true, daken: true };   // deel: omzet 1.5 (een deel in steen, de rest onder riet) tekent deze module zelf
+export const hout = { kleuren, vlakken(W, o = {}) { const V = new Vlakken(); for (const { g, st, stand, oud = 2 } of bouwsels(W, o)) { const riet = s => s.rol === 'riet' || s.rol === 'nokrol'; V.data = { id: g.id }; vul(V, st.filter(s => !riet(s)), K, stand ?? 99); for (const s of st) if (riet(s)) { V.data = { id: g.id, kleur: RIETKLEUR[s.nieuw ? Math.max(0, Math.floor(oud) - 1) : Math.floor(oud)] }; vul(V, [s], K, stand ?? 99); } } return V.groep; }, deel: true, daken: true };   // deel: omzet 1.5 (een deel in steen, de rest onder riet) tekent deze module zelf

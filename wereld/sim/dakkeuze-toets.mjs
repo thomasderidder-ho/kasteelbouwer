@@ -1,9 +1,9 @@
-// node wereld/sim/dakkeuze-toets.mjs [zaden] : het dorp met pannen of steenplaten, de huizen die verlengen, en de bouwplaats van elke uitbreiding
+// node wereld/sim/dakkeuze-toets.mjs [zaden] : het dorp met een plat dak, pannen of steenplaten, de huizen die verlengen, en de bouwplaats van elke uitbreiding
 import { hoogte } from '../js/terrein.js'; import { maakDorp } from '../js/dorp.js'; import { hout, bouwsels } from '../js/hout-op-sokkel.js'; import { steen } from '../js/steen-op-sokkel.js'; import { bouwplan } from '../js/bouwvolk.js'; import { groeit } from '../js/uitbreiding.js';
 const T = {}, fout = q => { const k = q.replace(/-?\d+(\.\d+)?/g, 'n'); (T[k] ||= [0, q])[0]++; }, eindig = p => p.slice(0, 3).every(Number.isFinite), tel = { huizen: 0, verlengd: 0, standen: 0 };
 const binnen = (x, z, g, rand) => { const dx = x - g.x, dz = z - g.z, c = Math.cos(g.hoek), s = Math.sin(g.hoek); return Math.abs(dx * c + dz * s) < g.L / 2 - rand && Math.abs(-dx * s + dz * c) < g.B / 2 - rand; };
 const inVeelhoek = (P, x, z) => { let r = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > z) !== (P[j][1] > z) && x < (P[j][0] - P[i][0]) * (z - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) r = !r; return r; };
-for (let zaad = 1; zaad <= (+process.argv[2] || 3); zaad++) for (const dak of ['pan', 'plaat']) { const D = maakDorp({ hoogte, zaad, hout, steen }), SP = D.SP, st = { ...D.voorstel(), raad: { dak } };
+for (let zaad = 1; zaad <= (+process.argv[2] || 3); zaad++) for (const dak of ['plat', 'pan', 'plaat']) { const D = maakDorp({ hoogte, zaad, hout, steen }), SP = D.SP, st = { ...D.voorstel(), raad: { dak } };
   for (const [dichtheid, s] of [[.45, .5], [.8, .8]]) { const o = { modus: 'dorp', fase: 3, dichtheid, aanbouw: 1, steen: s }, W = SP.wereld(st, o), G = D.vlakken(st, o); for (const k in G) for (const q of G[k]) if (!q.slice(0, 4).every(eindig)) { fout(`${dak}: ongeldig punt in ${k}`); break; }
     for (const g of W.voeten) { tel.huizen++; const u = groeit(g, 3), wie = `z${zaad} ${dak} ${g.soort} ${g.id}`; if (!u) continue; tel.verlengd++; const r = g.reserve[0], e = W.erven.find(q => q.id === g.erf), n = { x: r.x, z: r.z, hoek: g.hoek, L: r.L, B: r.B };
       // de uitbreiding blijft op het eigen erf en raakt geen ander gebouw
