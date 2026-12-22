@@ -374,8 +374,35 @@ export function maakBouwplaatsen({ THREE, V, W, terr, scene, mat }) {
   // overlapt de vorige en steekt een duim uit), de nok met een rol leem en riet. De topgevels in de kleur van de muur.
   // zadeldak: dekking 'riet' (steil, dikke lagen), 'platen' (natuursteen in rijen, middelsteil) of 'pannen' (holle pannen in banen
   // van goot naar nok, vlak, Middellands); de gevel loopt als topgevel door in de muurkleur
+  // lessenaarsdak in riet: één dakvlak, hoog aan de voorkant (w2 = -fd/2), laag aan de achterkant; de zijmuren lopen schuin mee op
+  function lessenaar(g, P, y, fw, fd, H, fgeb, fdk, R, gevel, HS, ouder) {
+    const o = .45, rise = fd * .55, ye = y + H, yr = ye + rise, wH = -fd / 2 - o * .5, wL = fd / 2 + o, hY = w2 => ye + rise * (fd / 2 - w2) / fd;
+    const P3 = (u, w2, dy = 0) => { const q = P(u, w2); return [q[0], hY(w2) + dy, q[1]]; }, hout = C('#7a5a3e'), riet = KL.riet.clone().lerp(C('#8a8470'), ouder * .5), gc = gevel.clone().multiplyScalar(.95), mm = HS ? M.PLEISTER : M.DROOG, t = Math.min(1, fgeb * 2);
+    g.ref = [...P(0, 0)].flatMap((q, i) => i === 0 ? [q, y] : [q]);
+    // zijmuren schuin opgetrokken en de hoge voormuur
+    for (const s of [-1, 1]) { const A = P(s * fw / 2, -fd / 2), B = P(s * fw / 2, fd / 2); g.tri([A[0], ye, A[1]], [B[0], ye, B[1]], [A[0], ye + rise * t, A[1]], gc, mm, [0, 99], gc, ye); g.tri([B[0], ye, B[1]], [A[0], ye, A[1]], [A[0], ye + rise * t, A[1]], gc, mm, [0, 99], gc, ye); }
+    { const A = P(-fw / 2, -fd / 2), B = P(fw / 2, -fd / 2); g.quad([A[0], ye - .05, A[1]], [B[0], ye - .05, B[1]], [B[0], ye + rise * t, B[1]], [A[0], ye + rise * t, A[1]], gc, mm, [0, 99], gc, ye); }
+    g.ref = null;
+    // muurplaten en sporen
+    balk(g, P3(-fw / 2 - .2, -fd / 2, .05), P3(fw / 2 + .2, -fd / 2, .05), .18, hout); balk(g, P3(-fw / 2 - .2, fd / 2, .05), P3(fw / 2 + .2, fd / 2, .05), .18, hout);
+    const ns = Math.max(3, Math.round(fw / .8)) + 1, nT = Math.ceil(Math.min(1, fgeb / .55) * ns);
+    for (let q = 0; q < nT; q++) { const u = -fw / 2 + .15 + q * (fw - .3) / (ns - 1); balk(g, P3(u, wL, -.05), P3(u, wH, .02), .13, hout.clone().multiplyScalar(.9 + R() * .15)); }
+    if (fgeb > .6 && fdk < 1) { const n = Math.round((wL - wH) / .36), nL = Math.ceil((fgeb - .6) / .4 * n); for (let q = 0; q < nL; q++) { const w2 = wL - .1 - q * .36; if (w2 < wH + .1) break; balk(g, P3(-fw / 2 - .35, w2, .1), P3(fw / 2 + .35, w2, .1), .05, hout.clone().multiplyScalar(1.1)); } }
+    // riet in lagen van de goot naar boven
+    if (fdk > 0) { const nl = 9, dik = .3, uE = fw / 2 + .45, Lw = wL - wH;
+      g.ref = [...P(0, 0)].flatMap((q, i) => i === 0 ? [q, y] : [q]);
+      for (let l = 0; l < nl; l++) { if (l / nl >= fdk) break; const w0 = wL - Lw * l / nl, w1 = Math.max(wH, wL - Lw * (l + 1.35) / nl), c = riet.clone().multiplyScalar(.86 + R() * .16 - (l % 2) * .04);
+        const a = P3(-uE, w0, dik), b = P3(uE, w0, dik), cc = P3(uE, w1, dik), d = P3(-uE, w1, dik), a0 = P3(-uE, w0, -.02), b0 = P3(uE, w0, -.02);
+        g.quad(a, b, cc, d, c, M.LEEMDAK, [0, 99], c, ye); g.quad(a0, b0, b, a, c.clone().multiplyScalar(.8), M.LEEMDAK, [0, 99], c, ye);
+        for (const e of [-1, 1]) g.tri(P3(e * uE, w0, -.02), P3(e * uE, w0, dik), P3(e * uE, w1, dik), c.clone().multiplyScalar(.82), M.LEEMDAK, [0, 99], c, ye); }
+      // de hoge rand: een gebonden kam van riet en leem
+      if (fdk >= 1) { const a = P3(-uE, wH, -.02), b = P3(uE, wH, -.02), a2 = P3(-uE, wH, dik), b2 = P3(uE, wH, dik); g.quad(a, b, b2, a2, riet.clone().multiplyScalar(.78), M.LEEMDAK, [0, 99], riet, ye); balk(g, P3(-uE - .05, wH + .15, dik + .08), P3(uE + .05, wH + .15, dik + .08), .3, KL.leem.clone().lerp(riet, .4), M.LEEMDAK); }
+      g.ref = null; }
+    return yr;
+  }
   function rietDak(g, P, y, fw, fd, H, fgeb, fdk, R, gevel, HS, ouder, dek = 'riet', dekKl = null) {
     if (fd > fw) return rietDak(g, (u, w2) => P(-w2, u), y, fd, fw, H, fgeb, fdk, R, gevel, HS, ouder, dek, dekKl);
+    if (dek === 'riet') return lessenaar(g, P, y, fw, fd, H, fgeb, fdk, R, gevel, HS, ouder);   // riet: geen zadeldak, één helling (Thomas 22 dec)
     const RIET = dek === 'riet', PAN = dek === 'pannen', o = RIET ? .45 : .35, hd = fd / 2 + o, rise = fd / 2 * (RIET ? .9 : PAN ? .55 : .72), ye = y + H, yr = ye + rise, hY = w2 => yr - rise * Math.abs(w2) / (fd / 2), P3 = (u, w2, dy = 0) => { const q = P(u, w2); return [q[0], hY(w2) + dy, q[1]]; };
     const hout = C('#7a5a3e'), riet = (dekKl ? (PAN ? dekKl.clone().lerp(C('#a8907c'), .35) : dekKl) : (PAN ? C('#b0806a') : RIET ? KL.riet : C('#87867e').lerp(gevel, .15))).clone().lerp(C('#8a8470'), ouder * (RIET ? .5 : .25));   // pannen verbleekt terracotta; steen = grijze leien
     // topgevels
