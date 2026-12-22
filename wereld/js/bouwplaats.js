@@ -1295,7 +1295,19 @@ export function maakBouwplaatsen({ THREE, V, W, terr, scene, mat }) {
 
   /* ---------- bijhouden ---------- */
   function sleutel(p) { return [p.soort, p.fase, Math.round((p.voortgang || 0) * 80), Object.entries(p.materiaal || {}).map(([k, f]) => k + Math.round(f * 12)).join(','), (p.cellen || []).join('.'), (p.lijn || []).flat().map(x => x.toFixed(1)).join('.'), p.cel, p.hoek, p.werkers, Math.round((p.kunde ?? .6) * 10), p.richting || '', p.metKind || 0, p.wit ?? '', (p.upgrades || []).join(','), p.groei || 0, p.karakter || '', p.zeilen ?? '', p.krans ? 1 : 0, p.ritueel ?? '', p.vuur ?? '', p.dak || '', p.dakvorm || '', p.dekking || '', p.dakKleur || '', p.gewelf ? 1 : 0, p.bouw || '', p.deurKleur || '', Math.round((p.witOud ?? 0) * 8), (p.hellingdorp ? 1 : 0) + ':' + (p.soort === 'huis' ? bovenBuur(p)?.id ?? '' : '') + ':' + (p.hellingdorp ? lintBuren(p).map(o => o.q.id).join('/') : ''), Math.round((p.witJaren ?? 0) / 4), p.leeftijd ?? '', (p.afwerking || '') + (p.schikking || '') + (p.treffer || '') + THSIG + (p.zonnedak || '') + (p.zomer ?? [3, 4, 5].includes(V.SEASON?.zes ?? 4) ? 1 : 0), p.bovenOp ?? '', Math.round((p.groei ?? 0) * 10), Math.round((p.rietOud ?? 0) * 5), p.materiaal === 'riet' ? 'r' : '', p.schouw || '', p.rang ?? '', p.stadium || '', p.ruine ?? '', p.wit ?? '', p.plein ?? '', p.erfDiep ?? '', p.lagenMax ?? '', Array.isArray(p.erf) ? p.erf.join('.') : '', p.niveau ?? '', p.schade ?? '', p.herstel ?? '', p.ambacht || '', p.grond ? JSON.stringify(p.grond) : '', (p.kent || []).join(','), p.kamers ?? '', p.huishouden ? JSON.stringify(p.huishouden) : '', (p.aanbouw || []).map(a => a.soort + ':' + (a.cel ?? '') + (a.klein ? 'k' : '')).join(',')].join('|'); }
+  // verbindingsmuur die het spel als paar huizen opgeeft ({soort:'tuinmuur', tussen:[idA, idB]}): de lijn tussen de dichtste hoeken
+  // van beide woningplannen (1-11 m), een poort van 1,4 m in het midden als hij langer is dan 4,2 m; zonder plan nog geen muur
+  function tussenLijn(p) { const [a, b] = p.tussen.map(id => PLAN.get(id)?.vols); if (!a || !b) return null;
+    const hk = vs => vs.flatMap(v => { const ca = Math.cos(v.an), sa = Math.sin(v.an); return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, w]) => [v.mx + u * v.fw / 2 * ca - w * v.fd / 2 * sa, v.mz + u * v.fw / 2 * sa + w * v.fd / 2 * ca]); });
+    let best = null, bd = 1e9; for (const A of hk(a)) for (const B of hk(b)) { const d = Math.hypot(A[0] - B[0], A[1] - B[1]); if (d > .8 && d < bd) { bd = d; best = [A, B]; } }
+    if (!best || bd > 11) return null; const [A, B] = best;
+    if (bd <= 4.2) return [[A, B]]; const t0 = .5 - .7 / bd, t1 = .5 + .7 / bd, P = t => [A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t];
+    return [[A, P(t0)], [P(t1), B]]; }
   function zet(nieuw) {
+    { const gewoon = nieuw.filter(p => !p.tussen), tus = nieuw.filter(p => p.tussen);
+      if (tus.length) { if (tus.some(p => p.tussen.some(id => !PLAN.has(id)))) zet(gewoon);   // nieuwe huizen eerst tekenen (hun plan), dan de muren ertussen
+        const extra = []; for (const p of tus) { const l = tussenLijn(p); if (l) l.forEach((lijn, k) => extra.push({ ...p, id: k ? p.id + '~' + k : p.id, lijn, tussen: undefined, _tussen: p.tussen })); }
+        nieuw = [...gewoon, ...extra]; } }
     lijst = nieuw.slice(); const ids = new Set(nieuw.map(p => p.id)); BEZET = bezetVan(nieuw); VOET = voetVan(nieuw);
     for (const [id, o] of per) if (!ids.has(id)) { groep.remove(o.mesh); if (o.gloed) groep.remove(o.gloed); o.mesh.geometry.dispose(); per.delete(id); }
     for (const p of nieuw) {
