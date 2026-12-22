@@ -40,7 +40,7 @@ function paneel(geo, s, tot = 1) {
 const RT = D => D.boven((D.u0 + D.u1) / 2, D.rug ? D.lagen[0] - .03 : D.lagen[0] + .03) - D.onder(0, D.rug ? D.lagen[0] - .03 : D.lagen[0] + .03) - .0;   // dikte van het pakket net onder de bovenrand van een laag
 function dak(geo, s, tot = 1) {
   const { g, dak: D } = s, Y = g.vloer, { c, m } = K(s), uit = [], cs = Math.cos(g.hoek), sn = Math.sin(g.hoek);
-  const as = (a, b, st, vast = []) => { const n = Math.max(2, Math.round((b - a) / st)), o = [a, a + .1, b - .1, b]; for (let k = 1; k < n; k++) o.push(lerp(a, b, k / n)); for (const v of vast) o.push(v); return o.filter(v => v >= a && v <= b).sort((p, q) => p - q).filter((v, i, arr) => !i || v - arr[i - 1] > .07 || i === arr.length - 1); };
+  const as = (a, b, st, vast = []) => { const n = Math.max(2, Math.round((b - a) / st)), o = [a, a + .1, b - .1, b]; for (let k = 1; k < n; k++) o.push(lerp(a, b, k / n)); for (const v of vast) o.push(v); return o.filter(v => v >= a && v <= b).sort((p, q) => p - q).filter((v, i, arr) => !i || i === arr.length - 1 || (v - arr[i - 1] > .07 && b - v > .07)); };
   const U = as(D.u0, D.u1, .42, [D.u0 + .25, D.u0 + .55, D.nokU0, -g.m.L / 2, g.m.L / 2, D.nokU1]), R = as(0, 1, .075, []), kn = (D.nokV - D.v0) / (D.v1 - D.v0), kB = (g.m.B / 2 + D.nokV) / (D.nokV - D.v0), kC = (g.m.B / 2 - D.nokV) / (D.v1 - D.nokV);   // roosterlijnen precies op de knik boven de wandplaten
   const met = (k) => !(k > .02 && k < .98) ? R : [...R.filter(t => Math.abs(t - k) > .03), k].sort((a, b) => a - b), T = [...met(1 - kB).map(t => t * kn), ...met(kC).map(t => kn + t * (1 - kn))].filter((v, i, a) => !i || v - a[i - 1] > 1e-4);
   // lagen riet: aan elke laagrand twee roosterlijnen vlak bij elkaar, zodat de sprong scherp blijft
@@ -50,7 +50,7 @@ function dak(geo, s, tot = 1) {
   const ruis = (u, v) => .018 * Math.sin(u * 2.3 + g.zaad) * Math.sin(v * 1.9 + g.zaad * .7);
   const boven = [], onder = [];
   U.forEach((u, i) => { const [a, b] = D.rand(u), rb = [], ro = []; const hoekR = (a - D.v0) > .001;
-    T.forEach((t, j) => { let v = t < kn ? lerp(a, D.nokV, t / kn) : lerp(D.nokV, b, (t - kn) / (1 - kn)); const ed = Math.min(i, U.length - 1 - i, j, T.length - 1 - j), uu = u;
+    T.forEach((t, j) => { let v = t < kn ? lerp(a, D.nokV, t / kn) : lerp(D.nokV, b, (t - kn) / (1 - kn)); const ed = Math.min(D.naad?.[0] ? 9 : i, D.naad?.[1] ? 9 : U.length - 1 - i, j, T.length - 1 - j), uu = u;
       let yb = D.boven(uu, v) + ruis(u, v) + zak(u) * 1 - (ed === 0 ? .1 + .04 * Math.sin(u * 5.1 + v * 7.7 + g.zaad) : 0);
       // onderkant: iets naar binnen, zodat de rand schuin onder de buitenhuid wijkt
       const uo = Math.max(D.u0 + .17, Math.min(D.u1 - .14, u)), vo = lerp(v, D.nokV, .17 / Math.max(.6, Math.abs((t < kn ? a : b) - D.nokV)) * (Math.abs(v - D.nokV) / Math.abs((t < kn ? a : b) - D.nokV)));
