@@ -542,6 +542,19 @@ function hashIds(l) { for (const x of l) { if (typeof x.id === 'number') continu
 // de spellaag: velden, weiden, wegen en oversteken van de bewoners, getekend door de wereld
 const GM = { akker: 1, tuin: 2, hooi: 4, ...Object.fromEntries(GA.SOORTEN.map(k => [k, 3])), weide: 4, bos: 5, groeve: 6, kleiput: 7, gespaard: 5 };
 const VAST = new Set([K.HUIS, K.HOF, K.PLEIN]);
+/* dorpsgrond (wereldthread 22 dec): rond afgewerkte huizen is de grond verhard tot tegen de gevel, in de kern meer dan aan de rand;
+   het erf van een randhuis blijft gras. Alleen beeld: het blokkeert niets en volgt de huizen als die veranderen. */
+function dorpsgrond(s, L) {
+  const nb = s.w.nb, nat = j => W.kind[j] === K.ZEE || W.kind[j] === K.RIVIER;
+  if (!L.verkeer) L.verkeer = new Float32Array(W.N); const v = L.verkeer, op = (j, x) => { if (!nat(j) && v[j] < x) v[j] = x; }, grond = new Set();
+  for (const pr of s.projecten) { if ((pr.soort !== 'huis' && pr.soort !== 'hut') || pr.fase !== 'klaar') continue;
+    const kern = SP.zone(s, pr.werf) === 'kern', erf = kern ? new Set() : new Set(SP.erf(s, pr)), ring1 = nb[pr.werf];
+    for (const c of pr.cellen || [pr.werf]) { op(c, kern ? .985 : .975); grond.add(c); }
+    for (const j of ring1) { if (erf.has(j)) { op(j, .8); continue; } op(j, kern ? .985 : .975); grond.add(j); }
+    for (const j of ring1) for (const k of nb[j]) if (!grond.has(k) && !erf.has(k)) op(k, kern ? .97 : .93); }
+  // een kerncel tussen twee of meer stukken dorpsgrond wordt mee verhard
+  for (let i = 0; i < W.N; i++) if (!grond.has(i) && v[i] < .97 && hexD(i, s.c) <= 12 && SP.zone(s, i) === 'kern' && nb[i].filter(j => grond.has(j)).length >= 2) op(i, .97);
+}
 function syncLand(eerste = false) {
   const s = G.s, L = spelLaag(W);
   for (const [i, u] of s.cellen) if (GM[u] && G.zicht.has(i)) L.gebruik[i] = GM[u];
@@ -552,6 +565,7 @@ function syncLand(eerste = false) {
   if (W.kindNat) for (let i = 0; i < W.N; i++) if (VAST.has(W.kind[i])) W.kindNat[i] = W.kind[i];
   for (let i = 0; i < W.N; i++) if (VAST.has(W.kind[i])) { L.gebruik[i] = 0; L.weg[i] = 0; }
   if (s.W.verkeer) { const D = WG.WEGP.pad.drempel; L.verkeer = new Float32Array(W.N); for (let i = 0; i < W.N; i++) L.verkeer[i] = Math.min(1, s.W.verkeer[i] / D); }
+  dorpsgrond(s, L);
   applySpelLaag(W, L);
   // bomen weg op wat bebouwd of bewerkt is (bos, weide en olijven laten we staan)
   const weg = new Set([K.HUIS, K.HOF, K.PLEIN, K.AKKER, K.TUIN, K.TERRAS]);
@@ -883,6 +897,7 @@ function tekenWerven(s) {
     if (pr.soort === 'uitkijk') { o.hoek = SP.uitzicht(s, pr.werf).hoek; o.wit = (s.gebouwen.kalkoven || (s.voorraad.kalk || 0) >= 2) && pr.id % 3 ? 1 : 0; if (!o.cellen) o.cellen = pr.cellen; }   // borstwering gewit als er kalk is (niet elk terras)   // hout en leem met een rieten dak
     lijst.push(o); }
   lijst.push(...woonTenten(s));
+  B.bouwplaats.thema?.(DB.thema(s, W.geo?.[s.c] ?? 0, SEED));
   B.bouwplaats.zet(lijst);
 }
 /* ---------- lopers: wat de bewoners vandaag doen ---------- */

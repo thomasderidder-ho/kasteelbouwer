@@ -3,7 +3,7 @@
    laag 2 de matrix (bouwwijze() van de wereld: muur, dak van het gros, vorige en volgende techniek, schouw),
    laag 3 rang en leeftijd (wat een gebouw krijgt; oude gebouwen houden hun methode tot ze herdekt worden).
    Daarbovenop de lichte renovaties: witten (gezinnen.js), verf op deuren en luiken (palet per dorp), herdekken. */
-import { bouwwijze, DAKEN } from '../../wereld/js/bouwwijze.js';
+import { bouwwijze, DAKEN, dorpThema } from '../../wereld/js/bouwwijze.js';
 import { K } from '../../wereld/js/world.js';
 import * as BM from '../../wereld/js/bouwmatrix.js';
 
@@ -167,3 +167,11 @@ export function kiesExtra(s, neven = [], tref = []) {
 // bij het plannen: is dit het gebouw voor een gekozen treffer?
 export function trefferVoor(s, pr) { const t = (s.treffers || []).find(x => !x.pr && x.plan === pr.soort && pr.id > x.na); if (!t) return null; t.pr = pr.id; pr.treffer = t.id; return t; }
 export function slaBouwOver(s) { s.bouwLaterJaar = s.jaar; }   // later: volgend jaar komt het weer op tafel
+
+/* het dorpsthema (Thomas 22 dec: één organisme, eindeloze variatie op één thema): één steen, één witgraad, plint, kruin en grond voor
+   alle gebouwen. Berekend bij de bouwkeuze en vast tot de volgende raad, zodat het beeld niet verspringt. */
+export function thema(s, geo, seed) {
+  const bw = dorp(s), sleutel = `${s.bouwVraagJaar ?? -1}|${JSON.stringify(s.bouwKeus || null)}|${geo}`;
+  if (s.thema?.sleutel !== sleutel) s.thema = { sleutel, t: dorpThema(bw, { geo, kalk: matrixCtx(s).kalk ?? .4, seed, wit: bw.afwerking === 'naakt' || bw.afwerking === 'leempleister' ? 0 : null }) };
+  return s.thema.t;
+}
