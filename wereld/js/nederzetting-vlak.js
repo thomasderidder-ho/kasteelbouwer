@@ -59,7 +59,10 @@ function dak(geo, s, tot = 1) {
   const aan = (i, j) => i >= 0 && j >= 0 && i < nI && j < nJ && op([boven[i][j], boven[i + 1][j], boven[i + 1][j + 1], boven[i][j + 1]]);
   geo.smoothNext(3); for (let i = 0; i < nI; i++) for (let j = 0; j < nJ; j++) if (aan(i, j)) naar(boven[i][j], boven[i + 1][j], boven[i + 1][j + 1], boven[i][j + 1], [0, 1, 0]); geo.smoothNext(0);
   for (let i = 0; i < nI; i++) for (let j = 0; j < nJ; j++) if (aan(i, j)) naar(onder[i][j], onder[i + 1][j], onder[i + 1][j + 1], onder[i][j + 1], [0, -1, 0]);
-  const M0 = W3((D.u0 + D.u1) / 2, D.nokV, 1), rand = (p, q, po, qo) => naar(p, q, qo, po, [(p[0] + q[0]) / 2 - M0[0], 0, (p[2] + q[2]) / 2 - M0[2]]);
+  const M0 = W3((D.u0 + D.u1) / 2, D.nokV, 1), rand = (p, q, po, qo) => { const uit_ = [(p[0] + q[0]) / 2 - M0[0], 0, (p[2] + q[2]) / 2 - M0[2]]; naar(p, q, qo, po, uit_); if (tot < 1) return;
+    // rafels: losse plukken halmen die over de snijrand hangen
+    let nx = q[2] - p[2], nz = p[0] - q[0]; const l = Math.hypot(nx, nz) || 1; if (nx * uit_[0] + nz * uit_[2] < 0) { nx = -nx; nz = -nz; } nx /= l; nz /= l; const n = Math.max(1, Math.round(Math.hypot(l, p[1] - q[1]) / .17)), M = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
+    for (let k = 0; k < n; k++) { const h = Math.abs(Math.sin((p[0] + k * .37) * 91.7 + p[2] * 47.3)), h2 = Math.abs(Math.sin((p[2] + k * .71) * 63.1 + p[0] * 29.9)), t0 = (k - .15) / n, t1 = (k + 1.15) / n, tm = (k + .2 + .6 * h2) / n, z = .55 + .62 * h, o = (w, d) => [w[0] + nx * d, w[1], w[2] + nz * d], top = [M(p, q, t0), M(p, q, t1)], bo = [M(po, qo, tm - .22 / n), M(po, qo, tm + .22 / n)]; naar(o(top[0], .004), o(top[1], .004), o(M(top[1], bo[1], z), .035 + .03 * h2), o(M(top[0], bo[0], z), .035 + .03 * h2), uit_); } };
   for (let i = 0; i < nI; i++) for (let j = 0; j < nJ; j++) { if (!aan(i, j)) continue;
     if (!aan(i - 1, j)) rand(boven[i][j], boven[i][j + 1], onder[i][j], onder[i][j + 1]); if (!aan(i + 1, j)) rand(boven[i + 1][j], boven[i + 1][j + 1], onder[i + 1][j], onder[i + 1][j + 1]);
     if (!aan(i, j - 1)) rand(boven[i][j], boven[i + 1][j], onder[i][j], onder[i + 1][j]); if (!aan(i, j + 1)) rand(boven[i][j + 1], boven[i + 1][j + 1], onder[i][j + 1], onder[i + 1][j + 1]); }
@@ -86,8 +89,8 @@ function rol(geo, s) { const { g, as, r } = s, { c, m } = K(s), n = 8, ref = geo
 // opgehoogde aarde die het maaiveld volgt
 function bult(geo, s) { const { c, m } = K(s), R = s.rij, ref = geo.ref, q = R[3][2]; geo.ref = [q[0], q[1] - 9, q[2]]; geo.smoothNext(3); for (let i = 0; i + 1 < R.length; i++) for (let j = 0; j < 4; j++) geo.quad(R[i][j], R[i + 1][j], R[i + 1][j + 1], R[i][j + 1], c, m, G, c, q[1] - 9); geo.smoothNext(0); geo.ref = ref; }
 // bladmassa: een ruwe bol
-function kruin(geo, s) { const { c: C, r } = s, { c, m } = K(s), ref = geo.ref, P = (i, j) => { const a = i / 9 * Math.PI * 2, h = -1.1 + j / 5 * 2.67, q = r * (1 + .1 * Math.sin(i * 2.1 + j * 3.3 + C[0] * 5) * (j > 0 && j < 5 ? 1 : 0)); return [C[0] + Math.cos(a) * Math.cos(h) * q, C[1] + Math.sin(h) * q * .78, C[2] + Math.sin(a) * Math.cos(h) * q]; };
-  geo.ref = C; geo.smoothNext(3); for (let i = 0; i < 9; i++) for (let j = 0; j < 5; j++) geo.quad(P(i, j), P((i + 1) % 9, j), P((i + 1) % 9, j + 1), P(i, j + 1), c, m, G, c, C[1] - 9); geo.smoothNext(0); geo.ref = ref; }
+function kruin(geo, s) { const { c: C, r } = s, { c, m } = K(s), ref = geo.ref, [n, l] = s.klein ? [6, 3] : [9, 5], P = (i, j) => { const i2 = i % n, a = (i2 + (j % 2) * .5) / n * Math.PI * 2, h = -1.3 + j / l * 2.87, q = r * (1 + (j > 0 && j < l ? .2 * Math.sin(i2 * 2.4 + j * 3.7 + C[0] * 9 + C[2] * 5) : 0)); return [C[0] + Math.cos(a) * Math.cos(h) * q, C[1] + Math.sin(h) * q * .8, C[2] + Math.sin(a) * Math.cos(h) * q]; };
+  geo.ref = C; geo.smoothNext(3); for (let i = 0; i < n; i++) for (let j = 0; j < l; j++) geo.quad(P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1), c, m, G, c, C[1] - 9); geo.smoothNext(0); geo.ref = ref; }
 // dun vel tussen vier punten (tentdoek): twee kanten, dikte d
 function vel(geo, s) { const [A, B, C, D] = s.p, u = [0, 1, 2].map(k => C[k] - A[k]), w = [0, 1, 2].map(k => D[k] - B[k]), n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]], l = Math.hypot(...n) || 1, { c, m } = K(s), sch = (p, k) => p.map((q, i) => q + n[i] / l * s.d / 2 * k), ref = geo.ref;
   geo.ref = null; geo.quad(sch(A, 1), sch(B, 1), sch(C, 1), sch(D, 1), c, m, G, c, -99); geo.quad(sch(A, -1), sch(D, -1), sch(C, -1), sch(B, -1), c, m, G, c, -99); geo.ref = ref; }
