@@ -54,10 +54,17 @@ const VERF = { oker: '#b8893e', rood: '#97503a', groen: '#5f7a5c', blauw: '#4d6a
 export function palet(g) { const p = Object.keys(VERF).filter(k => g.pigment[k]).map(k => VERF[k]); return p.slice(0, 3); }
 
 /* het dorp als geheel, één keer per jaar (of na een ontdekking) opnieuw */
+/* gemiddelde steilte van de bouwgrond rond het plein (0..1): per landcel binnen 6 cellen het grootste niveauverschil met een buur / 3,
+   zoals de dorpsplanner van de wereld. Bepaalt mee of het een hellingdorp is (bouwwijze.js). */
+export function helling(s) {
+  if (s.hellingC != null) return s.hellingC; const { w, r } = s; let som = 0, n = 0;
+  for (let i = 0; i < w.N; i++) { if (s.dist[i] > 6 || w.kind[i] === K.ZEE || w.kind[i] === K.RIVIER) continue; let m = 0; for (const j of w.nb[i]) if (w.kind[j] !== K.ZEE) m = Math.max(m, Math.abs(r.lev[i] - r.lev[j])); som += Math.min(1, m / 3); n++; }
+  return (s.hellingC = n ? som / n : 0);
+}
 export function dorp(s) {
   const kk = kent(s), sleutel = s.jaar + ':' + kk.join(',') + ':' + !!s.pigment?.blauw;
   if (s.bw?.sleutel === sleutel) return s.bw;
-  const g = grond(s), bw = bouwwijze({ grond: g, kent: kk });
+  const g = grond(s), bw = bouwwijze({ grond: g, kent: kk, helling: helling(s) });
   if (!bw.kan.riet && g.riet >= .2 && g.hout >= .2) bw.kan.riet = true;   // riet mag zonder zadeldak (steil rieten dak)
   s.bw = { sleutel, grond: g, kent: kk, ...bw, palet: palet(g) };
   return s.bw;
