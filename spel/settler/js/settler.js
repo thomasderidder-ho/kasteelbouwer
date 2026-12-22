@@ -1225,6 +1225,26 @@ function zetSnel(x, zelf = true) {
   $('snel').title = G.fase === 'spel' ? 'Hoe lang duurt een seizoen?' : 'Hoe snel gaan de dagen?';
   if (zelf && x >= 4 && G.fase === 'spel' && !G.snelGezegd) { G.snelGezegd = true; melding('Zo snel groeit het dorp sneller dan je alles kan volgen. Schuif terug als je meer wil zien.'); }
 }
+/* 'Meld aan Claude' (proef, Thomas 22 dec): alleen wie het spel mag bewerken ziet de knop. De melding gaat als commentaar naar Claude,
+   met eiland, jaar, seizoen, plek en de bouwregels erbij, zodat de regels in een lopend spel bijgestuurd kunnen worden. */
+let COM = null;
+(async () => { try { const c = await window.claude?.use?.('comments'); if (c && await c.canSendToClaude() === 'available') { COM = c; $('meld').hidden = false; } } catch {} })();
+function meldContext() {
+  const s = G.s, t = B.controls?.target, cel = t ? cellAt(t.x, t.z) : -1;
+  if (!s) return `[eiland ${SEED}, fase ${G.fase}, cel ${cel}]`;
+  return `[eiland ${SEED}, ${KL.ZES[KL.zesde(KL.jdag(s))].naam}, jaar ${KL.jaarToon(s)}, ${G.ritme}, dag ${G.dag + 1}, ${Math.round(s.mensen)} mensen, ${s.huizen} huizen, camera bij cel ${cel}, tempo ${SNEL}×, bouwregels ${JSON.stringify(s.bouwKeus || null)}]`;
+}
+$('meld').onclick = () => {
+  kaart(`<div class="tag">MELD AAN CLAUDE</div><h2>Wat valt je op?</h2><p>Claude krijgt je tekst, met het eiland, het jaar en de plek waar je kijkt.</p><textarea id="meldTxt" rows="4" style="width:100%;box-sizing:border-box;font:inherit;padding:8px;border-radius:10px;border:1px solid #0002"></textarea><div class="rij"><button class="knop hoofd" id="meldStuur">Stuur naar Claude</button><button class="knop licht" id="meldNee">Sluit</button></div>`, 'zij');
+  const ta = $('meldTxt'); ta.value = G.meldKlad || ''; ta.oninput = () => { G.meldKlad = ta.value; }; ta.focus();
+  $('meldNee').onclick = sluitKaart;
+  $('meldStuur').onclick = async () => {
+    const txt = ta.value.trim(); if (!txt || !COM) return; $('meldStuur').disabled = true;
+    try { const anchor = await COM.anchorFor($('meld')); await COM.sendToClaude({ anchor, text: `${txt}\n\n${meldContext()}`.slice(0, 4000) }); G.meldKlad = ''; sluitKaart(); melding('Je melding is bij Claude. Het antwoord komt in de commentaren.'); }
+    catch (e) { $('meldStuur').disabled = false; melding(e?.code === 'consent_required' ? 'Niet verstuurd: het spel mag nog geen commentaar plaatsen. Sta het toe en probeer opnieuw.' : 'Niet verstuurd (' + (e?.code || 'fout') + '). Je tekst blijft bewaard.'); }
+  };
+};
+window.KS.meldContext = () => meldContext();
 $('tempo').oninput = () => zetSnel(TEMPI[+$('tempo').value]);
 $('tempo').onchange = () => { if (G.fase === 'spel' && innerWidth <= 480) melding(`Een seizoen duurt nu ${$('tempoTxt').textContent}.`); };
 $('werk').onclick = () => toonWerk();
