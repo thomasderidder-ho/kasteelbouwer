@@ -7,9 +7,9 @@ import { Vlakken, vul } from './nederzetting-vlak.js';
 import { inVeelhoek, naarWereld, overlapt } from './nederzetting.js';
 import { piste } from './piste-nederzetting.js';
 
-const GROEP = { riet: 'riet', nokrol: 'rietnok', nokstok: 'hout', sokkel: 'steen', vloer: 'erf', plaatsteen: 'steen', rugmuur: 'keer', ruine: 'keer', muur: 'keer', schouw: 'steen', schouwsteen: 'steen', deksteen: 'steen', haard: 'steen', goot: 'steen', wand: 'leem', kruik: 'klei' };
+const GROEP = { riet: 'riet', nokrol: 'rietnok', nokstok: 'hout', sokkel: 'steen', vloer: 'erf', plaatsteen: 'steen', rugmuur: 'keer', ruine: 'keer', muur: 'keer', schouw: 'steen', schouwsteen: 'steen', deksteen: 'steen', haard: 'steen', goot: 'steen', wand: 'leem', kruik: 'klei', deur: 'deur' };
 const kleuren = Object.fromEntries(['riet', 'rietnok', 'hout', 'steen', 'erf', 'leem', 'kalk', 'scherm', 'vlecht', 'bed', 'blad'].map(k => [k, piste.kleuren[k]]));
-kleuren.leem = { ...kleuren.leem, materiaal: '#b79b78' }; kleuren.klei = { grijs: '#a19c94', materiaal: '#a8704c' };
+kleuren.leem = { ...kleuren.leem, materiaal: '#b79b78' }; kleuren.deur = { ...kleuren.hout, materiaal: '#b08a5c' }; kleuren.klei = { grijs: '#a19c94', materiaal: '#a8704c' };
 for (const k of ['steen', 'keer']) kleuren[k] = { ...kleuren.steen, patroon: undefined, stof: k === 'keer' ? 'keermuur' : 'sokkel' };   // zelfde gestapelde steen als de dorpssokkel
 const K = s => ({ c: s.groep || GROEP[s.rol] || 'hout', m: 0 });
 
@@ -21,7 +21,7 @@ const langsMuur = (W, g) => { const h = W.voeten.find(q => q.erf === g.erf && q.
 // huisraad: kruiken naast de deur, een uitgeholde stam als trog voor de stal
 function huisraad(g, m, st) { const P = (u, v, y) => { const [x, z] = naarWereld(g, u, v); return [x, g.vloer + y, z]; }, k = n => Math.abs(Math.sin(g.zaad * 7.13 + n * 3.7) * 4375.85) % 1;
   if (g.soort === 'bij') { const v = -g.B / 2 - .45, a = -g.L / 2 + .5, b = a + 1.3; for (const [r, w, h, y, d] of [['trog', .1, .34, -.02, -.2], ['trog', .1, .34, -.02, .2], ['trog', .4, .08, -.16, 0]]) st.push({ t: 'balk', rol: r, fase: 6, orde: 0, a: P(a, v + d, y), b: P(b, v + d, y), w, h }); return; }
-  if (!m.loggia || m.deurU == null) return; const u0 = m.deurU + (m.deurU > 0 ? -1 : 1) * .85, n = 2 + Math.floor(k(1) * 2); for (let i = 0; i < n; i++) { const r = .15 + .07 * k(i + 5), u = u0 + (m.deurU > 0 ? -1 : 1) * i * .42, v = -m.B / 2 - .42 - .1 * k(i); st.push({ t: 'kruin', rol: 'kruik', fase: 6, orde: 0, c: P(u, v, r * .85), r, klein: 1 }, { t: 'balk', rol: 'kruik', fase: 6, orde: 0, a: P(u, v, r * 1.4), b: P(u, v, r * 2.05), w: r * .8, h: r * .8 }); } }
+  if (!m.loggia || m.deurU == null) return; const u0 = m.deurU + (m.deurU > 0 ? -1 : 1) * .85, n = 2 + Math.floor(k(1) * 2); for (let i = 0; i < n; i++) { const r = .15 + .07 * k(i + 5), u = u0 + (m.deurU > 0 ? -1 : 1) * i * .42, v = -m.B / 2 - .42 - .1 * k(i); st.push({ t: 'kruin', rol: 'kruik', fase: 6, orde: 0, c: P(u, v, r * .7), r, klein: 1 }, { t: 'balk', rol: 'kruik', fase: 6, orde: 0, a: P(u, v, r * 1.4), b: P(u, v, r * 2.05), w: r * .8, h: r * .8 }); } }
 
 // de galerij is niet overal hetzelfde: open over de hele lengte, met één of met twee dichte vakken aan een kant (nooit voor de deur)
 function galerij(g, m, k) { const n = m.vakken, st = m.L / n, kd = Math.max(0, Math.min(n - 1, Math.floor(((m.deurU ?? 0) + m.L / 2) / st))), d = k(1) < .3 ? 0 : k(1) < .68 || n < 5 ? 1 : 2; if (!d) return; const links = m.opslag ? false : k(2) < .5; if (links && kd >= d) m.dicht = [0, d]; else if (n - 1 - kd >= d) m.dicht = [n - d, n]; else if (kd >= d && !m.opslag) m.dicht = [0, d]; }

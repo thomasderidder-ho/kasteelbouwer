@@ -17,7 +17,7 @@ vec2 keien(vec2 q,vec2 m){q=q/m+(vec2(ruis(q*3.),ruis(q*3.+9.))-.5)*.5;vec2 i=fl
 const PATROON = {
   // halmen lopen met de helling mee naar beneden; elke laag eindigt in een schaduwlijn; op de snijrand zie je de koppen van de halmen
   riet: `${HULP}vec3 kleur(vec3 b,vec3 p,vec3 n){float w=wolk(p.xz*.55+p.y*.3);vec3 c=b*(.86+.28*w);c=mix(c,vec3(.29,.27,.235),.55*smoothstep(.3,.75,wolk(p.xz*.23+4.)));
-   if(n.y>.3){vec2 d=stapr(n.xz);float a=dot(p.xz,vec2(-d.y,d.x));vec2 q=vec2(a*34.,p.y*2.6);c*=1.+(ruis(q)-.5)*.42*scherp(q);vec2 q2=vec2(a*7.,p.y*1.1);c*=1.+(ruis(q2)-.5)*.2*scherp(q2);
+   if(n.y>.3){vec2 d=stapr(n.xz);float a=dot(p.xz,vec2(-d.y,d.x));vec2 q=vec2(a*34.,p.y*2.6);c*=1.+(ruis(q)-.5)*.34*scherp(q);vec2 q2=vec2(a*7.,p.y*1.1);c*=1.+(ruis(q2)-.5)*.13*scherp(q2);
     float l=p.y/.36+(ruis(vec2(a*1.3,3.))-.5)*.35+(ruis(vec2(a*16.,floor(p.y/.36)))-.5)*.22,f=fract(l);c*=1.-.2*smoothstep(.2,.0,f)*scherp(vec2(l,0.)*2.);c*=.96+.09*f;}
    else{vec2 q=wandvlak(p,n)*42.;c*=(.80+.4*(ruis(q)-.3)*scherp(q));}return c;}`,
   rietnok: `${HULP}vec3 kleur(vec3 b,vec3 p,vec3 n){vec2 q=vec2(dot(p,vec3(5.,16.,5.)),dot(p.xz,vec2(7.,-7.)));return b*(.85+.3*wolk(p.xz))*(1.+(ruis(q)-.5)*.5*scherp(q));}`,
