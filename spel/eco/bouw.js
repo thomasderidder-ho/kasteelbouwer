@@ -164,6 +164,7 @@ export function plan(s, soort, cellen, opt = {}) {
     if (pr.molen === 'wind') { pr.nodig = { steen: 6, hout: 5 }; pr.aanwezig = { steen: 0, hout: 0 }; pr.arbeid = 2.4; pr.minDagen = 20; pr.naam = 'Windmolen'; } if (pr.molen === 'water') { pr.nodig = { steen: 8, hout: 6, kalk: 2 }; pr.aanwezig = { steen: 0, hout: 0, kalk: 0 }; pr.arbeid = 3; pr.minDagen = 24; pr.naam = 'Watermolen'; } }   // het waterrad: duur en veel werk
   if (DAK_BOUW.has(soort)) Object.assign(pr, DB.voor(s, pr, opt.proef));   // bouwwijze van het dorp (dorpsbouw.js)
   if (soort === 'huis' && buren.length) pr.buren = buren;
+  if (soort === 'huis') { const bo = bovenOp(s, pr.werf); if (bo != null) pr.bovenOp = bo; }
   if (ruine != null) { pr.ruine = ruine; pr.minDagen = Math.round((P.minDagen || 0) * .7); }
   if (P.gebruik === 'gaard') { pr.boom = opt.boom || GA.besteSoort(s, cellen); pr.naam = GA.GAARD[pr.boom].naam; }
   if (P.vast && !opt.proef) for (const c of cellen) if (s.cellen.has(c)) E.laat(s, c); // het dorp groeit over zijn velden
@@ -289,4 +290,11 @@ export function nieuweAmbachten(s) {
     return k;
   }
   return null;
+}
+
+/* Terraswoning (Thomas 22 dec, Santorini): op de helling staat een huis op hexafstand 2 boven een lager huis, één bouwlaag hoger
+   (2 à 3 niveaus = 2,4-3,6 m). Het dak van het lagere huis is dan het voorplein van het hogere. Geeft het id van het lagere huis, of null. */
+export function bovenOp(s, i) {
+  const L = s.r.lev, p = s.projecten.find(q => q.soort === 'huis' && q.werf !== i && s.w.hexDist(i, q.werf) === 2 && L[i] - L[q.werf] >= 2 && L[i] - L[q.werf] <= 3);
+  return p ? p.id : null;
 }
