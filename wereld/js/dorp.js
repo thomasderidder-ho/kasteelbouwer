@@ -6,7 +6,7 @@ import { MOD, S } from './hellingdorp.js';
 
 export function maakDorp({ hoogte, zaad = 1, hout = null, steen = null }) { const SP = maakSokkelplan({ hoogte, zaad });
   function vlakken(st, o) { const D = SP.raster(st, o); if (o.modus === 'sokkel') return sokkelVlakken(SP, D); 
-    const D2 = steen ? steen.opSokkel(SP, D, o) : D, G = sokkelVlakken(SP, D2, o); if (hout) { const W = SP.wereld(st, o), H = hout.vlakken({ ...W, grond: SP.grond }, o); for (const k in H) G['h:' + k] = H[k]; } return G; }
+    const D2 = steen ? steen.opSokkel(SP, D, o) : D, G = sokkelVlakken(SP, D2, { wit: o.wit, steen }); if (hout) { const W = SP.wereld(st, o), H = hout.vlakken({ ...W, grond: SP.grond }, o); for (const k in H) G['h:' + k] = H[k]; } return G; }
   function cameras(st, o) { const D = SP.raster(st, o), P = D.plan, W = (l, b, y) => { const [x, z] = SP.buiten(l, b); return [x, y, z]; }, L = D.erven.map(e => SP.lokaal(...P.punt((e.u0 + e.u1) / 2, (e.v0 + e.v1) / 2)).concat(e.y)), kern = L.filter((_, i) => !P.KAV.get(D.erven[i].id).los), m = (l, q) => l.reduce((s, p) => s + p[q], 0) / (l.length || 1), y0 = P.plein[0].peil, br = D.brug ? [SP.KL(0), 0, D.brug.y] : [19, 0, y0];
     const boven = (p, h = 2) => { const g = SP.grond(p[0], p[2]) + h; if (p[1] < g) p[1] = g; return p; }, c = [m(kern, 0), m(kern, 1), m(kern, 2)], C = {};
     C.overzicht = { van: boven(W(c[0] - 30, c[1] - 70, y0 + 44)), naar: W(c[0] + 1, c[1] - 5, c[2] - 3), fov: 44 };
@@ -17,4 +17,4 @@ export function maakDorp({ hoogte, zaad = 1, hout = null, steen = null }) { cons
     { const q = P.los[0].kavel, e = D.erven.find(k => k.id === q.id); if (e) { const [l, b] = SP.lokaal(...P.punt((q.u0 + q.u1) / 2, q.v0 + 8)); C.boerderij = { van: boven(W(l - 8, b - 24, e.y + 12)), naar: W(l + 4, b, e.y), fov: 46 }; } }
     C['van boven'] = { van: W(c[0], c[1] - 1, y0 + 112), naar: W(c[0], c[1], y0), fov: 42 };
     return C; }
-  return { SP, voorstel: SP.voorstel, vlakken, cameras, STEEN, bewerk: SP.bewerk, info: (st, o, id) => { const I = SP.info(st, o, id); if (I?.voet && o.modus === 'dorp') { const g = I.voet; I.kan = [...(g.omzet < 2 ? ['steen'] : []), ...(g.omzet > 0 ? ['hout'] : []), ...I.kan]; Object.assign(I.namen, { steen: g.omzet ? 'Dak ombouwen' : 'Muren in steen', hout: 'Stap terug' }); } return I; }, grond: SP.grond, binnen: SP.binnen, midden: SP.midden }; }
+  return { SP, voorstel: SP.voorstel, vlakken, cameras, STEEN, bewerk: SP.bewerk, info: (st, o, id) => { const I = SP.info(st, o, id); if (I?.voet && o.modus === 'dorp') { const g = I.voet; I.kan = [...(g.omzet === 2 && g.l >= 10 && g.soort !== 'bij' ? [g.laag ? 'laagEraf' : 'laagErbij'] : []), ...(g.omzet < 2 ? ['steen'] : []), ...(g.omzet > 0 ? ['hout'] : []), ...I.kan]; Object.assign(I.namen, { steen: g.omzet ? 'Dak ombouwen' : 'Muren in steen', hout: 'Stap terug', laagErbij: '+ Verdieping', laagEraf: '− Verdieping' }); } return I; }, grond: SP.grond, binnen: SP.binnen, midden: SP.midden }; }

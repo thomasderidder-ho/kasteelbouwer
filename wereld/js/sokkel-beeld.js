@@ -3,15 +3,17 @@ import { bouwVlakken, hemel, maakVlakken } from './hellingdorp-beeld.js';
 import { MOD, S, toeval } from './hellingdorp.js';
 const klem = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t;
 
-export function sokkelVlakken(SP, D, { wit = 0 } = {}) { const P = D.plan, { nu, nv, punt } = P, V = maakVlakken(), G = bouwVlakken(D, V), voet = new Map(D.voeten.map(g => [g.id, g])), eig = i => D.eig[i];
+export function sokkelVlakken(SP, D, { wit = 0, steen = null } = {}) { const P = D.plan, { nu, nv, punt } = P, V = maakVlakken(), G = bouwVlakken(D, V), voet = new Map(D.voeten.map(g => [g.id, g])), eig = i => D.eig[i];
   if (G.massa) { const wit = D.huizen.length ? G.massa.filter(q => q[4]?.vol >= 0 || q[4]?.h >= 0 && D.huizen.some(H => H.id === q[4].h)) : [], w = new Set(wit); (G.keermuur ||= []).push(...G.massa.filter(q => !w.has(q))); G.massa = wit; if (!wit.length) delete G.massa; }
+  const huis = new Set(D.huizen.map(H => H.id)), kans2 = n => { const s = Math.sin(n * 91.7 + 3.3) * 43758.5453; return s - Math.floor(s); };
   // wat bij welk onderdeel hoort: voor het aantikken, en voor het licht in hoeken
-  for (const [g, l] of Object.entries(G)) for (const q of l) { const o = q[4] || (q[4] = {}); if (g === 'land') { o.witV = o.pads; o.id = null; } else o.id = o.hi != null ? eig(o.hi) ?? null : o.i != null ? eig(o.i) : o.rand ? o.h >= 0 ? 'erf' + o.h : null : null; o.wit = 0;
+  for (const [g, l] of Object.entries(G)) for (const q of l) { const o = q[4] || (q[4] = {}); if (g === 'land') { o.witV = o.pads; o.id = null; } else o.id = o.hi != null ? eig(o.hi) ?? null : o.i != null ? eig(o.i) : o.h >= 0 && huis.has(o.h) ? o.h : o.rand && o.h >= 0 ? 'erf' + o.h : null; o.wit = huis.has(o.h) ? D.witVan.get(o.h) - (kans2(o.h * 7 + (o.vol ?? 0)) < .2 ? .2 : 0) : g === 'vloer' ? wit * .8 : 0; if (o.opening === 'deur' || o.opening === 'berging') o.kleur = o.wit > .4 ? ['#6f8b93', '#7f8a6c', '#8a6b4d'][Math.floor(kans2(o.h) * 3)] : '#7a6248';
     if (o.heel) { const h = o.heel.ao ||= hemel(D, ...o.heel), [a, b, c, d] = o.om ? h : [...h].reverse(); o.ao = o.fr.map(([x, y]) => (a * (1 - x) + b * x) * (1 - y) + (d * (1 - x) + c * x) * y); } else o.ao = hemel(D, q[0], q[1], q[2], q[3], o.uit); }
   const f = (g, a, b, c, d, id, ao = .9, x = {}) => V.vier(g, a, b, c, d, { id, ao: Array.isArray(ao) ? ao : [ao, ao, ao, ao], wit: 0, ...x }), R = (u, v, y) => { const [x, z] = punt(u, v); return [x, y, z, u, v]; };
   // een blok tussen twee lijnen; T(x, z, y) zet plaatselijke maten om naar de wereld
   const blok = (T, g, x0, x1, z0, z1, y0, y1, id, ao = [.55, .95]) => { const a = [T(x0, z0, y0), T(x1, z0, y0), T(x1, z1, y0), T(x0, z1, y0)], b = [T(x0, z0, y1), T(x1, z0, y1), T(x1, z1, y1), T(x0, z1, y1)], k = [ao[0], ao[1], ao[1], ao[0]]; for (let q = 0; q < 4; q++) { const r = (q + 1) % 4; f(g, a[q], b[q], b[r], a[r], id, k); } f(g, b[0], b[3], b[2], b[1], id, ao[1]); };
 
+  steen?.werf?.(SP, D, { blok, R, f });
   // steile trappen: elke module van 0,5 m krijgt een tussentrede, zodat een trede nooit hoger is dan 20 cm
   for (const t of D.trappen) if (t.tred > .2) for (let v = t.v0 - 1; v < t.v1; v++) { const y = D.niv[v * nu + t.u0 + 1], y2 = v + 1 < t.v1 ? D.niv[(v + 1) * nu + t.u0 + 1] : t.y1; if (y2 - y > .15) blok(R, 'vloer', t.u0, t.u1, v + .5, v + 1, y - .02, (y + y2) / 2, 'trap' + t.id, [.8, .92]); }
 
