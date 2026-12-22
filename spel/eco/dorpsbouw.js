@@ -88,6 +88,9 @@ export function voor(s, pr, proef = false) {
   const vorm = d === 'plat' ? { dakvorm: 'plat', dak: 'aarde' } : d === 'riet' ? { dakvorm: 'zadel', dak: 'riet' } : d === 'leien' ? { dakvorm: 'zadel', dak: 'steen' } : d === 'pannen' ? { dakvorm: 'zadel', dak: 'pannen' } : { dakvorm: 'gewelf', dak: 'steen' };
   const uit = { ...vorm, dakNaam: d, bouw: rg === 1 && bw.muur === 'leem' ? 'houtskelet' : bw.muur, schouw: bw.schouw };
   if (bw.afwerking) uit.afwerking = bw.afwerking; if (bw.schikking) uit.schikking = bw.schikking;
+  if (pr.soort === 'huis' && pr.werf != null) {   // huisrichting (wereldthread 22 dec): de assen van het dichtste huis binnen 7 cellen, ±90°, ±2,5°
+    let best = null, bd = 7; for (const q of s.projecten) if (q !== pr && q.soort === 'huis' && q.werf != null) { const d = s.w.hexDist(pr.werf, q.werf); if (d < bd) { bd = d; best = q; } }
+    if (best) uit.hoek = (best.hoek ?? (best.id * 1.3) % (Math.PI / 3)) + Math.floor(h(pr.id, 11) * 4) * Math.PI / 2 + (h(pr.id, 12) - .5) * 2 * 2.5 * Math.PI / 180; }
   if (pr.soort === 'huis' && s.bouwKeus?.neven?.length) uit.neven = [...s.bouwKeus.neven];   // mengvorm: vast bij het plannen, latere keuzes veranderen dit huis niet
   if (handel) { s.munten -= 6; uit.handel = handel; s.kroniek?.push({ jaar: s.jaar, wat: `Een handelaar brengt ${handel.kalk ? 'kalk' : 'pannen'} voor ${pr.soort === 'kapel' ? 'de kapel' : 'het ' + pr.soort}` }); }
   // rang 3-4: meteen gewit als het dorp kalk kent (of die via handel kwam)

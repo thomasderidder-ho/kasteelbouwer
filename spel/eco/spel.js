@@ -113,7 +113,7 @@ export function zesdeOvergang(s, k) {
   if (k === 4) H.weg(s);
   if (k === 3) { const a = HA.aanbodArbeiders(s); if (a) { s.arbeidersAanbod = a; gebeurt.push({ soort: 'arbeiders', ...a }); } }
   if (k === 4) s.arbeidersAanbod = null;
-  if (k === 0) { const o = ontdekking(s); if (o) gebeurt.push(o); if (DB.herdek(s)) gebeurt.push({ soort: 'herdekt' }); for (const p of s.projecten) if (p.riet && p.fase === 'klaar' && !p.versleten && s.jaar - (p.af?.jaar ?? s.jaar) >= BW.RIET_SLIJT) { p.versleten = true; s.kroniek.push({ jaar: s.jaar, wat: `De ${p.naam.toLowerCase()} is verweerd. Een stenen muur zou blijven staan.` }); } const g = GZ.jaar(s, lagenMax, erf); if (g.length) gebeurt.push({ soort: 'aanbouw', lijst: g }); }
+  if (k === 0) { const o = ontdekking(s); if (o) gebeurt.push(o); if (DB.herdek(s)) gebeurt.push({ soort: 'herdekt' }); for (const p of s.projecten) if (p.riet && p.fase === 'klaar' && !p.versleten && s.jaar - (p.af?.jaar ?? s.jaar) >= BW.RIET_SLIJT) { p.versleten = true; s.kroniek.push({ jaar: s.jaar, wat: `De ${p.naam.toLowerCase()} is verweerd. Een stenen muur zou blijven staan.` }); } verbind(s); const g = GZ.jaar(s, lagenMax, erf); if (g.length) gebeurt.push({ soort: 'aanbouw', lijst: g }); }
   if (k === 5) { gebeurt.push({ soort: 'oogst' }); HA.feest(s); { const up = GZ.renoveer(s, zone); if (up?.length) gebeurt.push({ soort: 'aanbouw', lijst: up }); } }   // het einde van de Oogsttijd: feest
   for (const x of s.kroniek.slice(k0)) if (!gebeurt.some(g => g.zin === x.wat)) gebeurt.push({ soort: 'kroniek', wat: x.wat, aard: soortVan(x.wat) });
   return gebeurt;
@@ -309,4 +309,25 @@ export function zone(s, i) {
   // ook waar het al dicht bebouwd is (3 of meer van de 6 buren), schuift de kern op
   if (R > 0 && d <= R + 3 && s.w.nb[i].filter(j => s.projecten.some(p => (p.soort === 'huis' || p.soort === 'hut' || p.soort === 'plein') && (p.werf === j || p.cellen.includes(j)))).length >= 3) return 'kern';
   return d <= R + 6 ? 'rand' : 'buiten';
+}
+
+/* verbinden (Thomas 22 dec: woningen, muren en tuinmuren vormen één geheel): bewoners zetten nadien, vanzelf en zonder taak,
+   een tuinmuur tussen twee buren op hexafstand 2-3 (kern en rand) (de wereld tekent de lijn tussen de dichtste hoeken, met een poort).
+   Nooit over een weg, plein, water of geplande werf; valt weg als dat later verandert. Hoogstens 2 per jaar. */
+export function verbindOk(s, v) {
+  const a = s.projecten.find(p => p.id === v.tussen[0]), b = s.projecten.find(p => p.id === v.tussen[1]);
+  if (!a || !b || a.fase !== 'klaar' || b.fase !== 'klaar') return false;
+  const w = s.w, d = w.hexDist(a.werf, b.werf); if (d < 2 || d > 3) return false;
+  const tus = []; for (const j of w.nb[a.werf]) { if (w.hexDist(j, b.werf) === d - 1) tus.push(j); if (d === 3) for (const k of w.nb[j]) if (w.hexDist(k, b.werf) === 1 && !tus.includes(k)) tus.push(k); }
+  if (!tus.length) return false;
+  return tus.every(j => w.kind[j] !== K.ZEE && w.kind[j] !== K.RIVIER && !(s.W?.weg?.[j] > 0) && !s.pleinVrij?.includes(j) && j !== s.boom
+    && !s.projecten.some(q => q !== a && q !== b && q.soort !== 'bosrust' && (q.werf === j || q.cellen?.includes(j))));
+}
+export function verbind(s) {
+  s.verbindingen = (s.verbindingen || []).filter(v => verbindOk(s, v));
+  const huizen = s.projecten.filter(p => p.soort === 'huis' && p.fase === 'klaar'), al = new Set(s.verbindingen.map(v => v.tussen.join('-')));
+  let n = 0;
+  for (const a of huizen) for (const b of huizen) { if (n >= 2 || a.id >= b.id || al.has(a.id + '-' + b.id) || s.w.hexDist(a.werf, b.werf) > 3) continue;
+    const v = { id: 'vb' + a.id + '-' + b.id, tussen: [a.id, b.id], jaar: s.jaar };
+    if (((a.id * 7 + b.id * 13 + s.jaar) % 3) && verbindOk(s, v)) { s.verbindingen.push(v); n++; } }
 }
