@@ -256,7 +256,8 @@ export function richt(s, i) {
   for (let k = 0; k < 3; k++) for (const c of [...rond]) for (const j of w.nb[c]) rond.add(j);
   const land = [...rond].filter(j => w.kind[j] !== K.ZEE && w.kind[j] !== K.RIVIER), goed = land.filter(j => r.bouwbaar?.[j] !== 0 && (r.helling?.[j] || 0) <= 1).length / Math.max(1, rond.size);
   const krap = (hel >= 2 ? .6 : hel >= 1 ? .85 : 1) * (goed < .35 ? .65 : goed < .55 ? .85 : 1);
-  return { randAfstand: Math.max(3, Math.round(OPEN.randAfstand * krap)), kern: OPEN.kern * (krap < .8 ? .7 : 1), doorgang: krap < .8 ? 3 : OPEN.doorgang, krap };
+  const samen = s.bouwKeus?.samen, sk = samen === 'aaneen' ? .6 : samen === 'los' ? 1.5 : 1;   // de bouwraad: in de kern dichter of ruimer
+  return { randAfstand: Math.max(3, Math.round(OPEN.randAfstand * krap)), kern: Math.min(.6, OPEN.kern * (krap < .8 ? .7 : 1) * sk), doorgang: krap < .8 ? 3 : OPEN.doorgang, krap };
 }
 /* Uitzicht van een cel: hoeveel meter het land binnen valBereik cellen wegvalt en in welke richting (hoek = atan2(dz, dx) in wereldmeters,
    naar de laagste cel). Een uitkijkterras vraagt minstens OPEN.val meter val. */

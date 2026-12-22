@@ -148,15 +148,15 @@ export function renoveer(s, zone) {
   // lichte renovatie (Thomas 21 dec 21:01, 21:26; doc Bouwwijze goedgekeurd): de bewoners witten zelf, tijdens de planning, zonder
   // werkdagen, maar alleen met kalk uit de voorraad. Eerst de gebouwen van hoge rang, dan de netste gezinnen; slordige later of nooit.
   // Een gewit huis wordt om de 1-3 jaar opnieuw gewit; zonder kalk verbleekt het (de wereld leest witOud uit de laatste keer).
-  const neem = n => { if ((s.voorraad.kalk || 0) < n) return false; s.voorraad.kalk -= n; return true; };
+  const neem = n => { if ((s.voorraad.kalk || 0) < n) return false; s.voorraad.kalk -= n; return true; }, jaar = s.jaar;
   for (const p of s.projecten) if (p.fase === 'klaar' && DB.rang(p.soort) >= 3 && p.wit && jaar - (p.gewit ?? jaar) >= 1 && neem(.3)) p.gewit = jaar;
-  const G = s.gezinnen || [], jaar = s.jaar;
+  const G = s.gezinnen || [], steen = s.bouwKeus?.wit === 'steen';   // de raad koos 'steen tonen': geen nieuwe huizen meer witten, gewitte blijven gewit
   const rij = [...G].sort((a, b) => b.karakter.netjes - a.karakter.netjes || a.id - b.id);
   for (const g of rij) { const p = s.projecten.find(q => q.id === g.huis); if (!p || p.soort !== 'huis') continue;
     DB.verf(s, p, g);   // deuren en luiken in een kleur van het dorp
     const om = g.karakter.netjes > .6 ? 1 : g.karakter.netjes > .3 ? 2 : 3, wil = h(g.id, 9) < .8;   // niet elk gezin wit
     if (!wil) continue;
-    if ((p.wit || 0) < 1 && h(g.id, jaar + 13) < .6) { if (neem(.3)) { p.wit = Math.min(1, (p.wit || 0) + .35); p.gewit = jaar; } }
+    if ((p.wit || 0) < 1 && !steen && h(g.id, jaar + 13) < .6) { if (neem(.3)) { p.wit = Math.min(1, (p.wit || 0) + .35); p.gewit = jaar; } }
     else if ((p.wit || 0) > .5 && jaar - (p.gewit ?? jaar) >= om) { if (neem(.2)) p.gewit = jaar; } }
   return UP.jaar(s, zone);   // en de upgrades die de gezinnen zelf kiezen (upgrades.js)
 }

@@ -600,13 +600,28 @@ function volgendeDag() {
 }
 const dagNr = () => G.s ? (G.s.jaar * 4 + G.s.seizoen) * BW.DAGEN + G.dag : 0;
 /* een kleine vraag van een bewoner: helpen kan, moet niet */
-function toonQueeste(q) {
+function toonQueeste(q, poging = 0) {
+  if (!$('kaart').hidden && !G.snelTest) { if (poging < 10) setTimeout(() => toonQueeste(q, poging + 1), 5000); return; }   // geen andere kaart wegduwen (bv. de bouwraad)
   const naam = q.wie || RAADNAMEN[(SEED * 3 + QS.QUEESTEN.indexOf(q) * 7) % RAADNAMEN.length]; G.queesteKaart = q.id;
   kaart(`<div class="tag">EEN VRAAG VAN ${naam.toUpperCase()}</div><h2>${esc(q.vraag)}</h2><div class="rij"><button class="knop hoofd" id="qja">Ja, we helpen</button><button class="knop licht" id="qlater">Later</button></div>`, 'zij');
   $('qja').onclick = () => { QS.aanvaard(G.s, q.id); G.s.queeste.naam = naam; G.queesteKaart = null; sluitKaart(); G.laatstePlan = dagNr(); if (q.plan === 'verken') startVerkennen(); else startPlaatsen(q.plan); };
   $('qlater').onclick = () => { QS.later(G.s, q.id); G.queesteKaart = null; G.laatstePlan = dagNr(); sluitKaart(); };
 }
 /* de dorpsraad: in de lente, vanaf genoeg mensen, kiest het dorp één opdracht */
+/* de bouwraad (Thomas 22 dec): één bouwkeuze per jaar, in de Zaaitijd (dorpsbouw.js) */
+function toonBouwRaad(v, poging = 0) {
+  const s = G.s; if (!v) return; if (!$('kaart').hidden || G.plaatsen) { if (poging < 20) setTimeout(() => toonBouwRaad(v, poging + 1), 4000); return; }   // wacht tot de open kaart weg is
+  const keuze = Object.fromEntries(v.vragen.map(q => [q.id, (q.opties.find(o => o.advies) || q.opties.find(o => o.nu) || q.opties[0]).k]));
+  const teken = () => kaart(`<div class="tag">DE DORPSRAAD · BOUWEN</div><h2>Hoe bouwen we de komende jaren?</h2><p>${v.reden} Wat jullie kiezen, geldt voor nieuwe huizen en herstellingen. De oude huizen blijven zoals ze zijn, en geen twee huizen worden gelijk.</p>
+    ${v.vragen.map(q => `<h3>${q.vraag}</h3><div class="lijst">${q.opties.map(o => `<button class="optie${keuze[q.id] === o.k ? ' gevraagd' : ''}" data-bv="${q.id}" data-bk="${o.k}"><span><b>${o.naam}</b><small>${o.uitleg} ${o.reden}</small></span>${o.advies ? '<span class="tag">RAAD</span>' : o.nu ? '<span class="tag">ZOALS NU</span>' : ''}</button>`).join('')}</div>`).join('')}
+    <div class="rij"><button class="knop hoofd" id="bkJa">Zo besluiten we</button><button class="knop licht" id="bkLater">Later</button></div>`);
+  const passend = () => { const k = $('kaart'); k.style.maxHeight = 'calc(100% - 24px)'; k.style.overflowY = 'auto'; };   // lang op een gsm: scrollen
+  const bind = () => { passend(); document.querySelectorAll('[data-bk]').forEach(b => b.onclick = () => { keuze[b.dataset.bv] = b.dataset.bk; teken(); bind(); });
+    $('bkJa').onclick = () => { const zin = DB.kiesBouw(s, keuze); sluitKaart(); melding(zin + '.'); tekenWerven(s); hud(); };
+    $('bkLater').onclick = () => { DB.slaBouwOver(s); sluitKaart(); }; };
+  teken(); bind();
+}
+window.KS.bouwRaad = () => { sluitKaart(); const v = DB.bouwVraag(G.s, { altijd: true }); toonBouwRaad(v); return v; };
 function toonRaad(keuzes) {
   const s = G.s;
   kaart(`<div class="tag">DE DORPSRAAD</div><h2>Wat wordt dit jaar onze opdracht?</h2><p>De raad kwam samen onder de dorpsboom. Kies mee. Wat bij de opdracht past, krijgt de steun van iedereen. Iets anders bouwen mag ook.</p><div class="lijst">${keuzes.map(k => `<button class="optie" data-op="${k}"><b>${QS.OPDRACHT[k]}</b><small>${esc(E.WENS[k]?.tekst || '')}</small></button>`).join('')}</div>`, 'zij');
@@ -754,6 +769,7 @@ function zesdeBegin(k) {
   { const qa = QS.aanbod(s, { alleenAltijd: true }); if (qa && !G.queesteKaart) setTimeout(() => toonQueeste(qa), 2500); }
   burchtKijk();
   if (s.boom == null && !G.boomPlek) setTimeout(() => { if ($('kaart').hidden) boomKeuze(); }, 5000);
+  { const bv = DB.bouwVraag(s); if (bv && (k === 0 || bv.reden.startsWith('De bewoners kennen'))) setTimeout(() => toonBouwRaad(bv), 3000); }   // eens per 5 jaar in de Zaaitijd, of meteen na een nieuwe techniek
   if (k === 3) { const rk = QS.raadKeuzes(s); if (rk) setTimeout(() => toonRaad(rk), 1500); else if (s.mensen >= QS.RAAD_VANAF - 3 && !s.raadGezegd) { s.raadGezegd = true; advies('raad', `Als we met ${QS.RAAD_VANAF} zijn, komt er een dorpsraad. Die kiest elke Groeitijd één opdracht voor het dorp.`, s.c); }
     if (s.wensen.length && s.mensen < QS.RAAD_VANAF) setTimeout(toonWens, 800); }   // met een dorpsraad kiest de raad
   hud(); bewaarSpel(true);
@@ -838,7 +854,8 @@ function tekenWerven(s) {
     if (pr.soort === 'hut' && materiaal.takken != null) materiaal.riet = materiaal.takken;
     const lijn = BW.KU.PLAN_LIJN[pr.soort], o = { id: pr.id, soort: soortB, kunde: +BW.KU.kunde(s, lijn).toFixed(2), richting: s.kunde?.keuze?.[lijn] || null, fase: pr.fase, voortgang: pr.fase === 'klaar' ? 1 : f, materiaal, wacht: pr.wacht ? MAT_BP[pr.wacht.mat] || pr.wacht.mat : null };
     if (LIJN.has(pr.soort)) o.cellen = pr.cellen; else { o.cel = pr.werf; o.hoek = (pr.id * 1.3) % (Math.PI / 3); if (pr.cellen.length > 1) o.cellen = pr.cellen; }
-    if (BW.PLAN[pr.soort].stadia) o.stadium = BW.stadium(pr); if (pr.ruine != null) o.ruine = pr.ruine; if (pr.soort === 'huis' || pr.soort === 'hut') { o.zone = SP.zone(s, pr.werf); { const gz = GZ.vanHuis(s, pr); if (gz) o.huishouden = gz; if (pr.wit) { o.wit = +pr.wit.toFixed(2); o.witOud = +Math.min(1, (s.jaar - (pr.gewit ?? s.jaar)) / 3).toFixed(2); } } if (pr.soort === 'huis') { { const up = UP.lijst(pr); if (up.length) o.upgrades = up; if (up.includes('rietmat') || up.includes('zonnedoek')) { o.zomer = KL.zesde(KL.jdag(s)) >= 3; o.zonnedak = up.includes('zonnedoek') ? 'doek' : 'riet'; } } o.kamers = pr.kamers ?? 2; if (pr.aanbouw?.length) o.aanbouw = pr.aanbouw.map(a => ({ soort: a.soort, jaar: a.jaar, cel: a.cel, klein: a.klein || false, instant: !!(a.verplaatst != null || a.klein) })); o.erf = SP.erf(s, pr); o.lagenMax = SP.lagenMax(s, pr.werf); o.lagen = Math.min(o.lagenMax, pr.lagen || 1); } } if (pr.buren?.length) o.buren = pr.buren; if (pr.bovenOp != null) o.bovenOp = pr.bovenOp; if (pr.soort === 'haag') { o.groei = +E.haagGroei(s, pr).toFixed(2); o.jaar = pr.af?.jaar ?? pr.gestart?.jaar ?? s.jaar; o.nu = s.jaar; } if (pr.riet) { o.materiaal = 'riet'; o.bouw = 'riet'; o.rietOud = +Math.min(1, (s.jaar - (pr.af?.jaar ?? s.jaar)) / BW.RIET_SLIJT).toFixed(2); } if (pr.molen) o.molen = pr.molen; if (pr.dakvorm) { o.dakvorm = pr.dakvorm; o.dak = pr.dak; o.gewelf = pr.dakvorm === 'gewelf'; } if (pr.bouw && pr.soort !== 'brug') o.bouw = pr.bouw; if (pr.schouw) o.schouw = pr.schouw; if (pr.deurKleur) o.deurKleur = pr.deurKleur; o.rang = DB.rang(pr.soort); if (DB.dorp(s).hellingdorp) o.hellingdorp = true;
+    if (BW.PLAN[pr.soort].stadia) o.stadium = BW.stadium(pr); if (pr.ruine != null) o.ruine = pr.ruine; if (pr.soort === 'huis' || pr.soort === 'hut') { if (pr.fase === 'klaar' && !pr.vast) pr.vast = { lagenMax: pr.soort === 'huis' ? SP.lagenMax(s, pr.werf) : 1 };   // een af huis houdt zijn regels: bijgestelde regels verschuiven het niet
+      o.zone = SP.zone(s, pr.werf);   // de zone schuift mee met het dorp (rand wordt kern) { const gz = GZ.vanHuis(s, pr); if (gz) o.huishouden = gz; if (pr.wit) { o.wit = +pr.wit.toFixed(2); o.witOud = +Math.min(1, (s.jaar - (pr.gewit ?? s.jaar)) / 3).toFixed(2); } } if (pr.soort === 'huis') { { const up = UP.lijst(pr); if (up.length) o.upgrades = up; if (up.includes('rietmat') || up.includes('zonnedoek')) { o.zomer = KL.zesde(KL.jdag(s)) >= 3; o.zonnedak = up.includes('zonnedoek') ? 'doek' : 'riet'; } } o.kamers = pr.kamers ?? 2; if (pr.aanbouw?.length) o.aanbouw = pr.aanbouw.map(a => ({ soort: a.soort, jaar: a.jaar, cel: a.cel, klein: a.klein || false, instant: !!(a.verplaatst != null || a.klein) })); o.erf = SP.erf(s, pr); o.lagenMax = pr.vast?.lagenMax ?? SP.lagenMax(s, pr.werf); o.lagen = Math.min(o.lagenMax, pr.lagen || 1); } } if (pr.buren?.length) o.buren = pr.buren; if (pr.bovenOp != null) o.bovenOp = pr.bovenOp; if (pr.soort === 'haag') { o.groei = +E.haagGroei(s, pr).toFixed(2); o.jaar = pr.af?.jaar ?? pr.gestart?.jaar ?? s.jaar; o.nu = s.jaar; } if (pr.riet) { o.materiaal = 'riet'; o.bouw = 'riet'; o.rietOud = +Math.min(1, (s.jaar - (pr.af?.jaar ?? s.jaar)) / BW.RIET_SLIJT).toFixed(2); } if (pr.molen) o.molen = pr.molen; if (pr.dakvorm) { o.dakvorm = pr.dakvorm; o.dak = pr.dak; o.gewelf = pr.dakvorm === 'gewelf'; } if (pr.bouw && pr.soort !== 'brug') o.bouw = pr.bouw; if (pr.schouw) o.schouw = pr.schouw; if (pr.deurKleur) o.deurKleur = pr.deurKleur; o.rang = DB.rang(pr.soort); if (DB.dorp(s).hellingdorp) o.hellingdorp = true;
     if (pr.wit && pr.soort !== 'huis' && pr.soort !== 'hut' && pr.soort !== 'uitkijk') { o.wit = 1; o.witOud = +Math.min(1, (s.jaar - (pr.gewit ?? s.jaar)) / 3).toFixed(2); }
     if (pr.soort === 'hut') { o.bouw = 'houtskelet'; o.dak = 'riet'; }
     if (pr.soort === 'brug') { pr.bouw ??= s.ambacht.steenkapper && (s.voorraad.kalk || 0) >= 2 ? 'steen' : 'hout'; o.over = 'kloof'; o.dek = pr.dek; o.bouw = pr.bouw; }

@@ -62,9 +62,10 @@ export function helling(s) {
   return (s.hellingC = n ? som / n : 0);
 }
 export function dorp(s) {
-  const kk = kent(s), sleutel = s.jaar + ':' + kk.join(',') + ':' + !!s.pigment?.blauw;
+  const kk = kent(s), sleutel = s.jaar + ':' + kk.join(',') + ':' + !!s.pigment?.blauw + ':' + JSON.stringify(s.bouwKeus || {});
   if (s.bw?.sleutel === sleutel) return s.bw;
-  const g = grond(s), bw = bouwwijze({ grond: g, kent: kk, helling: helling(s) });
+  const g = grond(s), bk = s.bouwKeus || {}, bw = bouwwijze({ grond: g, kent: kk, helling: helling(s), dak: bk.dak || null });
+  if (bk.wit === 'steen') bw.wit = 0; else if (bk.wit === 'wit' && (s.voorraad?.kalk > 0 || kk.includes('kalk'))) bw.wit = 1;
   if (!bw.kan.riet && g.riet >= .2 && g.hout >= .2) bw.kan.riet = true;   // riet mag zonder zadeldak (steil rieten dak)
   s.bw = { sleutel, grond: g, kent: kk, ...bw, palet: palet(g) };
   return s.bw;
@@ -110,3 +111,44 @@ export function verf(s, huis, gezin) {
   if (gezin.karakter.netjes < .35 && h(gezin.id, s.jaar) < .7) return false;
   huis.deurKleur = pl[Math.floor(h(huis.id, 3) * pl.length)]; return true;
 }
+
+/* De bouwraad (Thomas 22 dec). Grote bouwkeuzes beslist het dorp eens per 5 jaar, of eerder als zich een bepalende keuze aandient
+   (een nieuwe dak- of bouwtechniek ontdekt). De raad legt de mogelijkheden voor die binnen de logica van het dorp vallen (grond,
+   materiaal, kennis: bouwwijze.js) en geeft advies met de reden. Binnen de keuze blijft zachte variatie (bouwwijzeVoor: ouderdom,
+   rang, zone, toeval per huis). De keuze geldt voor nieuwbouw en renovatie; wat er staat, blijft staan. Kleine renovaties
+   (witten, verf, upgrades) beslissen de gezinnen zelf. Fijnregeling van de regels zelf doet Thomas via een melding. */
+export const BOUWRAAD_VANAF = 25, BOUWRAAD_JAREN = 5;
+const DAKNAAM = { plat: 'Platte daken', riet: 'Rieten daken', leien: 'Leien daken', pannen: 'Pannendaken', gewelf: 'Gewelven' };
+const DAKUITLEG = { plat: 'Aarde op balken: koel, en je kan erop drogen en slapen.', riet: 'Snel gedekt met riet van langs het water; moet om de paar jaar bij.', leien: 'Platen van de eigen leisteen: zwaar, maar ze gaan een leven mee.', pannen: 'Gebakken pannen van de eigen klei: de regen loopt goed af.', gewelf: 'Een stenen boog zonder balken: koel, en gewit blijft hij mooi.' };
+const DAKGROND = { plat: g => g.hout < .3 ? 'Er is weinig hout voor spanten.' : 'Eenvoudig en het past overal.', riet: g => g.riet >= .35 ? 'Er groeit veel riet langs het water.' : 'Riet is hier schaars.', leien: g => g.lei >= .6 ? 'De leisteen ligt hier voor het rapen.' : 'Er is leisteen in de buurt.', pannen: g => g.klei >= .6 ? 'Er is goede klei en een pottenbakker.' : 'Er is klei voor pannen.', gewelf: g => g.hout < .3 ? 'Er is weinig hout, en een gewelf heeft geen balken nodig.' : 'Kalk en steen genoeg voor een boog.' };
+// is er iets te beslissen? → { reden, vragen: [{ id, vraag, opties: [{ k, naam, uitleg, nu, advies, reden }] }] } of null
+export function bouwVraag(s, { altijd = false } = {}) {
+  if (s.mensen < BOUWRAAD_VANAF || (!altijd && s.bouwLaterJaar === s.jaar)) return null;
+  const kk = kent(s), nieuw = kk.filter(k => !(s.bouwKent || []).includes(k) && ['zadeldak', 'pannen', 'gewelf', 'kalk'].includes(k));
+  const tijd = s.bouwVraagJaar == null || s.jaar - s.bouwVraagJaar >= BOUWRAAD_JAREN;
+  if (!altijd && !tijd && !nieuw.length) return null;
+  const bw = dorp(s), bk = s.bouwKeus || {}, g = bw.grond, vanzelf = bouwwijze({ grond: g, kent: kk, helling: helling(s) }), vragen = [];
+  const daken = DAKEN.filter(d => bw.kan[d]);
+  if (daken.length >= 2) vragen.push({ id: 'dak', vraag: 'Welke daken krijgen de nieuwe huizen?', opties: daken.map(d => ({ k: d, naam: DAKNAAM[d], uitleg: DAKUITLEG[d], nu: bw.dak === d, advies: vanzelf.dak === d, reden: DAKGROND[d](g) })) });
+  if (kk.includes('kalk') || (s.voorraad?.kalk || 0) > 0) { const wit = bw.wit === 1; vragen.push({ id: 'wit', vraag: 'Witten we de huizen, of tonen we de steen?', opties: [
+    { k: 'wit', naam: 'Witten', uitleg: 'Koel in de zomer en het dorp straalt. Het kost elk jaar wat kalk.', nu: wit, advies: true, reden: 'Kalk is er, en de zomers zijn heet.' },
+    { k: 'steen', naam: 'De steen tonen', uitleg: 'De kleur van de eigen steen. Wat al wit is, blijft wit.', nu: !wit, advies: false, reden: 'Spaart kalk voor de muren.' }] }); }
+  if ((s.huizen || 0) >= 6) { const krap = helling(s) >= .25 || bw.hellingdorp; vragen.push({ id: 'samen', vraag: 'Bouwen we in het hart van het dorp tegen elkaar, of met ruimte ertussen?', opties: [
+    { k: 'aaneen', naam: 'Tegen elkaar', uitleg: 'Gedeelde muren en smalle straatjes: minder steen, meer schaduw.', nu: bk.samen === 'aaneen', advies: krap, reden: krap ? 'De bouwgrond is krap of steil.' : 'Spaart steen.' },
+    { k: 'los', naam: 'Met ruimte', uitleg: 'Elk huis een hof en een boom: meer plaats, minder dicht.', nu: bk.samen === 'los', advies: false, reden: 'Er is ruimte genoeg op vlak land.' },
+    { k: 'gewoon', naam: 'Zoals de plek het toelaat', uitleg: 'Dicht waar het krap is, ruimer waar het kan.', nu: !bk.samen || bk.samen === 'gewoon', advies: !krap, reden: 'Het dorp volgt de grond.' }] }); }
+  if (!vragen.length) return null;
+  const reden = nieuw.length ? `De bewoners kennen nu ${nieuw.map(k => ({ zadeldak: 'het zadeldak', pannen: 'dakpannen', gewelf: 'het gewelf', kalk: 'kalk' })[k]).join(' en ')}. Dat verandert hoe we kunnen bouwen.` : s.bouwVraagJaar == null ? 'Het dorp is groot genoeg om samen te beslissen hoe we bouwen.' : `Vijf jaar na de vorige keer komt de raad opnieuw samen over het bouwen.`;
+  return { reden, vragen };
+}
+// keuze = { dak: 'pannen', wit: 'wit', samen: 'gewoon' } (wat ontbreekt, blijft zoals het was)
+export function kiesBouw(s, keuze = {}) {
+  s.bouwKeus = { ...(s.bouwKeus || {}), ...keuze }; s.bouwVraagJaar = s.jaar; s.bouwKent = kent(s); s.bw = null;
+  const d = [];
+  if (keuze.dak) d.push(DAKNAAM[keuze.dak].toLowerCase());
+  if (keuze.wit) d.push(keuze.wit === 'wit' ? 'gewitte huizen' : 'de steen tonen');
+  if (keuze.samen && keuze.samen !== 'gewoon') d.push(keuze.samen === 'aaneen' ? 'in het hart tegen elkaar' : 'in het hart met ruimte');
+  const zin = `De raad besluit over het bouwen: ${d.join(', ') || 'alles blijft zoals het is'}`;
+  s.kroniek.push({ jaar: s.jaar, wat: zin }); return zin;
+}
+export function slaBouwOver(s) { s.bouwLaterJaar = s.jaar; }   // later: volgend jaar komt het weer op tafel
