@@ -2433,15 +2433,22 @@ export function buildFort(w, terr, R) {
     const ad = (p, q) => { let d = Math.abs(p - q) % 6.2832; return d > 3.1416 ? 6.2832 - d : d; };
     const BRES = Array.from({ length: 3 + Math.floor(hR(1) * 3) }, (_, k) => [hR(k * 7 + 2) * 6.2832, .16 + hR(k * 7 + 3) * .22]);
     let roofA = null; { let sx = 0, sz = 0, n = 0; for (const v of w.villages || []) if (!v.ruin) { sx += w.cx(v.well) - tx0; sz += w.cz(v.well) - tz0; n++; } if (!n && w.landing >= 0) { sx = w.cx(w.landing) - tx0; sz = w.cz(w.landing) - tz0; n = 1; } if (n) roofA = Math.atan2(sz, sx); }
+    // de poort was het zwakste punt (houten latei, vleugels, de weg erdoor): daar is altijd een bres tot op de voet
+    if (f.gate >= 0) BRES.push([Math.atan2(w.cz(f.gate) - tz0, w.cx(f.gate) - tx0), .13]);
     f.bressen = BRES; f.roofA = roofA;
+    // vervalsimulatie (wereld/sim/verval.mjs, 300-500 jaar): water zakt vanaf de kroon in de kern; hoeken en torens (meer massa,
+    // hoekstenen in verband) staan na eeuwen nog bijna op volle hoogte, het midden van een muurvak zakt tot 40-60 %, met hier en
+    // daar een hogere tand. HOEK = de hoekpunten van beide ringen (gevuld zodra de ringen gekend zijn).
+    const HOEK = []; f._hoek = HOEK;
     const breuk = (x, z) => { const d2 = (x - tx0) ** 2 + (z - tz0) ** 2, v = vh(x, z), an = Math.atan2(z - tz0, x - tx0);
-      let h = .6 + Math.pow(v, 1.6) * 9 + 9 * Math.exp(-d2 / 40) * (.55 + v * .5);
+      let dh = 99; for (const [hx, hz] of HOEK) dh = Math.min(dh, (x - hx) ** 2 + (z - hz) ** 2);
+      let h = 1.2 + Math.pow(v, 1.3) * 6.5 + 9 * Math.exp(-d2 / 40) * (.55 + v * .5) + 6.5 * Math.exp(-dh / 14) * (.7 + v * .4);
       for (const [ba, bw] of BRES) { const d = ad(an, ba); if (d < bw && d2 > 30) h = .35 + (h - .35) * Math.pow(d / bw, 1.6); }
       if (roofA != null) { const d = ad(an, roofA); if (d < 1) h *= .5 + .5 * d; }
       return sample(x, z) + Math.max(.3, Math.round(h / .42) * .42 + (vh(x * 3.1, z * 3.1) - .5) * .12); };
     const kernC = stone.clone().multiplyScalar(.72).lerp(new THREE.Color('#8a7458'), .3), grasC = new THREE.Color('#9a9468');
     const geroofd = (x, z, y0) => { if (roofA == null) return false; const an = Math.atan2(z - tz0, x - tx0); return ad(an, roofA) < .8 && y0 < sample(x, z) + 1.4 && vh(x * 2, z * 2) > .35; };
-    const box0 = geo.box.bind(geo), tri0 = geo.tri.bind(geo), prism0 = geo.prism.bind(geo);
+    const box0 = geo.box.bind(geo), tri0 = geo.tri.bind(geo), prism0 = geo.prism.bind(geo); f._tri0 = tri0; f._breuk = breuk; f._vh = vh;
     geo.box = (x, z, y0, y1, sx, sz, ang, col, mat, gr, opt = {}) => { if (mat === M.GAT && y0 > breuk(x, z) - 1) return; const top = breuk(x, z); if (y0 >= top) return;
       if ((opt.topMat === M.HOFVLOER || opt.topMat === M.PLAVEI || mat === M.HOFVLOER) && y1 < sample(x, z) + 1 && vh(x * .45 + 3, z * .45) > .38) opt = { ...opt, topMat: M.GRAS, topCol: grasC };
       // gebroken kroon: blote rommelkern of een kam van gras en kruid
@@ -2503,8 +2510,10 @@ export function buildFort(w, terr, R) {
   const cIn = ptsIn.reduce((a, p) => [a[0] + p[0] / ptsIn.length, a[1] + p[1] / ptsIn.length], [0, 0]);
   const hullIn = simplify(hull(ptsIn).map(([x, z]) => [x + (x - cIn[0]) * .04, z + (z - cIn[1]) * .04]), 7);
   const crownIn = yF + 7.5;
+  if (f._hoek) { f._hoek.push(...hullIn); if (f.outer.length) { const po = [...f.outer, ...f.inner].map(i => [w.cx(i), w.cz(i)]); f._hoek.push(...simplify(hull(po).map(([x, z]) => [x + (x - cIn[0]) * .03, z + (z - cIn[1]) * .03]), 9)); } }
   hullIn.forEach((A, k) => { const B = hullIn[(k + 1) % hullIn.length]; wall(A, B, crownIn, 2.4, [3, 99], false); });
-  hullIn.forEach(([x, z], k) => squareTower(x, z, 5, crownIn + 2.6, Math.atan2(z - cIn[1], x - cIn[0]), [k % 2 ? 6 : 3, 99]));
+  // rechthoekige en ronde torens wisselen af (Thomas 22 dec): de oudste hoektorens hoekig, latere versterkingen rond
+  hullIn.forEach(([x, z], k) => (k % 3 === 1 ? roundTower(x, z, 3.2, crownIn + 2.6, [6, 99]) : squareTower(x, z, 5, crownIn + 2.6, Math.atan2(z - cIn[1], x - cIn[0]), [k % 2 ? 6 : 3, 99])));
   // buitenring (gen 10, ronde torens en talus, zoals Krak) – lager dan de binnenring
   let hullOutG = null, crownOutG = 0;
   if (f.outer.length) {
@@ -2512,7 +2521,7 @@ export function buildFort(w, terr, R) {
     const hullOut = simplify(hull(ptsOut).map(([x, z]) => [x + (x - cIn[0]) * .03, z + (z - cIn[1]) * .03]), 9);
     const crownOut = groundY(f.Lf - 2) + 5.2;
     hullOut.forEach((A, k) => { const B = hullOut[(k + 1) % hullOut.length]; wall(A, B, crownOut, 2.1, [10, 99], true); });
-    hullOut.forEach(([x, z]) => roundTower(x, z, 3.1, crownOut + 2.4, [10, 99]));
+    hullOut.forEach(([x, z], k) => (k % 2 ? squareTower(x, z, 4.6, crownOut + 2.4, Math.atan2(z - cIn[1], x - cIn[0]), [10, 99]) : roundTower(x, z, 3.1, crownOut + 2.4, [10, 99])));
     hullOutG = hullOut; crownOutG = crownOut;
     // poortgebouw aan de kant van het dorp
     if (f.gate >= 0) {
@@ -2563,24 +2572,57 @@ export function buildFort(w, terr, R) {
   const walkLoop = (hl, y) => { const pts = []; for (const [x, z] of hl) pts.push([x + (cIn[0] - x) * .05, y, z + (cIn[1] - z) * .05]); pts.push(pts[0]); return pts; };
   const walks = { in: walkLoop(hullIn, crownIn), out: hullOutG ? walkLoop(hullOutG, crownOutG) : null };
   if (f.vervallen) {
-    // puin aan de voet van de muren: blokken en gruis waar het meest afbrak; de vlakken van het hof liggen vol stenen
-    const rg = geo, rc = stone.clone().multiplyScalar(.85); let k = 0;
-    for (const c of [...f.inner, ...f.outer]) { const x0 = w.cx(c), z0 = w.cz(c);
-      for (let q = 0; q < 3; q++) { const hq = Math.sin((c * 3 + q) * 91.7) * 43758.5; const r1 = hq - Math.floor(hq), r2 = (r1 * 7.31) % 1, r3 = (r1 * 13.7) % 1;
-        const x = x0 + (r1 - .5) * 2.6, z = z0 + (r2 - .5) * 2.6, y = sample(x, z), s2 = .25 + r3 * .45;
-        rg.prism(Array.from({ length: 5 }, (_, v) => [x + Math.cos(v * 1.26 + r1 * 6) * s2, z + Math.sin(v * 1.26 + r1 * 6) * s2 * .8]), y - .1, y + s2 * .7, rc.clone().multiplyScalar(.9 + r2 * .15), M.ROTSTOP, [0, 99], { tag: tagF }); k++; } }
-    const tx0 = w.cx(f.top), tz0 = w.cz(f.top), ad = (p, q) => { let d = Math.abs(p - q) % 6.2832; return d > 3.1416 ? 6.2832 - d : d; };
     // voor elke bres: een puinwaaier naar buiten en grote, gekantelde stukken muur die nog in verband liggen (zoals na een aardbeving)
     const kantel = (cx, cy, cz, sx, sy, sz, yaw, rx, rz, col, m) => { const c1 = Math.cos(yaw), s1 = Math.sin(yaw), cxr = Math.cos(rx), sxr = Math.sin(rx), czr = Math.cos(rz), szr = Math.sin(rz);
       const T = (u, v, q) => { const X = u * czr - v * szr, Y = u * szr + v * czr, Y2 = Y * cxr - q * sxr, Z2 = Y * sxr + q * cxr; return [cx + X * c1 - Z2 * s1, cy + Y2, cz + X * s1 + Z2 * c1]; };
       const hx = sx / 2, hy = sy / 2, hz = sz / 2, P8 = [T(-hx, -hy, -hz), T(hx, -hy, -hz), T(hx, -hy, hz), T(-hx, -hy, hz), T(-hx, hy, -hz), T(hx, hy, -hz), T(hx, hy, hz), T(-hx, hy, hz)];
-      const ref = rg.ref; rg.ref = [cx, cy, cz]; for (const [a1, b1, c2, d1] of [[0, 1, 2, 3], [4, 7, 6, 5], [0, 4, 5, 1], [1, 5, 6, 2], [2, 6, 7, 3], [3, 7, 4, 0]]) rg.quad(P8[a1], P8[b1], P8[c2], P8[d1], col, m, [0, 99], col, -99, tagF); rg.ref = ref; };
+      const ref = geo.ref; geo.ref = [cx, cy, cz]; for (const [a1, b1, c2, d1] of [[0, 1, 2, 3], [4, 7, 6, 5], [0, 4, 5, 1], [1, 5, 6, 2], [2, 6, 7, 3], [3, 7, 4, 0]]) geo.quad(P8[a1], P8[b1], P8[c2], P8[d1], col, m, [0, 99], col, -99, tagF); geo.ref = ref; };
+    const breuk = f._breuk, vh = f._vh; geo.tri = f._tri0;   // vanaf hier geen afknotten meer: puin en planten liggen op en tegen de stompen
+    // puin (vervalsimulatie): wat afbrak ligt niet als losse platen over het hof, maar als een doorlopende puinkegel tegen de voet,
+    // onder ~35°, hoger waar meer muur verloren ging; ongeveer twee derde naar buiten. De helft is al lang weggehaald als bouwsteen.
+    // Op de kegel groeit ruigte (brandnetel, malva, vlier: stikstofrijk puin), op de muren kapper en vijg in de voegen, in het
+    // hof een paar vijgen en wat losse blokken. Dennen en eiken blijven buiten de muren.
+    const rg = geo, rc = stone.clone().multiplyScalar(.85), aardeC = new THREE.Color('#8f7d5e'), ruigC = new THREE.Color('#5f6b3a'), vijgC = new THREE.Color('#4f5e2e'), kapC = new THREE.Color('#7d8a62');
+    const hR2 = (k) => { const t = Math.sin(k * 91.7 + f.top * .13) * 43758.5453; return t - Math.floor(t); };
+    const tx0b = w.cx(f.top), tz0b = w.cz(f.top);
+    // bosje: een afgeplatte twintigvlakbol met zachte normalen (geen piramide), twee of drie samen
+    const ICO = (() => { const g = new THREE.IcosahedronGeometry(1, 1).toNonIndexed(); return g.attributes.position.array; })();
+    const bosje = (x, y, z, r, ry, col) => { const ref = rg.ref; rg.ref = [x, y, z];
+      for (let k = 0; k < ICO.length; k += 9) { const V = q => [x + ICO[k + q] * r, y + ICO[k + q + 1] * ry, z + ICO[k + q + 2] * r * .9];
+        rg.tri(V(0), V(3), V(6), col.clone().multiplyScalar(.9 + ((k / 9) % 5) * .04), M.LOOF, [0, 99], undefined, -99, tagF); } rg.ref = ref; };
+    const kegels = [[hullIn, crownIn, 2.4], ...(hullOutG ? [[hullOutG, crownOutG, 2.1]] : [])];
+    let nk = 0;
+    for (const [hl, cr, dik] of kegels) hl.forEach((A, k) => { const B = hl[(k + 1) % hl.length], L = Math.hypot(B[0] - A[0], B[1] - A[1]), ux = (B[0] - A[0]) / L, uz = (B[1] - A[1]) / L;
+      let nx = -uz, nz = ux; if ((A[0] + B[0]) / 2 * 0 + ((A[0] + B[0]) / 2 - cIn[0]) * nx + ((A[1] + B[1]) / 2 - cIn[1]) * nz < 0) { nx = -nx; nz = -nz; }   // n wijst naar buiten
+      const n = Math.max(2, Math.ceil(L / 1.4));
+      for (const zij of [1, -1]) {   // buiten (1) en binnen (-1)
+        const prof = []; for (let q = 0; q <= n; q++) { const t = q / n, x = A[0] + (B[0] - A[0]) * t, z = A[1] + (B[1] - A[1]) * t;
+          const verloren = Math.max(0, cr - breuk(x, z)), v = vh(x * .6 + 5, z * .6);
+          const staat = breuk(x, z) - sample(x, z), hk = Math.min(1.9, .3 + staat * .4, Math.max(.25, Math.sqrt(2 * (zij > 0 ? .62 : .38) * .35 * verloren * dik * .7))) * (.85 + v * .3) * (q === 0 || q === n ? .8 : 1);   // de kegel komt nooit tot de breuk: de helft van het puin is weggehaald
+          const o = dik / 2 - .05, lp = hk / .7 * (zij > 0 ? 1.15 : .95), pt = (d, hh) => { const px = x + nx * zij * (o + d), pz = z + nz * zij * (o + d); return [px, sample(px, pz) + hh, pz]; };
+          prof.push([pt(0, hk), pt(lp * .42, hk * .55), pt(lp, -.05)]); }
+        for (let q = 0; q < n; q++) { const P0 = prof[q], P1 = prof[q + 1], mx = (P0[0][0] + P1[0][0]) / 2, mz = (P0[0][2] + P1[0][2]) / 2, ref = rg.ref; rg.ref = [mx, sample(mx, mz) - 6, mz];
+          const v = vh(mx * 2.3, mz * 2.3), boven = rc.clone().lerp(aardeC, .35 + v * .2), onder = aardeC.clone().lerp(ruigC, .35 + v * .35);
+          rg.quad(P0[0], P1[0], P1[1], P0[1], boven, M.DROOG, [0, 99], boven, -99, tagF); rg.quad(P0[1], P1[1], P1[2], P0[2], onder, M.PHRY, [0, 99], onder, -99, tagF); rg.ref = ref;
+          // ruigte op de kegel, een blok dat nog in verband ligt
+          const r1 = hR2(nk++); if (r1 < .5) { const [bx, by, bz] = P0[1]; bosje(bx + ux * .7, by + .05, bz + uz * .7, .45 + r1 * .7, .5 + r1 * .6, ruigC.clone().lerp(vijgC, r1)); }
+          if (r1 > .82) { const [bx, by, bz] = P0[2]; kantel(bx - nx * zij * .4, by + .3, bz - nz * zij * .4, .7 + r1 * .6, .45, .5 + r1 * .4, Math.atan2(uz, ux) + r1 * 2, (r1 - .9) * 2, .2, stone.clone().multiplyScalar(.82), M.METSEL); }
+        } }
+      // kapper en vijg in de voegen van het muurvlak (meest op oost- en westvlakken, waar het vocht langer blijft), half hoog
+      for (let q = 0; q < Math.floor(L / 4); q++) { const r1 = hR2(nk++ * 3 + 1); if (r1 > .45 + Math.abs(nz) * .3) continue; const t = (q + .5) / Math.floor(L / 4), x = A[0] + (B[0] - A[0]) * t, z = A[1] + (B[1] - A[1]) * t, top = breuk(x, z), g0 = sample(x, z);
+        if (top - g0 < 2) continue; const yy = g0 + 1.2 + (top - g0 - 1.6) * hR2(nk * 5), zz = r1 < .15 ? 1 : -1;
+        bosje(x + nx * zz * (dik / 2 + .2), yy, z + nz * zz * (dik / 2 + .2), r1 < .2 ? .8 : .45, r1 < .2 ? .7 : .35, r1 < .2 ? vijgC : kapC); }
+    });
+    // het hof: enkele losse blokken en een paar vijgen; geen veld van stenen
+    for (const c of f.inner) { const r1 = hR2(c), x = w.cx(c) + (r1 - .5) * 2, z = w.cz(c) + (hR2(c + 7) - .5) * 2, y = sample(x, z);
+      if (r1 < .12) { bosje(x, y + .9, z, 1 + r1 * 4, .9 + r1 * 2, vijgC); bosje(x + .9, y + .5, z + .4, .7, .6, vijgC.clone().multiplyScalar(1.1)); } else if (r1 > .9) kantel(x, y + .2, z, .6 + r1 * .4, .4, .5, r1 * 5, .1, .15, rc.clone().multiplyScalar(.9), M.METSEL); }
+    const tx0 = w.cx(f.top), tz0 = w.cz(f.top), ad = (p, q) => { let d = Math.abs(p - q) % 6.2832; return d > 3.1416 ? 6.2832 - d : d; };
     const ringen = [hullIn, ...(hullOutG ? [hullOutG] : [])];
     for (const [ba, bw] of f.bressen || []) for (const hl of ringen) {
       // het muurpunt van deze ring in de richting van de bres
       let best = null, bd = 9; for (let q = 0; q < hl.length; q++) { const A = hl[q], B = hl[(q + 1) % hl.length]; for (let t = 0; t <= 1; t += .1) { const x = A[0] + (B[0] - A[0]) * t, z = A[1] + (B[1] - A[1]) * t, d = ad(Math.atan2(z - tz0, x - tx0), ba); if (d < bd) { bd = d; best = [x, z]; } } }
       if (!best || bd > bw) continue; const ox = Math.cos(ba), oz = Math.sin(ba);
-      for (let q = 0; q < 26; q++) { const hq = Math.sin((q + ba * 13) * 91.7) * 43758.5, r1 = hq - Math.floor(hq), r2 = (r1 * 7.31) % 1, r3 = (r1 * 13.7) % 1, d = 1 + r1 * 7, sp = (r2 - .5) * (3 + d * .8);
+      for (let q = 0; q < 12; q++) { const hq = Math.sin((q + ba * 13) * 91.7) * 43758.5, r1 = hq - Math.floor(hq), r2 = (r1 * 7.31) % 1, r3 = (r1 * 13.7) % 1, d = 1 + r1 * 7, sp = (r2 - .5) * (3 + d * .8);
         const x = best[0] + ox * d - oz * sp, z = best[1] + oz * d + ox * sp, y = sample(x, z), s2 = .3 + r3 * .55 * (1 - d / 10);
         rg.prism(Array.from({ length: 5 }, (_, v) => [x + Math.cos(v * 1.26 + r1 * 6) * s2, z + Math.sin(v * 1.26 + r1 * 6) * s2 * .8]), y - .1, y + s2 * .7, rc.clone().multiplyScalar(.86 + r2 * .15), M.ROTSTOP, [0, 99], { tag: tagF }); }
       for (let q = 0; q < 3; q++) { const r1 = (Math.sin((q + 1) * ba * 77.7) * 43758.5) % 1, u = Math.abs(r1), d = 2 + q * 1.8 + u * 1.5, sp = (u - .5) * 4, x = best[0] + ox * d - oz * sp, z = best[1] + oz * d + ox * sp;

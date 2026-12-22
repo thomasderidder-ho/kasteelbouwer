@@ -547,6 +547,12 @@ export function maakIngrepen({ THREE, V, wereld, scene, herbouwCellen, bomen, ge
       for (let k = 0; k < Math.round(30 * (1 - af)); k++) { const c = pts[Math.floor(hh(r0 + k * 7) * pts.length)], x = c[0] + (hh(k * 3) - .5) * 4, z = c[1] + (hh(k * 5) - .5) * 4, y = gy(x, z), sz = .2 + hh(k * 11) * .35;
         g.prism(Array.from({ length: 5 }, (_, q) => [x + Math.cos(q * 1.26 + k) * sz, z + Math.sin(q * 1.26 + k) * sz * .8]), y - .08, y + sz * .6, steen.clone().multiplyScalar(.8), M.ROTSTOP, [0, 99], {}); }
       for (let k = 0; k < 3; k++) { const c = pts[Math.floor(hh(r0 + k * 19) * pts.length)], x = c[0] + (hh(k * 23) - .5) * 3, z = c[1] + (hh(k * 29) - .5) * 3; blok(x, gy(x, z) + .3, z, 1.6 + hh(k) * .8, .7, 1.2, hh(k * 3) * 3, (hh(k * 7) - .5) * .9, (hh(k * 9) - .5) * .6, steen.clone().multiplyScalar(.85)); }
+    } else if (r.soort === 'toren' && (r.cel * 2654435761 >>> 0) % 2) {   // ronde uitkijktoren: een gespleten cilinder, de hoge flank aan de bergkant
+      const Rt = 2.6, nT = 16, steenT = steen;
+      for (let k = 0; k < nT; k++) { const th = (k + .5) / nT * 6.2832, d = Math.abs(((th - 1.2 + 9.42) % 6.2832) - 3.1416) / 3.1416, h = .5 + Math.pow(1 - d, 1.6) * 6.6 + hh(k) * .5, [x, z] = P(Math.cos(th) * Rt, Math.sin(th) * Rt);
+        if (k === 9 || k === 10) { g.box(x, z, gy(x, z) - .3, y0 + .3, 1.1, 1, a + th + Math.PI / 2, steenT.clone().multiplyScalar(.9), M.DROOG, [0, 99], { topCol: kern, topMat: M.DROOG }); continue; }   // de deur: tot op de drempel
+        g.box(x, z, gy(x, z) - .3, y0 + h, 1.12, 1, a + th + Math.PI / 2, steenT.clone().multiplyScalar(.9 + hh(k * 3) * .1), M.DROOG, [0, 99], { topCol: kern, topMat: M.DROOG }); }
+      puin(60, 5, 5, 4);
     } else if (r.soort === 'toren') {   // uitkijktoren: één hoek staat nog hoog, de rest is tot op een paar meter afgebroken
       const S2 = 2.3, hoek = [6.8, 3.6, 1.4, 2.2];
       for (let e = 0; e < 4; e++) { const c0 = [[-S2, -S2], [S2, -S2], [S2, S2], [-S2, S2]][e], c1 = [[-S2, -S2], [S2, -S2], [S2, S2], [-S2, S2]][(e + 1) % 4], h0 = hoek[e], h1 = hoek[(e + 1) % 4];
