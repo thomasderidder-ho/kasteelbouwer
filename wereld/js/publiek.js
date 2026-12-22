@@ -134,6 +134,7 @@ export function maakPubliek(H) {
 
   // ---------- per soort ----------
   function teken(g, p, ctx) {
+    if (p.soort === 'treffer' && !p._rh) p = { ...p, hoek: (p.hoek || 0) + Math.PI / 2, _rh: 1 };   // treffer: p.hoek = de richting waarin de voorkant kijkt (naar dal of water), zoals SP.uitzicht().hoek
     const S = p.soort, R = RNG(p.id * 7919 + 77), an = p.hoek || 0, ca = Math.cos(an), sa = Math.sin(an), mx = ctx.mx, mz = ctx.mz;
     const P0 = (u, w2) => [mx + u * ca - w2 * sa, mz + u * sa + w2 * ca], niv = Math.max(0, Math.min(3, p.niveau | 0)), r = k => hh(p.id * 53 + k * 11);
     // de vloer: op de hoogste grond onder de voetafdruk (nooit in de helling gezakt); de lage kant krijgt een sokkel of terras.
