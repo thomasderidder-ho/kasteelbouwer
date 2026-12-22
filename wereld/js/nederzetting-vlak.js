@@ -22,7 +22,7 @@ const opLijn = (L, t) => { if (t <= L[0][0]) return L[0][1]; for (let i = 1; i <
 function paneel(geo, s, tot = 1) {
   const { a, b, d } = s, l = Math.hypot(b[0] - a[0], b[1] - a[1]), f = [(b[0] - a[0]) / l, (b[1] - a[1]) / l], n = [-f[1], f[0]], { c, m } = K(s);
   const P = (t, k, y) => [a[0] + f[0] * t + n[0] * k * d / 2, y, a[1] + f[1] * t + n[1] * k * d / 2];
-  const ts = [...new Set([...s.onder.map(p => p[0]), ...s.boven.map(p => p[0]), ...s.gaten.flatMap(g => [g.t0, g.t1])].map(t => +Math.max(0, Math.min(l, t)).toFixed(4)))].sort((p, q) => p - q);
+  const ts = [...new Set([...s.onder.map(p => p[0]), ...s.boven.map(p => p[0]), ...s.gaten.flatMap(g => [g.t0, g.t1]), ...(s.traag && tot < 1 ? Array.from({ length: Math.floor(l / .55) }, (_, i) => (i + .5) * .55) : [])].map(t => +Math.max(0, Math.min(l, t)).toFixed(4)))].sort((p, q) => p - q);
   const strook = (t0, t1, y00, y01, y10, y11, kanten) => { // y0x onder, y1x boven
     const mid = P((t0 + t1) / 2, 0, (y00 + y11) / 2), ref = geo.ref; geo.ref = mid; const by = Math.min(y00, y01);
     for (const k of [-1, 1]) geo.quad(P(t0, k, y00), P(t1, k, y01), P(t1, k, y11), P(t0, k, y10), c, m, G, c, by);
@@ -31,7 +31,7 @@ function paneel(geo, s, tot = 1) {
     if (kanten.l) geo.quad(P(t0, -1, y00), P(t0, 1, y00), P(t0, 1, y10), P(t0, -1, y10), c, m, G, c, by);
     if (kanten.r) geo.quad(P(t1, -1, y01), P(t1, 1, y01), P(t1, 1, y11), P(t1, -1, y11), c, m, G, c, by); geo.ref = ref; };
   for (let i = 0; i + 1 < ts.length; i++) { const t0 = ts[i], t1 = ts[i + 1], tm = (t0 + t1) / 2; if (t1 - t0 < .002) continue;
-    let o0 = opLijn(s.onder, t0), o1 = opLijn(s.onder, t1), b0 = opLijn(s.boven, t0), b1 = opLijn(s.boven, t1); if (tot < 1) { b0 = lerp(o0, b0, tot); b1 = lerp(o1, b1, tot); }
+    let o0 = opLijn(s.onder, t0), o1 = opLijn(s.onder, t1), b0 = opLijn(s.boven, t0), b1 = opLijn(s.boven, t1); if (tot < 1) { b0 = lerp(o0, b0, tot); b1 = lerp(o1, b1, tot); if (s.traag) { const k = Math.round(Math.sin((a[0] + a[1] + tm) * 37.7) * 1.3) * .13; b0 = b1 = Math.max(o0, o1, Math.min(b0, b1) + k); } }   /* een muur in opbouw heeft een getrapte kruin, laag per laag */
     const gt = s.gaten.filter(g => g.t0 < tm && g.t1 > tm).sort((p, q) => p.y0 - q.y0), rij = []; let y0 = o0, y1 = o1;
     for (const g of gt) { if (g.y0 > Math.max(y0, y1) + .01) rij.push([y0, y1, Math.min(g.y0, b0), Math.min(g.y0, b1), 0]); y0 = y1 = g.y1; } if (y0 < b0 - .01 || y1 < b1 - .01) rij.push([y0, y1, b0, b1, 1]);
     for (const [p0, p1, q0, q1] of rij) strook(t0, t1, p0, p1, Math.max(p0, q0), Math.max(p1, q1), { b: 1, o: gt.length > 0, l: i === 0 || s.gaten.some(g => Math.abs(g.t1 - t0) < .003), r: i + 2 === ts.length || s.gaten.some(g => Math.abs(g.t0 - t1) < .003) }); }
@@ -103,4 +103,4 @@ function vel(geo, s) { const [A, B, C, D] = s.p, u = [0, 1, 2].map(k => C[k] - A
 function huid(geo, s) { const { c, m } = K(s), ref = geo.ref; geo.ref = s.ref; const data = geo.data; for (const [A, B, C, D, kleur] of s.q) { if (kleur && data) geo.data = { ...data, kleur }; geo.quad(A, B, C, D, c, m, G, c, s.ref[1]); } geo.data = data; geo.ref = ref; }
 export function vul(geo, lijst, kleurVan, stand = 99) { K = kleurVan;
   for (const s of lijst) { const v = stand - s.fase; if (v <= 0 || (v < 1 && s.t !== 'dak' && s.orde > v)) continue; if (s.dek && stand >= 5) continue;
-    if (s.t === 'balk') balk(geo, s); else if (s.t === 'paneel') paneel(geo, s, v < 1 ? Math.min(1, (v - s.orde) * 4 + .25) : 1); else if (s.t === 'vlak') vel(geo, s); else if (s.t === 'huid') huid(geo, s); else if (s.t === 'bult') bult(geo, s); else if (s.t === 'kruin') kruin(geo, s); else if (s.t === 'rol') { if (v >= .95) rol(geo, s); } else if (s.t === 'voet') voet(geo, s, v < 1 ? Math.min(1, v * 1.6) : 1); else if (s.t === 'opstand') opstand(geo, s, v < 1 ? Math.min(1, (v - s.orde) * 4 + .2) : 1); else if (s.t === 'dak') dak(geo, s, Math.min(1, v)); } }
+    if (s.t === 'balk') balk(geo, s); else if (s.t === 'paneel') paneel(geo, s, v < 1 ? s.traag ? (v - s.orde) / (1 - s.orde) : Math.min(1, (v - s.orde) * 4 + .25) : 1); else if (s.t === 'vlak') vel(geo, s); else if (s.t === 'huid') huid(geo, s); else if (s.t === 'bult') bult(geo, s); else if (s.t === 'kruin') kruin(geo, s); else if (s.t === 'rol') { if (v >= .95) rol(geo, s); } else if (s.t === 'voet') voet(geo, s, v < 1 ? Math.min(1, v * 1.6) : 1); else if (s.t === 'opstand') opstand(geo, s, v < 1 ? Math.min(1, (v - s.orde) * 4 + .2) : 1); else if (s.t === 'dak') dak(geo, s, Math.min(1, v)); } }
