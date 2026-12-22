@@ -2,12 +2,15 @@
    vlakken uit in vier groepen (massa, vloer, land, hout …), die de proefpagina of de wereld in een mesh zet. */
 import { MOD, VAK, S, LOOP } from './hellingdorp.js';
 
+import { gevels } from './hellingdorp-gevel.js';
+
 export const DIK = .36;                                             // dikte van borstwering en tuinmuur (m)
 export function maakVlakken() { const G = {}; return { G, vier(groep, A, B, C, D, o) { (G[groep] = G[groep] || []).push([A, B, C, D, o || null]); } }; }
 
 export function bouwVlakken(D, V = maakVlakken()) {
   const { nu, nv, punt } = D.plan, { niv, soort, vol, rand } = D, ix = (u, v) => v * nu + u, P = (u, v, y) => { const [x, z] = punt(u, v); return [x, y, z, u, v]; };
   const GR = s => s === S.DAK ? 'dak' : s === S.TUIN ? 'aarde' : 'vloer';
+  if (!D.openingen) gevels(D); const gaten = new Map(); for (const o of D.openingen) { const k = o.as + o.a; (gaten.get(k) || gaten.set(k, []).get(k)).push(o); }
   // bovenvlakken: rechthoeken binnen een vak van 8 × 8 modules, waar hoogte en eigenaar gelijk zijn
   const klaar = new Uint8Array(nu * nv);
   for (let v = 0; v < nv; v++) for (let u = 0; u < nu; u++) { const i = ix(u, v); if (klaar[i] || soort[i] === S.LAND) continue; const zelfde = j => !klaar[j] && soort[j] === soort[i] && niv[j] === niv[i] && vol[j] === vol[i];
@@ -26,11 +29,19 @@ export function bouwVlakken(D, V = maakVlakken()) {
     for (let a = 1; a < A; a++) { let st = -1, w0 = null; for (let b = 0; b <= B; b++) { const i = b < B ? (vert ? ix(a, b) : ix(b, a)) : -1, w = i < 0 ? null : wand(i, vert ? i - 1 : i - nu);
       const y0L = w && (soort[w.lo] === S.LAND); if (w0 && (!w || w.land || w.sleutel !== w0.sleutel || b % VAK === 0)) { vlak(a, st, b, w0, vert); w0 = null; } if (w && !w0) { w0 = w; st = b; } } } };
   const vlak = (a, b0, b1, w, vert) => { const Q = (b, y) => vert ? P(a, b, y) : P(b, a, y), om = vert ? w.kant > 0 : w.kant < 0; const T = w.land ? b => Math.max(w.y0 + .05, (vert ? hp(a, b) : hp(b, a)) + .22) : () => w.y1;
+    // een gevel met openingen: de muur wordt rond elk gat verdeeld in stroken
+    const gat = w.land ? null : (gaten.get((vert ? 'u' : 'v') + a) || []).filter(o => o.b0 < b1 && o.b1 > b0 && o.y0 < w.y1 && o.y1 > w.y0 && o.kant === w.kant);
+    if (gat?.length) { const info = { h: D.huis[w.hi], vol: vol[w.hi] }, X = [...new Set([b0, b1, ...gat.flatMap(o => [Math.max(b0, o.b0), Math.min(b1, o.b1)])])].sort((x, y) => x - y);
+      for (let q = 0; q + 1 < X.length; q++) { const x0 = X[q], x1 = X[q + 1]; if (x1 - x0 < 1e-4) continue; let y = w.y0; for (const o of [...gat.filter(o2 => o2.b0 < x1 - 1e-4 && o2.b1 > x0 + 1e-4).sort((m, n) => m.y0 - n.y0), { y0: w.y1, y1: w.y1 }]) { const t = Math.min(o.y0, w.y1); if (t - y > .005) { const f = [Q(x0, y), Q(x1, y), Q(x1, t), Q(x0, t)]; if (!om) f.reverse(); V.vier('massa', ...f, info); } y = Math.max(y, o.y1); } } return; }
     const p = [Q(b0, w.y0), Q(b1, w.y0), Q(b1, T(b1)), Q(b0, T(b0))]; if (!om) p.reverse();
     if (w.land) { const e = w.kant * .7, R2 = (b, y) => vert ? P(a + e, b, y) : P(b, a + e, y), k = [Q(b0, T(b0)), Q(b1, T(b1)), R2(b1, T(b1)), R2(b0, T(b0))], m = [R2(b0, T(b0)), R2(b1, T(b1)), R2(b1, T(b1) - .6), R2(b0, T(b0) - .6)]; if (!om) { k.reverse(); m.reverse(); } V.vier('keermuur', ...k); V.vier('keermuur', ...m); }
     V.vier(soort[w.hi] === S.LAND || soort[w.hi] === S.TUIN ? 'keermuur' : 'massa', ...p, { h: soort[w.hi] === S.LAND ? D.huis[w.lo] : D.huis[w.hi], vol: vol[w.hi], a, b0, b1, vert, y0: niv[w.lo], y1: w.y1 }); };
   strook(true); strook(false);
   randVlakken(D, V, P);
+  // de dag van elke opening: 25 cm diep in de muur, met een blad erachter
+  for (const o of D.openingen) { const vert = o.as === 'u', d = .25 / MOD, p = (b, in2, y) => { const c = o.a + in2 * o.kant; return vert ? P(c, b, y) : P(b, c, y); }, om = vert ? o.kant > 0 : o.kant < 0, h = { h: o.huis, opening: o.soort }, f = (g, ...q) => { if (!om) q.reverse(); V.vier(g, ...q, h); };
+    f('massa', p(o.b0, 0, o.y0), p(o.b0, d, o.y0), p(o.b0, d, o.y1), p(o.b0, 0, o.y1)); f('massa', p(o.b1, d, o.y0), p(o.b1, 0, o.y0), p(o.b1, 0, o.y1), p(o.b1, d, o.y1)); f('massa', p(o.b0, d, o.y1), p(o.b1, d, o.y1), p(o.b1, 0, o.y1), p(o.b0, 0, o.y1)); f('massa', p(o.b0, 0, o.y0), p(o.b1, 0, o.y0), p(o.b1, d, o.y0), p(o.b0, d, o.y0));
+    f(o.soort === 'deur' ? 'hout' : 'donker', p(o.b0, d, o.y0), p(o.b1, d, o.y0), p(o.b1, d, o.y1), p(o.b0, d, o.y1)); }
   for (const p of D.poorten) { const i = ix(p.u0, p.v), kant = D.rand.kv[ix(p.u0 - 1, p.v)] || 1, a = p.v, b = p.v + kant * DIK / MOD; doos(V, P, p.u0 - .02, p.u1 + .02, Math.min(a, b), Math.max(a, b), p.y + 2.02, p.y + 2.35, 'massa', { h: p.huis }); }
   return V.G;
 }
