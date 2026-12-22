@@ -729,6 +729,19 @@ function verwerk(gebeurt) {
   }
 }
 /* een nieuw van de zes seizoenen: even stil, zeggen wat er nu te doen is, en dan plannen */
+/* vogels (wereld B.vogels): stoppel op gedorste akkers in Oogsttijd en Droge tijd (één plek per veld), fruit in rijpe boomgaarden en gevelvijgen in hun oogstmaanden.
+   Opslag (graanschuur, pakhuis, dorsvloer) doet de wereld zelf. */
+const FRUIT_ZESDE = { 0: [5, 0], 1: [1], 3: [4, 5] };   // eco-oogstkwartier van de soort → zesden met rijp fruit
+function vogelsZet(s, k = KL.zesde(KL.jdag(s))) {
+  if (!B.vogels?.zet) return; const lijst = [];
+  if (k === 4 || k === 5) { const gezien = new Set(); for (const [i, u] of s.cellen) { if (u !== 'akker' || gezien.has(i) || lijst.length >= 8) continue;
+    const veld = [i], q = [i]; gezien.add(i); while (q.length) { const c = q.pop(); for (const j of W.nb[c]) if (!gezien.has(j) && s.cellen.get(j) === 'akker') { gezien.add(j); veld.push(j); q.push(j); } }
+    lijst.push({ cel: veld[veld.length >> 1], soort: 'stoppel', n: Math.min(14, 4 + veld.length) }); } }
+  let f = 0; for (const [i, u] of s.cellen) { const G2 = GA.GAARD[u]; if (!G2 || f >= 6 || !(FRUIT_ZESDE[G2.oogst] || []).includes(k) || !GA.stand(s, i).f) continue; lijst.push({ cel: i, soort: 'fruit', kruin: true }); f++; }
+  if (k === 4 || k === 5) for (const [c, j] of Object.entries(s.vijgen || {})) { if (f >= 9) break; if (s.jaar - j >= 3) { lijst.push({ cel: +c, soort: 'fruit', kruin: true, n: 3 }); f++; } }
+  B.vogels.zet(lijst); return lijst;
+}
+window.KS.vogels = k => vogelsZet(G.s, k);
 function zesdeBegin(k) {
   const s = G.s, Z = KL.ZES[k];
   G.loopt = false; G.ritme = G.s.ritme = 'voorbereiden'; for (const pr of s.projecten) delete pr.later; tekenWerven(s); speelKnop();
@@ -736,6 +749,7 @@ function zesdeBegin(k) {
   if (k === 4 && G.bootTerug) { G.bootTerug = false; BOOT?.zet({ fase: 'vertrekt' }); }
   if (k === 4 && !BOOT && schip.visible && G.schip.t >= 1 && !G.schip.verdwijn) { zetSchip(ankerplaats, zeeVoor(landing, 40), 30); G.schip.verdwijn = true; }
   if (!s.handel && G.kramen?.length) zetKramen(s);
+  vogelsZet(s, k);
   { let n = 0; for (const i of LAND) n += G.ontdekt[i] < 2; s.onbekend = n / LAND.length; }
   { const qa = QS.aanbod(s, { alleenAltijd: true }); if (qa && !G.queesteKaart) setTimeout(() => toonQueeste(qa), 2500); }
   burchtKijk();
@@ -1070,7 +1084,7 @@ function herstelSpel(o) {
   if (!wereldTerug) I?.jaar?.(s.jaar);
   startSeizoen(); G.vrij = g.vrij; for (let d = 1; d <= g.dag; d++) zetDagWeer(d); G.dag = g.dag; zetJaartijd(G.dag, true);
   for (const b of s.bossen || []) try { B.bos?.zet?.(b.id, b.cellen); } catch {}
-  zetKramen(s);
+  zetKramen(s); vogelsZet(s);
   versier(s);
   gaardZicht.clear(); gaardBeeldJaar(s, true);
   G.burchtGemeld = s.burcht?.fase === 'open'; burchtWerk();
