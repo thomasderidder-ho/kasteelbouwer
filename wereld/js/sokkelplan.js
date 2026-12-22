@@ -36,6 +36,8 @@ export const soortVan = id => String(id).replace(/[-\d]+/, '');
 function stap(st, id, s) { const v = st.uitv?.[id]; if (v != null) return v; const k = soortVan(id), n = +String(id).replace(/[^\d-]/g, '') || 0, r = kans(n * 5.3 + 2); return k === 'brug' ? (s >= .3) + (s >= .72) + (s >= .84) : k === 'plein' ? +(s >= .56) : k === 'as' ? +(s >= .66) : k === 'pad' ? +(s >= .88 + .1 * r) : k === 'trap' ? +(s >= .36 + .4 * r) : k === 'erf' ? +(s >= .12 + .62 * r) : 0; }
 export const STEEN = { 1: 0, 2: .2, 3: .55 };
 
+import { plekken } from './sokkelwerf.js';
+
 export function maakSokkelplan({ hoogte: ruw, midden = PLEK, zaad = 1 }) {
   /* ---------- het proefterrein: een steile helling, een rivier aan de voet en een kloof waar een beek naar beneden komt ----------
      De hoogtekaart van het eiland is de basis. De helling is onderaan steiler gemaakt; rivier en kloof zijn erin uitgesneden. */
@@ -174,7 +176,7 @@ export function maakSokkelplan({ hoogte: ruw, midden = PLEK, zaad = 1 }) {
   /* ---------- de voet in de wereld, voor de houtbouw ---------- */
   function inWereld(D, g) { const P = D.plan, m = (u, v) => P.punt(u, v), c = m(g.u0 + g.du / 2, g.v0 + g.dv / 2), a = m(g.u0, g.v0 + g.dv / 2), b = m(g.u0 + g.du, g.v0 + g.dv / 2), h = Math.atan2(b[1] - a[1], b[0] - a[0]), hoek = g.kant === 'v0' ? h : g.kant === 'u0' ? h - Math.PI / 2 : h + Math.PI / 2;
     return { id: g.id, erf: g.erf, soort: g.soort, x: c[0], z: c[1], hoek, L: g.l * MOD, B: g.b * MOD, vloer: g.vloer, boven: P.g(g.u0 + g.du / 2, g.v0 + g.dv + 2), peil: g.vloer - VOET, deur: g.deur, vakken: g.vakken, schouw: g.schouw, fase: g.fase, rang: g.rang, omzet: g.omzet, deel: g.deel, aanbouw: { ...g.aanbouw }, zaad: g.id * 17 + zaad }; }
-  function wereld(st, o) { const D = raster(st, o), P = D.plan, rond = e => { const H = [[e.u0, e.v0], [e.u1, e.v0], [e.u1, e.v1], [e.u0, e.v1]]; return H.flatMap((a, i) => { const b = H[(i + 1) % 4], n = Math.max(1, Math.ceil((Math.abs(b[0] - a[0]) + Math.abs(b[1] - a[1])) / 3)); return Array.from({ length: n }, (_, k) => P.punt(a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n)); }); }; /* de rand van een erf volgt de bocht van de helling */ return { fase: o.fase || 3, zaad, voeten: D.voeten.map(g => inWereld(D, g)), erven: D.erven.map(e => ({ id: e.id, pts: rond(e), y: e.y, poort: P.punt(e.poort.u + 1, e.poort.v), hoofd: e.hoofd, voeten: e.voeten })), plein: D.pleinR && { pts: rond(D.pleinR), y: D.pleinR.y } }; }
+  function wereld(st, o) { const D = raster(st, o), P = D.plan, rond = e => { const H = [[e.u0, e.v0], [e.u1, e.v0], [e.u1, e.v1], [e.u0, e.v1]]; return H.flatMap((a, i) => { const b = H[(i + 1) % 4], n = Math.max(1, Math.ceil((Math.abs(b[0] - a[0]) + Math.abs(b[1] - a[1])) / 3)); return Array.from({ length: n }, (_, k) => P.punt(a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n)); }); }; /* de rand van een erf volgt de bocht van de helling */ return { fase: o.fase || 3, zaad, voeten: D.voeten.map(g => inWereld(D, g)), erven: D.erven.map(e => ({ id: e.id, pts: rond(e), straat: o.bouw && D.voeten.some(g => g.id === o.bouw.id && g.erf === e.id) ? plekken(D, e.poort.u, e.poort.v, 3, { straal: 20 }) : null, y: e.y, poort: P.punt(e.poort.u + 1, e.poort.v), hoofd: e.hoofd, voeten: e.voeten })), plein: D.pleinR && { pts: rond(D.pleinR), y: D.pleinR.y } }; }
 
   /* ---------- bewerken: altijd op de sokkel, dus voor hout en steen tegelijk ---------- */
   const raakt = (a, b, m) => a[0] < b[1] + m && a[1] > b[0] - m && a[2] < b[3] + m && a[3] > b[2] - m;
