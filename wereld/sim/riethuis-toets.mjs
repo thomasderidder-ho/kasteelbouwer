@@ -1,0 +1,7 @@
+// node wereld/sim/riethuis-toets.mjs : alle voetmaten uit het sokkelplan × aanbouw × ombouw × ruïne (niet de afgevallen vergelijkingsvorm A)
+import { VORM, matenVan } from '../js/riethuis.js'; import { toetsHuis } from '../js/riethuis-toets.js';
+let n = 0, f = 0; const tel = {}; const doe = (naam, m, x = {}) => { const g = { id: 1, x: 3, z: -7, hoek: (n % 7) * .4, zaad: n + 1, vloer: 4, berg: 2.85, m, ...x }; n++; for (const q of toetsHuis(g, { peil: 3.75 })) { f++; const k = naam + ' | ' + q.replace(/-?\d+\.\d+/g, '#'); (tel[k] ||= [0, q])[0]++; } };
+for (const k in VORM) if (k !== 'A') doe('basis ' + k, VORM[k]);
+for (const [soort, Ls, Bs] of [['hut', [4.5, 5, 5.5, 6], [3, 3.5, 4]], ['huis', [7.5, 8, 8.5], [3, 3.5]]]) for (const L of Ls) for (const B of Bs) for (const travee of [0, 1]) for (const loggia of [0, 1]) for (const opslag of [0, 1]) for (const omzet of [0, .5, 1]) for (const ruine of [null, { links: 2, rechts: 1.5 }]) doe(`${soort}${travee ? ' travee' : ''}${loggia ? ' galerij' : ''}${opslag ? ' opslag' : ''} omzet ${omzet}${ruine ? ' ruïne' : ''}`, matenVan({ soort, L, B, aanbouw: { travee, loggia, opslag } }), { omzet, ruine });
+for (const L of [3, 3.5, 4, 5]) for (const tegenMuur of [true, false]) doe('bij ' + tegenMuur, matenVan({ soort: 'bij', L, B: 2.5, tegenMuur }));
+for (const k of Object.entries(tel).sort((a, b) => b[1][0] - a[1][0]).slice(0, +process.argv[2] || 25)) console.log(k[1][0], k[0], '→', k[1][1]); console.log({ gebouwen: n, fouten: f }); process.exitCode = f ? 1 : 0;
