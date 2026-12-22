@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Kasteelbouwer: bouwmatrix</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Alegreya+SC:wght@500;700&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root { --bg: #f4efe4; --ink: #2f2a22; --mut: #7a705f; --lijn: #d9cfbc; --ok: #5f7d3a; --nad: #b07a2a; --uit: #a8a092; }
+  * { box-sizing: border-box; } body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.45 'Alegreya Sans', system-ui, sans-serif; }
+  main { max-width: 1080px; margin: 0 auto; padding: 24px 18px 60px; }
+  h1 { font: 700 28px 'Alegreya SC', serif; margin: 0 0 4px; } h2 { font: 700 19px 'Alegreya SC', serif; margin: 26px 0 8px; }
+  p.uitleg { color: var(--mut); max-width: 760px; margin: 4px 0 14px; }
+  .paneel { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 8px 22px; background: #fbf8f1; border: 1px solid var(--lijn); border-radius: 10px; padding: 14px 16px; }
+  label { display: flex; align-items: center; gap: 8px; font-size: 15px; } label input[type=range] { flex: 1; } label output { width: 34px; text-align: right; color: var(--mut); font-variant-numeric: tabular-nums; }
+  .voorbeelden { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 0; } .voorbeelden button { font: inherit; font-size: 14px; border: 1px solid var(--lijn); background: #fff; border-radius: 16px; padding: 3px 12px; cursor: pointer; }
+  .delen { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+  .deel { background: #fff; border: 1px solid var(--lijn); border-radius: 10px; padding: 10px 12px; }
+  .deel h3 { margin: 0 0 6px; font: 700 16px 'Alegreya SC', serif; }
+  .opt { padding: 6px 8px; border-radius: 6px; margin: 3px 0; cursor: pointer; border-left: 4px solid transparent; }
+  .opt.logisch { border-color: var(--ok); } .opt.nadeel { border-color: var(--nad); } .opt.uit { border-color: var(--uit); color: var(--uit); cursor: default; }
+  .opt.gekozen { background: #efe7d6; } .opt b { font-weight: 500; } .opt small { display: block; color: var(--mut); font-size: 13px; } .opt.uit small { color: var(--uit); }
+  table { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid var(--lijn); border-radius: 10px; overflow: hidden; font-size: 15px; }
+  th, td { text-align: left; padding: 6px 10px; border-bottom: 1px solid #eee6d6; vertical-align: top; } th { font-weight: 500; color: var(--mut); background: #fbf8f1; }
+  td.sc { font-variant-numeric: tabular-nums; width: 56px; } td .nad { color: var(--nad); font-size: 13px; }
+  .leg { display: flex; gap: 16px; font-size: 14px; color: var(--mut); margin: 6px 0; } .leg span::before { content: ''; display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+  .leg .l::before { background: var(--ok); } .leg .n::before { background: var(--nad); } .leg .u::before { background: var(--uit); }
+</style></head>
+<body><main>
+<h1>Bouwmatrix</h1>
+<p class="uitleg">Welke bouwwijze past bij welke plek en kennis. Het dorp kiest om de vijf jaar, of bij een bepalende gebeurtenis (een ontdekking, een nieuwe grondstof via de handel, een ramp). De dorpsraad stelt voor en geeft advies; je kiest binnen wat logisch is. Zet de plek en de kennis, en klik daarna een optie aan: de volgende bouwdelen passen zich aan je keuze aan.</p>
+<div class="paneel" id="ctx"></div>
+<div class="voorbeelden" id="vb"></div>
+<h2>Kennis</h2>
+<div class="paneel" id="kent"></div>
+<h2>Bouwdelen</h2>
+<div class="leg"><span class="l">logisch</span><span class="n">kan, met een nadeel</span><span class="u">uitgesloten</span></div>
+<div class="delen" id="delen"></div>
+<h2>Beste combinaties</h2>
+<p class="uitleg">Alle combinaties die kunnen, gerangschikt. Bovenaan staat wat de raad zou aanraden. Een nadeel sluit een keuze niet uit, maar kost iets.</p>
+<table><thead><tr><th>Muur</th><th>Dak</th><th>Afwerking</th><th>Schikking</th><th>Score</th></tr></thead><tbody id="comb"></tbody></table>
+</main>
+<script type="module">
+import { BOUWDELEN, opties, combinaties } from './js/bouwmatrix.js';
+const CTX = [['helling', 'Helling van de bouwgrond'], ['hout', 'Hout'], ['steen', 'Bouwsteen'], ['kalk', 'Kalksteen'], ['riet', 'Riet'], ['klei', 'Klei'], ['lei', 'Leisteen'], ['leem', 'Leem'], ['wind', 'Wind']];
+const KENT = [['kalk', 'Kalk branden'], ['zadeldak', 'Zadeldak'], ['pannen', 'Pannen bakken'], ['gewelf', 'Gewelf'], ['pigment', 'Pigment (oker)']];
+const VB = { 'Steil, kaal, kalk': { helling: .6, hout: .1, steen: .7, kalk: .7, riet: .1, klei: .3, lei: 0, leem: .3, wind: .7 }, 'Delta met riet': { helling: .05, hout: .3, steen: .15, kalk: .2, riet: .8, klei: .7, lei: 0, leem: .8, wind: .3 },
+  'Bosrijk dal': { helling: .3, hout: .8, steen: .4, kalk: .3, riet: .3, klei: .3, lei: 0, leem: .5, wind: .3 }, 'Leisteenberg': { helling: .5, hout: .4, steen: .8, kalk: .2, riet: .1, klei: .3, lei: .7, leem: .3, wind: .6 }, 'Winderige vlakte': { helling: .1, hout: .2, steen: .6, kalk: .4, riet: .4, klei: .4, lei: 0, leem: .6, wind: .85 } };
+const NAAM = {}; for (const d in BOUWDELEN) for (const o of BOUWDELEN[d]) NAAM[o.id] = o.naam;
+const c = { ...VB['Steil, kaal, kalk'] }, K = new Set(['kalk', 'gewelf']); let keuze = {};
+const $ = id => document.getElementById(id);
+$('ctx').innerHTML = CTX.map(([k, n]) => `<label>${n}<input type="range" min="0" max="1" step=".05" id="c-${k}"><output id="o-${k}"></output></label>`).join('');
+$('kent').innerHTML = KENT.map(([k, n]) => `<label><input type="checkbox" id="k-${k}">${n}</label>`).join('');
+$('vb').innerHTML = Object.keys(VB).map(n => `<button>${n}</button>`).join('');
+$('vb').onclick = e => { if (e.target.tagName !== 'BUTTON') return; Object.assign(c, VB[e.target.textContent]); keuze = {}; zet(); };
+for (const [k] of CTX) $('c-' + k).oninput = e => { c[k] = +e.target.value; teken(); };
+for (const [k] of KENT) $('k-' + k).onchange = e => { e.target.checked ? K.add(k) : K.delete(k); teken(); };
+function zet() { for (const [k] of CTX) $('c-' + k).value = c[k]; for (const [k] of KENT) $('k-' + k).checked = K.has(k); teken(); }
+function teken() {
+  for (const [k] of CTX) $('o-' + k).textContent = (+c[k]).toFixed(2);
+  const kent = [...K], volg = ['muur', 'dak', 'afwerking', 'schikking'], titel = { muur: 'Muur', dak: 'Dak', afwerking: 'Afwerking', schikking: 'Schikking' };
+  // een keuze die door een eerdere keuze onmogelijk werd, vervalt
+  for (const d of volg) { const op = opties(c, kent, keuze)[d]; if (keuze[d] && op.find(o => o.id === keuze[d])?.status === 'uit') delete keuze[d]; }
+  const O = opties(c, kent, keuze);
+  $('delen').innerHTML = volg.map(d => `<div class="deel"><h3>${titel[d]}</h3>${O[d].map(o => `<div class="opt ${o.status}${keuze[d] === o.id ? ' gekozen' : ''}" data-d="${d}" data-id="${o.id}"><b>${o.naam}</b><small>${o.reden}</small></div>`).join('')}</div>`).join('');
+  const cs = combinaties(c, kent).filter(x => volg.every(d => !keuze[d] || x.keuze[d] === keuze[d])).slice(0, 12);
+  $('comb').innerHTML = cs.length ? cs.map(x => `<tr>${volg.map(d => `<td>${NAAM[x.keuze[d]]}</td>`).join('')}<td class="sc">${(x.score * 100).toFixed(0)}${x.nadelen.length ? `<div class="nad">${x.nadelen.length} nadeel</div>` : ''}</td></tr>`).join('') : '<tr><td colspan="5">Geen combinatie mogelijk met deze plek en kennis.</td></tr>';
+}
+$('delen').onclick = e => { const o = e.target.closest('.opt'); if (!o || o.classList.contains('uit')) return; const d = o.dataset.d; keuze[d] = keuze[d] === o.dataset.id ? undefined : o.dataset.id; if (!keuze[d]) delete keuze[d]; teken(); };
+zet();
+</script>
+</body></html>
