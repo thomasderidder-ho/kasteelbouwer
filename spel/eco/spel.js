@@ -15,6 +15,7 @@ import * as GZ from './gezinnen.js';
 import * as DB from './dorpsbouw.js';
 import * as E from './eco.js';
 import * as BW from './bouw.js';
+import * as GA from './gaard.js';
 import { bewoners } from './bots.js';
 import { K } from '../../wereld/js/world.js';
 
@@ -112,7 +113,7 @@ export function zesdeOvergang(s, k) {
   if (k === 4) H.weg(s);
   if (k === 3) { const a = HA.aanbodArbeiders(s); if (a) { s.arbeidersAanbod = a; gebeurt.push({ soort: 'arbeiders', ...a }); } }
   if (k === 4) s.arbeidersAanbod = null;
-  if (k === 0) { const o = ontdekking(s); if (o) gebeurt.push(o); if (DB.herdek(s)) gebeurt.push({ soort: 'herdekt' }); const g = GZ.jaar(s, lagenMax, erf); if (g.length) gebeurt.push({ soort: 'aanbouw', lijst: g }); }
+  if (k === 0) { const o = ontdekking(s); if (o) gebeurt.push(o); if (DB.herdek(s)) gebeurt.push({ soort: 'herdekt' }); for (const p of s.projecten) if (p.riet && p.fase === 'klaar' && !p.versleten && s.jaar - (p.af?.jaar ?? s.jaar) >= BW.RIET_SLIJT) { p.versleten = true; s.kroniek.push({ jaar: s.jaar, wat: `De ${p.naam.toLowerCase()} is verweerd. Een stenen muur zou blijven staan.` }); } const g = GZ.jaar(s, lagenMax, erf); if (g.length) gebeurt.push({ soort: 'aanbouw', lijst: g }); }
   if (k === 5) { gebeurt.push({ soort: 'oogst' }); HA.feest(s); { const up = GZ.renoveer(s, zone); if (up?.length) gebeurt.push({ soort: 'aanbouw', lijst: up }); } }   // het einde van de Oogsttijd: feest
   for (const x of s.kroniek.slice(k0)) if (!gebeurt.some(g => g.zin === x.wat)) gebeurt.push({ soort: 'kroniek', wat: x.wat, aard: soortVan(x.wat) });
   return gebeurt;
@@ -213,6 +214,9 @@ export function plekKlasse(r, i) {
    Nieuws van handelaars (s.kennis) maakt de kans groter. */
 const huizenKlaar = s => s.projecten.filter(p => p.soort === 'huis' && p.fase === 'klaar').length;
 export const ONTDEK = {
+  // windhaag (Thomas 22 dec): na een storm of na jaren wind leren ze dat een haag de tuinen spaart
+  windhaag: { naam: 'de windhaag', zin: 'Na de wind zien de bewoners dat de tuin achter de oude rietkraag gespaard bleef. Ze planten hagen van cipres en tamarisk aan de windzijde. Over een paar jaar staan ze hoog en beschutten ze akkers, tuinen en bomen.',
+    kan: s => s.jaar >= 3 && ((s.stormen || 0) >= 1 || s.jaar >= 6) && [...s.cellen.values()].filter(u => u === 'tuin' || u === 'akker' || GA.isGaard(u)).length >= 4, kans: .3 },
   waterrad: { naam: 'het waterrad', zin: 'Een timmerman en een metselaar bedenken samen een waterrad: de beek kan de molensteen draaien. Het is duur en veel werk, maar een groeiend stadje heeft meer meel nodig dan een ezel kan malen.',
     kan: s => s.mensen >= 80 && s.ambacht.timmerman && s.ambacht.metselaar && s.ambacht.molenaar && (s.stand || 0) >= 5, kans: .25 },
   // de windmolen op de kam: voor een groot dorp zonder beek voor een waterrad (upgrades, Thomas 21 dec)

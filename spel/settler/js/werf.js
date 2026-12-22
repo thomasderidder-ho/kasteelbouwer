@@ -3,7 +3,7 @@
    klaar (het werk blijft staan; de wereld tekent het niet zelf). Alles in code getekend. */
 import * as THREE from 'three';
 
-const KLEUR = { raapsteen: '#b9ad97', steen: '#d8cfbd', hout: '#7a5a3a', takken: '#8a6a44', zand: '#d9c48f', leem: '#b07450', kalk: '#f2efe6' };
+const KLEUR = { raapsteen: '#b9ad97', steen: '#d8cfbd', hout: '#7a5a3a', takken: '#8a6a44', zand: '#d9c48f', leem: '#b07450', kalk: '#f2efe6', riet: '#c2ad6e' };
 const mat = (c) => new THREE.MeshLambertMaterial({ color: c });
 const M = { paal: mat('#6b4f35'), touw: new THREE.LineBasicMaterial({ color: '#f0e2c0' }), steiger: mat('#8b6a48'), dak: mat('#a65a3c'), pleister: mat('#f1ece0'), riet: mat('#b89a5c'), mortel: mat('#e6dfd0'), aarde: mat('#7a5a3e'), blad: mat('#5d7a3a'), vlecht: new THREE.MeshLambertMaterial({ color: '#8a6a44', side: THREE.DoubleSide }), leem: new THREE.MeshLambertMaterial({ color: '#c49a70', side: THREE.DoubleSide }) };
 const WAND = new THREE.CylinderGeometry(1, 1, 1, 10, 1, true), KEGEL = new THREE.ConeGeometry(1, 1, 10);

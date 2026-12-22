@@ -295,7 +295,7 @@ export function seizoen(s) {
   for (const [i, u] of s.cellen) {
     const r = s.r, k = s.terras.has(i) ? 1.2 : 1;
     if (u === 'akker' && z === 3) { const braak = (i + s.jaar) % 2 && !mest; if (!braak) v.graan += p.akker.graan * r.grond[i] * regen * k * eff * (1 + mest) * (1 - s.uitputting[i]) * lokaal(s, i) * (s.zaad ? 1.1 : 1); s.uitputting[i] = Math.min(.5, s.uitputting[i] + (braak ? -.08 : mest ? .005 : .03)); }
-    if (u === 'tuin' && (z === 2 || z === 3)) v.groente += (z === 2 ? .4 : .6) * p.tuin.groente * r.grond[i] * k * eff * (waterOk(s) ? 1 : .4) * (s.wsom?.overstroomd?.[i] ? .2 : 1);
+    if (u === 'tuin' && (z === 2 || z === 3)) v.groente += (z === 2 ? .4 : .6) * p.tuin.groente * r.grond[i] * k * eff * (1 + .12 * (s.beschut?.[i] || 0)) * (waterOk(s) ? 1 : .4) * (s.wsom?.overstroomd?.[i] ? .2 : 1);
     if (GA.isGaard(u)) GA.oogst(s, i, u, z, eff, regen);
     if (u === 'hooi' && z === 2) { v.hooi = (v.hooi || 0) + p.hooi.hooi * r.weide[i] * Math.min(1.1, regen + .2) * eff; s.gemaaid = s.jaar; }
     if (u === 'weide' && z === 2) { const sch = r.weide[i] * p.weide.schapen * (s.profiel.bergweide ? 1 : .7) * Math.min(1, regen + .2) * (1 + .25 * (s.wintervoer || 0)); v.kaas += sch * p.weide.kaas * 4 * eff; v.wol += sch * p.weide.wol * eff; }
@@ -361,6 +361,7 @@ function leesWeer(s) {
   const z = s.seizoen, E = eilandWeer(s.w, s.weerSeed, s.opgelegd), som = E.som(s.jaar, z); s.wsom = som; s.grondwater = som.grondwater;
   if (z === 0) { s.weer = E.jaarType(s.jaar); s.droogReeks = s.weer === 'droog' || s.weer === 'droogte' ? s.droogReeks + 1 : 0; s.regenSom = []; s.vochtLente = null; s.stormOlijf = 1; }
   (s.regenSom ||= [])[z] = som.regenFactor; if (s.stormOlijf == null) s.stormOlijf = 1;
+  if (z === 0) beschutting(s);
   // groeiregen voor graan: herfst, winter en lente tellen; het water van de zomer komt uit de winterregen (stortbak) en de bron
   const rs = s.regenSom.slice(0, 3).filter(x => x != null); const gemeten = rs.length ? rs.reduce((a, b) => a + b, 0) / rs.length : 1, jt = s.p.regen[s.weer] ?? 1;
   s.groeiRegen = Math.max(.25, Math.min(1.3, .5 * jt + .5 * Math.min(1.6, gemeten)));   // het jaartype zet de toon, de gemeten regen kleurt ze (12 dagen per seizoen zijn grillig)
@@ -370,16 +371,27 @@ function leesWeer(s) {
   // winterwater zet slib af (vruchtbaar), lentewater verdrinkt het jonge graan
   if (z === 1 || z === 2) { let n = 0; for (const [i, u] of s.cellen) if ((u === 'akker' || u === 'tuin') && som.overstroomd[i]) { n++; s.uitputting[i] = Math.max(0, s.uitputting[i] - .15); if (z === 2) { (s.verdronken ||= new Set()).add(i); (s.natGeweest ||= new Set()).add(i); } } if (n) s.kroniek.push({ jaar: s.jaar, wat: z === 2 ? `Hoog water in de lente zet ${n} akkers onder; het jonge graan verdrinkt, het slib blijft` : `Het winterwater zet ${n} akkers onder; er blijft vruchtbaar slib achter` }); }
   // storm in herfst of winter: olijven en daken
-  if ((z === 0 || z === 1) && som.zwaarsteStorm >= .9) { s.stormOlijf = Math.min(s.stormOlijf, .75); const herstel = Math.min(s.voorraad.hout, s.huizen * .15); s.voorraad.hout -= herstel; s.kroniek.push({ jaar: s.jaar, wat: 'Een zware storm: dakpannen en takken vliegen; de bewoners herstellen met hout' }); }
+  if ((z === 0 || z === 1) && som.zwaarsteStorm >= .9) { s.stormOlijf = Math.min(s.stormOlijf, .75); const herstel = Math.min(s.voorraad.hout, s.huizen * .15); s.voorraad.hout -= herstel; s.stormen = (s.stormen || 0) + 1; s.kroniek.push({ jaar: s.jaar, wat: 'Een zware storm: dakpannen en takken vliegen; de bewoners herstellen met hout' }); }
   // de bron van het dorp: loopt ze deze zomer?
   if (s.bronIdx != null) { const b = som.bronnen[s.bronIdx]; const was = s.bronDroog; s.bronDroog = b ? !b.loopt : false; if (s.bronDroog && !was && z === 3) s.kroniek.push({ jaar: s.jaar, wat: 'De bron valt droog deze zomer' }); }
 }
 // lokale groeikans van een akker: bodemvocht in de lente tegenover het eiland, en geen overstroming
+/* windhaag (Thomas 22 dec): hoge hagen aan de windzijde. Ze groeien vijf jaar tot hun volle hoogte en beschutten tot drie cellen ver
+   akkers, tuinen en boomgaarden. s.beschut[i] = 0..1, eens per jaar herrekend. */
+export function haagGroei(s, p) { return p.fase === 'klaar' ? Math.min(1, (s.jaar - (p.af?.jaar ?? s.jaar) + 1) / 5) : 0; }
+function beschutting(s) {
+  const hagen = s.projecten.filter(p => p.soort === 'haag' && p.fase === 'klaar'); if (!hagen.length) { s.beschut = null; return; }
+  const b = new Float32Array(s.w.N);
+  for (const p of hagen) { const g = haagGroei(s, p); for (const c of p.cellen) { const seen = new Set([c]); let rand = [c];
+    for (let d = 1; d <= 3; d++) { const nw = []; for (const x of rand) for (const j of s.w.nb[x]) if (!seen.has(j)) { seen.add(j); nw.push(j); b[j] = Math.max(b[j], g * (1 - (d - 1) / 3)); } rand = nw; } } }
+  s.beschut = b;
+}
 function lokaal(s, i) {
-  if (!s.metWeer) return 1;
+  const bs = 1 + .12 * (s.beschut?.[i] || 0);   // windhaag: beschutting tot +12 %
+  if (!s.metWeer) return bs;
   let f = 1; if (s.vochtLente) f = Math.max(.75, Math.min(1.2, 1 + .35 * (s.vochtLente[i] / Math.max(.05, s.vochtGem) - 1)));
   if (s.verdronken?.has(i)) f *= .5;
-  return f;
+  return f * bs;
 }
 function jaarEinde(s) {
   s.verdronken = null;

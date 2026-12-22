@@ -54,11 +54,18 @@ export const MAT = {
   zand:      { naam: 'zand', bron: (s, i) => s.w.kind[i] === 5 || s.w.kind[i] === 3, basis: .02 },
   leem:      { naam: 'leem', bron: (s, i) => win(s, i, 'leem'), basis: .025, plek: 'leemput' },
   kalk:      { naam: 'kalk', voorraad: true },
+  // riet (Thomas 22 dec): groeit langs rivieren en in natte grond; snijden mag iedereen, er is geen winplaats voor nodig
+  riet:      { naam: 'riet', bron: (s, i) => !s.r.rivier?.[i] && (s.w.nb[i].some(j => s.r.rivier?.[j]) || (s.r.water?.[i] > .75 && s.r.grond?.[i] > .3)), basis: .012 },
 };
+/* Rietwand: een omheining of tuin-/dorpsmuur van riet. Snel gezet (de helft van het werk), alleen met riet in de buurt, slijt na ±8 jaar;
+   later kan er een stenen muur komen. Werkt in het spel als de gewone omheining of veldmuur. */
+export const RIET = new Set(['omheining', 'veldmuur']), RIET_PER = .6, RIET_SLIJT = 8;
+export const rietBij = (s, cellen) => { for (let j = 0; j < s.w.N; j++) if (s.reis?.d[j] < 120 && cellen.some(c => s.w.hexDist(c, j) <= 12) && MAT.riet.bron(s, j)) return true; return false; };
 
 /* ---------- wat je kunt plannen ---------- */
 // per soort: materialen per cel van het ontwerp (vorm en schaal kies je zelf), arbeid per cel, lagen, en wat het in eco.js wordt
 export const PLAN = {
+  haag:      { naam: 'Windhaag', per: { takken: .2 }, arbeid: .06, lagen: 2, wens: 'voorraad', altijd: true, ontdek: 'windhaag', eco: 'haag' },   // cipres, tamarisk of riet aan de windzijde; groeit 5 jaar (eco.js haagGroei)
   omheining: { naam: 'Omheining', per: { takken: .8 }, arbeid: .05, lagen: 3, wens: 'rust', ambacht: 'vlechter' },
   veldmuur:  { naam: 'Veldmuur', per: { raapsteen: 1.2 }, arbeid: .08, lagen: 4, wens: 'voorraad', ambacht: 'stapelaar' },
   terras:    { naam: 'Terras', per: { raapsteen: 1.5 }, arbeid: .3, lagen: 4, wens: 'voorraad', ambacht: 'stapelaar', eco: 'terras' },
@@ -131,7 +138,9 @@ export function bouwLaag(s) {
 export function plan(s, soort, cellen, opt = {}) {
   const P = PLAN[soort]; if (!P) return { ok: false, waarom: 'onbekend' };
   if (!cellen?.length || cellen.some(c => !(c >= 0))) return { ok: false, waarom: 'Kies eerst een plek.' };
-  if (P.ambacht && !s.ambacht[P.ambacht]) return { ok: false, waarom: `Daar is een ${AMBACHT[P.ambacht].naam.toLowerCase()} voor nodig.` };
+  if (P.ontdek && s.ontdekking?.[P.ontdek] == null) return { ok: false, waarom: 'Dat kennen de bewoners nog niet.' };
+  const amb = opt.riet && RIET.has(soort) ? 'vlechter' : P.ambacht;
+  if (amb && !s.ambacht[amb]) return { ok: false, waarom: `Daar is een ${AMBACHT[amb].naam.toLowerCase()} voor nodig.` };
   if (soort === 'brug') { const f = brugFout(s, cellen); if (f) return { ok: false, waarom: f }; }
   if (P.contour && cellen.length > P.contour) return { ok: false, waarom: `Een ${P.naam.toLowerCase()} is hoogstens ${P.contour} vlakken groot.` };
   const n = cellen.length, nodig = {}, groot = P.contour ? 1 + (n - 1) * .7 : 1;   // een groter huis vraagt meer, maar niet evenredig
@@ -139,11 +148,12 @@ export function plan(s, soort, cellen, opt = {}) {
   const ruine = soort === 'huis' ? cellen.find(c => s.ruines?.has(c)) ?? null : null, opRuine = ruine != null ? .65 : 1;
   // een weg op een helling wordt geen steile kasseistrook maar een zigzagpad op terrasjes (Thomas 21 dec 21:48): dubbel werk en steen
   const steilN = soort === 'weg' || soort === 'pad' ? cellen.filter(c => (s.r.helling?.[c] || 0) >= 2).length : 0;
-  for (const [m, a] of Object.entries(P.per || {})) nodig[m] = +(a * (n + steilN)).toFixed(2);
+  const riet = !!opt.riet && RIET.has(soort);
+  for (const [m, a] of Object.entries(riet ? { riet: RIET_PER } : P.per || {})) nodig[m] = +(a * (n + steilN)).toFixed(2);
   // gedeelde muren: een huis tegen een ander huis spaart per gedeelde zijde een vijfde steen en werk (hoogstens twee zijden)
   const buren = soort === 'huis' ? s.projecten.filter(p => (p.soort === 'huis' || p.soort === 'hut') && cellen.some(c => s.w.hexDist(c, p.werf) === 2)).map(p => p.id) : [], deel = 1 - .2 * Math.min(2, buren.length);
   for (const [m, a] of Object.entries(P.vast || {})) nodig[m] = (nodig[m] || 0) + +(a * groot * (m === 'raapsteen' ? (ruine != null ? .5 : 1) * deel : 1)).toFixed(2);
-  const arbeid = P.arbeid * (P.per ? n + steilN : 1) * groot * opRuine * deel * (s.ambacht[P.beter] ? .8 : 1);
+  const arbeid = (riet ? .5 : 1) * P.arbeid * (P.per ? n + steilN : 1) * groot * opRuine * deel * (s.ambacht[P.beter] ? .8 : 1);
   // op een plek met onzeker water helpen de bewoners de eerste jaren extra bij een put
   const arbeidPut = soort === 'put' && s.bron.soort < 2 && s.jaar < 3 ? .6 : 1;
   // steunen de bewoners het? een gevraagd plan wel; anders hangt het af van het vertrouwen
@@ -165,6 +175,7 @@ export function plan(s, soort, cellen, opt = {}) {
   if (DAK_BOUW.has(soort)) Object.assign(pr, DB.voor(s, pr, opt.proef));   // bouwwijze van het dorp (dorpsbouw.js)
   if (soort === 'huis' && buren.length) pr.buren = buren;
   if (soort === 'huis') { const bo = bovenOp(s, pr.werf); if (bo != null) pr.bovenOp = bo; }
+  if (riet) { pr.riet = true; pr.naam = soort === 'omheining' ? 'Rietomheining' : 'Rietwand'; }
   if (ruine != null) { pr.ruine = ruine; pr.minDagen = Math.round((P.minDagen || 0) * .7); }
   if (P.gebruik === 'gaard') { pr.boom = opt.boom || GA.besteSoort(s, cellen); pr.naam = GA.GAARD[pr.boom].naam; }
   if (P.vast && !opt.proef) for (const c of cellen) if (s.cellen.has(c)) E.laat(s, c); // het dorp groeit over zijn velden

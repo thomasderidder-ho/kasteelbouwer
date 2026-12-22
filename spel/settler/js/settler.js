@@ -819,9 +819,9 @@ function hakLog(id, cellen, opt) { (G.hakLog ||= {})[id] = [cellen, opt]; B.ingr
 function effenLog(id, cellen, opt) { (G.effenLog ||= {})[id] = [cellen, opt]; B.ingreep?.effen?.(id, cellen, opt); }
 const EFFEN = new Set(['huis', 'graanschuur', 'kalkoven', 'kapel', 'plein', 'stortbak']);
 /* ---------- bouwplaatsen: de wereld tekent wat ze kent (met eigen werkers), werf.js de rest ---------- */
-const BP = B.bouwplaats ? new Set(['hut', 'huis', 'veldmuur', 'omheining', 'put', 'terras', 'graanschuur', 'stortbak', 'kalkoven', 'uitkijk', 'brug', 'windmolen']) : null;
-const MAT_BP = { raapsteen: 'steen', steen: 'steen', leem: 'leem', hout: 'hout', takken: 'takken', zand: 'zand', kalk: 'kalk' };
-const LIJN = new Set(['veldmuur', 'omheining', 'terras', 'brug']);
+const BP = B.bouwplaats ? new Set(['hut', 'huis', 'veldmuur', 'omheining', 'put', 'terras', 'graanschuur', 'stortbak', 'kalkoven', 'uitkijk', 'brug', 'windmolen', 'haag']) : null;
+const MAT_BP = { raapsteen: 'steen', steen: 'steen', leem: 'leem', hout: 'hout', takken: 'takken', zand: 'zand', kalk: 'kalk', riet: 'takken' };
+const LIJN = new Set(['veldmuur', 'omheining', 'terras', 'brug', 'haag']);
 /* tenten in het dorp: zolang een gezin geen hut heeft, woont het in een tent naast de bouwplaats (wereld: bouwplaats soort 'tent') */
 function woonTenten(s) { const o = []; if (G.fase !== 'spel') return o;
   for (const pr of s.projecten) { if (pr.soort !== 'hut' || pr.fase === 'klaar' || pr.later) continue;
@@ -838,7 +838,7 @@ function tekenWerven(s) {
     if (pr.soort === 'hut' && materiaal.takken != null) materiaal.riet = materiaal.takken;
     const lijn = BW.KU.PLAN_LIJN[pr.soort], o = { id: pr.id, soort: soortB, kunde: +BW.KU.kunde(s, lijn).toFixed(2), richting: s.kunde?.keuze?.[lijn] || null, fase: pr.fase, voortgang: pr.fase === 'klaar' ? 1 : f, materiaal, wacht: pr.wacht ? MAT_BP[pr.wacht.mat] || pr.wacht.mat : null };
     if (LIJN.has(pr.soort)) o.cellen = pr.cellen; else { o.cel = pr.werf; o.hoek = (pr.id * 1.3) % (Math.PI / 3); if (pr.cellen.length > 1) o.cellen = pr.cellen; }
-    if (BW.PLAN[pr.soort].stadia) o.stadium = BW.stadium(pr); if (pr.ruine != null) o.ruine = pr.ruine; if (pr.soort === 'huis' || pr.soort === 'hut') { o.zone = SP.zone(s, pr.werf); { const gz = GZ.vanHuis(s, pr); if (gz) o.huishouden = gz; if (pr.wit) { o.wit = +pr.wit.toFixed(2); o.witOud = +Math.min(1, (s.jaar - (pr.gewit ?? s.jaar)) / 3).toFixed(2); } } if (pr.soort === 'huis') { { const up = UP.lijst(pr); if (up.length) o.upgrades = up; } o.kamers = pr.kamers ?? 2; if (pr.aanbouw?.length) o.aanbouw = pr.aanbouw.map(a => ({ soort: a.soort, jaar: a.jaar, cel: a.cel, klein: a.klein || false, instant: !!(a.verplaatst != null || a.klein) })); o.erf = SP.erf(s, pr); o.lagenMax = SP.lagenMax(s, pr.werf); o.lagen = Math.min(o.lagenMax, pr.lagen || 1); } } if (pr.buren?.length) o.buren = pr.buren; if (pr.bovenOp != null) o.bovenOp = pr.bovenOp; if (pr.molen) o.molen = pr.molen; if (pr.dakvorm) { o.dakvorm = pr.dakvorm; o.dak = pr.dak; o.gewelf = pr.dakvorm === 'gewelf'; } if (pr.bouw && pr.soort !== 'brug') o.bouw = pr.bouw; if (pr.schouw) o.schouw = pr.schouw; if (pr.deurKleur) o.deurKleur = pr.deurKleur; o.rang = DB.rang(pr.soort);
+    if (BW.PLAN[pr.soort].stadia) o.stadium = BW.stadium(pr); if (pr.ruine != null) o.ruine = pr.ruine; if (pr.soort === 'huis' || pr.soort === 'hut') { o.zone = SP.zone(s, pr.werf); { const gz = GZ.vanHuis(s, pr); if (gz) o.huishouden = gz; if (pr.wit) { o.wit = +pr.wit.toFixed(2); o.witOud = +Math.min(1, (s.jaar - (pr.gewit ?? s.jaar)) / 3).toFixed(2); } } if (pr.soort === 'huis') { { const up = UP.lijst(pr); if (up.length) o.upgrades = up; } o.kamers = pr.kamers ?? 2; if (pr.aanbouw?.length) o.aanbouw = pr.aanbouw.map(a => ({ soort: a.soort, jaar: a.jaar, cel: a.cel, klein: a.klein || false, instant: !!(a.verplaatst != null || a.klein) })); o.erf = SP.erf(s, pr); o.lagenMax = SP.lagenMax(s, pr.werf); o.lagen = Math.min(o.lagenMax, pr.lagen || 1); } } if (pr.buren?.length) o.buren = pr.buren; if (pr.bovenOp != null) o.bovenOp = pr.bovenOp; if (pr.soort === 'haag') o.groei = +E.haagGroei(s, pr).toFixed(2); if (pr.riet) { o.materiaal = 'riet'; o.rietOud = +Math.min(1, (s.jaar - (pr.af?.jaar ?? s.jaar)) / BW.RIET_SLIJT).toFixed(2); } if (pr.molen) o.molen = pr.molen; if (pr.dakvorm) { o.dakvorm = pr.dakvorm; o.dak = pr.dak; o.gewelf = pr.dakvorm === 'gewelf'; } if (pr.bouw && pr.soort !== 'brug') o.bouw = pr.bouw; if (pr.schouw) o.schouw = pr.schouw; if (pr.deurKleur) o.deurKleur = pr.deurKleur; o.rang = DB.rang(pr.soort);
     if (pr.wit && pr.soort !== 'huis' && pr.soort !== 'hut' && pr.soort !== 'uitkijk') { o.wit = 1; o.witOud = +Math.min(1, (s.jaar - (pr.gewit ?? s.jaar)) / 3).toFixed(2); }
     if (pr.soort === 'hut') { o.bouw = 'houtskelet'; o.dak = 'riet'; }
     if (pr.soort === 'brug') { pr.bouw ??= s.ambacht.steenkapper && (s.voorraad.kalk || 0) >= 2 ? 'steen' : 'hout'; o.over = 'kloof'; o.dek = pr.dek; o.bouw = pr.bouw; }
@@ -848,7 +848,7 @@ function tekenWerven(s) {
   B.bouwplaats.zet(lijst);
 }
 /* ---------- lopers: wat de bewoners vandaag doen ---------- */
-const LAST = { raapsteen: 'steen', steen: 'steen', hout: 'hout', takken: 'hout', zand: 'zand', leem: 'klei', kalk: 'zand' };
+const LAST = { raapsteen: 'steen', steen: 'steen', hout: 'hout', takken: 'hout', zand: 'zand', leem: 'klei', kalk: 'zand', riet: 'hout' };
 function loopNet() { const s = G.s; BEZET.clear(); for (const pr of s.projecten) if (BW.PLAN[pr.soort]?.vast && !BW.PLAN[pr.soort]?.land) for (const c of pr.cellen || [pr.werf]) BEZET.add(c); for (const c of s.huisCellen || []) BEZET.add(c); G.loop = loopveld(s.c, 250, s.W); }
 function route(van, naar) { if (!G.loop) loopNet(); const pv = G.loop.prev; const a = WG.pad(pv, van).reverse(), b = WG.pad(pv, naar); if (a[a.length - 1] !== G.s.c) return null; return [...a, ...b.slice(1)].slice(0, 90); }
 /* uiterlijk per figuur (wereld figuur.js): rol, leeftijd, man/vrouw, bouw; vast per id zodat iemand er morgen hetzelfde uitziet */
@@ -976,7 +976,7 @@ function toonWens() {
 }
 
 /* ---------- plannen ---------- */
-const MATNAAM = { raapsteen: 'raapsteen', steen: 'groevesteen', hout: 'hout', takken: 'takken', zand: 'zand', leem: 'leem', kalk: 'kalk' };
+const MATNAAM = { raapsteen: 'raapsteen', steen: 'groevesteen', hout: 'hout', takken: 'takken', zand: 'zand', leem: 'leem', kalk: 'kalk', riet: 'riet' };
 function optieHtml(k, P, gevraagd) {
   const ok = !P.ambacht || G.s.ambacht[P.ambacht], mats = Object.keys({ ...(P.per || {}), ...(P.vast || {}) }).map(m => MATNAAM[m]).join(', ');
   const wens = gevraagd ? gevraagd === 'best' : G.s.wensen.includes(P.wens), tag = gevraagd ? 'HELPT HET MEEST' : 'GEVRAAGD';   // op de wenskaart is alles gevraagd: daar toont de tag wat het meest helpt
@@ -986,7 +986,7 @@ function bindOpties() { document.querySelectorAll('[data-plan]').forEach(b => b.
 $('plannen').onclick = () => {
   if (G.fase === 'kamp') { kampKaart(); return; }
   if (G.plaatsen) return;
-  kaart(`<h2>Wat wil je plannen?</h2><p>Plannen gaat meteen. Bouwen doen de bewoners, en dat duurt even.</p><div class="lijst">${Object.entries(BW.PLAN).filter(([k, P]) => (k !== 'burchtpuin' || burchtKan()) && (!P.werk || G.s.ambacht[P.ambacht])).map(([k, P]) => optieHtml(k, P)).join('')}</div><div class="rij">${G.ritme === 'voorbereiden' && G.verkenners.length < 2 ? '<button class="knop licht" id="pverken">⚑ Verkenners uitsturen</button>' : ''}<button class="knop licht" id="sluit">Sluiten</button></div>`, 'zij');
+  kaart(`<h2>Wat wil je plannen?</h2><p>Plannen gaat meteen. Bouwen doen de bewoners, en dat duurt even.</p><div class="lijst">${Object.entries(BW.PLAN).filter(([k, P]) => (k !== 'burchtpuin' || burchtKan()) && (!P.ontdek || G.s.ontdekking?.[P.ontdek] != null) && (!P.werk || G.s.ambacht[P.ambacht])).map(([k, P]) => optieHtml(k, P)).join('')}</div><div class="rij">${G.ritme === 'voorbereiden' && G.verkenners.length < 2 ? '<button class="knop licht" id="pverken">⚑ Verkenners uitsturen</button>' : ''}<button class="knop licht" id="sluit">Sluiten</button></div>`, 'zij');
   if ($('pverken')) $('pverken').onclick = () => startVerkennen();
   bindOpties(); $('sluit').onclick = sluitKaart;
 };
@@ -1141,6 +1141,12 @@ const WINVOOR = { raapsteen: 'raapplaats', hout: 'houthakker', takken: 'houthakk
 function duur(seiz) { const d = Math.max(1, Math.round(seiz * BW.DAGEN)), z = KL.DAGEN6; return d < z ? `ongeveer ${d} ${d === 1 ? 'dag' : 'dagen'}` : `ongeveer ${Math.round(d / z * 2) / 2} seizoen${d >= z * 1.5 ? 'en' : ''}`; }
 /* boomgaard: welke soort? de ondergrond van de getekende vlakken bepaalt hoe goed elke soort aanslaat */
 const GKLEUR = { groen: '#5fae5a', geel: '#c9b23a', oranje: '#d98a3a', rood: '#c05040' };
+// riet of het gewone materiaal (Thomas 22 dec): alleen als er riet groeit in de buurt
+function rietKeus(s, P) {
+  if (!BW.RIET.has(P.soort) || P.start || !BW.rietBij(s, P.cellen)) return '';
+  const gewoon = P.soort === 'omheining' ? 'Takken' : 'Stenen';
+  return `<div class="rij"><button class="knop ${P.riet ? 'licht' : 'hoofd'}" data-riet="0">${gewoon}</button><button class="knop ${P.riet ? 'hoofd' : 'licht'}" data-riet="1">Riet</button></div><p><small>${P.riet ? 'Riet langs het water: snel gezet, maar na een jaar of acht is het verweerd.' : 'Er groeit riet in de buurt: daarmee gaat het twee keer zo snel, maar het houdt minder lang.'}</small></p>`;
+}
 function gaardKeus(s, P) {
   const G0 = GA.GAARD[P.boom], st = GA.score(s, P.cellen, P.boom);
   const knoppen = GA.SOORTEN.map(k => { const sc = GA.score(s, P.cellen, k); return `<button class="knop ${k === P.boom ? 'hoofd' : 'licht'}" data-boom="${k}" style="border-left:6px solid ${GKLEUR[sc.kleur]}">${GA.GAARD[k].naam}<small style="display:block">${sc.woord}</small></button>`; }).join('');
@@ -1153,13 +1159,13 @@ function raming() {
   if (P.soort === 'plein' && s.boom != null && s.pleinVrij?.length) P.cellen = [s.boom, ...s.pleinVrij];   // het plein is de vrije ruimte rond de dorpsboom
   // proefplan: zelfde berekening als het echte, zonder het toe te voegen
   if (Pl.gebruik === 'gaard' && !P.boom) P.boom = GA.besteSoort(s, P.cellen);
-  const r = BW.plan(s, P.soort, P.cellen, { toch: true, proef: true, boom: P.boom }); if (!r.ok) { melding(r.waarom); return; }
+  const r = BW.plan(s, P.soort, P.cellen, { toch: true, proef: true, boom: P.boom, riet: P.riet }); if (!r.ok) { melding(r.waarom); return; }
   s.projecten.pop(); const pr = r.project, ram = r.raming;
   const bron = Object.entries(pr.bronnen).map(([m, b]) => `<li>${Math.ceil(pr.nodig[m])} ${MATNAAM[m]}${b ? (BW.MAT[m].voorraad ? ' uit de voorraad' : b.d < 3 ? ' van vlak bij het dorp' : ` van ${Math.round(b.d / 2)} stappen ver`) : BW.MAT[m].plek ? ` <b>(eerst een ${BW.MAT[m].plek})</b>` : ' <b>(niet te vinden)</b>'}</li>`).join('');
   const st = E.steun(s, Pl.eco || P.soort), gevraagd = P.start || s.wensen.includes(Pl.wens), steunt = gevraagd || Pl.altijd || st.waarde >= st.nodig;
   const vrijNu = E.vrijeArbeid(s), druk = vrijNu < .5, dr = P.start ? { niveau: 0 } : BW.drukte(s), vol = dr.niveau === 2;
   tekst($('banner'), '<span>Kijk of het plan goed is.</span>');
-  kaart(`<h2>${Pl.gebruik === 'gaard' ? GA.GAARD[P.boom].naam : Pl.naam}</h2>${Pl.gebruik === 'gaard' ? gaardKeus(s, P) : ''}<ul>${bron}</ul><p>Dragen en bouwen: ${duur(ram.seizoenen)}${druk ? ', maar in dit seizoen hebben de bewoners weinig tijd. In de winter gaat het sneller.' : '.'}</p>
+  kaart(`<h2>${Pl.gebruik === 'gaard' ? GA.GAARD[P.boom].naam : Pl.naam}</h2>${Pl.gebruik === 'gaard' ? gaardKeus(s, P) : ''}${rietKeus(s, P)}<ul>${bron}</ul><p>Dragen en bouwen: ${duur(ram.seizoenen)}${druk ? ', maar in dit seizoen hebben de bewoners weinig tijd. In de winter gaat het sneller.' : '.'}</p>
   ${(() => { if (P.start) return ''; const { pl, b } = ploegNu(s), g = HA.gewicht({ soort: P.soort, arbeid: pr.arbeid }, Pl); if (!g) return ''; const vol2 = b + g > pl + 1e-6; return `<p${vol2 ? ' class="teken-rood"' : ''}>${g === 1 ? 'Dit vraagt een ploeg' : 'Een kleine klus: drie delen een ploeg'}. ${vol2 ? `<b>Alle ${pl} ploegen hebben al werk.</b> Wacht tot er iets af is, of blaas iets af.` : `Bezet: ${Math.round(b * 10) / 10} van ${pl} ploegen.`}</p>`; })()}
   ${pr.zigzag ? `<p>Het is hier steil. De weg wordt geen rechte, steile strook maar een <b>zigzagpad op terrasjes</b>: meer werk en steen, maar wie er loopt, raakt minder buiten adem.</p>` : ''}${pr.buren?.length ? `<p>Het huis deelt ${pr.buren.length === 1 ? 'een muur' : 'muren'} met de buren: minder steen en werk.</p>` : ''}${pr.ruine != null ? '<p>Ze bouwen verder op de <b>oude muren</b>: de helft minder steen, en het gaat sneller. De oude stenen blijven zichtbaar in de muur.</p>' : ''}${Pl.minDagen && !P.start ? `<p>Dit laat zich niet haasten: ${Pl.stadia ? 'fundering, muren, dakgebinte, dak en afwerking komen na elkaar' : 'de bewoners wonen intussen in een tent'}.</p>` : ''}
   ${ram.ontbreekt.length ? `<p><b>Er ontbreekt iets:</b> ${ram.ontbreekt.map(m => m === 'kalk' ? 'kalk (bouw een kalkoven of koop kalk bij de handelaar)' : MATNAAM[m]).join(', ')}. Ze beginnen wel, en wachten dan.</p>` : ''}
@@ -1169,10 +1175,11 @@ function raming() {
   <div class="rij">${vol ? '<button class="knop licht" id="naarWerk">Naar het werk</button>' : steunt ? `<button class="knop hoofd" id="bouw">${P.start ? 'Hier komt de hut' : 'Laat bouwen'}</button>` : '<button class="knop" id="toch">Vraag het toch</button>'}<button class="knop licht" id="anders">Anders</button>${P.start ? '' : '<button class="knop licht" id="stop2">Stop</button>'}</div>`, 'zij');
   if ($('bouw')) $('bouw').onclick = () => bevestig();
   document.querySelectorAll('[data-boom]').forEach(k => k.onclick = () => { P.boom = k.dataset.boom; raming(); });
+  document.querySelectorAll('[data-riet]').forEach(k => k.onclick = () => { P.riet = k.dataset.riet === '1'; raming(); });
   if ($('naarWerk')) $('naarWerk').onclick = () => { stopPlaatsen(); toonWerk(); };
   if ($('toch')) $('toch').onclick = () => bevestig(true);
   document.querySelectorAll('[data-eerstwin]').forEach(k => k.onclick = () => { stopPlaatsen(); startPlaatsen(k.dataset.eerstwin); });
-  function bevestig(toch) { G.laatstePlan = dagNr(); const r2 = BW.plan(s, P.soort, P.cellen, { toch: P.start || toch, boom: P.boom }); if (r2.ok && toch) { s.vertrouwen = Math.max(.1, s.vertrouwen - .06); r2.project.toch = true; } if (!r2.ok) { melding(r2.waarom); return; } if (!P.start && G.ritme === 'uitvoeren' && G.fase === 'spel') { r2.project.later = true; r2.waarschuwing = `Het seizoen loopt al. De ${Pl.naam.toLowerCase()} staat klaar voor het volgende seizoen.`; } const start = P.start; const ont = P.onteigen ? SP.onteigen(s, P.cellen) : []; if (ont.length) { s.vertrouwen = Math.max(.1, s.vertrouwen - .03); r2.waarschuwing = `De familie ${ont[0].naam || ''} geeft het stuk af en bouwt meteen opnieuw: ${ont.map(u => u.soort + ' ' + u.hoe).join(', ')}.`; } stopPlaatsen(); tekenWerven(s);
+  function bevestig(toch) { G.laatstePlan = dagNr(); const r2 = BW.plan(s, P.soort, P.cellen, { toch: P.start || toch, boom: P.boom, riet: P.riet }); if (r2.ok && toch) { s.vertrouwen = Math.max(.1, s.vertrouwen - .06); r2.project.toch = true; } if (!r2.ok) { melding(r2.waarom); return; } if (!P.start && G.ritme === 'uitvoeren' && G.fase === 'spel') { r2.project.later = true; r2.waarschuwing = `Het seizoen loopt al. De ${Pl.naam.toLowerCase()} staat klaar voor het volgende seizoen.`; } const start = P.start; const ont = P.onteigen ? SP.onteigen(s, P.cellen) : []; if (ont.length) { s.vertrouwen = Math.max(.1, s.vertrouwen - .03); r2.waarschuwing = `De familie ${ont[0].naam || ''} geeft het stuk af en bouwt meteen opnieuw: ${ont.map(u => u.soort + ' ' + u.hoe).join(', ')}.`; } stopPlaatsen(); tekenWerven(s);
     if (start) { if (P.soort === 'hut') G.hutGepland = (G.hutGepland || 0) + 1; G.startRij.shift(); if (G.startRij.length) startPlaatsen(G.startRij[0], { start: true }); else beginSpel(); return; }
     syncLand(); melding(r2.waarschuwing || `De bewoners zetten de ${Pl.naam.toLowerCase()} uit. Laat de dagen lopen om ze te zien werken.`); }
   G.bevestig = bevestig;
@@ -1237,7 +1244,7 @@ const GEEFT = { houthakker: 'Hout en takken uit het bos. Eerst het bos ontdekken
   weide: 'Gras voor schapen en geiten: melk, kaas, wol.', plein: 'Een plek om samen te komen, met schaduw.', hut: 'Een eerste dak voor een gezin. Snel gebouwd.', huis: 'Een stevig huis van steen: warmer en droger dan een hut.',
   weg: 'Een gelegde weg: sneller lopen, ook met de ezel.', kalkoven: 'Brandt kalksteen tot kalk: voor mortel en witsel.', kapel: 'Een plek voor feesten en stilte.', brug: 'Een brug over een kloof, van rand tot rand: de overkant komt dichtbij.', uitkijk: 'Een terras aan de dorpsrand met een wijd uitzicht: banken, een borstwering en een schaduwboom.' };
 for (const [k, W] of Object.entries(WP.WERK)) GEEFT[k] = `De werkplaats van de ${BW.AMBACHT[W.amb].naam.toLowerCase()}: ${BW.AMBACHT[W.amb].geeft}. Staat ${W.waar}.`;
-const MATBRON = { raapsteen: 'een plek om stenen te rapen, of oude ruïnes', steen: 'blokken uit een groeve', hout: 'een houthakkersplek in het bos', takken: 'een houthakkersplek', leem: 'een leemput bij klei of vette aarde', zand: 'van het strand of uit de bedding', kalk: 'uit de kalkoven of van de handelaar' };
+const MATBRON = { raapsteen: 'een plek om stenen te rapen, of oude ruïnes', steen: 'blokken uit een groeve', hout: 'een houthakkersplek in het bos', takken: 'een houthakkersplek', leem: 'een leemput bij klei of vette aarde', zand: 'van het strand of uit de bedding', kalk: 'uit de kalkoven of van de handelaar', riet: 'langs de rivier of in natte grond' };
 const AMBWANNEER = { visser: 'vanaf het tweede jaar, met 16 mensen', zoutwinner: 'als er een visser is en 22 mensen', molenaar: 'met 26 mensen en vijf akkers', olieperser: 'met 28 mensen', imker: 'vanaf het derde jaar, met 20 mensen', weefster: 'met 24 mensen en drie weides', houtskoolbrander: 'met 32 mensen en bos op het eiland', groevewerker: 'als er een groeve is en het dorp 18 mensen telt', steenkapper: 'met een groeve en 24 mensen', kalkbrander: 'zodra er een kalkoven staat', metselaar: 'met een kalkbrander en 26 mensen', pleisteraar: 'zodra er een metselaar is',
   timmerman: 'met 20 mensen en bos in de buurt', pottenbakker: 'zodra er een oven is', smid: 'met 40 mensen en ijzer van de handelaar', waterbouwer: 'met een metselaar en een kanaal', beeldhouwer: 'met een steenkapper, 70 mensen en een gelukkig dorp', houtsnijder: 'met een timmerman, 60 mensen en een gelukkig dorp', schrijver: 'met een kapel en 80 mensen' };
 function ketens() {
