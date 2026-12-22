@@ -1290,6 +1290,49 @@ function slijt(lijst) {
 /* ---------- advies van de bewoners: één regel tegelijk, met naam; alleen de eerste keer dat iets nieuw is ---------- */
 const RAADNAMEN = ['Eleni', 'Nikos', 'Maria', 'Yannis', 'Sofia', 'Kostas', 'Anna', 'Petros', 'Irini', 'Dimitra', 'Stavros', 'Katerina', 'Manolis', 'Despina'];
 G.advies = []; G.adviesGezien = new Set();
+/* ---------- het eerste jaar als begeleid hoofdstuk (Thomas 22 dec) ----------
+   Eén knop licht op, met één zin erbij. Knoppen die je nog niet nodig hebt, komen pas als ze nodig worden.
+   Wat gezien is, staat in s.gids (wordt bewaard). Overslaan: de knop 'Ik weet het al' of ?gids=0. */
+const GIDS = [
+  { id: 'plan', knop: 'plannen', als: s => G.ritme === 'voorbereiden' && !G.plaatsen, klaar: () => G.gidsKlik === 'plannen' || !!G.plaatsen,
+    tekst: 'Het nieuwe seizoen moet nog beginnen. Tik op Plannen en kies wat de bewoners gaan doen. Een akker of een moestuin is een goed begin.' },
+  { id: 'begin', knop: 'speel', als: s => G.ritme === 'voorbereiden' && !G.plaatsen && s.gids.includes('plan'), klaar: () => G.ritme === 'uitvoeren',
+    tekst: 'Klaar met plannen? Tik op ▶. Dan begint het seizoen en gaan de bewoners aan het werk.' },
+  { id: 'werk', knop: 'werk', als: s => G.ritme === 'uitvoeren' && s.projecten.some(p => p.fase !== 'klaar'), klaar: () => G.gidsKlik === 'werk',
+    tekst: 'Bij ⚒ Werk zie je wat de bewoners bouwen en wat eerst komt.' },
+  { id: 'snel', knop: 'snel', toon: true, als: s => G.ritme === 'uitvoeren' && s.gids.includes('werk') && G.dag >= 3, klaar: () => SNEL !== 1 || G.gidsKlik === 'snel',
+    tekst: 'Gaan de dagen te traag? Tik hier: dan lopen ze twee keer zo snel.' },
+  { id: 'kaart', knop: 'kaartKnop', toon: true, als: () => G.vondsten.size > 0 || G.ruines.some(r => r.gevonden), klaar: () => G.gidsKlik === 'kaartKnop',
+    tekst: 'Alles wat de verkenners vonden, staat op de kaart van het eiland.' },
+  { id: 'ring', knop: 'ring', als: s => s.gids.includes('snel') && G.ritme === 'voorbereiden', klaar: () => G.gidsKlik === 'ring',
+    tekst: 'De ring toont hoe het met het dorp gaat: eten, water, werk, wonen. Tik erop als je wil weten wat er ontbreekt.' },
+];
+const VERBORGEN = ['snel', 'kaartKnop', 'minKnop', 'meterKnop'];   // pas als de gids ze toont, of na het eerste jaar
+const gidsUit = () => { try { return /[?&]gids=0/.test(location.search) || localStorage.getItem('kasteelbouwer-gids') === 'klaar'; } catch { return false; } };
+function gidsKlaar(s) { s.gids = GIDS.map(g => g.id); G.gidsNu = null; $('gids').hidden = true; document.querySelectorAll('.gids-puls').forEach(e => e.classList.remove('gids-puls')); for (const id of VERBORGEN) if ($(id)) $(id).hidden = false; }
+function gidsStap() {
+  const s = G.s; if (!s || G.fase !== 'spel') return; s.gids ||= [];
+  if (s.gids.length >= GIDS.length || s.jaar >= 1 || gidsUit()) { if (!G.gidsAf) { G.gidsAf = true; gidsKlaar(s); } return; }
+  for (const id of VERBORGEN) { const g = GIDS.find(x => x.knop === id); if ($(id)) $(id).hidden = !(g && (s.gids.includes(g.id) || G.gidsNu === g)); }
+  const nu = G.gidsNu;
+  if (nu && nu.klaar(s)) { s.gids.push(nu.id); G.gidsNu = null; $('gids').hidden = true; $(nu.knop)?.classList.remove('gids-puls'); return; }
+  if (nu) { gidsPlaats(); return; }
+  if (!$('kaart').hidden || $('eilandkaart')?.hidden === false || !$('dock') || $('dock').hidden) return;   // eerst de open kaart afhandelen
+  const g = GIDS.find(x => !s.gids.includes(x.id) && x.als(s)); if (!g) return;
+  if (g.klaar(s)) { s.gids.push(g.id); return; }
+  G.gidsNu = g; G.gidsKlik = null; const el = $(g.knop); if (!el) return; el.hidden = false; el.classList.add('gids-puls');
+  $('gids').innerHTML = `<p>${g.tekst}</p><button class="knop licht klein" id="gidsWeg">Ik weet het al</button>`; $('gids').hidden = false;
+  $('gidsWeg').onclick = () => { try { localStorage.setItem('kasteelbouwer-gids', 'klaar'); } catch {} gidsKlaar(s); };
+  gidsPlaats();
+}
+function gidsPlaats() { const g = G.gidsNu, el = g && $(g.knop), b = $('gids'); if (!el || b.hidden) return; b.style.visibility = $('kaart').hidden && $('eilandkaart')?.hidden !== false ? '' : 'hidden'; const r = el.getBoundingClientRect(), w = b.offsetWidth, h = b.offsetHeight;
+  const boven = r.top > h + 24, x = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2));
+  b.style.left = x + 'px'; b.style.top = (boven ? r.top - h - 14 : Math.min(innerHeight - h - 8, r.bottom + 14)) + 'px';
+  if (el.closest('#rechts') || el.id === 'ring') { b.style.left = Math.max(8, r.left - w - 14) + 'px'; b.style.top = Math.max(8, r.top + r.height / 2 - h / 2) + 'px'; }
+  b.style.setProperty('--pijl', (r.left + r.width / 2 - x) + 'px'); }
+setInterval(gidsStap, 600); document.addEventListener('click', e => { const g = G.gidsNu; if (g && e.target.closest?.('#' + g.knop)) { G.gidsKlik = g.knop; setTimeout(gidsStap, 0); } }, true); addEventListener('resize', gidsPlaats);
+window.KS.gids = () => ({ gezien: G.s?.gids, nu: G.gidsNu?.id });
+
 function advies(sleutel, tekst, cel, wacht = 0) {
   if (sleutel && G.adviesGezien.has(sleutel)) return; if (sleutel) G.adviesGezien.add(sleutel);
   const naam = RAADNAMEN[(SEED + G.adviesGezien.size * 5) % RAADNAMEN.length];

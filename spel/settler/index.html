@@ -45,6 +45,10 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .raad{padding:6px 10px;border-radius:10px;border-left:5px solid #888;background:rgba(0,0,0,.035)}.raad.k3{border-color:#2f8f4e}.raad.k2{border-color:#e2a65e}.raad.k1{border-color:#b5562f}
 .handelaar{padding:8px 0;border-top:1px solid rgba(0,0,0,.07)}.handelaar>small{display:block;color:#5b6168;font-size:12px;margin:2px 0 4px}
 #melding .weiger{display:flex;gap:10px;align-items:center;text-align:left}#melding .icoon{flex:none;color:#8a3a1e;background:#fff;border-radius:50%;padding:3px}
+#gids{position:fixed;z-index:9;max-width:min(320px,calc(100% - 16px));padding:12px 14px;font-size:15px;line-height:1.35;border:2px solid var(--accent)}
+#gids p{margin:0 0 8px}#gids .klein{font-size:13px;padding:4px 10px}
+.gids-puls{animation:gidsPuls 1.4s ease-in-out infinite;position:relative;z-index:8}
+@keyframes gidsPuls{0%,100%{box-shadow:0 0 0 0 rgba(10,103,99,.75)}50%{box-shadow:0 0 0 10px rgba(10,103,99,0)}}
 #advies{position:fixed;left:50%;top:16px;transform:translateX(-50%);z-index:6;max-width:min(560px,calc(100% - 420px));display:flex;gap:10px;align-items:center;padding:8px 14px 8px 8px;font-size:14px;cursor:pointer;transition:opacity .5s}
 #advies.weg{opacity:0;pointer-events:none}
 #advies .gezicht{flex:none;width:30px;height:30px;border-radius:50%;background:#c98a5a;color:#fff;display:grid;place-items:center;font-weight:700}
@@ -117,6 +121,7 @@ body.minimaal #rechts #kaartKnop{display:grid!important}
 <div id="banner" class="glas" hidden></div>
 <div id="kaart" class="kaart glas" hidden></div>
 <div id="labels"></div>
+<div id="gids" class="glas" hidden></div>
 <button id="volgStop" class="glas knop licht" hidden>✕ Stop met volgen</button>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.186.0/examples/jsm/"}}</script>
 <script type="module" src="./js/settler.js"></script>
