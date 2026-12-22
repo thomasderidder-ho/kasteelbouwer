@@ -383,16 +383,17 @@ export function maakBouwplaatsen({ THREE, V, W, terr, scene, mat }) {
       if (vul && open && fl >= 1) { const dr = open[0] < .1; vak(Math.max(0, open[0] - voetH), open[1] - voetH, dr ? C('#5e4632') : C('#2a2420'), dr ? M.HOUT : M.GAT, .06, dr ? .04 : 0); }   // deurblad of donkere raamopening
       for (const [h0, h1] of delen) { if (h1 <= h0) continue;
         if (fv > 0 && fl < 1) { const top = h0 + (h1 - h0) * Math.min(1, fv * 1.2); for (let hb = h0; hb < top - .05; hb += .16) vak(hb, Math.min(top, hb + .11), KL.takken.clone().multiplyScalar(.85 + ((hb * 6) | 0) % 2 * .15), M.HOUT, .07, 0); }
-        if (fl > 0) { const lc = KL.leem.clone().multiplyScalar(.92 + R() * .1).lerp(KL.kalk, fpl * .85); vak(h0, h0 + (h1 - h0) * fl, lc, fpl > .2 ? M.PLEISTER : M.AARDE, .16, 0); } } }
+        if (fl > 0) { const lc = KL.leem.clone().multiplyScalar(.92 + R() * .1).lerp(KL.kalk, fpl * (lesAfw === 'kalkwit' || lesAfw === 'kleur' || !lesAfw ? .85 : .12)); vak(h0, h0 + (h1 - h0) * fl, lc, fpl > .2 ? M.PLEISTER : M.AARDE, .16, 0); } } }
   }
   // rieten zadeldak: muurplaten, spanten in paren, de nokbalk, latten; dan het riet in lagen van de dakvoet naar de nok (elke laag
   // overlapt de vorige en steekt een duim uit), de nok met een rol leem en riet. De topgevels in de kleur van de muur.
   // zadeldak: dekking 'riet' (steil, dikke lagen), 'platen' (natuursteen in rijen, middelsteil) of 'pannen' (holle pannen in banen
   // van goot naar nok, vlak, Middellands); de gevel loopt als topgevel door in de muurkleur
   // lessenaarsdak in riet: één dakvlak, hoog aan de voorkant (w2 = -fd/2), laag aan de achterkant; de zijmuren lopen schuin mee op
+  let lesRij = false, lesEerste = true, lesAfw = '';
   function lessenaar(g, P, y, fw, fd, H, fgeb, fdk, R, gevel, HS, ouder) {
     // de lage zijde loopt door (Thomas 22 dec): tot ~1 m boven de grond over een opslag, of over een loggia op palen (vrije hoogte 2 m)
-    const helling = .55, vr = R(), loggia = vr < .4 && (H - 2) / helling >= 1.2, hEind = loggia ? 2 : vr < .8 ? 1 : H, ext = Math.max(0, Math.min(3.2, (H - hEind) / helling));
+    const helling = .55, vr = R(), loggia = vr < .4 && (H - 2) / helling >= 1.2, hEind = loggia ? 2 : vr < .8 ? 1 : H, ext = lesEerste ? Math.max(0, Math.min(lesRij ? .9 : 1.6, (H - hEind) / helling)) : 0;   // alleen het hoofdvolume krijgt een verlengd dak; in een rij of kern niet over de buur
     const o = .45, rise = fd * helling, ye = y + H, yr = ye + rise, wH = -fd / 2 - o * .5, wL = fd / 2 + ext + o, hY = w2 => ye + rise * (fd / 2 - w2) / fd;
     const P3 = (u, w2, dy = 0) => { const q = P(u, w2); return [q[0], hY(w2) + dy, q[1]]; }, hout = C('#7a5a3e'), riet = KL.riet.clone().lerp(C('#8a8470'), ouder * .5), gc = gevel.clone().multiplyScalar(.95), mm = HS ? M.PLEISTER : M.DROOG, t = Math.min(1, fgeb * 2);
     g.ref = [...P(0, 0)].flatMap((q, i) => i === 0 ? [q, y] : [q]);
@@ -457,7 +458,7 @@ export function maakBouwplaatsen({ THREE, V, W, terr, scene, mat }) {
   }
   const MUUR = { tuinmuur: { H: 1.6, dik: .55, kroon: 1 }, veldmuur: { H: .95, dik: .7, kroon: 1 }, stadsmuur: { H: 2.3, dik: .95, kroon: 1, steiger: 1 }, kade: { H: 1.3, dik: 1, kroon: 1 }, terras: { H: 1.2, dik: .7, kroon: 1 } };
   function teken(p) {
-    const g = new Geo(); g.kalkOud = p.witOud ?? null; const R = (() => { let a = (p.id * 7919 + 17) >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; })();
+    const g = new Geo(); g.kalkOud = p.witOud ?? null; lesAfw = p.afwerking || ''; lesRij = p.zone === 'kern' || p.schikking === 'rij' || p.schikking === 'hof' || (p.buren || []).length > 0; const R = (() => { let a = (p.id * 7919 + 17) >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; })();
     const ku = Math.max(0, Math.min(1, p.kunde ?? .6)), ruw = 1 - ku, ri = p.richting || '', mortel = ri === 'kalk' && ku > .3;
     const fase = p.fase || 'bouwen', v = fase === 'klaar' ? 1 : fase === 'bouwen' ? Math.max(0, Math.min(1, p.voortgang || 0)) : 0, mat = p.materiaal || {};
     const [mx, mz] = middenVan(p), werk = []; let gloedPlek = null;   // werk: plekken waar iemand staat te werken [x, z, hoek, soort]
@@ -762,7 +763,7 @@ export function maakBouwplaatsen({ THREE, V, W, terr, scene, mat }) {
       const DAK0 = p.dakvorm ? (p.dakvorm === 'zadel' ? (DEK === 'plat' ? 'plat' : 'zadel') : p.dakvorm) : p.gewelf ? 'gewelf' : p.dak || (HS ? 'riet' : S === 'graanschuur' ? 'pannen' : 'plat');
       let Y0 = null;
       vols.forEach((vol, vi) => {
-      const eerste = vi === 0, stR = WON && p.stadium ? STADIUM[p.stadium] : null; GOP = vol && vol.open ? vol.open : null;
+      const eerste = vi === 0; lesEerste = eerste; const stR = WON && p.stadium ? STADIUM[p.stadium] : null; GOP = vol && vol.open ? vol.open : null;
       const v = stR ? Math.min(stR[1], Math.max(stR[0], V0)) : V0, oud = eerste ? OUD : null, H = vol ? (vol.H ?? T[2] * (vol.hf || 1)) : T[2], an = vol ? vol.an : p.hoek || 0, OP = vol && vol.open ? vol.open : null;
       let mx = vol ? vol.mx : MX0, mz = vol ? vol.mz : MZ0, fw = vol ? vol.fw : T[0], fd = vol ? vol.fd : T[1];
       // kern: aansluiten op de buren. Het jongste huis (hoger id) schuift zijn zijde tot tegen de muur van het oudere en gebruikt
@@ -793,10 +794,10 @@ export function maakBouwplaatsen({ THREE, V, W, terr, scene, mat }) {
         const lagen = Math.ceil(fm * 9); for (let l = 0; l < lagen; l++) for (let k = 0; k < 12; k++) { const a = (k + (l % 2) * .5) / 12 * 6.283; if (k === 0 && l < 4) continue; g.box(mx + Math.cos(a) * 1.5, mz + Math.sin(a) * 1.5, y + l * .29 - .1, y + l * .29 + .27, .8, .5, a + Math.PI / 2, KL.raap.clone().multiplyScalar(.85 + R() * .2), M.DROOG, [0, 99]); }
         if (v > .1 && v < 1) steiger(g, ...P(-1.6, -1.9), ...P(1.6, -1.9), Math.max(.6, fm * 2.6), [-sa, ca].map(q => -q));
       } else {
-        const lagen = Math.round(H / .32), nl = Math.ceil(fm * lagen), cel0 = p.cel ?? V.heightAt(W, terr, mx, mz).i, steenLok = (V.rockCol ? V.rockCol(W.geo[cel0]) : KL.raap.clone()).lerp(C('#d2bd96'), .72), wcol = S === 'stortbak' ? KL.steen : steenLok;   // steen van de plek zelf, iets warmer
+        const lagen = Math.round(H / .32), nl = Math.ceil(fm * lagen), cel0 = p.cel ?? V.heightAt(W, terr, mx, mz).i, steenLok = (V.rockCol ? V.rockCol(W.geo[cel0]) : KL.raap.clone()).lerp(C('#d2bd96'), .72), wcol = S === 'stortbak' ? KL.steen : (p.bouw === 'leem' || p.afwerking === 'leempleister') ? KL.leem.clone().lerp(C('#c9a982'), .55) : steenLok;   // steen van de plek zelf, iets warmer; leem: aardkleurig pleister
         { const lum = steenLok.r * .3 + steenLok.g * .55 + steenLok.b * .15; if (lum < .3 && S !== 'kalkoven') steenLok.lerp(C('#b8a684'), .5); }   // geen zeer donkere muren
         const geoT = W.geo[cel0], st = S === 'huis' && v >= .999 ? huisStand(p, wcol, geoT) : null, panHuis = !!st && st.ups.has('pannendak') && !st.ups.has('verdieping');
-        const DAK = panHuis ? 'plat' : DAK0, deurB = S === 'schuur' ? .2 : .14, oudC = wcol.clone().lerp(C('#a89c84'), .35);
+        const NEV = new Set(p.neven || []), DAK = panHuis ? 'plat' : !eerste && (NEV.has('gewelf-plat') || NEV.has('pannen-loggia')) && DAK0 !== 'plat' ? 'plat' : !eerste && NEV.has('riet-aanbouw') ? 'riet' : DAK0, deurB = S === 'schuur' ? .2 : .14, oudC = wcol.clone().lerp(C('#a89c84'), .35);
         for (let k = 0; k < hoeken.length; k++) {
           const [ax, az] = hoeken[k], [bx, bz] = hoeken[(k + 1) % hoeken.length], L = Math.hypot(bx - ax, bz - az), a2 = Math.atan2(bz - az, bx - ax), n = Math.max(2, Math.round(L / .65));
           if (geenMuur[k]) continue;   // gedeelde muur: die van de buur
@@ -884,10 +885,12 @@ export function maakBouwplaatsen({ THREE, V, W, terr, scene, mat }) {
           if (st && OP) { woningErf(g, p, { vols, y0: Y0, wcol, st, R }); }
           if (S === 'graanschuur') for (const u of [-fw / 2 - .25, fw / 2 + .25]) { const [x, z] = P(u, -fd / 2 + .6); g.box(x, z, y - .1, y + H * .7, .5, .7, an, wcol.clone().multiplyScalar(.9), M.DROOG, [0, 99]); }   // steunberen
         }
-        if (fpl > 0 && (p.kunde == null || ri === 'pleister')) {   // pleister: de muren worden laag na laag gepleisterd (alleen wie pleisteren kent; zonder kunde-gegeven zoals vroeger); kalk = gemetseld met zichtbare voegen
+        if (NEV.has('stenen-sokkel') && (HS || p.bouw === 'leem') && fm > .1) g.prism(hoeken.map(([hx, hz]) => [mx + (hx - mx) * 1.04, mz + (hz - mz) * 1.04]), y - .3, y + .75, steenLok.clone().multiplyScalar(.92), M.DROOG, [0, 99], {});   // mengvorm: een stenen sokkel houdt de voet droog
+        if (fpl > 0 && p.afwerking !== 'naakt' && !(NEV.has('naakt-stal') && !eerste) && (p.kunde == null || ri === 'pleister')) {   // bouwkeuze 'naakt': de steen blijft zichtbaar
+          const leemP = p.afwerking === 'leempleister', plK = leemP ? KL.leem.clone().lerp(C('#c9a982'), .5) : null;   // pleister: de muren worden laag na laag gepleisterd (alleen wie pleisteren kent; zonder kunde-gegeven zoals vroeger); kalk = gemetseld met zichtbare voegen
           const ph = (S === 'stortbak' ? H : H) * fpl;
-          if (HS) {} else if (S === 'huis') for (let k = 0; k < hoeken.length; k++) gevelLagen(g, hoeken, y, fw, fd, H, k, ri === 'pleister' && ku < .6 ? KL.leem.clone().lerp(KL.kalk, .45) : KL.kalk, R, oud ? oud.gem(k) : -.1, 0, ph);   // op een ruïne blijven de oude lagen zichtbaar   // deur en raam blijven open
-          else for (let k = 0; k < hoeken.length; k++) { const [ax, az] = hoeken[k], [bx, bz] = hoeken[(k + 1) % hoeken.length], a2 = Math.atan2(bz - az, bx - ax), out = [Math.sin(a2), -Math.cos(a2)]; g.box((ax + bx) / 2 + out[0] * .3, (az + bz) / 2 + out[1] * .3, y - .1, y + ph, Math.hypot(bx - ax, bz - az) + .62, .04, a2, ri === 'pleister' && ku < .6 ? KL.leem.clone().lerp(KL.kalk, .45) : KL.kalk, M.KALKWIT, [0, 99]); }
+          if (HS) {} else if (S === 'huis') for (let k = 0; k < hoeken.length; k++) gevelLagen(g, hoeken, y, fw, fd, H, k, plK || (ri === 'pleister' && ku < .6 ? KL.leem.clone().lerp(KL.kalk, .45) : KL.kalk), R, oud ? oud.gem(k) : -.1, 0, ph);   // op een ruïne blijven de oude lagen zichtbaar   // deur en raam blijven open
+          else for (let k = 0; k < hoeken.length; k++) { const [ax, az] = hoeken[k], [bx, bz] = hoeken[(k + 1) % hoeken.length], a2 = Math.atan2(bz - az, bx - ax), out = [Math.sin(a2), -Math.cos(a2)]; g.box((ax + bx) / 2 + out[0] * .3, (az + bz) / 2 + out[1] * .3, y - .1, y + ph, Math.hypot(bx - ax, bz - az) + .62, .04, a2, plK || (ri === 'pleister' && ku < .6 ? KL.leem.clone().lerp(KL.kalk, .45) : KL.kalk), M.KALKWIT, [0, 99]); }
         }
       }
       if (eerste && v > 0 && v < 1) for (let k = 0; k < (p.werkers ?? 3); k++) { const [ax, az] = hoeken[k % 4], [bx, bz] = hoeken[(k + 1) % 4], a2 = Math.atan2(bz - az, bx - ax), out = [Math.sin(a2), -Math.cos(a2)]; werk.push([(ax + bx) / 2 + out[0] * 1.2, (az + bz) / 2 + out[1] * 1.2, a2 - Math.PI / 2, v > .72 && v < .92 ? 'hakken' : 'metselen']); }
@@ -932,7 +935,7 @@ export function maakBouwplaatsen({ THREE, V, W, terr, scene, mat }) {
     const kar = p.karakter || (hh(p.id * 97 + 5) < .5 ? 'netjes' : 'slordig');
     let wit = Math.max(0, Math.min(1, p.wit ?? 0));
     const lum = wcol.r * .3 + wcol.g * .55 + wcol.b * .15;
-    if (geoT === 1 || lum < .16) wit = Math.max(wit, .85);   // zwart gesteente wordt gewit
+    if ((geoT === 1 || lum < .16) && p.afwerking !== 'naakt') wit = Math.max(wit, .85);   // zwart gesteente wordt gewit, tenzij het dorp koos voor naakte steen
     return { ups, groei, kar, wit };
   }
   // een kalklaag op een stuk gevel: van hoek k naar k+1, tussen de fracties t0..t1 en de hoogtes h0..h1 boven de vloer
@@ -1020,7 +1023,9 @@ export function maakBouwplaatsen({ THREE, V, W, terr, scene, mat }) {
         // bovenverdieping met buitentrap (generatie 3 of upgrade), loggia (generatie 4)
     let bovenTop = 0;
     if (ups.has('verdieping')) { const u0 = 0, u1 = fw / 2, w0 = -fd / 2, w1 = fd / 2, yb = dakY + .2, h2 = 2.5, Hk = [P(u0, w0), P(u1, w0), P(u1, w1), P(u0, w1)], loggia = groei >= 4;
+      const HSb = (p.neven || []).includes('houtskelet-boven');   // mengvorm: een lichte verdieping in houtskelet op de stenen benedenverdieping
       for (let k = 0; k < 4; k++) { const a = Hk[k], b = Hk[(k + 1) % 4]; if (loggia && k === 0) continue;
+        if (HSb) { vakwerk(g, a[0], a[1], b[0], b[1], yb - .42, h2 + .42, 1, (p.afwerking === 'kalkwit' ? .9 : .3), k === 3 ? [.3, .6] : null, k === 1 ? [.38, .62] : null, R, .3, true); continue; }
         const L = Math.hypot(b[0] - a[0], b[1] - a[1]), a2 = Math.atan2(b[1] - a[1], b[0] - a[0]), nl = Math.round(h2 / .32), n = Math.max(2, Math.round(L / .65));
         for (let l = 0; l < nl; l++) for (let q = 0; q < n; q++) { const t = (q + .5 + (l % 2) * .3) / n; if (t > 1) continue; if (k === 3 && Math.abs(t - .45) < .16 && l * .32 < 1.9) continue;   // deur naar het dakterras
           if (k === 1 && Math.abs(t - .5) < .12 && l * .32 > 1 && l * .32 < 1.7) continue;
@@ -1273,7 +1278,7 @@ export function maakBouwplaatsen({ THREE, V, W, terr, scene, mat }) {
     return [...set]; }
 
   /* ---------- bijhouden ---------- */
-  function sleutel(p) { return [p.soort, p.fase, Math.round((p.voortgang || 0) * 80), Object.entries(p.materiaal || {}).map(([k, f]) => k + Math.round(f * 12)).join(','), (p.cellen || []).join('.'), (p.lijn || []).flat().map(x => x.toFixed(1)).join('.'), p.cel, p.hoek, p.werkers, Math.round((p.kunde ?? .6) * 10), p.richting || '', p.metKind || 0, p.wit ?? '', (p.upgrades || []).join(','), p.groei || 0, p.karakter || '', p.zeilen ?? '', p.krans ? 1 : 0, p.ritueel ?? '', p.vuur ?? '', p.dak || '', p.dakvorm || '', p.dekking || '', p.dakKleur || '', p.gewelf ? 1 : 0, p.bouw || '', p.deurKleur || '', Math.round((p.witOud ?? 0) * 8), (p.hellingdorp ? 1 : 0) + ':' + (p.soort === 'huis' ? bovenBuur(p)?.id ?? '' : '') + ':' + (p.hellingdorp ? lintBuren(p).map(o => o.q.id).join('/') : ''), Math.round((p.witJaren ?? 0) / 4), p.leeftijd ?? '', (p.zonnedak || '') + (p.zomer ?? [3, 4, 5].includes(V.SEASON?.zes ?? 4) ? 1 : 0), p.bovenOp ?? '', Math.round((p.groei ?? 0) * 10), Math.round((p.rietOud ?? 0) * 5), p.materiaal === 'riet' ? 'r' : '', p.schouw || '', p.rang ?? '', p.stadium || '', p.ruine ?? '', p.wit ?? '', p.plein ?? '', p.erfDiep ?? '', p.lagenMax ?? '', Array.isArray(p.erf) ? p.erf.join('.') : '', p.niveau ?? '', p.schade ?? '', p.herstel ?? '', p.ambacht || '', p.grond ? JSON.stringify(p.grond) : '', (p.kent || []).join(','), p.kamers ?? '', p.huishouden ? JSON.stringify(p.huishouden) : '', (p.aanbouw || []).map(a => a.soort + ':' + (a.cel ?? '') + (a.klein ? 'k' : '')).join(',')].join('|'); }
+  function sleutel(p) { return [p.soort, p.fase, Math.round((p.voortgang || 0) * 80), Object.entries(p.materiaal || {}).map(([k, f]) => k + Math.round(f * 12)).join(','), (p.cellen || []).join('.'), (p.lijn || []).flat().map(x => x.toFixed(1)).join('.'), p.cel, p.hoek, p.werkers, Math.round((p.kunde ?? .6) * 10), p.richting || '', p.metKind || 0, p.wit ?? '', (p.upgrades || []).join(','), p.groei || 0, p.karakter || '', p.zeilen ?? '', p.krans ? 1 : 0, p.ritueel ?? '', p.vuur ?? '', p.dak || '', p.dakvorm || '', p.dekking || '', p.dakKleur || '', p.gewelf ? 1 : 0, p.bouw || '', p.deurKleur || '', Math.round((p.witOud ?? 0) * 8), (p.hellingdorp ? 1 : 0) + ':' + (p.soort === 'huis' ? bovenBuur(p)?.id ?? '' : '') + ':' + (p.hellingdorp ? lintBuren(p).map(o => o.q.id).join('/') : ''), Math.round((p.witJaren ?? 0) / 4), p.leeftijd ?? '', (p.afwerking || '') + (p.schikking || '') + (p.treffer || '') + (p.zonnedak || '') + (p.zomer ?? [3, 4, 5].includes(V.SEASON?.zes ?? 4) ? 1 : 0), p.bovenOp ?? '', Math.round((p.groei ?? 0) * 10), Math.round((p.rietOud ?? 0) * 5), p.materiaal === 'riet' ? 'r' : '', p.schouw || '', p.rang ?? '', p.stadium || '', p.ruine ?? '', p.wit ?? '', p.plein ?? '', p.erfDiep ?? '', p.lagenMax ?? '', Array.isArray(p.erf) ? p.erf.join('.') : '', p.niveau ?? '', p.schade ?? '', p.herstel ?? '', p.ambacht || '', p.grond ? JSON.stringify(p.grond) : '', (p.kent || []).join(','), p.kamers ?? '', p.huishouden ? JSON.stringify(p.huishouden) : '', (p.aanbouw || []).map(a => a.soort + ':' + (a.cel ?? '') + (a.klein ? 'k' : '')).join(',')].join('|'); }
   function zet(nieuw) {
     lijst = nieuw.slice(); const ids = new Set(nieuw.map(p => p.id)); BEZET = bezetVan(nieuw); VOET = voetVan(nieuw);
     for (const [id, o] of per) if (!ids.has(id)) { groep.remove(o.mesh); if (o.gloed) groep.remove(o.gloed); o.mesh.geometry.dispose(); per.delete(id); }
