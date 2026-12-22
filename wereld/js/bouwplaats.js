@@ -177,7 +177,7 @@ export function maakBouwplaatsen({ THREE, V, W, terr, scene, mat }) {
   }
   const RAND = new Map();
   const lijnVan = p => { if (p.lijn) return p.lijn;
-    if (['veldmuur', 'omheining', 'tuinmuur'].includes(p.soort) && (p.vlak || isVlak(p.cellen))) { const c = p.vlak || p.cellen, k = p.soort + c.join('.') + JSON.stringify(p.poort ?? null); if (!RAND.has(k)) RAND.set(k, randLijn(p, c)); const r = RAND.get(k); if (r) return r; }
+    if (['veldmuur', 'omheining', 'tuinmuur', 'haag'].includes(p.soort) && (p.vlak || isVlak(p.cellen))) { const c = p.vlak || p.cellen, k = p.soort + c.join('.') + JSON.stringify(p.poort ?? null); if (!RAND.has(k)) RAND.set(k, randLijn(p, c)); const r = RAND.get(k); if (r) return r; }
     return opVolgorde(p.cellen || [p.cel]).map(c => [W.cx(c), W.cz(c)]); };
   const middenVan = p => { if (p.cel != null) return [W.cx(p.cel), W.cz(p.cel)]; const L = lijnVan(p); let x = 0, z = 0; for (const q of L) { x += q[0]; z += q[1]; } return [x / L.length, z / L.length]; };
   // materiaal van de schouw volgt de bouwwijze van het dorp (p.schouw 'kalk' | 'steen' | 'klei'), anders het huis zelf
@@ -376,7 +376,9 @@ export function maakBouwplaatsen({ THREE, V, W, terr, scene, mat }) {
   // van goot naar nok, vlak, Middellands); de gevel loopt als topgevel door in de muurkleur
   // lessenaarsdak in riet: één dakvlak, hoog aan de voorkant (w2 = -fd/2), laag aan de achterkant; de zijmuren lopen schuin mee op
   function lessenaar(g, P, y, fw, fd, H, fgeb, fdk, R, gevel, HS, ouder) {
-    const o = .45, rise = fd * .55, ye = y + H, yr = ye + rise, wH = -fd / 2 - o * .5, wL = fd / 2 + o, hY = w2 => ye + rise * (fd / 2 - w2) / fd;
+    // de lage zijde loopt door (Thomas 22 dec): tot ~1 m boven de grond over een opslag, of over een loggia op palen (vrije hoogte 2 m)
+    const helling = .55, vr = R(), loggia = vr < .4 && (H - 2) / helling >= 1.2, hEind = loggia ? 2 : vr < .8 ? 1 : H, ext = Math.max(0, Math.min(3.2, (H - hEind) / helling));
+    const o = .45, rise = fd * helling, ye = y + H, yr = ye + rise, wH = -fd / 2 - o * .5, wL = fd / 2 + ext + o, hY = w2 => ye + rise * (fd / 2 - w2) / fd;
     const P3 = (u, w2, dy = 0) => { const q = P(u, w2); return [q[0], hY(w2) + dy, q[1]]; }, hout = C('#7a5a3e'), riet = KL.riet.clone().lerp(C('#8a8470'), ouder * .5), gc = gevel.clone().multiplyScalar(.95), mm = HS ? M.PLEISTER : M.DROOG, t = Math.min(1, fgeb * 2);
     g.ref = [...P(0, 0)].flatMap((q, i) => i === 0 ? [q, y] : [q]);
     // zijmuren schuin opgetrokken en de hoge voormuur
@@ -388,13 +390,21 @@ export function maakBouwplaatsen({ THREE, V, W, terr, scene, mat }) {
     const ns = Math.max(3, Math.round(fw / .8)) + 1, nT = Math.ceil(Math.min(1, fgeb / .55) * ns);
     for (let q = 0; q < nT; q++) { const u = -fw / 2 + .15 + q * (fw - .3) / (ns - 1); balk(g, P3(u, wL, -.05), P3(u, wH, .02), .13, hout.clone().multiplyScalar(.9 + R() * .15)); }
     if (fgeb > .6 && fdk < 1) { const n = Math.round((wL - wH) / .36), nL = Math.ceil((fgeb - .6) / .4 * n); for (let q = 0; q < nL; q++) { const w2 = wL - .1 - q * .36; if (w2 < wH + .1) break; balk(g, P3(-fw / 2 - .35, w2, .1), P3(fw / 2 + .35, w2, .1), .05, hout.clone().multiplyScalar(1.1)); } }
-    // riet in lagen van de goot naar boven
-    if (fdk > 0) { const nl = 9, dik = .3, uE = fw / 2 + .45, Lw = wL - wH;
+    // het verlengde deel: palen en een gootbalk; onder een opslag een lage stapelmuur en een houtmijt, onder een loggia een bank
+    if (ext > .4 && fgeb > .2) { const we = fd / 2 + ext - .15, np = Math.max(2, Math.round(fw / 2.2) + 1), paal = hout.clone().multiplyScalar(.85);
+      for (let q = 0; q < np; q++) { const u = -fw / 2 + .2 + q * (fw - .4) / (np - 1), [px, pz] = P(u, we); balk(g, [px, y - .3, pz], [px, hY(we) - .05, pz], .16, paal); }
+      balk(g, P3(-fw / 2 - .2, we, -.02), P3(fw / 2 + .2, we, -.02), .17, hout);
+      if (!loggia) { const [ax, az] = P(-fw / 2 + .3, we), [bx, bz] = P(fw / 2 - .3, we), mx = (ax + bx) / 2, mz = (az + bz) / 2;
+        g.box(mx, mz, y - .3, y + .55, fw - .9, .45, Math.atan2(bz - az, bx - ax), gevel.clone().multiplyScalar(.82), M.DROOG, [0, 99], {});
+        for (let q = 0; q < 3; q++) { const [hx, hz] = P(-fw / 4 + q * fw / 4, fd / 2 + ext * .45); balk(g, [hx - .5, y + .15 + (q % 2) * .1, hz], [hx + .5, y + .15 + (q % 2) * .1, hz], .22, hout.clone().multiplyScalar(1.05)); } }
+      else { const [ax, az] = P(-fw / 4, fd / 2 + .4), [bx, bz] = P(fw / 4, fd / 2 + .4); balk(g, [ax, y + .45, az], [bx, y + .45, bz], .28, hout.clone().multiplyScalar(1.1)); } }
+    // riet in lagen van de goot naar boven: een pakket van een halve meter, de dikte zichtbaar aan de goot en de zijkanten
+    if (fdk > 0) { const nl = 9 + Math.round(ext * 1.5), dik = .5, uE = fw / 2 + .45, Lw = wL - wH;
       g.ref = [...P(0, 0)].flatMap((q, i) => i === 0 ? [q, y] : [q]);
       for (let l = 0; l < nl; l++) { if (l / nl >= fdk) break; const w0 = wL - Lw * l / nl, w1 = Math.max(wH, wL - Lw * (l + 1.35) / nl), c = riet.clone().multiplyScalar(.86 + R() * .16 - (l % 2) * .04);
         const a = P3(-uE, w0, dik), b = P3(uE, w0, dik), cc = P3(uE, w1, dik), d = P3(-uE, w1, dik), a0 = P3(-uE, w0, -.02), b0 = P3(uE, w0, -.02);
         g.quad(a, b, cc, d, c, M.LEEMDAK, [0, 99], c, ye); g.quad(a0, b0, b, a, c.clone().multiplyScalar(.8), M.LEEMDAK, [0, 99], c, ye);
-        for (const e of [-1, 1]) g.tri(P3(e * uE, w0, -.02), P3(e * uE, w0, dik), P3(e * uE, w1, dik), c.clone().multiplyScalar(.82), M.LEEMDAK, [0, 99], c, ye); }
+        for (const e of [-1, 1]) g.quad(P3(e * uE, w0, -.02), P3(e * uE, w0, dik), P3(e * uE, w1, dik), P3(e * uE, w1, -.02), c.clone().multiplyScalar(.82), M.LEEMDAK, [0, 99], c, ye); }
       // de hoge rand: een gebonden kam van riet en leem
       if (fdk >= 1) { const a = P3(-uE, wH, -.02), b = P3(uE, wH, -.02), a2 = P3(-uE, wH, dik), b2 = P3(uE, wH, dik); g.quad(a, b, b2, a2, riet.clone().multiplyScalar(.78), M.LEEMDAK, [0, 99], riet, ye); balk(g, P3(-uE - .05, wH + .15, dik + .08), P3(uE + .05, wH + .15, dik + .08), .3, KL.leem.clone().lerp(riet, .4), M.LEEMDAK); }
       g.ref = null; }
@@ -464,7 +474,7 @@ export function maakBouwplaatsen({ THREE, V, W, terr, scene, mat }) {
         for (const c of cel) { const H6 = Array.from({ length: 6 }, (_, q) => hk(c, q)), y0 = Math.min(...H6.map(q => gy(q[0], q[1]))) - .15, yc = gy(W.cx(c), W.cz(c)), top = yc + (yT - yc) * f2;
           if (top > y0 + .12) g.prism(H6, y0, top, KL.aarde, M.AARDE, [0, 99], { topCol: KL.aarde.clone().multiplyScalar(1.04), topMat: M.AARDE }); } }
     } else
-    if (MUUR[S] || S === 'omheining') {
+    if (MUUR[S] || S === 'omheining' || S === 'haag') {
       const D = MUUR[S] || { H: 1.2 }, segs = [];
       for (let k = 0; k + 1 < lijn.length; k++) { const [ax, az] = lijn[k], [bx, bz] = lijn[k + 1], L = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.round(L / 1.5)); for (let q = 0; q < n; q++) segs.push([ax + (bx - ax) * q / n, az + (bz - az) * q / n, ax + (bx - ax) * (q + 1) / n, az + (bz - az) * (q + 1) / n]); }
       if (!segs.length) segs.push([mx - .75, mz, mx + .75, mz]);
@@ -472,6 +482,20 @@ export function maakBouwplaatsen({ THREE, V, W, terr, scene, mat }) {
       segs.forEach(([ax, az, bx, bz], k) => {
         const f = Math.max(0, Math.min(1, front - k)), an = Math.atan2(bz - az, bx - ax), out = [-Math.sin(an), Math.cos(an)];
         if (f <= 0 && fase !== 'klaar') { paal(g, ax, az, .7, .07); touw(g, [ax, az], [bx, bz]); if (k === N - 1) paal(g, bx, bz, .7, .07); return; }
+        if (S === 'haag') {   // windhaag (Thomas 22 dec): een rij zuilvormige struiken (cipres, tamarisk) die met de jaren dichtgroeit tot 3-4 m
+          const jr = p.leeftijd ?? (p.jaar != null && p.nu != null ? p.nu - p.jaar : v * 9), hT = Math.min(3.8, .35 + jr * .48), rr = Math.min(.75, .18 + jr * .08), L = Math.hypot(bx - ax, bz - az), np = Math.max(1, Math.round(L / .9));
+          for (let q = 0; q < np; q++) { const t = (q + .5) / np, x = ax + (bx - ax) * t + (hh(p.id + k * 5 + q) - .5) * .2, z = az + (bz - az) * t, y = gy(x, z), hq = hT * (.82 + hh(k * 9 + q) * .3), cl = C('#45512c').lerp(C('#5d6a3a'), hh(q * 3 + k));
+            for (let l = 0; l < 3; l++) { const r = rr * [1, .85, .55][l], y0 = y + hq * [0, .3, .62][l] - (l ? .1 : .05), y1 = y + hq * [.4, .72, 1][l];
+              g.prism(Array.from({ length: 6 }, (_, e) => [x + Math.cos(e * 1.047 + q) * r, z + Math.sin(e * 1.047 + q) * r]), y0, y1, cl.clone().multiplyScalar(.9 + l * .06), M.LOOF, [0, 99], {}); } }
+          return; }
+        if (p.bouw === 'riet') {   // rietwand: palen, drie liggers en een dichte wand van rechtop gebonden rietbundels, 1,8 m; snel gebouwd, verbleekt
+          const hW = 1.8 * f, rc = KL.riet.clone().lerp(C('#a49d86'), Math.min(1, (p.leeftijd ?? 2) / 8) * .6), L = Math.hypot(bx - ax, bz - az), nb2 = Math.max(2, Math.round(L / .35));
+          balk(g, [ax, gy(ax, az) - .2, az], [ax, gy(ax, az) + 1.9, az], .12, KL.hout); if (k === N - 1) balk(g, [bx, gy(bx, bz) - .2, bz], [bx, gy(bx, bz) + 1.9, bz], .12, KL.hout);
+          for (let q = 0; q < nb2; q++) { const t0 = q / nb2, t1 = (q + 1) / nb2, x0 = ax + (bx - ax) * t0, z0 = az + (bz - az) * t0, x1 = ax + (bx - ax) * t1, z1 = az + (bz - az) * t1, yb = Math.min(gy(x0, z0), gy(x1, z1)) - .05, yt = yb + hW * (.93 + hh(p.id * 3 + k * 17 + q) * .12);
+            if (hW > .1) g.box((x0 + x1) / 2, (z0 + z1) / 2, yb, yt, L / nb2 + .01, .12, an, rc.clone().multiplyScalar(.88 + hh(q + k * 3) * .16), M.LEEMDAK, [0, 99], {}); }
+          if (f > .5) for (const hl of [.45, 1.35]) balk(g, [ax, gy(ax, az) + hl, az], [bx, gy(bx, bz) + hl, bz], .06, KL.hout.clone().multiplyScalar(.9));
+          if (f > 0 && f < 1) werk.push([(ax + bx) / 2 + out[0] * 1.1, (az + bz) / 2 + out[1] * 1.1, an + Math.PI / 2, 'vlechten']);
+          return; }
         if (S === 'omheining') {   // palen, dan liggers van takken, dan dwars gevlochten twijgen
           const sch = (q) => (hh(p.id * 31 + k * 7 + q) - .5) * ruw * .5;   // lage kunde: scheve palen van ongelijke hoogte
           balk(g, [ax, gy(ax, az) - .2, az], [ax + sch(1), gy(ax, az) + 1.25 - ruw * hh(k) * .3, az + sch(2)], .13, KL.hout); if (k === N - 1 && f >= 1) balk(g, [bx, gy(bx, bz) - .2, bz], [bx + sch(3), gy(bx, bz) + 1.25, bz + sch(4)], .13, KL.hout);
