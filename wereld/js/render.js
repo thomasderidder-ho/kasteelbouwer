@@ -240,6 +240,10 @@ vec3 surf(vec3 base, float m, vec3 p, vec3 n, float baseY){
       float vuil = (1. - smoothstep(.05, .55 + .25 * vn(vec2(u * .7, 3.1)), hB)) * f;
       c *= .975 + .035 * vn(vec2(u, v) * 3.);
       c = mix(c, c * vec3(.86, .84, .8), vuil * .7);
+      // oude kalk schilfert in vlekken: de steen komt door, het meest bovenaan de muur (Santorini-referentie, Thomas 22 dec)
+      float oudK = vAlt.r > 1.5 ? clamp(vAlt.r - 2., 0., 1.) : 0.;
+      if (oudK > .05) { float sch = smoothstep(.84 - .22 * oudK, .87 - .22 * oudK, vn(vec2(u, v) * 1.4) * .75 + vn(vec2(u, v) * 6.) * .25 + clamp(hB - 1.5, 0., 2.) * .05) * f;
+        c = mix(c, rubble(vec3(.56, .5, .42), vec2(u, v), .3, 11., fw, 1.3), sch * .85); }
     }
     else if (m < 17.5) { // pleister en kalk: vlekken waar de pleister loskomt
       float f = 1. - smoothstep(.05, .3, fw);
@@ -322,6 +326,9 @@ vec3 surf(vec3 base, float m, vec3 p, vec3 n, float baseY){
     }
     else if (m > 21.5 && m < 22.5) { c = mix(c, uGrass*.95, .45 + .3*vn(p.xz*.5)); c *= mix(1., .85 + .3*vn(p.xz*3.), f); }
     else if (m > 17.5 && m < 18.5) { c *= mix(1., .9 + .12*vn(p.xz*4.) - .1*smoothstep(.7, .73, vn(p.xz*2.)), f); }
+    else if (m > 16.5 && m < 17.5 && vAlt.r > 1.5) {   // gewelf en dakranden: daar schilfert oude kalk het eerst (regen, zon)
+      float oudK = clamp(vAlt.r - 2., 0., 1.), sch = smoothstep(.8 - .26 * oudK, .83 - .26 * oudK, vn(p.xz * 1.4) * .75 + vn(p.xz * 6.) * .25) * f;
+      c = mix(c, rubble(vec3(.56, .5, .42), p.xz, .3, 11., fw, 1.3), sch * .85 * step(.05, oudK)); }
     else if (m > 26.5 && m < 27.5) {   // hooi: overlappende lagen (elke laag werpt een smalle schaduw op de volgende), fijne halmen schuin naar beneden
       float hs = p.y * 3.6 + .35*vn(p.xz*2.3) + .2*vn(p.xz*7.1), lg = fract(hs), ri = floor(hs);
       float halm = vn(vec2((p.x - p.z) * 23. + p.y * 4., (p.x + p.z) * 3.1)) * .6 + vn(vec2((p.x + p.z) * 41., p.y * 9.)) * .4;
@@ -688,6 +695,7 @@ export class Geo {
       const d = nx * ((A[0] + B[0] + Cc[0]) / 3 - R[0]) + ny * ((A[1] + B[1] + Cc[1]) / 3 - R[1]) + nz * ((A[2] + B[2] + Cc[2]) / 3 - R[2]);
       if (d < 0) { const t = B; B = Cc; Cc = t; }
     }
+    if (mat === 17 && this.kalkOud != null) alt = { r: 2 + Math.max(0, Math.min(1, this.kalkOud)), g: 0, b: 0 };   // gewit: de ouderdom van de kalk gaat via alt naar de shader (schilfers)
     const p = this.p, c = this.c, m = this.m, g = this.g, a = this.a, b = this.b;
     p.push(A[0], A[1], A[2], B[0], B[1], B[2], Cc[0], Cc[1], Cc[2]);
     const r = col.r, gg = col.g, bb = col.b, ar = alt.r, ag = alt.g, ab = alt.b, g0 = gr[0], g1 = gr[1];

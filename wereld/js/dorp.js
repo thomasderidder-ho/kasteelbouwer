@@ -136,7 +136,7 @@ function groei(nieuwBeeld) {
   // de bouwwijze van dit dorp: grondstoffen rond het plein (resourceMap) + alles gekend in het proefdorp; of de schuif
   const RM = resourceMap(W), rond = []; for (let i = 0; i < N; i++) if (inU[i] && d3(i, boom) < 40) rond.push(i);
   const gem = a => rond.reduce((t, i) => t + a[i], 0) / Math.max(1, rond.length), nat = rond.filter(i => W.kind[i] === K.RIVIER || W.kind[i] === K.BEDDING).length / Math.max(1, rond.length);
-  const BW = bouwwijze({ grond: { steen: Math.min(1, gem(RM.steenKwaliteit) * 1.6), hout: gem(RM.hout), kalk: gem(RM.kalk), klei: Math.min(1, gem(RM.klei) * 2), riet: Math.min(1, nat * 8) }, kent: ['zadeldak', 'pannen', 'gewelf', 'kalk'], dak: P('dak') ? DAKEN[P('dak') - 1] : null });
+  const BW = bouwwijze({ grond: { steen: Math.min(1, gem(RM.steenKwaliteit) * 1.6), hout: gem(RM.hout), kalk: gem(RM.kalk), klei: Math.min(1, gem(RM.klei) * 2), riet: Math.min(1, nat * 8) }, helling: Math.min(1, rond.reduce((t, i) => t + Math.max(0, ...nb[i].map(j => Math.abs(W.lev[i] - W.lev[j]))) / 3, 0) / Math.max(1, rond.length)), kent: ['zadeldak', 'pannen', 'gewelf', 'kalk'], dak: P('dak') ? DAKEN[P('dak') - 1] : null });
   const SCHOUW = [null, 'kalk', 'steen', 'klei'][P('schouw')]; window.__bouwwijze = BW;   // bezet: 1 = huis + voet, 2 = erf
   const vrijRond = new Set(); { let fr = [boom]; vrijRond.add(boom); for (let d = 0; d < P('boomvrij'); d++) { const nf = []; for (const c of fr) for (const j of nb[c]) if (!vrijRond.has(j)) { vrijRond.add(j); nf.push(j); } fr = nf; } }
   const ring2 = c => { const r1 = new Set([c, ...nb[c]]), out = new Set(); for (const j of nb[c]) for (const k of nb[j]) if (!r1.has(k)) out.add(k); return [...out]; };

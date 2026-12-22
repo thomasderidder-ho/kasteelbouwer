@@ -11,7 +11,7 @@
 export const DAKEN = ['plat', 'riet', 'leien', 'pannen', 'gewelf'];
 const VORM = { plat: { dakvorm: 'plat', dak: 'aarde' }, riet: { dakvorm: 'zadel', dak: 'riet' }, leien: { dakvorm: 'zadel', dak: 'steen' }, pannen: { dakvorm: 'zadel', dak: 'pannen' }, gewelf: { dakvorm: 'gewelf' } };
 
-export function bouwwijze({ grond = {}, kent = [], dak = null } = {}) {
+export function bouwwijze({ grond = {}, kent = [], dak = null, helling = 0 } = {}) {
   const g = { steen: .6, hout: .3, leem: .5, kalk: .4, riet: .3, klei: .3, lei: 0, ...grond }, K = new Set(kent);
   const muur = g.steen >= .35 ? 'steen' : g.hout >= .3 ? 'houtskelet' : 'leem';
   // de dakvorm van het gros: wat het land toelaat en wat men kent
@@ -21,7 +21,12 @@ export function bouwwijze({ grond = {}, kent = [], dak = null } = {}) {
   const volgende = { plat: kan.gewelf ? 'gewelf' : kan.pannen ? 'pannen' : null, riet: kan.pannen ? 'pannen' : kan.leien ? 'leien' : null, leien: null, pannen: null, gewelf: null }[hoofd];
   const vorige = { plat: null, riet: 'plat', leien: kan.riet ? 'riet' : 'plat', pannen: kan.riet ? 'riet' : 'plat', gewelf: 'plat' }[hoofd];
   const wit = K.has('kalk') || g.kalk >= .4 ? 1 : 0, schouw = wit && hoofd !== 'leien' ? 'kalk' : kan.pannen ? 'klei' : 'steen';   // schouwen in het materiaal van het dorp
-  return { muur, dak: hoofd, volgende, vorige, wit, schouw, kan };
+  // hellingdorp (Santorini-referenties, Thomas 22 dec): geen regel voor elk dorp, enkel waar de context klopt: een steile plek
+  // (helling 0..1, gemiddeld over de bouwgrond), weinig hout, kalk en het gewelf gekend. Dan: gewelven met de kop naar het dal,
+  // huizen gestapeld (het dak van het lagere is het voorplein van het hogere), muren als één doorlopend lint met poortjes,
+  // ronde randen door laag op laag kalk, kale rots en ruwe keermuren ertussen. Andere dorpen volgen hun eigen grond en kennis.
+  const hellingdorp = hoofd === 'gewelf' && helling >= .35 && g.hout < .35 && wit === 1;
+  return { muur, dak: hoofd, volgende, vorige, wit, schouw, kan, hellingdorp };
 }
 
 const EENVOUDIG = new Set(['stal', 'schuur', 'afdak', 'pergola', 'hut', 'tent']);
@@ -32,5 +37,5 @@ export function bouwwijzeVoor(bw, { soort = 'huis', ouderdom = .5, zone = 'kern'
   else if (ouderdom > 1 - nieuw && bw.volgende) d = bw.volgende;   // de nieuwste huizen: al de nieuwe techniek
   const kern = zone === 'kern', gewit = bw.wit && !EENVOUDIG.has(soort) && (d === 'gewelf' || kans < (kern ? Math.min(1, wit * 1.35) : wit * .6));
   // gewit is gewit: kleine verschillen in ouderdom van de kalklaag, geen lappendeken van half en niet
-  return { ...VORM[d], wit: gewit ? .78 + kans * .22 : kans * .12, bouw: bw.muur, dakNaam: d };
+  return { ...VORM[d], hellingdorp: !!bw.hellingdorp, wit: gewit ? .78 + kans * .22 : kans * .12, bouw: bw.muur, dakNaam: d };
 }

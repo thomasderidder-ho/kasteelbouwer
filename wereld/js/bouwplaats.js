@@ -194,8 +194,8 @@ export function maakBouwplaatsen({ THREE, V, W, terr, scene, mat }) {
   }
   // tongewelf over de korte overspanning: eerst houten spanbogen (de formelen), dan de stenen boog van de voeten naar de kruin,
   // de kopgevels in muurkleur; later (ontdekking) gewit: dan ligt er een gladde kalklaag over. Het dorp ziet er dan zacht en rond uit.
-  function tonGewelf(g, P, y, fw, fd, H, fgeb, fdk, R, wcol, wit) {
-    if (fd > fw) return tonGewelf(g, (u, w2) => P(-w2, u), y, fd, fw, H, fgeb, fdk, R, wcol, wit);
+  function tonGewelf(g, P, y, fw, fd, H, fgeb, fdk, R, wcol, wit, vast = false, dal = 0) {
+    if (fd > fw && !vast) return tonGewelf(g, (u, w2) => P(-w2, u), y, fd, fw, H, fgeb, fdk, R, wcol, wit, false, 0);
     const ye = y + H, hw = fd / 2 + (wit ? .02 : .1), rise = fd / 2 * .55, n = 12, uE = fw / 2 + (wit ? .02 : .08);   // gewit: gewelf en muur gaan in elkaar over
     const prof = t => { const a = Math.PI * (1 - t); return [Math.cos(a) * hw, ye + Math.sin(a) * rise]; };   // t 0..1 van voet tot voet
     const P3 = (u, w2, yy) => { const q = P(u, w2); return [q[0], yy, q[1]]; }, hout = C('#7a5a3e');
@@ -211,7 +211,10 @@ export function maakBouwplaatsen({ THREE, V, W, terr, scene, mat }) {
     // kopgevels: de halve ellips in muurkleur (of gewit mee)
     if (fdk >= .5) for (const e of [-1, 1]) { const gc = (wit ? KL.kalk : wcol).clone().multiplyScalar(.96), Cn = P3(e * uE, 0, ye);
       for (let k = 0; k < n; k++) { const [w0, y0] = prof(k / n), [w1, y1] = prof((k + 1) / n), A = P3(e * uE, w0 * (1 + dik / hw), y0 + dik * Math.sin(Math.PI * (1 - k / n))), B = P3(e * uE, w1 * (1 + dik / hw), y1 + dik * Math.sin(Math.PI * (1 - (k + 1) / n)));
-        if (e > 0) g.tri(Cn, A, B, gc, wit ? M.PLEISTER : M.DROOG, [0, 99], gc, ye); else g.tri(Cn, B, A, gc, wit ? M.PLEISTER : M.DROOG, [0, 99], gc, ye); } }
+        if (e > 0) g.tri(Cn, A, B, gc, wit ? M.PLEISTER : M.DROOG, [0, 99], gc, ye); else g.tri(Cn, B, A, gc, wit ? M.PLEISTER : M.DROOG, [0, 99], gc, ye); }
+      // de kop naar het dal: een klein raampje in het boogveld, zoals op de eilanden (de deur zit eronder in de gevel)
+      if (e === dal && fdk >= 1) { const [qx, qz] = P(e * (uE + .02), 0), [ox, oz] = P(e * (uE + 1), 0), aU = Math.atan2(oz - qz, ox - qx) + Math.PI / 2;
+        g.box(qx, qz, ye + rise * .22, ye + rise * .22 + .5, .42, .06, aU, C('#3a332c'), M.GAT, [0, 99], {}); g.box(qx, qz, ye + rise * .22 - .06, ye + rise * .22, .62, .1, aU, KL.kalk, M.KALKWIT, [0, 99], {}); } }
     g.ref = null;
   }
   /* ---------- woningen in stadia ----------
@@ -442,7 +445,7 @@ export function maakBouwplaatsen({ THREE, V, W, terr, scene, mat }) {
   }
   const MUUR = { tuinmuur: { H: 1.6, dik: .55, kroon: 1 }, veldmuur: { H: .95, dik: .7, kroon: 1 }, stadsmuur: { H: 2.3, dik: .95, kroon: 1, steiger: 1 }, kade: { H: 1.3, dik: 1, kroon: 1 }, terras: { H: 1.2, dik: .7, kroon: 1 } };
   function teken(p) {
-    const g = new Geo(), R = (() => { let a = (p.id * 7919 + 17) >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; })();
+    const g = new Geo(); g.kalkOud = p.witOud ?? null; const R = (() => { let a = (p.id * 7919 + 17) >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; })();
     const ku = Math.max(0, Math.min(1, p.kunde ?? .6)), ruw = 1 - ku, ri = p.richting || '', mortel = ri === 'kalk' && ku > .3;
     const fase = p.fase || 'bouwen', v = fase === 'klaar' ? 1 : fase === 'bouwen' ? Math.max(0, Math.min(1, p.voortgang || 0)) : 0, mat = p.materiaal || {};
     const [mx, mz] = middenVan(p), werk = []; let gloedPlek = null;   // werk: plekken waar iemand staat te werken [x, z, hoek, soort]
@@ -805,7 +808,11 @@ export function maakBouwplaatsen({ THREE, V, W, terr, scene, mat }) {
           // steiger vanaf ~1,5 m, aan de buitenkant; bij een woning blijft hij staan tot het dak dicht is (ze werken er ook van op het dak)
           if (!HS && !dicht[k] && fm * H > 1.4 && (WON ? v < .9 : fm < 1) && H > 2) { const out = [Math.sin(a2), -Math.cos(a2)]; steiger(g, ax, az, bx, bz, Math.min(fm, 1) * H, out); if (k === 0 && eerste) ladder(g, ax + (bx - ax) * .15 + out[0] * 1.9, az + (bz - az) * .15 + out[1] * 1.9, y, fm * H + 1, a2); }
         }
-        if (WON && DAK === 'gewelf') { if (fgeb > 0) tonGewelf(g, P, y, fw, fd, H, fgeb, fdk, R, wcol, st?.ups.has('witdak') || (st && st.wit > .4) ? 1 : 0); }
+        if (WON && DAK === 'gewelf') { if (fgeb > 0) {
+          // het gewelf ligt met zijn kop naar het dal (Santorini): de as volgt de helling als die duidelijk langs de korte zijde loopt
+          const gyP = (u, w2) => { const q = P(u, w2); return gy(q[0], q[1]); }, gU = (gyP(fw / 2, 0) - gyP(-fw / 2, 0)) / fw, gW = (gyP(0, fd / 2) - gyP(0, -fd / 2)) / fd, wit2 = st?.ups.has('witdak') || (st && st.wit > .4) ? 1 : 0;
+          if (Math.abs(gW) > Math.abs(gU) * 1.2 && Math.abs(gW) > .06 && fw <= 5.4) tonGewelf(g, (u, w2) => P(-w2, u), y, fd, fw, H, fgeb, fdk, R, wcol, wit2, true, gW > 0 ? -1 : 1);
+          else tonGewelf(g, P, y, fw, fd, H, fgeb, fdk, R, wcol, wit2, false, Math.abs(gU) > .04 ? (gU > 0 ? -1 : 1) : 0); } }
         else if (WON && (DAK === 'riet' || DAK === 'zadel')) { if (fgeb > 0) { const dek = DAK === 'riet' ? 'riet' : DEK || 'pannen', yN = rietDak(g, P, y, fw, fd, H, fgeb, fdk, R, HS ? KL.leem.clone().lerp(KL.kalk, fpl * .6) : wcol, HS, p.fase === 'klaar' ? (p.ouder ?? .3) : 0, dek, dek === 'platen' ? null : p.dakKleur ? C(p.dakKleur) : null);
             // ronde schouw door het dak, tegen de topgevel, zodra de dekking ligt
             if (S === 'huis' && eerste && fdk >= 1 && !HS) { const lang = fw >= fd, [sx, sz] = lang ? P(fw / 2 - .5, -.35) : P(-.35, fd / 2 - .5); schoorsteen(g, sx, sz, yN - .25, schouwKl(p, st ? st.wit : 0, wcol), R, 1, an); } } }
