@@ -16,10 +16,12 @@ export function bouwVlakken(D, V = maakVlakken()) {
   const huisVan = (a, b) => D.huis[a] >= 0 ? D.huis[a] : D.huis[b];
   // bovenvlakken: rechthoeken binnen een vak van 8 × 8 modules, waar hoogte en eigenaar gelijk zijn
   const klaar = new Uint8Array(nu * nv);
+  // een weg die zacht helt ligt niet in trapjes van een paar centimeter: de hoeken van buurmodules delen dan hun hoogte
+  const glooit = (i, j) => D.groepVan && Math.abs(niv[i] - niv[j]) < .07 && (soort[i] === S.STEEG && (soort[j] === S.STEEG || soort[j] === S.PLEIN) || soort[i] === S.PLEIN && soort[j] === S.STEEG), rand2 = (i, j) => soort[i] === S.STEEG && glooit(i, j) ? (soort[j] === S.PLEIN ? niv[j] : (niv[i] + niv[j]) / 2) : niv[i];
   for (let v = 0; v < nv; v++) for (let u = 0; u < nu; u++) { const i = ix(u, v); if (klaar[i] || soort[i] === S.LAND) continue; const zelfde = j => !klaar[j] && soort[j] === soort[i] && niv[j] === niv[i] && vol[j] === vol[i];
     const uM = Math.min(nu, (Math.floor(u / VAK) + 1) * VAK), vM = Math.min(nv, (Math.floor(v / VAK) + 1) * VAK); let u1 = u + 1; while (u1 < uM && zelfde(ix(u1, v))) u1++; let v1 = v + 1; lus: while (v1 < vM) { for (let q = u; q < u1; q++) if (!zelfde(ix(q, v1))) break lus; v1++; }
     for (let b = v; b < v1; b++) for (let a = u; a < u1; a++) klaar[ix(a, b)] = 1; const y = niv[i];
-    const c = (a, b, su, sv) => { const k = hoeken.get(ix(a - su, b - sv) * 4 + su + sv * 2), e = k ? HR * .3 : 0; return P(a + (su ? -e : e), b + (sv ? -e : e), y); };
+    const c = (a, b, su, sv) => { const k = hoeken.get(ix(a - su, b - sv) * 4 + su + sv * 2), e = k ? HR * .3 : 0; return P(a + (su ? -e : e), b + (sv ? -e : e), soort[i] !== S.STEEG ? y : su ? a < nu ? rand2(ix(a - 1, v), ix(a, v)) : y : a > 0 ? rand2(i, ix(a - 1, v)) : y); };
     V.vier(GR(soort[i], i), c(u, v, 0, 0), c(u, v1, 0, 1), c(u1, v1, 1, 1), c(u1, v, 1, 0), { soort: soort[i], i, h: D.huis[i] }); }
   // het land: zachte hoogtes per roosterpunt
   const hp = (u, v) => { let s = 0, n = 0; for (const [a, b] of [[u - 1, v - 1], [u, v - 1], [u - 1, v], [u, v]]) { if (a < 0 || b < 0 || a >= nu || b >= nv) continue; const i = ix(a, b); if (soort[i] === S.LAND) { s += niv[i]; n++; } } return n ? s / n : 0; };
@@ -36,7 +38,7 @@ export function bouwVlakken(D, V = maakVlakken()) {
     let y1 = niv[hi], y0 = niv[lo]; if (soort[lo] === S.LAND) y0 -= 1.1; if (soort[hi] === S.LAND && soort[lo] === S.DAK) return null;
     return { y0, y1, kant: hi === i ? 1 : -1, hi, lo, sleutel: y0.toFixed(2) + y1.toFixed(2) + (hi === i) + vol[hi] + soort[hi] + (soort[lo] === S.LAND), land: soort[hi] === S.LAND }; };
   const strook = (vert) => { const A = vert ? nu : nv, B = vert ? nv : nu;
-    for (let a = 1; a < A; a++) { let st = -1, w0 = null; for (let b = 0; b <= B; b++) { const i = b < B ? (vert ? ix(a, b) : ix(b, a)) : -1, w = i < 0 ? null : wand(i, vert ? i - 1 : i - nu);
+    for (let a = 1; a < A; a++) { let st = -1, w0 = null; for (let b = 0; b <= B; b++) { const i = b < B ? (vert ? ix(a, b) : ix(b, a)) : -1, w = i < 0 || vert && glooit(i, i - 1) ? null : wand(i, vert ? i - 1 : i - nu);
       const y0L = w && (soort[w.lo] === S.LAND); if (w0 && (!w || w.land || w.sleutel !== w0.sleutel || b % VAK === 0)) { vlak(a, st, b, w0, vert); w0 = null; } if (w && !w0) { w0 = w; st = b; } } } };
   const vlak = (a, b0, b1, w, vert) => { const Q = (b, y) => vert ? P(a, b, y) : P(b, a, y), om = vert ? w.kant > 0 : w.kant < 0; const T = w.land ? b => Math.max(w.y0 + .05, (vert ? hp(a, b) : hp(b, a)) + .22) : () => w.y1;
     const hi = b => { const c = w.kant > 0 ? a : a - 1; return vert ? ix(c, b) : ix(b, c); }, hk = (b, eind) => hoeken.get(hi(eind ? b - 1 : b) * 4 + (vert ? (w.kant > 0 ? 0 : 1) + eind * 2 : eind + (w.kant > 0 ? 0 : 2))), h0 = hk(b0, 0), h1 = hk(b1, 1);
