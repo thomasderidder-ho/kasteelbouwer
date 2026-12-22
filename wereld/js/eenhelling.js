@@ -8,7 +8,7 @@ export const DEKKING = {
   plaat: { helling: 25, spoor: .38, sporen: [.15, .18], dik: .05, rij: .42, goot: .26, zij: .14, nodig: { hout: 1.7, platen: 1 }, vraagt: ['steengroeve'] },
 };
 // gebakken klei uit een kleine oven kleurt ongelijk: zandroze tot bruin, geen fel rood; steenplaten zijn grijsbeige met af en toe een donkere
-const TINT = { pan: ['#b58d70', '#ad8468', '#bb967a', '#a67f66', '#b79274', '#9c7a64', '#c0a084'], plaat: ['#9a9385', '#918b7e', '#a39b8b', '#8a857a', '#9d9588', '#7f7b72'] };
+const TINT = { pan: ['#b29c86', '#a88f7a', '#baa58e', '#a18a77', '#b5a08a', '#96826f', '#beab96'], plaat: ['#a39a86', '#9a917d', '#aba18c', '#928a78', '#a69c88', '#857e6e'] };
 export const DAKSTANDEN = [null, 'Fundering van verzamelde steen', 'Muren tot onder het dak', 'Muurplaten en sporen', 'Onderlaag', 'Bedekking, rij per rij van onder naar boven', 'Randen vastgelegd'];
 export function hellingVan(g) { const D = DEKKING[g.dekking], tp = Math.tan(D.helling * Math.PI / 180), top = v => g.hoog - (g.B / 2 - v) * tp; return { ...D, tp, top, laag: top(-g.B / 2) }; }   // top(v) = bovenkant van de muur
 
