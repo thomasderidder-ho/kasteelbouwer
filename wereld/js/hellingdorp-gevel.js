@@ -35,7 +35,7 @@ export function gevels(D) { const { nu, nv } = D.plan, { rand } = D, O = D.openi
   const zoek = (g, soort, m, y, sp = 3, knik = false) => { for (let d = 0; d <= sp; d += .5) for (const s of d ? [1, -1] : [1]) { const o = zet(g, soort, m + d * s, y, knik); if (o) return o; } return null; };
   // hoeveel dakterras (modules) er voor een zijdeur ligt: op een strookje van niets komt geen deur uit
   const terras = o => { const { niv, soort } = D, i0 = Math.floor((o.b0 + o.b1) / 2) * nu + (o.kant > 0 ? o.a - 1 : o.a), T = new Set([i0]), st = [i0]; if (LOOP.has(soort[i0])) return 99; while (st.length && T.size < 40) { const i = st.pop(); for (const j of [i - 1, i + 1, i - nu, i + nu]) if (!T.has(j) && soort[j] === S.DAK && Math.abs(niv[j] - niv[i]) < .3) { T.add(j); st.push(j); } } return T.size; };
-  const hoofd = V => { const H = D.huizen.find(q => q.id === V.huis); return !V.laag && H.deuren.find(d => d.vol === V.id || D.volumes[d.vol]?.laag && d.u0 < V.u1 && d.u1 > V.u0); };
+  const hoofd = V => { const H = D.huizen.find(q => q.vols.includes(V.id)); return !V.laag && H.deuren.find(d => d.vol === V.id || D.volumes[d.vol]?.laag && d.u0 < V.u1 && d.u1 > V.u0); };
   for (const V of D.volumes) { const gs = perVol.get(V.id); if (!gs) continue; const R = toeval(V.id * 137 + V.huis * 29 + 5), vl = V.vloer, h = V.top - vl; let deur = null;
     const koppen = gs.filter(g => g.as === 'v').sort((a, b) => b.kant - a.kant || (b.b1 - b.b0) - (a.b1 - a.b0)), zij = gs.filter(g => g.as === 'u'), d0 = hoofd(V);
     // een bovenkamer gaat bij voorkeur achteraan open, op de steeg erboven
