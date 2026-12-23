@@ -3,7 +3,7 @@
 import { hoogte, WEIDE, RUINE, STRAND, beekX, kust, PLANTEN, X0, Z0, NX, STAP } from './land.js';
 import { midden, wereld, SOORTEN } from './kamp.js';
 
-const G = 0, O = 1, D = 2, Z = 3, W = 4, B = 5; // Groeitijd, Oogsttijd, Droge tijd, Zaaitijd, Regentijd (W = winter), Bloeitijd
+const G = 0, O = 1, D = 2, Z = 3, W = 4, B = 5; // Grastijd, Oogsttijd, Droge tijd, Zaaitijd, Wintertijd (W = winter), Bloeitijd
 const een = (l, r) => l[Math.floor(r() * l.length)];
 const af = (R, ...s) => R.plannen.filter(p => p.klaar != null && !p.vernield && s.includes(p.soort));
 const bezig = (R, ...s) => R.plannen.filter(p => p.klaar == null && s.includes(p.soort) && p.gezet.filter(Boolean).length > 4);

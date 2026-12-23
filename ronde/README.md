@@ -23,3 +23,6 @@ Het spel bewaart elke 5 seconden in de browser en elke 20 seconden in de databan
 Lokale server op deze map, dan `/` openen. Met `?nieuw` begin je zonder bewaard spel, met `?zaad=3` ligt het toeval vast, met `?test` staat de klok stil en wordt niets bewaard of gemeten.
 
 `node proef.mjs <zaad> <eik|den|kurk>` laat drie soorten automatische spelers het jaar uitspelen.
+
+## Werk en mankracht
+De tabel `WERK` in `js/kamp.js` zegt hoeveel seconden elk stuk werk kost; dat is de knop voor het evenwicht. Hout gaat vanzelf: de ezel haalt het met een begeleider en een hond, en wie niets te bouwen heeft, helpt mee tot de stapel vol ligt. De zomerstorm blaast een derde van het hooi weg en kost de helft van wat nog op het veld staat.

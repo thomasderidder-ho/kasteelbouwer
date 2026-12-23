@@ -1,6 +1,6 @@
 // De strook met taakkaarten: een beeld van het werk, en plaatsen voor de mensen die het doen.
 // Een beeld is een strook van acht momenten naast elkaar (beeld/<taak>.jpg); stil zie je het eerste, onder de muis loopt het.
-export const BEELDEN = { verkenners: 'heen', eten: 'rond', weide: 'heen', afdak: 'heen', kuil: 'heen', hout: 'rond' }; // heen = vooruit en terug, rond = telkens opnieuw
+export const BEELDEN = { verkenners: 'heen', eten: 'rond', weide: 'heen', afdak: 'heen', kuil: 'heen', palen: 'rond' }; // heen = vooruit en terug, rond = telkens opnieuw
 const PEG = '<svg class="peg" viewBox="0 0 13 25" aria-hidden="true"><path d="M6.5 1.5a3 3 0 1 1 0 6 3 3 0 0 1 0-6zM2 24V13a4.5 4.5 0 0 1 9 0v11z"/></svg>';
 function maak(q, doe) {
   const d = document.createElement('div'); d.className = 'taak'; d.dataset.k = q.k; d.innerHTML = '<button class="kijk"><i class="beeld"></i><b></b></button><div class="ploeg"></div><small></small>';

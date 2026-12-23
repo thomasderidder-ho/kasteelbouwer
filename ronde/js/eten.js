@@ -2,7 +2,7 @@
 // Een plank is één seizoen eten voor iedereen.
 import { BOMEN, BUREN, BRONNEN, PLANTEN, STRAND, KASTANJES, hoogte, helling, kust, inBeek, binnen } from './land.js';
 
-// q = planken per persoon per seizoen, in de volgorde Groeitijd..Bloeitijd (0 = dan niet te vinden). vol = zoveel mensen vinden genoeg; wie er meer stuurt, haalt weinig extra.
+// q = planken per persoon per seizoen, in de volgorde Grastijd..Bloeitijd (0 = dan niet te vinden). vol = zoveel mensen vinden genoeg; wie er meer stuurt, haalt weinig extra.
 export const VERZAMEL = {
   vissen: { naam: 'Vissen', q: [.16, .18, .16, .15, .07, .11], vol: 6, last: 'vis', doet: 'vissen', bezig: 'vissen', zin: 'Vis is er het hele jaar. In de winter is er minder.', zegt: 'Sst. Ik heb bijna een vis.' },
   schelpen: { naam: 'Schelpen', q: [.29, 0, 0, 0, .22, 0], vol: 2, bezig: 'schelpen rapen', zin: 'Mosselen op de rotsen aan het strand.', zegt: 'Onder de natte stenen zitten de meeste mosselen.' },

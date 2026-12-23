@@ -11,6 +11,7 @@ export const SOORTEN = {
   schaduw: { naam: 'Schaduwzeil', van: 1, tot: 2, max: 1, gebaar: 'gebouw', b: 6, l: 6, uitleg: 'Een groot zeil op hoge palen. In augustus is het heel warm.' },
   droogrek: { naam: 'Droogrek', van: 2, max: 1, gebaar: 'gebouw', b: 1.6, l: 4, uitleg: 'Hier drogen we vis en vruchten. Gedroogd eten kan je langer bewaren.' },
   dieper: { naam: 'Kuil dieper', van: 2, tot: 2, max: 1, gebaar: 'direct', uitleg: 'We graven een meter dieper. Dan blijft er ook in de zomer water in staan.' },
+  hooi: { naam: 'Hooi maken', van: 1, tot: 1, max: 1, gebaar: 'gebouw', b: 3, l: 3, uitleg: 'Gras maaien en laten drogen. In de winter eten de geiten het op. Dan geven ze ook in de winter melk.' },
   mijt: { naam: 'Riet drogen', van: 1, max: 1, gebaar: 'gebouw', b: 2.2, l: 3.6, kent: 'riet', uitleg: 'Voor een dak heb je droog riet nodig. Hier ligt het te drogen, dicht bij het kamp.' },
   klieven: { naam: 'Boom in stukken', van: 3, max: 1, gebaar: 'direct', uitleg: 'De omgevallen boom wordt brandhout. Dat is genoeg voor de hele winter.' },
   hut: { naam: 'Hut', van: 3, max: 4, gebaar: 'gebouw', b: 3.8, l: 4.4, bedden: 3, uitleg: 'Een hut met dichte muren en een dak van riet. Er kunnen drie mensen slapen, ook als het regent.' },
@@ -19,11 +20,12 @@ export const SOORTEN = {
   oogst: { naam: 'Oogsten', van: 9, max: 1, gebaar: 'vlak', uitleg: '' },
   geul: { naam: 'Geul', van: 4, max: 3, gebaar: 'lijn', uitleg: 'Een smalle gracht. Teken een lijn hoger op de helling dan de hutten. Zo loopt het regenwater errond.' },
   rookrek: { naam: 'Rek boven het vuur', van: 4, tot: 4, max: 1, gebaar: 'direct', uitleg: 'In de rook drogen de kastanjes. Dan kan je ze tot de lente bewaren.' },
+  palen: { naam: 'Bouwpalen', van: 4, max: 2, gebaar: 'gebouw', b: 2.4, l: 4.6, uitleg: 'Straks bouwen we een dorp. Daar hebben we lange palen voor nodig. In de winter kan je bomen het best omhakken. We nemen de palen mee naar het dorp.' },
   kring: { naam: 'Zitplaatsen', van: 5, max: 1, gebaar: 'direct', uitleg: 'Rond het vuur komen twaalf zitplaatsen. Daar beslissen jullie straks samen.' },
   muur: { naam: 'Stenen muurtje', van: 1, max: 3, gebaar: 'lijn', uitleg: 'Een muurtje houdt de wind tegen. Teken een lijn naast de slaapzeilen.' },
   bank: { naam: 'Zitbank', van: 1, max: 4, gebaar: 'punt', kent: 'uitzicht', uitleg: 'Een boomstam om op te zitten.' },
 };
-export const HET = { weide: 'de omheining', afdak: 'het slaapzeil', kuil: 'de waterkuil', rek: 'het voorraadrek', schaduw: 'het schaduwzeil', droogrek: 'het droogrek', dieper: 'de diepere kuil', klieven: 'het brandhout', mijt: 'het riet dat droogt', hut: 'de hut', akker: 'de akker', moes: 'het zomerveld', oogst: 'de oogst', geul: 'de geul', rookrek: 'het rek boven het vuur', muur: 'het stenen muurtje', kring: 'de zitplaatsen', bank: 'de zitbank' };
+export const HET = { weide: 'de omheining', afdak: 'het slaapzeil', kuil: 'de waterkuil', rek: 'het voorraadrek', schaduw: 'het schaduwzeil', droogrek: 'het droogrek', dieper: 'de diepere kuil', klieven: 'het brandhout', mijt: 'het riet dat droogt', hooi: 'het hooi', hut: 'de hut', akker: 'de akker', moes: 'het zomerveld', oogst: 'de oogst', geul: 'de geul', rookrek: 'het rek boven het vuur', muur: 'het stenen muurtje', kring: 'de zitplaatsen', palen: 'de bouwpalen', bank: 'de zitbank' };
 
 export const wereld = (v, lx, lz) => { const c = Math.cos(v.hoek || 0), s = Math.sin(v.hoek || 0); return [v.x + lx * c + lz * s, v.z - lx * s + lz * c]; };
 export const lokaal = (v, x, z) => { const c = Math.cos(v.hoek || 0), s = Math.sin(v.hoek || 0), dx = x - v.x, dz = z - v.z; return [dx * c - dz * s, dx * s + dz * c]; };
@@ -131,6 +133,8 @@ export function delenVan(p, R) {
     for (let i = 0; i < 4; i++) zet((i - 1.5) * .9, 3.45, 0, 0, .95, .14, 1.9, 'hout', 8, { vast: h0, rx: .12, t: .56 }); return D;
   }
   if (p.soort === 'mijt') { for (const k of [-1.2, 1.2]) zet(k, .12, 0, 0, .2, .24, 2, 'hout', 0); for (let l = 0; l < 4; l++) for (let i = 0; i < 6 - l; i++) zet(0, .42 + l * .38, (i - (5 - l) / 2) * .38, 0, 3.3, .36, .36, 'riet', 1 + l); return D; }
+  if (p.soort === 'palen') { for (const k of [-1.5, 1.5]) zet(k, .12, 0, 0, .2, .24, 2.2, 'hout', 0); for (let l = 0; l < 4; l++) for (let i = 0; i < 7 - l; i++) zet(wr(.3), .36 + l * .24, (i - (6 - l) / 2) * .28, 0, 4.2, .25, .26, 'hout', 1 + l, { t: .6 }); return D; }
+  if (p.soort === 'hooi') { for (const k of [-.8, 0, .8]) zet(k, .1, 0, 0, .14, .18, 2.6, 'hout', 0); for (let l = 0; l < 6; l++) for (let i = 0; i < 6 - l; i++) { const a = i / Math.max(1, 6 - l) * 6.283 + l, q = (1.15 - l * .22) * (l === 5 ? 0 : 1); zet(Math.cos(a) * q, .42 + l * .4, Math.sin(a) * q, -a, 1.25 - l * .08, .5, 1.1 - l * .06, 'gras', 1 + l, { rz: wr(.2), t: .76 }); } return D; } // een ronde hoop, naar boven toe smaller
   if (p.soort === 'droogrek') {
     const h0 = hoogte(v.x, v.z); for (const k of [-1, 0, 1]) for (const j of [-1, 1]) zet(k * 1.8, .95, j * .4, 0, .11, 2.2, .11, 'hout', 0, { rx: -j * .38 }); for (const y of [1.85, 1.2]) zet(0, y, y > 1.5 ? 0 : .3, 0, 4.2, .09, .09, 'hout', 1, { vast: h0 }); return D;
   }
@@ -157,8 +161,11 @@ export function delenVan(p, R) {
   return D;
 }
 
-export const LADING = { steen: 7, hout: 13, riet: 16, leem: 13, zeil: 6, stam: 5 };
-export const ZETTIJD = p => p.soort === 'oogst' ? 2.6 : p.gewas ? GEWASSEN[p.gewas].werk : ({ kuil: 1.8, dieper: 4.6, mijt: 2.4, klieven: 1.3, geul: 1.3, weide: .85, afdak: 1.1, hut: .95, rek: 2.2, schaduw: 4, droogrek: 4, kring: 2.4 })[p.soort] || 1.2;
+export const LADING = { steen: 7, hout: 13, riet: 16, leem: 13, zeil: 6, stam: 5, gras: 2 };
+export const EZELLAST = 40; // zoveel stukken hout brengt de ezel per keer
+// Seconden werk per deel. Dit is de knop voor het evenwicht tussen werk en mensen: meet met automatische spelers (proef.mjs) voor je eraan draait.
+export const WERK = { oogst: 4.5, kuil: 2.4, dieper: 6, mijt: 3.5, hooi: 6, klieven: 1.8, geul: 2.4, weide: 1.1, afdak: 1.6, hut: .95, rek: 4.5, schaduw: 9, droogrek: 6, kring: 9, palen: 9, veld: 1.25, rest: 2.2 };
+export const ZETTIJD = p => p.soort !== 'oogst' && p.gewas ? GEWASSEN[p.gewas].werk * WERK.veld : WERK[p.soort] || WERK.rest;
 export const bedden = p => p.klaar != null && !p.vernield ? SOORTEN[p.soort].bedden || 0 : 0;
 export function werfpunt(p, R) { // waar het materiaal komt te liggen: aan de kant van het vuur
   if (SOORTEN[p.soort].gebaar === 'direct') { const d = p.delen[0]; return [d.x + 1.3, d.z + 1.3]; }
