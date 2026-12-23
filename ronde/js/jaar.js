@@ -82,12 +82,6 @@ export function kiesKamp(R, id) {
 const BUIEN = [[[.54, .63]], [], [], [[.58, .72], [.85, .95]], [[.06, .2], [.33, .49], [.62, .77], [.88, .97]], [[.28, .42]]];
 export const regent = R => R.fase !== 'uitvoeren' ? 0 : BUIEN[R.sz].reduce((m, [a, b]) => Math.max(m, zacht(a, a + .025, R.t) * (1 - zacht(b - .03, b, R.t))), 0); // 0 = droog, 1 = een flinke bui
 export const natWerk = R => R.sz < 3 || R.fase !== 'uitvoeren' ? 0 : BUIEN[R.sz].length ? zacht(BUIEN[R.sz][0][0] + .01, BUIEN[R.sz][0][0] + .05, R.t) : 0; // vanaf de eerste bui staat er een klein afdak naast het werk
-export const HOND = 5; // de plek van de hond, voor de vijf kinderen
-export function schuilplek(R, n) { // onder de dakrand van een hut, onder een slaapzeil, of anders onder de oude boom
-  const h = R.plannen.filter(p => p.klaar != null && !p.vernield && (p.soort === 'hut' || p.soort === 'afdak')).sort((a, b) => (b.soort === 'hut') - (a.soort === 'hut'))[0], u = n === HOND ? 0 : (n - 2) * .62; if (!h) return { x: R.kamp.x + Math.cos(n) * 1.7, z: R.kamp.z + Math.sin(n) * 1.7, hoek: Math.PI / 2 - n };
-  /* onder een zeil zit je vooraan, waar het hoog genoeg is (het loopt van 1,75 m naar de grond); wie van achter komt, loopt eerst rond */
-  const zeil = h.soort !== 'hut', [x, z] = wereld(h.vorm, u, zeil ? n === HOND ? 1.4 : .95 - (n % 2) * .4 : n === HOND ? 2.9 : 2.15), [vx, vz] = wereld(h.vorm, u, zeil ? 2.3 : 3.2); return { x, z, hoek: h.vorm.hoek || 0, voor: { x: vx, z: vz } };
-}
 
 // ---- water, eten, vuur: wat je in de wereld kan aflezen ----
 export function beekPeil(R) { const t = R.fase === 'plannen' ? 0 : R.t; return [.75, .75 - .25 * t, R.stormGeweest ? .6 : .5 - .8 * Math.min(.55, t), .6 + .1 * t, .85 + .15 * t, .9 - .1 * t][R.sz]; }
