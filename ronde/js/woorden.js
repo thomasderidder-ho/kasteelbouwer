@@ -1,5 +1,6 @@
 // Wat de bewoners zeggen: de zorg van het seizoen, waarschuwingen, tips ("wat stel je voor?"), verslag en raad.
 // Elke zin is kort genoeg voor een beginnende lezer.
+import { groepVan, HULP } from './speuren.js';
 import { heeft, open, waterBron, kuilPeil, beekPeil, slaapplaats, kanSoort, SEIZOENEN, kiesTocht } from './jaar.js';
 import { SOORTEN, HET, waterdiepte } from './kamp.js';
 import { VERZAMEL, verzamelNu } from './eten.js';
@@ -56,7 +57,7 @@ export function tips(R) {
 export function tipVan(R, gezin) { const l = tips(R); return l.find(t => t.soort === 'nood') || l.find(t => t.gezin === gezin) || l[0]; }
 
 export function bezigheid(R, w) {
-  if (w.kind) return w.bij ? 'Kijk eens wat ik gevonden heb!' : w.doel ? 'Ik ga iets bekijken. Kom je mee?' : 'Wij spelen.'; const T = w.taak;
+  if (w.kind) { if (R.fase !== 'uitvoeren' || !R.speur) return 'Wij spelen.'; const n = groepVan(R, w), g = R.speur[n]; return g.fase === 'hulp' ? HULP[R.nu].vraag : w.bij || (g.fase === 'kijk' && g.doel) ? 'Kijk eens wat we gevonden hebben! Tik erop.' : R.zoek ? 'We blijven in het kamp tot de geiten terug zijn.' : n === 0 ? 'Waar gaan we kijken? Tik op het land.' : g.doel ? 'We gaan iets bekijken. Kom je mee?' : 'Wij spelen.'; } const T = w.taak;
   if (R.fase === 'storm') return R.st < 22 ? 'Ga weg van de bomen!' : 'De boom is omgevallen. Niemand is gewond.'; if (['avond', 'raad', 'einde'].includes(R.fase)) return 'We rusten uit bij het vuur.';
   if (R.fase === 'plannen' && w.rol !== 'geit') return ['Wat gaan we dit seizoen doen?', 'Wat moet er eerst gebeuren?', 'Zeg maar wat ik kan doen.'][(w.gezin + R.nu) % 3];
   if (T) return T.wat === 'haal' ? `Ik haal ${{ hout: 'hout', riet: 'riet', leem: 'leem', steen: 'stenen', zeil: 'een zeil', stam: 'een stuk van de boom' }[T.mat]} voor ${HET[T.p.soort]}.` : `Ik werk aan ${HET[T.p.soort]}.`;

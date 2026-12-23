@@ -4,7 +4,7 @@ import { BOMEN, BUREN, BRONNEN, PLANTEN, STRAND, KASTANJES, hoogte, helling, kus
 
 // q = planken per persoon per seizoen, in de volgorde Groeitijd..Bloeitijd (0 = dan niet te vinden). vol = zoveel mensen vinden genoeg; wie er meer stuurt, haalt weinig extra.
 export const VERZAMEL = {
-  vissen: { naam: 'Vissen', q: [.24, .28, .26, .22, .1, .18], vol: 6, last: 'vis', doet: 'vissen', bezig: 'vissen', zin: 'Vis is er het hele jaar. In de winter is er minder.', zegt: 'Sst. Ik heb bijna een vis.' },
+  vissen: { naam: 'Vissen', q: [.16, .18, .16, .15, .07, .11], vol: 6, last: 'vis', doet: 'vissen', bezig: 'vissen', zin: 'Vis is er het hele jaar. In de winter is er minder.', zegt: 'Sst. Ik heb bijna een vis.' },
   schelpen: { naam: 'Schelpen', q: [.29, 0, 0, 0, .22, 0], vol: 2, bezig: 'schelpen rapen', zin: 'Mosselen op de rotsen aan het strand.', zegt: 'Onder de natte stenen zitten de meeste mosselen.' },
   blad: { naam: 'Wilde groenten', q: [.26, 0, 0, 0, 0, 0], vol: 2, bezig: 'wilde groenten plukken', zin: 'Jonge blaadjes die je kan eten. Ze groeien dicht bij het kamp.', zegt: 'Ik pluk alleen de jonge blaadjes. Oude zijn bitter.' },
   honing: { naam: 'Honing', q: [0, .44, 0, 0, 0, 0], vol: 1, bezig: 'honing halen', zin: 'Er is één bijennest, in een boom. Eén mens is genoeg.', zegt: 'Ik beweeg traag. Dan steken de bijen niet.' },
