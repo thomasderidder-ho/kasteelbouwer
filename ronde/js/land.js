@@ -93,6 +93,8 @@ export const PUNT = {
   kraanvogels: [[76, 44], [96, 12]], bron: [[9, -4], [-24, 1]], sporen: [[38, -16], [-44, -6]], olijf: [[68, 8], [-18, 48]], dolfijn: [-14, 90], uitzicht: [-18, 57, 2.7], schildpad: [[4, 50], [-22, 46]], vuurvlieg: [[38, 26], [34, 44]],
 };
 export const KIJK = { keuze: [-2, 24, 150, 104, .1], kaart: [4, -8, 168, 0], aankomst: [7, 11, 74, .1], begin: [12, 14, 80] }; // standpunten van de camera
+export const TEKST = {}; // andere woorden voor vindplaatsen, als het land anders ligt
+export const vanKamp = () => 0; // waar aan de kust de vissers van dit kamp staan, gerekend vanaf het strand
 export const zetPlek = () => false; // op een groter eiland heeft elke kampplek haar eigen bronnen in de buurt; hier gelden ze voor de drie plekken
 
 // planten: soort 0 = boom, 1 = struik

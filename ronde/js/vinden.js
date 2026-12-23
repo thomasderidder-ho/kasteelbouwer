@@ -1,5 +1,5 @@
 // Wat verkenners, herder en honden in het land vinden. zin = het verslag bij het vuur (één tot drie korte zinnen). ding = wat ze neerleggen.
-import { BRONNEN, KASTANJES, PUNT } from './land.js';
+import { BRONNEN, KASTANJES, PUNT, TEKST } from './land.js';
 const b = id => { const q = BRONNEN.find(q => q.id === id); return { x: q.x, z: q.z }; };
 const p = id => ({ x: PUNT[id][0], z: PUNT[id][1] });
 export const VINDEN = [
@@ -12,5 +12,5 @@ export const VINDEN = [
   { id: 'leem', ...b('leem'), geit: true, titel: 'Leem', teken: 'leem', zin: 'Drie geiten stonden in de leem. Dat is plakkerige grond. Daarmee maken we muren van hutten dicht.', waar: 'aan de oever van de beek' },
   { id: 'kastanjes', ...KASTANJES, geit: true, titel: 'Kastanjebomen', teken: 'boom', zin: 'De twee andere geiten stonden onder kastanjebomen. In oktober kunnen we daar kastanjes rapen.', waar: 'in het noordoosten, hoog in het koele dal' },
 ];
-export function herzienVinden() { for (const v of VINDEN) Object.assign(v, v.id === 'kastanjes' ? { x: KASTANJES.x, z: KASTANJES.z } : PUNT[v.id] ? p(v.id) : b(v.id)); } // na het kiezen van de plek kunnen de bronnen elders liggen
+export function herzienVinden() { for (const v of VINDEN) Object.assign(v, v.id === 'kastanjes' ? { x: KASTANJES.x, z: KASTANJES.z } : PUNT[v.id] ? p(v.id) : b(v.id), TEKST[v.id]); } // na het kiezen van de plek kunnen de bronnen elders liggen
 export const vindplaats = id => VINDEN.find(v => v.id === id);
