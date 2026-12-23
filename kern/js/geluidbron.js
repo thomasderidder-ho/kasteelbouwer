@@ -8,4 +8,5 @@ export const OPNAMES = [
   { bestand: 'merel', wat: 'Merel, Utrecht', maker: 'Tak', licentie: 'CC BY 2.5', url: C + 'Turdus_merula_(06_02_16).ogg' },
   { bestand: 'meeuw', wat: 'Zilvermeeuw, Normandië', maker: 'Sonothèque ADVL', licentie: 'CC0', url: C + 'XC707075_-_European_Herring_Gull_-_Larus_argentatus.mp3' },
   { bestand: 'donderver', wat: 'Donder in de verte, Finland', maker: 'Mysid', licentie: 'publiek domein', url: C + 'Tonitrus.ogg' },
+  { bestand: 'var/*', wat: 'Alle varianten A, B en C', maker: null, licentie: 'zijn gemaakt met Magnific (ElevenLabs Sound Effects, muziek met Google Lyria 3 Pro) op 23-12-2026; gebruik in het spel mag volgens hun voorwaarden, bronvermelding is niet verplicht.', url: 'https://www.magnific.com/legal/ai-products' },
 ];
