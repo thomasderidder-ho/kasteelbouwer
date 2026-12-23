@@ -75,4 +75,11 @@ table{border-collapse:collapse;font-variant-numeric:tabular-nums}td{padding:4px 
 @media(prefers-reduced-motion:reduce){.beeld{animation:none!important}}
 @media(max-width:600px),(max-height:480px){.taak{width:156px}.beeld{height:80px}.tekent #soorten,.tekent #voet,.tekent #links{display:none!important}.tekent #terug{display:block}#handtekst{font-size:14px}}
 
-@media(max-height:480px){#brief.smal{left:calc(10px + env(safe-area-inset-left));transform:none;width:250px;max-height:calc(100vh - 86px)}.smal .keuzes{display:grid}.smal .klein,.smal h2+p{display:none}.beeld{display:none!important}#soorten{padding-bottom:0}#links{top:70px;max-width:46vw}#links .tekst{font-size:15px;line-height:1.25}#feed .eerder{display:none}#brief{bottom:8px!important;max-height:calc(100vh - 16px)!important;z-index:9}}
+@media(max-height:480px){#brief.smal{left:calc(10px + env(safe-area-inset-left));transform:none;width:250px;max-height:calc(100vh - 86px)}.smal .keuzes{display:grid}.smal .klein,.smal h2+p{display:none}.beeld{display:none!important}#soorten{padding-bottom:0}#links{top:70px;max-width:46vw}#links .tekst{font-size:15px;line-height:1.25}#brief{bottom:8px!important;max-height:calc(100vh - 16px)!important;z-index:9}}
+/* ritme: vragen waarbij de tijd wacht, tekens in de wereld, het dagboek, rondkijken op het einde van een seizoen */
+#feed .doen{display:flex;flex-wrap:wrap;gap:8px;margin:0 12px 10px 13px}#feed .doen .doe{margin:0;min-height:44px}
+#feed .eerder i{font-style:normal;background:var(--inkt);color:#fff;border-radius:9px;padding:0 6px;margin-left:8px;font-size:13px}#feed .lijst h3{margin:8px 13px 2px;font-size:14px;font-weight:500;color:var(--zacht)}#feed .oud.nieuw{box-shadow:inset 3px 0 0 var(--inkt)}
+#maand::after{content:""}.wacht #werven,#feed:has(.lijst)~#werven{display:none}#labels .kant{background:var(--papier);color:var(--inkt);border:1.5px solid var(--inkt)}
+.wacht #maand::after{content:" · de tijd wacht op jou"}
+#labels .kom{pointer-events:auto;cursor:pointer;background:var(--papier);color:var(--inkt);border:2px solid var(--inkt);width:30px;height:30px}#labels .kom::before{content:"";position:absolute;inset:-9px}
+#rond{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + var(--on));background:var(--glas);border-radius:4px;padding:10px 12px 10px 16px;display:flex;gap:16px;align-items:center;width:max-content;max-width:calc(100vw - 20px)}#rond p{text-wrap:balance}#rond button{flex:none}

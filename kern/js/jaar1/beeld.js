@@ -8,7 +8,8 @@ import { K as KERN } from '../kern.js';
 import { U, WOLK, KUILGAT } from '../stof.js';
 import { L, ONB } from '../lucht.js';
 import { JAAR, G } from '../seizoen.js';
-import { h2 } from '../land.js';
+import { h2, HALF, N } from '../land.js';
+import { UK } from '../kruidlaag.js';
 import { maakFiguren, figuur, gangMens } from '../kamp/figuur.js';
 import { laadMens } from '../kamp/nabij.js';
 import { maakDieren, dier, gangVan } from '../kamp/viervoeter.js';
@@ -99,9 +100,17 @@ export function maakBeeld(canvas) {
     for (let i = 0; i <= PR; i++) for (let j = 0; j < PS; j++) { const u = i / PR, a = j / PS * 6.2832, d = i === 0 ? .01 : i === 1 ? KUIL.put * .97 : i < 16 ? KUIL.put + (r - KUIL.put) * ((i - 2) / 13) : r + .75 * ((i - 15) / 5), x = put.x + Math.cos(a) * d, z = put.z + Math.sin(a) * d, k = (i * PS + j) * 3, n = h2(i * 7, j); putP[k] = x; putP[k + 1] = g(x, z) + zak(x, z) + (i < 2 ? -.9 * f : (i > 17 ? .02 : .05 + .07 * n)); putP[k + 2] = z; const nat = 1 - zacht(KUIL.put, r, d), kl = (.9 + .25 * n) * (1 - .5 * nat); C1.set('#7a5f42').lerp(C2.set('#8f7a52'), zacht(r - .2, r + .7, d)).multiplyScalar(kl); putK[k] = C1.r; putK[k + 1] = C1.g; putK[k + 2] = C1.b; } putG.attributes.position.needsUpdate = putG.attributes.color.needsUpdate = true; putG.computeVertexNormals(); }
 
   // ---- sporen: waar gelopen wordt, slijt het gras ----
+  /* waar de grond open ligt of bedekt is, groeit geen gras: kuil, vuur, akker, slaapzeil, hut en houtstapel. Kort gras volgt de kaart met sporen, hoog gras en bloemen de kaart met velden (wei) */
+  const WEI = KERN.land.wei, wei0 = WEI?.slice(), tWei = WEI && UK.tWei; let leegOud = '';
+  function leegBij(R) { const l = [[R.vuur.x, R.vuur.z, 1.8]]; if (putM.visible) l.push([put.x, put.z, put.r + .9]);
+    for (const p of R.plannen) { if (p.vernield || isLijn(p) || !p.gezet.some(Boolean)) continue; if (p.soort === 'afdak' || p.soort === 'hut') l.push([p.vorm.x, p.vorm.z, 2.3]); else if (['akker', 'moes', 'oogst'].includes(p.soort)) p.delen.forEach((d, i) => { if (p.gezet[i]) { const n = Math.max(1, Math.round(d.sx / 1.4)); for (let k = 0; k < n; k++) { const v = ((k + .5) / n - .5) * d.sx; l.push([d.x + v * Math.cos(d.ry), d.z - v * Math.sin(d.ry), .9]); } } }); }
+    for (const b of R.extra) if (b.stapel && b.rest > 0) l.push([b.x, b.z, 1.9]);
+    if (tWei) { const s = l.map(q => q.map(v => v.toFixed(1)).join()).join(';'); if (s !== leegOud) { leegOud = s; WEI.set(wei0); for (const [x, z, e] of l) for (let j = Math.floor(z - e - 1); j <= z + e + 1; j++) for (let i = Math.floor(x - e - 1); i <= x + e + 1; i++) { if (Math.hypot(i - x, j - z) > e + .5) continue; const k = ((j + HALF) * N + i + HALF) * 4; if (k >= 0 && k < WEI.length) WEI[k] = WEI[k + 1] = 0; } tWei.value.needsUpdate = true; } }
+    return l; }
   let slijtT = 0; function grondBij(R) { const { M, d, vak, beeld } = SPOOR, q = R.boom ? R.kamp : STRAND, cx = Math.round(q.x), cz = Math.round(q.z), m = vak.z, px = m / M, sl = R.net.slijt; vak.set(cx, cz, m); for (let j = 0; j < M; j++) { const z = cz + (j + .5) * px - m / 2, b = klem((z - Z0) / STAP, 0, NZ - 1.001), J = b | 0, v = b - J; for (let i = 0; i < M; i++) { const x = cx + (i + .5) * px - m / 2, a = klem((x - X0) / STAP, 0, NX - 1.001), I = a | 0, u = a - I, k = J * NX + I; d[(j * M + i) * 4] = Math.min(1, ((sl[k] * (1 - u) + sl[k + 1] * u) * (1 - v) + (sl[k + NX] * (1 - u) + sl[k + NX + 1] * u) * v) * .62) * 255; d[(j * M + i) * 4 + 1] = d[(j * M + i) * 4 + 2] = d[(j * M + i) * 4 + 3] = 0; } }
     const vlek = (x, z, r, c, k) => { const a = (x - cx + m / 2) / px, b = (z - cz + m / 2) / px, e = r / px; for (let j = Math.max(0, b - e | 0); j <= Math.min(M - 1, b + e); j++) for (let i = Math.max(0, a - e | 0); i <= Math.min(M - 1, a + e); i++) { const w = k * (1 - zacht(.35, 1, Math.hypot(i + .5 - a, j + .5 - b) / e)), o = (j * M + i) * 4 + c; d[o] = Math.max(d[o], w * 255); } };
-    if (R.boom) { vlek(R.vuur.x, R.vuur.z, 1.3, 1, 1); vlek(R.vuur.x, R.vuur.z, 3.4, 0, .62); for (const p of R.plannen) { if (p.klaar == null || p.vernield) continue; if (p.soort === 'afdak' || p.soort === 'hut') { vlek(p.vorm.x, p.vorm.z, 2.3, 2, .8); vlek(p.vorm.x, p.vorm.z, 2.9, 0, .5); } } for (const b of R.extra) if (b.stapel) vlek(b.x, b.z, 2.6, 3, .6); } beeld.needsUpdate = true; for (const pl of KERN.J.t > 0 ? [KERN.J.pl, 1 - KERN.J.pl] : [KERN.J.pl]) { const c = pl ? KERN.grond.uN.uFc2.value : KERN.grond.uN.uFc.value; if (c.x < 9e4) KERN.grond.bakDicht(pl, c.x, c.y, c.z * 2 / (KERN.S.bak * KERN.S.bakMaat)); } }
+    if (R.boom) { vlek(R.vuur.x, R.vuur.z, 1.3, 1, 1); vlek(R.vuur.x, R.vuur.z, 3.4, 0, .62); for (const p of R.plannen) { if (p.klaar == null || p.vernield) continue; if (p.soort === 'afdak' || p.soort === 'hut') { vlek(p.vorm.x, p.vorm.z, 2.3, 2, .8); vlek(p.vorm.x, p.vorm.z, 2.9, 0, .5); } }
+      for (const [x, z, e] of leegBij(R)) vlek(x, z, e * 1.55, 0, 1); for (const b of R.extra) if (b.stapel) vlek(b.x, b.z, 2.6, 3, .6); } beeld.needsUpdate = true; for (const pl of KERN.J.t > 0 ? [KERN.J.pl, 1 - KERN.J.pl] : [KERN.J.pl]) { const c = pl ? KERN.grond.uN.uFc2.value : KERN.grond.uN.uFc.value; if (c.x < 9e4) KERN.grond.bakDicht(pl, c.x, c.y, c.z * 2 / (KERN.S.bak * KERN.S.bakMaat)); } }
 
   // ---- nevel over het onbekende land ----
   const zt = new Uint8Array(NX * NZ).fill(255), zicht = new THREE.DataTexture(zt, NX, NZ, THREE.RedFormat); zicht.magFilter = zicht.minFilter = THREE.LinearFilter; zicht.unpackAlignment = 1; zicht.needsUpdate = true; ONB.tZicht.value = zicht; ONB.uZicht.value.set(X0, Z0, 1 / ((NX - 1) * STAP), 1 / ((NZ - 1) * STAP)); const dicht = new Float32Array(NX * NZ).fill(1); let nevV = -1, doel = null;
