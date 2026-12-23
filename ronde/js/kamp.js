@@ -20,13 +20,13 @@ export const SOORTEN = {
   oogst: { naam: 'Oogsten', van: 9, max: 1, gebaar: 'vlak', uitleg: '' },
   geul: { naam: 'Geul', van: 4, max: 3, gebaar: 'lijn', uitleg: 'Een smalle gracht. Teken een lijn hoger op de helling dan de hutten. Zo loopt het regenwater errond.' },
   rookrek: { naam: 'Rek boven het vuur', van: 4, tot: 4, max: 1, gebaar: 'direct', uitleg: 'In de rook drogen de kastanjes. Dan kan je ze tot de lente bewaren.' },
-  palen: { naam: 'Bouwpalen', van: 9, max: 2, gebaar: 'gebouw', b: 2.4, l: 4.6, uitleg: 'Straks bouwen we een dorp. Daar hebben we lange palen voor nodig. In de winter kan je bomen het best omhakken. We nemen de palen mee naar het dorp.' },
+  palen: { naam: 'Palen voor het dorp', van: 4, max: 2, gebaar: 'gebouw', b: 2.4, l: 4.6, uitleg: 'Straks bouwen we een dorp. Daar hebben we lange palen voor nodig. In de winter kan je bomen het best omhakken. We nemen de palen mee naar het dorp.' },
   kring: { naam: 'Zitplaatsen', van: 5, max: 1, gebaar: 'direct', uitleg: 'Rond het vuur komen twaalf zitplaatsen. Daar beslissen jullie straks samen.' },
   muur: { naam: 'Stenen muurtje', van: 1, max: 3, gebaar: 'lijn', uitleg: 'Een muurtje houdt de wind tegen. Teken een lijn naast de slaapzeilen.' },
   bank: { naam: 'Zitbank', van: 1, max: 4, gebaar: 'punt', kent: 'uitzicht', uitleg: 'Een boomstam om op te zitten.' },
   ...BETER,
 };
-export const HET = { weide: 'de omheining', afdak: 'het slaapzeil', kuil: 'de waterkuil', rek: 'het voorraadrek', schaduw: 'het schaduwzeil', droogrek: 'het droogrek', klieven: 'het brandhout', mijt: 'het riet dat droogt', hooi: 'het hooi', hut: 'de hut', akker: 'de akker', moes: 'het zomerveld', oogst: 'de oogst', geul: 'de geul', rookrek: 'het rek boven het vuur', muur: 'het stenen muurtje', kring: 'de zitplaatsen', palen: 'de bouwpalen', bank: 'de zitbank', ...HETBETER };
+export const HET = { weide: 'de omheining', afdak: 'het slaapzeil', kuil: 'de waterkuil', rek: 'het voorraadrek', schaduw: 'het schaduwzeil', droogrek: 'het droogrek', klieven: 'het brandhout', mijt: 'het riet dat droogt', hooi: 'het hooi', hut: 'de hut', akker: 'de akker', moes: 'het zomerveld', oogst: 'de oogst', geul: 'de geul', rookrek: 'het rek boven het vuur', muur: 'het stenen muurtje', kring: 'de zitplaatsen', palen: 'de palen voor het dorp', bank: 'de zitbank', ...HETBETER };
 
 export const wereld = (v, lx, lz) => { const c = Math.cos(v.hoek || 0), s = Math.sin(v.hoek || 0); return [v.x + lx * c + lz * s, v.z - lx * s + lz * c]; };
 export const lokaal = (v, x, z) => { const c = Math.cos(v.hoek || 0), s = Math.sin(v.hoek || 0), dx = x - v.x, dz = z - v.z; return [dx * c - dz * s, dx * s + dz * c]; };
@@ -143,7 +143,7 @@ function delenRuw(p, R) {
     for (let i = 0; i < 4; i++) zet((i - 1.5) * .9, 3.45, 0, 0, .95, .14, 1.9, 'hout', 8, { vast: h0, rx: .12, t: .56 }); return D;
   }
   if (p.soort === 'mijt') { for (const k of [-1.2, 1.2]) zet(k, .12, 0, 0, .2, .24, 2, 'hout', 0); for (let l = 0; l < 4; l++) for (let i = 0; i < 6 - l; i++) zet(0, .42 + l * .38, (i - (5 - l) / 2) * .38, 0, 3.3, .36, .36, 'riet', 1 + l); return D; }
-  if (p.soort === 'palen') { for (const k of [-1.5, 1.5]) zet(k, .12, 0, 0, .2, .24, 2.2, 'hout', 0); for (let l = 0; l < 4; l++) for (let i = 0; i < 7 - l; i++) zet(wr(.3), .36 + l * .24, (i - (6 - l) / 2) * .28, 0, 4.2, .25, .26, 'hout', 1 + l, { t: .6 }); return D; }
+  if (p.soort === 'palen') { for (const k of [-1.5, 1.5]) zet(k, .12, 0, 0, .2, .24, 2.2, 'hout', 0); for (let l = 0; l < 2; l++) for (let i = 0; i < 6 - l; i++) zet(wr(.3), .36 + l * .24, (i - (5 - l) / 2) * .28, 0, 4.2, .25, .26, 'hout', 1 + l, { t: .6 }); return D; }
   if (p.soort === 'hooi') { for (const k of [-.8, 0, .8]) zet(k, .1, 0, 0, .14, .18, 2.6, 'hout', 0); for (let l = 0; l < 6; l++) for (let i = 0; i < 6 - l; i++) { const a = i / Math.max(1, 6 - l) * 6.283 + l, q = (1.15 - l * .22) * (l === 5 ? 0 : 1); zet(Math.cos(a) * q, .42 + l * .4, Math.sin(a) * q, -a, 1.25 - l * .08, .5, 1.1 - l * .06, 'gras', 1 + l, { rz: wr(.2), t: .76 }); } return D; } // een ronde hoop, naar boven toe smaller
   if (p.soort === 'droogrek') {
     const h0 = hoogte(v.x, v.z); for (const k of [-1, 0, 1]) for (const j of [-1, 1]) zet(k * 1.8, .95, j * .4, 0, .11, 2.2, .11, 'hout', 0, { rx: -j * .38 }); for (const y of [1.85, 1.2]) zet(0, y, y > 1.5 ? 0 : .3, 0, 4.2, .09, .09, 'hout', 1, { vast: h0 }); return D;

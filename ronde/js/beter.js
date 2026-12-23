@@ -6,7 +6,7 @@ import { KUIL, wereld, langs } from './kamp.js';
 // een = zo heet het in de lijst. nut = wat het oplevert, in één zin. staat = wat een bewoner erover zegt als het klaar is.
 export const BETER = {
   trap: { naam: 'Stenen trap', een: 'Een trap in de waterkuil', op: 'kuil', van: 1, nut: 'Water halen gaat sneller. Er moet één mens minder water halen.', staat: 'Er is een stenen trap naar het water.' },
-  dieper: { naam: 'Kuil dieper', een: 'De waterkuil dieper maken', op: 'kuil', van: 1, tot: 2, nut: 'Dan blijft er ook in de zomer water in staan.', staat: 'De kuil is extra diep.' },
+  dieper: { naam: 'Kuil dieper', een: 'De waterkuil dieper maken', op: 'kuil', van: 1, nut: 'Dan blijft er ook in de zomer water in staan.', staat: 'De kuil is extra diep.' },
   herstel: { naam: 'Zeilen herstellen', een: 'De losgewaaide zeilen herstellen', op: 'afdak', van: 3, nut: 'De palen staan er nog. We hangen het doek weer op, dan kan iedereen er weer slapen.', staat: '' },
   vast: { naam: 'Zeil vastzetten', een: 'Een slaapzeil vastzetten', op: 'afdak', van: 1, nut: 'We leggen zware stenen op de rand. Dan waait het zeil niet weg en blijft het er droger.', staat: 'De rand ligt vol stenen. Dit zeil waait niet weg.' },
   mest: { naam: 'Mest op het veld', een: 'Mest op het zomerveld', op: 'moes', van: 1, tot: 1, nut: 'We strooien de mest van de geiten. In augustus oogsten we meer.', staat: 'Er ligt mest op. Alles groeit hier goed.' },
