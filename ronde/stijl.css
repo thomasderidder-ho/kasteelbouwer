@@ -75,4 +75,4 @@ table{border-collapse:collapse;font-variant-numeric:tabular-nums}td{padding:4px 
 @media(prefers-reduced-motion:reduce){.beeld{animation:none!important}}
 @media(max-width:600px),(max-height:480px){.taak{width:156px}.beeld{height:80px}.tekent #soorten,.tekent #voet,.tekent #links{display:none!important}.tekent #terug{display:block}#handtekst{font-size:14px}}
 
-@media(max-height:480px){.beeld{display:none!important}#soorten{padding-bottom:0}#links{top:70px;max-width:46vw}#links .tekst{font-size:15px;line-height:1.25}#feed .eerder{display:none}#brief{bottom:8px!important;max-height:calc(100vh - 16px)!important;z-index:9}}
+@media(max-height:480px){#brief.smal{left:calc(10px + env(safe-area-inset-left));transform:none;width:250px;max-height:calc(100vh - 86px)}.smal .keuzes{display:grid}.smal .klein,.smal h2+p{display:none}.beeld{display:none!important}#soorten{padding-bottom:0}#links{top:70px;max-width:46vw}#links .tekst{font-size:15px;line-height:1.25}#feed .eerder{display:none}#brief{bottom:8px!important;max-height:calc(100vh - 16px)!important;z-index:9}}
