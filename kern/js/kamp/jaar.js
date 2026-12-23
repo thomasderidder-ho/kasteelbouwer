@@ -5,14 +5,14 @@ import { h2 } from '../land.js';
 export const KUIL = [54.6, 80.6];
 export const FASE = { groei: 0, oogst: 0, droog: 1, zaai: 2, regen: 3, bloei: 3 };
 const mix = (a, b, t) => a + (b - a) * t;
-export function maakKuil(g, pot) {
+export function maakKuil(g, pot) { const deel = n => pot.deel?.('kuil/' + n);
   const { tak, steen, spriet, touw, buis, vert, V, lin, sch, R } = pot, [x, z] = KUIL, y = Math.max(...[[-.7, -.7], [.7, -.7], [.7, .7], [-.7, .7]].map(([a, b]) => g(x + a, z + b))), P = (u, h, w) => [x + u, y + h, z + w];
   // stammetjes in blokverband, zoals een blokhut
-  for (let r = 0; r < 9; r++) for (const s of [-1, 1]) { const h = -.42 + r * .1, o = .82 + .12 * R(); tak(r % 2 ? [P(-o, h, s * .62), P(0, h + .01, s * .62), P(o, h, s * .62)] : [P(s * .62, h, -o), P(s * .62, h + .01, 0), P(s * .62, h, o)], (r > 7 ? .07 : .084), (r > 7 ? .066 : .078), { stomp: 0, m: 7 }); }
-  const w = [.02, .032, .034]; { const A = V(...P(-.58, .1, -.58)), B = V(...P(-.58, .1, .58)), C = V(...P(.58, .1, .58)), D = V(...P(.58, .1, -.58)), n = V(0, 1, 0); for (const q of [A, B, C, A, C, D]) vert(q, n, w); }
+  deel(2); for (let r = 0; r < 9; r++) for (const s of [-1, 1]) { const h = -.42 + r * .1, o = .82 + .12 * R(); tak(r % 2 ? [P(-o, h, s * .62), P(0, h + .01, s * .62), P(o, h, s * .62)] : [P(s * .62, h, -o), P(s * .62, h + .01, 0), P(s * .62, h, o)], (r > 7 ? .07 : .084), (r > 7 ? .066 : .078), { stomp: 0, m: 7 }); }
+  deel(3); const w = [.02, .032, .034]; { const A = V(...P(-.58, .1, -.58)), B = V(...P(-.58, .1, .58)), C = V(...P(.58, .1, .58)), D = V(...P(.58, .1, -.58)), n = V(0, 1, 0); for (const q of [A, B, C, A, C, D]) vert(q, n, w); }
   // plank om op te staan, emmer aan een touw, dwarshout, uitgegraven aarde en stenen
-  for (const k of [0, 1, 2]) { const w0 = .98 + k * .2, q = u => { const X = x + u, Z = z + w0; return [X, g(X, Z) + .06, Z]; }; buis([q(-.75 - .1 * R()), q(.75 + .1 * R())], [.085, .085], 4, () => sch(lin('#8f7048'), .8 + .3 * R())); } for (const s of [-1, 1]) tak([P(s * .95, -.6, -.2), P(s * .9, .6, -.18), P(s * .86, 1.35, -.16)], .05, .04, { stomp: 2 }); tak([P(-1.05, 1.27, -.17), P(0, 1.25, -.16), P(1.1, 1.29, -.17)], .045, .04, { stomp: 2 }); touw(P(.1, 1.22, -.16), P(.12, .5, -.14), 0, .012); buis([P(.12, .28, -.14), P(.12, .52, -.14)], [.12, .15], 10, (i, j) => sch(lin('#8d6c45'), j % 2 ? .75 : 1));
-  for (let k = 0; k < 90; k++) { const a = R() * 6.28, d = Math.sqrt(R()), X = x + 2 + Math.cos(a) * d * 1.2, Z = z + .5 + Math.sin(a) * d * .85; steen(X, g(X, Z) + (1 - d) * .34 - .06, Z, .1 + .13 * R(), { op: .3, kleur: sch(lin('#7a5f40'), .75 + .4 * R()) }); } for (let k = 0; k < 26; k++) { const a = k / 26 * 6.28 + R() * .2, d = 1.12 + .3 * R(), X = x + Math.cos(a) * d, Z = z + Math.sin(a) * d; steen(X, g(X, Z), Z, .12 + .08 * R(), { op: .3, plat: .5 }); }
+  deel(4); for (const k of [0, 1, 2]) { const w0 = .98 + k * .2, q = u => { const X = x + u, Z = z + w0; return [X, g(X, Z) + .06, Z]; }; buis([q(-.75 - .1 * R()), q(.75 + .1 * R())], [.085, .085], 4, () => sch(lin('#8f7048'), .8 + .3 * R())); } deel(5); for (const s of [-1, 1]) tak([P(s * .95, -.6, -.2), P(s * .9, .6, -.18), P(s * .86, 1.35, -.16)], .05, .04, { stomp: 2 }); tak([P(-1.05, 1.27, -.17), P(0, 1.25, -.16), P(1.1, 1.29, -.17)], .045, .04, { stomp: 2 }); deel(6); touw(P(.1, 1.22, -.16), P(.12, .5, -.14), 0, .012); buis([P(.12, .28, -.14), P(.12, .52, -.14)], [.12, .15], 10, (i, j) => sch(lin('#8d6c45'), j % 2 ? .75 : 1));
+  deel(1); for (let k = 0; k < 90; k++) { const a = R() * 6.28, d = Math.sqrt(R()), X = x + 2 + Math.cos(a) * d * 1.2, Z = z + .5 + Math.sin(a) * d * .85; steen(X, g(X, Z) + (1 - d) * .34 - .06, Z, .1 + .13 * R(), { op: .3, kleur: sch(lin('#7a5f40'), .75 + .4 * R()) }); } deel(4); for (let k = 0; k < 26; k++) { const a = k / 26 * 6.28 + R() * .2, d = 1.12 + .3 * R(), X = x + Math.cos(a) * d, Z = z + Math.sin(a) * d; steen(X, g(X, Z), Z, .12 + .08 * R(), { op: .3, plat: .5 }); }
 }
 export function wandwerk(pot) {
   const { tak, steen, spriet, buis, bast, lin, sch, R } = pot;
@@ -26,7 +26,7 @@ export function wandwerk(pot) {
 }
 export function maakScherm(plek, pot) {
   const { vlecht, muur } = wandwerk(pot), luifel = plek(243, 10.8, -.12), geit = plek(158, 11.8, -.05), loof = plek(84, 10.6, -.2);
-  return { herfst() { muur(geit, [[-3.0, .3], [-3.05, -2.75], [3.05, -2.8], [3.0, .2]], .5); vlecht(loof, [-1.95, .05], [-2.2, -1.9], t => 1.35 * (1 - t) + .1); vlecht(loof, [1.95, -.05], [2.2, -1.9], t => 1.5 * (1 - t) + .1); },
-    bouw() { muur(luifel, [[-2.5, -1.2], [-2.5, -2.45], [2.7, -2.5], [2.7, -1.2]], .42); },
-    winter() { vlecht(geit, [-2.75, 1.45], [-.9, 1.75], t => .95 + .2 * t); vlecht(geit, [1.0, 1.75], [2.75, 1.35], t => 1.1 - .2 * t); vlecht(loof, [-1.75, .4], [.3, .42], t => .98); } };
+  const d = n => pot.deel?.(n); return { herfst() { d('geitmuur/2'); muur(geit, [[-3.0, .3], [-3.05, -2.75], [3.05, -2.8], [3.0, .2]], .5); d('loofwand/2'); vlecht(loof, [-1.95, .05], [-2.2, -1.9], t => 1.35 * (1 - t) + .1); vlecht(loof, [1.95, -.05], [2.2, -1.9], t => 1.5 * (1 - t) + .1); },
+    bouw() { d('luifelmuur/2'); muur(luifel, [[-2.5, -1.2], [-2.5, -2.45], [2.7, -2.5], [2.7, -1.2]], .42); },
+    winter() { d('geitwand/2'); vlecht(geit, [-2.75, 1.45], [-.9, 1.75], t => .95 + .2 * t); vlecht(geit, [1.0, 1.75], [2.75, 1.35], t => 1.1 - .2 * t); d('loofwand/2'); vlecht(loof, [-1.75, .4], [.3, .42], t => .98); } };
 }
