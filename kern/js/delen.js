@@ -1,8 +1,9 @@
 /* Landschapsonderdelen die elk apart uit kunnen, om op zwakkere toestellen ruimte te maken voor belangrijkere functies.
    Achter elk onderdeel zit iets dat blijft staan: onder het gras ligt de geschilderde grond, achter het losse blad de bladmassa, achter het wandreliëf het land zelf.
-   Daardoor valt er nergens een gat en is er geen grens te zien. ORDE = volgorde van uitzetten: eerst wat veel tijd geeft en weinig beeld kost. */
+   Daardoor valt er nergens een gat en is er geen grens te zien. ORDE = volgorde van uitzetten, naar de meting op de Mac en de iPhone van 23 december: eerst wat veel tijd geeft en weinig beeld kost.
+   Los blad en keien gaven geen meetbare winst en staan daarom achteraan; mist en lichtbundels dragen de sfeer en gaan als laatste. */
 export const DEEL = {
-  mistfijn: 'Fijne mist', keien: 'Kleine keien', rand: 'Zachte randen', wand: 'Reliëf in de rotswanden', gras: 'Gras vooraan', dichtbij: 'Planten verder weg ruimtelijk', blad: 'Los blad verder weg', laag: 'Lage kruiden en kussens', mist: 'Mist en lichtbundels' };
+rand: 'Zachte randen', mistfijn: 'Fijne mist', wand: 'Reliëf in de rotswanden', dichtbij: 'Planten verder weg ruimtelijk', gras: 'Gras vooraan', laag: 'Lage kruiden en kussens', blad: 'Los blad verder weg', keien: 'Kleine keien', mist: 'Mist en lichtbundels' };
 export const ORDE = Object.keys(DEEL);
 export function maakDelen({ S, gras, wand, rotsen, planten, beeld, mist, ververs }) {
   const aan = Object.fromEntries(ORDE.map(n => [n, true])), vol = { schil: S.schil, dicht: S.dicht, keien: rotsen.count, aa: S.aa };
