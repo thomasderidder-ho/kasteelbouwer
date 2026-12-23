@@ -31,7 +31,9 @@ export const wereld = (v, lx, lz) => { const c = Math.cos(v.hoek || 0), s = Math
 export const lokaal = (v, x, z) => { const c = Math.cos(v.hoek || 0), s = Math.sin(v.hoek || 0), dx = x - v.x, dz = z - v.z; return [dx * c - dz * s, dx * s + dz * c]; };
 export const isLijn = p => !!p.vorm.punten;
 export const midden = p => { if (!isLijn(p)) return [p.vorm.x, p.vorm.z]; const q = p.vorm.punten; return q[q.length >> 1]; };
-export function maat(p) { const S = SOORTEN[p.soort], v = p.vorm; return S.l ? [S.l, S.b] : v.b ? [v.b, v.d] : [1.8, 1.8]; }
+// De waterkuil: een brede kuil met een schuine rand, en onderin een steile put met planken.
+export const KUIL = { rand: 4.4, smal: 2.3, put: 1.05, diep: 1.15 };
+export function maat(p) { const S = SOORTEN[p.soort], v = p.vorm; return p.soort === 'kuil' ? [4.6, 4.6] : S.l ? [S.l, S.b] : v.b ? [v.b, v.d] : [1.8, 1.8]; }
 function hoeken(p, extra = 0) { const [a, b] = maat(p); return [[1, 1], [1, -1], [-1, -1], [-1, 1]].map(([i, j]) => wereld(p.vorm, i * (a / 2 + extra), j * (b / 2 + extra))); }
 export function overlap(p, q, speling = .3) { // twee gedraaide rechthoeken
   const A = hoeken(p, speling / 2), B = hoeken(q, speling / 2);
@@ -123,10 +125,10 @@ export function delenVan(p, R) {
     for (let i = 0; i < 4; i++) zet((i - 1.5) * 1.4, 3.72 - (i % 3 ? .22 : 0), 0, 0, 1.42, .05, 5.5, 'zeil', 1, { vast: h0, rz: [-.2, -.05, .05, .2][i], zeil: 1 }); return D;
   }
   if (p.soort === 'kuil') {
-    const n = 6 + Math.round(waterdiepte(v.x, v.z) * 12); for (let i = 0; i < n; i++) { const a = i * 2.4, q = 1.5 + (i % 3) * .25; zet(Math.cos(a) * q, .1, Math.sin(a) * q, a, .7, .24, .55, null, 0, { t: .42 }); }
-    for (let l = 0; l < 3; l++) for (const [x, z, a] of [[0, .8, 0], [.8, 0, 1.5708], [0, -.8, 0], [-.8, 0, 1.5708]]) zet(x, .16 + l * .3, z, a, 1.75, .27, .16, 'hout', 1 + l, { vast: hoogte(v.x, v.z), t: .5 }); return D;
+    const n = 6 + Math.round(waterdiepte(v.x, v.z) * 12); for (let i = 0; i < n; i++) { const a = 2.2 + (i / n - .5) * 2.3, q = KUIL.rand + .1 + (i % 3) * .4; zet(Math.cos(a) * q, .1 + (i % 2) * .08, Math.sin(a) * q, a * 3, 1.05, .3, .85, null, 0, { t: .42 }); } // de uitgegraven aarde ligt op een wal aan één kant
+    for (let l = 0; l < 3; l++) for (const [x, z, a] of [[0, .8, 0], [.8, 0, 1.5708], [0, -.8, 0], [-.8, 0, 1.5708]]) zet(x, .16 + l * .3 - KUIL.diep - .55, z, a, 1.75, .27, .16, 'hout', 1 + l, { vast: hoogte(v.x, v.z), t: .5 }); zet(-1.9, .75, 0, 0, .2, 2.7, .2, 'hout', 5, { vast: hoogte(v.x, v.z), t: .4 }); return D;
   }
-  if (p.soort === 'dieper') { const k = R.plannen.find(q => q.soort === 'kuil').vorm; for (let i = 0; i < 12; i++) { const a = i * 2.4 + .4, x = k.x + Math.cos(a) * 2.2, z = k.z + Math.sin(a) * 2.2; D.push(deel(x, hoogte(x, z) + .14, z, a, .8, .34, .6, .4 + wr(.06), { mat: null })); } for (let l = 0; l < 4; l++) { const a = l * 1.5708; D.push(deel(k.x + Math.sin(a) * .8, hoogte(k.x, k.z) + 1.06, k.z + Math.cos(a) * .8, a, 1.75, .27, .16, .5, { mat: 'hout', laag: 1 })); } return D; }
+  if (p.soort === 'dieper') { const k = R.plannen.find(q => q.soort === 'kuil').vorm; for (let i = 0; i < 12; i++) { const a = 2.2 + (i / 12 - .5) * 3, x = k.x + Math.cos(a) * (KUIL.rand + .5), z = k.z + Math.sin(a) * (KUIL.rand + .5); D.push(deel(x, hoogte(x, z) + .5, z, a, .8, .34, .6, .4 + wr(.06), { mat: null })); } for (let l = 0; l < 4; l++) { const a = l * 1.5708; D.push(deel(k.x + Math.sin(a) * .8, hoogte(k.x, k.z) + 1.06 - KUIL.diep - .55, k.z + Math.cos(a) * .8, a, 1.75, .27, .16, .5, { mat: 'hout', laag: 1 })); } return D; }
   if (p.soort === 'rek') {
     const h0 = hoogte(v.x, v.z); for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) zet(i * 1.6, 1.6, j * .5, 0, .14, 3.5, .14, 'hout', 0);
     for (let l = 0; l < 6; l++) for (const j of [-.28, .28]) zet(0, .45 + l * .52, j, 0, 3.4, .09, .42, 'hout', 1 + l, { vast: h0, t: .5 });

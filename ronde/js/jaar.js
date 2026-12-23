@@ -73,6 +73,15 @@ export function kiesKamp(R, id) {
   for (const v of VONDSTEN.slice(0, LAND)) R.plek[v.id] = v.plek(R, R.r); R.oogst = groeiplaatsen(R); R.fase = 'plannen'; verdeel(R);
 }
 
+// ---- regen: vaste buien per seizoen, zodat je ze ziet komen en gaan ----
+const BUIEN = [[[.54, .63]], [], [], [[.58, .72], [.85, .95]], [[.06, .2], [.33, .49], [.62, .77], [.88, .97]], [[.28, .42]]];
+export const regent = R => R.fase !== 'uitvoeren' ? 0 : BUIEN[R.sz].reduce((m, [a, b]) => Math.max(m, zacht(a, a + .025, R.t) * (1 - zacht(b - .03, b, R.t))), 0); // 0 = droog, 1 = een flinke bui
+export const natWerk = R => R.sz < 3 || R.fase !== 'uitvoeren' ? 0 : BUIEN[R.sz].length ? zacht(BUIEN[R.sz][0][0] + .01, BUIEN[R.sz][0][0] + .05, R.t) : 0; // vanaf de eerste bui staat er een klein afdak naast het werk
+export function schuilplek(R, n) { // onder de dakrand van een hut, onder een slaapzeil, of anders onder de oude boom
+  const h = R.plannen.filter(p => p.klaar != null && !p.vernield && (p.soort === 'hut' || p.soort === 'afdak')).sort((a, b) => (b.soort === 'hut') - (a.soort === 'hut'))[0], u = (n - 2) * .62; if (!h) return { x: R.kamp.x + Math.cos(n) * 1.7, z: R.kamp.z + Math.sin(n) * 1.7, hoek: Math.PI / 2 - n };
+  const [x, z] = wereld(h.vorm, u, h.soort === 'hut' ? 2.15 : .3 - (n % 2) * .5); return { x, z, hoek: h.vorm.hoek || 0 };
+}
+
 // ---- water, eten, vuur: wat je in de wereld kan aflezen ----
 export function beekPeil(R) { const t = R.fase === 'plannen' ? 0 : R.t; return [.75, .75 - .25 * t, R.stormGeweest ? .6 : .5 - .8 * Math.min(.55, t), .6 + .1 * t, .85 + .15 * t, .9 - .1 * t][R.sz]; }
 export function kuilPeil(R) { // 0 = modder, 1 = vol tot de rand
@@ -81,7 +90,7 @@ export function kuilPeil(R) { // 0 = modder, 1 = vol tot de rand
   const laagst = klem(droog, .18, .5); return [.8, .8 - .18 * t, 0, laagst, laagst + (1 - laagst) * zacht(.04, .8, t), 1 - .1 * t][R.sz]; // in de Wintertijd stijgt het grondwater: de kuil loopt van onderuit vol
 }
 export function waterBron(R) {
-  const p = af(R, 'kuil'); if (p && kuilPeil(R) > .14) return { id: 'kuil', x: p.vorm.x + 1.4, z: p.vorm.z + .6, d: lengte(route(R.net, R.vuur.x, R.vuur.z, p.vorm.x, p.vorm.z)) };
+  const p = af(R, 'kuil'); if (p && kuilPeil(R) > .14) return { id: 'kuil', x: p.vorm.x + 1.7, z: p.vorm.z + .3, d: lengte(route(R.net, R.vuur.x, R.vuur.z, p.vorm.x, p.vorm.z)) };
   return { id: 'beek', x: BRONNEN[2].x, z: BRONNEN[2].z, d: lengte(route(R.net, R.vuur.x, R.vuur.z, BRONNEN[2].x, BRONNEN[2].z)) };
 }
 export function opbrengst(R, n = R.eters, wijze = R.wijze) { // planken per seizoen die n mensen samen binnenbrengen
@@ -108,7 +117,7 @@ export function verdeel(R) {
   const h = R.handen = handen(R), rol = new Array(12).fill('bouw'); let vast = 12 - h.vrij;
   for (const p of h.posten) for (let i = 0; i < p.n && vast > 0; i++, vast--) { let k = (VOORKEUR[p.rol] || []).find(q => rol[q] === 'bouw'); if (k == null) k = rol.lastIndexOf('bouw'); rol[k] = p.rol; }
   if (R.fase === 'plannen') { let te = -ploegVrij(R); for (const p of open(R).reverse()) while (te > 0 && p.ploeg > 0) { p.ploeg--; te--; } }
-  R.wie.forEach((w, i) => { if (w.rol !== rol[i]) { laatVallen(R, w); w.rol = rol[i]; w.kant = 0; w.duur = 0; } });
+  R.wie.forEach((w, i) => { w.zit = false; if (w.rol !== rol[i]) { laatVallen(R, w); w.rol = rol[i]; w.kant = 0; w.duur = 0; } });
 }
 function laatVallen(R, w) { const T = w.taak; if (T) { if (T.wat === 'haal') { if (w.last) T.p.voorraad[w.last.mat] = (T.p.voorraad[w.last.mat] || 0) + w.last.n; else if (T.bron.id === 'stapel') houtstapel(R).rest += T.n; T.p.onderweg[T.mat] -= T.n; } else { T.p.wacht.delete(T.i); const m = T.p.delen[T.i].mat; if (m) T.p.voorraad[m] = (T.p.voorraad[m] || 0) + 1; } } w.taak = null; w.sjouw = false; w.last = null; w.doet = null; w.draagt = false; }
 
@@ -198,7 +207,9 @@ function kiesTaak(R, w) { // tijdens het plannen brengen ze alvast materiaal aan
   }
   return null;
 }
-const rust = (R, w, dt) => { if (!w.rust || (w.rust.s -= dt) < 0) { const a = R.r() * 6.28, d = 2 + R.r() * 5; w.rust = { x: R.vuur.x + Math.cos(a) * d, z: R.vuur.z + Math.sin(a) * d, s: 6 + R.r() * 12 }; } w.stil = loop(R.net, w, w.rust.x, w.rust.z, dt, false, .4); };
+const rust = (R, w, dt) => {
+  w.zit = false; if (regent(R) > .4 && R.boom) { const i = R.wie.indexOf(w), a = i * .5236 + .2, d = 2.1 + (i % 2) * .5, x = R.vuur.x + Math.cos(a) * d, z = R.vuur.z + Math.sin(a) * d; w.rust = null; w.stil = loop(R.net, w, x, z, dt, false, 1.1); if (w.stil) { w.zit = true; w.hoek = Math.atan2(R.vuur.x - w.x, R.vuur.z - w.z); } return; } // bij regen kruipt iedereen die niets te doen heeft rond het vuur
+  if (!w.rust || (w.rust.s -= dt) < 0) { const a = R.r() * 6.28, d = 2 + R.r() * 5; w.rust = { x: R.vuur.x + Math.cos(a) * d, z: R.vuur.z + Math.sin(a) * d, s: 6 + R.r() * 12 }; if (R.bron?.id === 'kuil' && R.r() < .16 && !R.wie.some(q => q.rust?.put)) w.rust = { x: R.bron.x, z: R.bron.z, s: 16, put: true }; } w.stil = loop(R.net, w, w.rust.x, w.rust.z, dt, false, .4); };
 function recht(w, x, z, dt) { const dx = x - w.x, dz = z - w.z, d = Math.hypot(dx, dz); if (d < .15) return true; const s = Math.min(d, 2.9 * dt); w.x += dx / d * s; w.z += dz / d * s; w.hoek = Math.atan2(dx, dz); return s === d; }
 function sjouw(R, w, dt) { // wie even niets te bouwen heeft, haalt hout; is er intussen ander werk, dan keert hij om
   if (!w.last && w.vraag <= R.klok) { w.vraag = R.klok + .5; if (kiesTaak(R, w)) { w.sjouw = false; w.doet = null; return; } }
@@ -207,7 +218,7 @@ function sjouw(R, w, dt) { // wie even niets te bouwen heeft, haalt hout; is er 
 const magSjouwen = R => R.fase === 'uitvoeren' && houtstapel(R).rest + R.wie.reduce((s, q) => s + (q.sjouw ? LADING.hout : 0), 0) < VOL;
 function werk(R, w, dt) {
   if (w.sjouw) return sjouw(R, w, dt);
-  if (!w.taak && w.vraag > R.klok) return rust(R, w, dt); const T = w.taak || kiesTaak(R, w), modder = R.sz === 4; if (!T) { w.vraag = R.klok + .5; if (magSjouwen(R)) { w.sjouw = true; w.kant = 0; w.duur = 0; w.rust = null; } return rust(R, w, dt); } w.rust = null; w.stil = false; const p = T.p, flink = R.eten <= 0 ? .7 : 1;
+  w.zit = false; if (!w.taak && w.vraag > R.klok) return rust(R, w, dt); const T = w.taak || kiesTaak(R, w), modder = R.sz === 4; if (!T) { w.vraag = R.klok + .5; if (magSjouwen(R)) { w.sjouw = true; w.kant = 0; w.duur = 0; w.rust = null; } return rust(R, w, dt); } w.rust = null; w.stil = false; const p = T.p, flink = R.eten <= 0 ? .7 : 1;
   if (T.wat === 'haal') {
     if (!w.last) { if (loop(R.net, w, T.bron.x + w.dx * 3, T.bron.z + w.dz * 3, dt, modder, flink)) { w.stil = true; w.doet = T.mat === 'hout' || T.mat === 'stam' ? 'hakken' : 'laden'; if ((T.s += dt) > 1.8) { w.last = { mat: T.mat, n: T.n }; w.doet = null; if (T.bron.id === 'stapel') { /* al afgeteld toen hij vertrok */ } else if (T.bron.rest != null) T.bron.rest -= T.n; else if (T.mat === 'hout' && ++R.gehaald % 4 === 0) kap(R, T.bron); } } }
     else if (loop(R.net, w, p.werf[0] + w.dx, p.werf[1] + w.dz, dt, modder, flink)) { p.voorraad[T.mat] = (p.voorraad[T.mat] || 0) + w.last.n; p.onderweg[T.mat] -= T.n; w.last = null; w.taak = null; }
@@ -229,6 +240,7 @@ function metEzel(R, w, dt) {
   if (e.stil) { w.stil = recht(w, q.x + .4, q.z - .4, dt); w.doet = w.stil ? e.last ? 'laden' : 'hakken' : null; if ((e.duur = (e.duur || 0) + dt) > (e.last ? 4 : 8)) { e.duur = 0; w.doet = null; if (e.last) { H.rest += e.last.n; e.last = null; } else { e.last = { mat: 'hout', n: EZELLAST }; if (B === BRONNEN[1]) kap(R, B); } } return; }
   w.doet = null; const [x, z] = [e.x + sn * 1.5 + cs * .75, e.z + cs * 1.5 - sn * .75]; w.stil = false; if (Math.hypot(x - w.x, z - w.z) < 8) recht(w, x, z, dt * 1.2); else loop(R.net, w, x, z, dt, false, 1.3);
 }
+export const aanDeKuil = R => R.wie.some(w => w.stil && R.bron?.id === 'kuil' && Math.hypot(w.x - R.bron.x, w.z - R.bron.z) < 2.2 && (w.rust?.put || w.rol === 'water' && !w.kant)); // iemand haalt water op
 export function voorraadplek(R) { const p = af(R, 'rek'); return p ? { x: p.vorm.x, z: p.vorm.z } : { x: R.kamp.x + 1.4, z: R.kamp.z - 1.6 }; }
 const kustpunt = i => { const x = -18 + (i * 11) % 40; return { x, z: kust(x) - 1.5 }; };
 function plicht(R, w, i, dt) {

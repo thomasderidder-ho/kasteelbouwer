@@ -24,5 +24,11 @@ Lokale server op deze map, dan `/` openen. Met `?nieuw` begin je zonder bewaard 
 
 `node proef.mjs <zaad> <eik|den|kurk>` laat drie soorten automatische spelers het jaar uitspelen.
 
+## Water en regen
+
+- `BUIEN` in `js/jaar.js` legt per seizoen vast wanneer het regent (deel van het seizoen, van 0 tot 1). Beeld, geluid en gedrag lezen dezelfde functie `regent(R)`.
+- Bij regen schuilen de kinderen in een hut, onder een zeil of bij de oude boom. Wie niets te doen heeft, zit rond het vuur. Wie werkt, draagt een cape en een hoed van riet. Vanaf de eerste bui staat er een klein afdak naast elk werk. Dat kost geen taak en geen tijd.
+- De waterkuil is een echte put in de grond (`putBij` in `js/beeld.js`, maten in `KUIL` in `js/kamp.js`). De schuine rand wordt smaller als er iets naast staat.
+
 ## Werk en mankracht
 De tabel `WERK` in `js/kamp.js` zegt hoeveel seconden elk stuk werk kost; dat is de knop voor het evenwicht. Hout gaat vanzelf: de ezel haalt het met een begeleider en een hond, en wie niets te bouwen heeft, helpt mee tot de stapel vol ligt. De zomerstorm blaast een derde van het hooi weg en kost de helft van wat nog op het veld staat.

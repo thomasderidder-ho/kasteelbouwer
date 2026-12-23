@@ -5,7 +5,7 @@ import { hoogte, STRAND, klem, inBeek } from './land.js';
 import { loop } from './wegen.js';
 import { erin, isLijn } from './kamp.js';
 import { VERZAMEL } from './eten.js';
-import { bij } from './jaar.js';
+import { bij, regent, schuilplek } from './jaar.js';
 
 export const GROEPEN = [[0, 1, 2], [3, 4]], KINDVER = 95; // zo ver van het kamp mogen de kinderen (m)
 const KLEIN = [
@@ -42,7 +42,9 @@ export function speuren(R, dt) {
 function groepje(R, g, i, dt, buiten) {
   const kids = GROEPEN[i].map(n => R.kinderen[n]), hond = i === 0 && buiten ? R.honden[1] : null, echt = dt / Math.max(1, R.tempo || 1); // bij een snel tempo blijven ze even lang staan, gemeten in kijktijd
   if (g.doel && (R.gevonden[g.doel] != null || !R.actief.has(g.doel))) naarHuis(g, 2.5);
+  const nat = buiten && regent(R) > .4; if (nat && g.fase === 'heen' && !g.punt) naarHuis(g, 2); // regen: eerst schuilen, behalve als jij hen ergens heen stuurde
   if (g.fase === 'thuis') {
+    if (nat) { kids.forEach(k => { const n = R.kinderen.indexOf(k), q = schuilplek(R, n); k.doel = null; k.bij = false; k.stil = loop(R.net, k, q.x, q.z, dt, false, 1.3); if (k.stil) k.hoek = q.hoek; }); if (hond) { hond.snuffel = false; volg(R, hond, kids[0], dt); } g.wacht = Math.max(g.wacht, 1.5 + i); return; }
     kids.forEach(k => { k.doel = null; k.bij = false; speel(R, k, dt); }); if (hond) { hond.snuffel = false; volg(R, hond, kids[0], dt); } if (!buiten || (g.wacht -= dt) > 0) return;
     if (i === 1 && R.hulp && !R.hulp.klaar) { g.fase = 'hulp'; return; } let l = vrij(R, R.speur[1 - i]); if (l.length > 1) l = l.filter(id => id !== g.vorig); if (!l.length || R.t > .93) { g.wacht = 6; return; } g.doel = g.vorig = l[Math.floor(R.r() * l.length)]; g.fase = 'heen'; g.s = 0;
   }

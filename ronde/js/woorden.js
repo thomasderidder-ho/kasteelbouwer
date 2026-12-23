@@ -1,7 +1,7 @@
 // Wat de bewoners zeggen: de zorg van het seizoen, waarschuwingen, tips ("wat stel je voor?"), verslag en raad.
 // Elke zin is kort genoeg voor een beginnende lezer.
 import { groepVan, HULP } from './speuren.js';
-import { heeft, open, waterBron, kuilPeil, beekPeil, slaapplaats, kanSoort, SEIZOENEN, kiesTocht } from './jaar.js';
+import { heeft, open, waterBron, kuilPeil, beekPeil, slaapplaats, kanSoort, SEIZOENEN, kiesTocht, regent } from './jaar.js';
 import { SOORTEN, HET, waterdiepte } from './kamp.js';
 import { VERZAMEL, verzamelNu } from './eten.js';
 import { VINDEN, vindplaats } from './vinden.js';
@@ -59,11 +59,11 @@ export function tips(R) {
 export function tipVan(R, gezin) { const l = tips(R); return l.find(t => t.soort === 'nood') || l.find(t => t.gezin === gezin) || l[0]; }
 
 export function bezigheid(R, w) {
-  if (w.kind) { if (R.fase !== 'uitvoeren' || !R.speur) return 'Wij spelen.'; const n = groepVan(R, w), g = R.speur[n]; return g.fase === 'hulp' ? HULP[R.nu].vraag : w.bij || (g.fase === 'kijk' && g.doel) ? 'Kijk eens wat we gevonden hebben! Tik erop.' : R.zoek ? 'We blijven in het kamp tot de geiten terug zijn.' : n === 0 ? 'Waar gaan we kijken? Tik op het land.' : g.doel ? 'We gaan iets bekijken. Kom je mee?' : 'Wij spelen.'; } const T = w.taak;
+  if (w.kind) { if (R.fase !== 'uitvoeren' || !R.speur) return 'Wij spelen.'; const n = groepVan(R, w), g = R.speur[n]; return regent(R) > .4 && g.fase === 'thuis' ? 'Het regent! We schuilen even.' : g.fase === 'hulp' ? HULP[R.nu].vraag : w.bij || (g.fase === 'kijk' && g.doel) ? 'Kijk eens wat we gevonden hebben! Tik erop.' : R.zoek ? 'We blijven in het kamp tot de geiten terug zijn.' : n === 0 ? 'Waar gaan we kijken? Tik op het land.' : g.doel ? 'We gaan iets bekijken. Kom je mee?' : 'Wij spelen.'; } const T = w.taak;
   if (R.fase === 'storm') return R.st < 22 ? 'Ga weg van de bomen!' : 'De boom is omgevallen. Niemand is gewond.'; if (['avond', 'raad', 'einde'].includes(R.fase)) return 'We rusten uit bij het vuur.';
   if (R.fase === 'plannen' && w.rol !== 'geit') return ['Wat gaan we dit seizoen doen?', 'Wat moet er eerst gebeuren?', 'Zeg maar wat ik kan doen.'][(w.gezin + R.nu) % 3];
   if (T) return T.wat === 'haal' ? `Ik haal ${{ hout: 'hout', riet: 'riet', leem: 'leem', steen: 'stenen', zeil: 'een zeil', stam: 'een stuk van de boom', gras: 'gemaaid gras' }[T.mat]} voor ${HET[T.p.soort]}.` : `Ik werk aan ${HET[T.p.soort]}.`;
-  return { verken: R.tocht?.fase === 'terug' ? 'We gaan terug naar het kamp.' : R.tocht?.fase === 'kijk' ? 'Wacht, hier is iets.' : 'We zoeken nieuwe plekken.', eten: VERZAMEL[R.wijze].zegt, water: 'Ik haal water voor het kamp.', nat: 'Onze kleren zijn nat. Ik hang ze te drogen.', sprokkel: 'Ik zoek hout voor het vuur.', ezel: R.ezel.rust ? 'Er ligt genoeg hout. De ezel mag rusten.' : R.ezel.last ? R.ezel.op > .12 ? 'Kom, ezel! Nog een klein stukje omhoog.' : R.ezel.sleept ? 'De ezel sleept de stammen naar het kamp.' : 'De ezel draagt het hout. Ik wijs hem de weg.' : 'Ik ga met de ezel hout halen.', geit: R.zoek ? 'De honden ruiken de geiten. Ik loop achter hen aan.' : 'Ik hou de geiten vast. Er is nog geen weide.' }[w.rol] || (w.sjouw ? 'Ik heb even niets te bouwen. Dus haal ik hout.' : 'Ik heb geen werk.');
+  return { verken: R.tocht?.fase === 'terug' ? 'We gaan terug naar het kamp.' : R.tocht?.fase === 'kijk' ? 'Wacht, hier is iets.' : 'We zoeken nieuwe plekken.', eten: VERZAMEL[R.wijze].zegt, water: 'Ik haal water voor het kamp.', nat: 'Onze kleren zijn nat. Ik hang ze te drogen.', sprokkel: 'Ik zoek hout voor het vuur.', ezel: R.ezel.rust ? 'Er ligt genoeg hout. De ezel mag rusten.' : R.ezel.last ? R.ezel.op > .12 ? 'Kom, ezel! Nog een klein stukje omhoog.' : R.ezel.sleept ? 'De ezel sleept de stammen naar het kamp.' : 'De ezel draagt het hout. Ik wijs hem de weg.' : 'Ik ga met de ezel hout halen.', geit: R.zoek ? 'De honden ruiken de geiten. Ik loop achter hen aan.' : 'Ik hou de geiten vast. Er is nog geen weide.' }[w.rol] || (w.zit ? 'Bij het vuur is het warm. Ik wacht tot de regen stopt.' : w.rust?.put ? 'Ik haal water op. De steen aan de stok helpt me.' : w.sjouw ? 'Ik heb even niets te bouwen. Dus haal ik hout.' : 'Ik heb geen werk.');
 }
 
 // ---- de raad: elk gezin heeft één wens. zin = de wens, kort = hoe ze in de lijst staat, belofte = wat je kan beloven ----
