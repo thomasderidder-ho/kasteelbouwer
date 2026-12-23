@@ -1,16 +1,19 @@
-# Spelronde in grijs
+# Het eerste jaar in grijs
 
-Losse proef van de spelronde: plannen, één seizoen uitvoeren terwijl je rondkijkt, avond, opnieuw plannen. Zes seizoenen vormen een jaar. Staat los van `spel/` en `wereld/` en gebruikt er niets van.
+Speelbare proef van het eerste jaar, van de landing tot de raad. Alles is bewust een grijze maquette: plezier en tempo worden hier getoetst, niet het beeld. Rood is altijd een plan dat nog niet gebouwd is.
 
-| Bestand | Inhoud |
-|---|---|
-| `js/land.js` | het land: `hoogte`, `helling`, `inZee`, `inBeek`, `binnen`, `BRONNEN`, `PLANTEN`, vaste plekken. **Hier komt later het echte eiland.** |
-| `js/wegen.js` | goedkoopste weg, slijtage, paden |
-| `js/plannen.js` | soorten plannen, plekregels, losse delen in bouwvolgorde |
-| `js/vondsten.js` | de details: seizoen, moment, plek, tekst, gevolg |
-| `js/ronde.js` | de regels en het verloop, zonder beeld |
-| `js/beeld.js` | de grijze maquette. **Hier komt later de sfeer.** |
-| `js/scherm.js`, `js/geluid.js` | knoppen, gebaren, geluid |
+- `js/jaar.js`: regels van het jaar (seizoenen, handen, eten, water, storm, raad). Zonder beeld of scherm, dus te draaien in node.
+- `js/kamp.js`: wat je kan bouwen en uit welke delen het bestaat. `js/vinden.js` en `js/vondsten.js`: wat verkenners en spelers ontdekken.
+- `js/woorden.js`: wat bewoners zeggen (zorg, verslag, waarschuwing, tips).
+- `js/tijd.js`: meet de speeltijd per stap en bewaart die.
+- `js/beeld.js`, `js/scherm.js`, `js/geluid.js`: maquette, knoppen, klank. `js/land.js`, `js/wegen.js`: terrein en looproutes.
 
-Proberen: `node ronde/serve.mjs 8160` en dan http://localhost:8160. Doorrekenen zonder beeld: `node ronde/proef.mjs 1 1` (jaren, aantal spellen).
-Three.js komt van een CDN. `?zaad=3` kiest een vast spel, `?nieuw` slaat het bewaarde spel over, `?licht` tekent lichter.
+## Bewaren en meten
+
+Het spel bewaart elke 5 seconden in de browser en elke 20 seconden in de databank van het artifact: `tijd/<id>` (seconden per stap, stiltes, onderbrekingen, notities) en `spel/<id>` (de stand, om verder te spelen). Enkel tijd waarop de pagina in beeld is, telt mee.
+
+## Draaien
+
+Lokale server op deze map, dan `/` openen. Met `?nieuw` begin je zonder bewaard spel, met `?zaad=3` ligt het toeval vast, met `?test` staat de klok stil en wordt niets bewaard of gemeten.
+
+`node proef.mjs <zaad> <eik|den|kurk>` laat drie soorten automatische spelers het jaar uitspelen.

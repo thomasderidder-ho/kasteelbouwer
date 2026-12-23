@@ -4,6 +4,12 @@
 
 export const STAP = 2, X0 = -130, Z0 = -112, NX = 131, NZ = 108; // rasterpunten om de 2 m
 export const DORP = { x: -8, z: 20 };
+// Drie grote bomen waar het kamp rond kan staan.
+export const BOMEN = [
+  { id: 'eik', naam: 'De brede eik', x: -8, z: 20, m: 1.1 },
+  { id: 'den', naam: 'De strandden', x: 22, z: 42, m: 1 },
+  { id: 'kurk', naam: 'De oude kurkeik', x: -31, z: 27, m: 1.05 },
+];
 
 export function toeval(zaad) { // zelfde zaad geeft telkens dezelfde reeks
   let a = zaad >>> 0;
@@ -62,7 +68,10 @@ export const BRONNEN = [
   { id: 'steen', mat: 'steen', x: 16, z: -34, naam: 'de puinhelling' },
   { id: 'hout', mat: 'hout', x: -38, z: -14, naam: 'de bosrand' },
   { id: 'beek', mat: 'water', x: beekX(33) - 3, z: 33, naam: 'de beek' },
+  { id: 'riet', mat: 'riet', x: 43, z: 57, naam: 'de monding van de beek' },
+  { id: 'leem', mat: 'leem', x: beekX(6) - 5.5, z: 6, naam: 'de gele oever' },
 ];
+export const KASTANJES = { x: 80, z: -36 };
 export const STRAND = { x: 6, z: 62 };
 export const WEIDE = { x: 88, z: 26 };
 export const RUINE = { x: -92, z: -16 };
@@ -71,13 +80,13 @@ export const RUINE = { x: -92, z: -16 };
 export const PLANTEN = [];
 {
   const r = toeval(77);
-  const vrij = (x, z, m) => binnen(x, z) && hoogte(x, z) > 1.2 && !inBeek(x, z) && Math.hypot(x - DORP.x, z - DORP.z) > m && Math.hypot(x - RUINE.x, z - RUINE.z) > 9
+  const vrij = (x, z, m) => binnen(x, z) && hoogte(x, z) > 1.2 && !inBeek(x, z) && BOMEN.every(b => Math.hypot(x - b.x, z - b.z) > m) && Math.hypot(x - KASTANJES.x, z - KASTANJES.z) > 11 && Math.hypot(x - RUINE.x, z - RUINE.z) > 9
     && BRONNEN.every(b => Math.hypot(x - b.x, z - b.z) > 5);
   for (let n = 0; n < 5200 && PLANTEN.length < 1500; n++) {
     const x = X0 + r() * NX * STAP, z = Z0 + r() * NZ * STAP, s = helling(x, z).s;
     const bos = Math.exp(-(((x + 48) / 26) ** 2 + ((z + 36) / 24) ** 2)) + .5 * Math.exp(-(((x - 84) / 22) ** 2 + ((z + 34) / 18) ** 2));
     const k = r();
-    if (k < bos * .9 && s < .75 && vrij(x, z, 24)) PLANTEN.push({ x, z, soort: 0, m: .75 + r() * .6, hoek: r() * 6.28 });
-    else if (k < .3 && s < .95 && vrij(x, z, 20)) { const g = fbm(x / 11 + 40, z / 11); if (g > .5) PLANTEN.push({ x, z, soort: r() < .13 ? 0 : 1, m: .6 + r() * .8, hoek: r() * 6.28 }); }
+    if (k < bos * .9 && s < .75 && vrij(x, z, 15)) PLANTEN.push({ x, z, soort: 0, m: .75 + r() * .6, hoek: r() * 6.28 });
+    else if (k < .3 && s < .95 && vrij(x, z, 13)) { const g = fbm(x / 11 + 40, z / 11); if (g > .5) PLANTEN.push({ x, z, soort: r() < .13 ? 0 : 1, m: .6 + r() * .8, hoek: r() * 6.28 }); }
   }
 }
