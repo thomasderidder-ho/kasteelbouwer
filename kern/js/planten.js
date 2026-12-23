@@ -93,6 +93,7 @@ function groei(land, dorp, S, dicht, voor) { if (CORSICA) muren(land); const ix 
   // over de kruin van de stapelmuur hangt wat er op het terras groeit
   for (const [x, z] of CORSICA ? land.muurkruin : []) if (R() < .72) zet(kies([['pkussen', 1.2], ['pkussenb', .7], ['varen1', .6], ['boomheide2', .25], ['brem1', .5]]), x + (R() - .5) * .5, z + (R() - .5) * .5, .55 + .5 * R(), { vrij: 0, laag: 2 });
   }
+  dorp.planten?.(zet);
   const klaar = teller;
   // 5 op de richels van de kloven: wat wortelt in een voeg
   for (const [x, y, z] of land.richels || []) { const n = kies([['kapper1', 1.6], ['pkussen', 1], ['pkussenb', .8], ['brem1', .25], ['mastiek1', .35]]), s = S[ix[n]], m = .4 + .5 * R(); P.push({ s: s.nr, x, y, z, d: R() * 6.283, sx: m, sy: m, l: 1 + .3 * (R() - .5), g: 3 }); }

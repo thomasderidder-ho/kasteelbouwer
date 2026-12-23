@@ -23,9 +23,9 @@ const VORM = { eik: ['kurkeik1', 1.75, 'kurkeik2', 1.05], den: ['zeeden1', 1.35,
 export const VASTE = [...PLEKKEN.map(p => [VORM[p.id][0], p.x, p.z, VORM[p.id][1]]), ...BUREN.map((b, i) => [VORM[b.bij][2], b.x, b.z, VORM[b.bij][3] * (1 + (i % 3 - 1) * .06)])];
 /* het stuk land waar de regels mee rekenen: x van, z van, x tot, z tot */
 export const DOMEIN = [-150, -112, 134, 170];
-export const STRAND = { x: 78.5, z: 82.5 };   // verzamelpunt op droog zand
+export const STRAND = { x: 86.5, z: 95.5 };   // verzamelpunt op droog zand, zelfde punt als in kust/baai.js
 /* waterlijn van de baai van zuid naar noord, elk met de afstand langs het water vanaf het strand */
-const K = [[106.7, 110], [100.9, 102.6], [95.1, 100.5], [90.5, 96.5], [87.7, 91], [85, 86.2], [82, 81.4], [79.1, 76], [75.3, 69.4], [72.1, 65], [74.6, 61.9], [82.4, 61.5], [87.9, 58.3], [91.6, 54.5], [96.3, 51.9], [100.8, 49], [106, 45.1], [112.5, 42.3], [116.2, 41]]; const NUL = 6;
+const K = [[111.3, 109], [104.3, 103], [99.3, 100], [96.3, 97], [93.8, 94], [93.2, 91], [92.7, 88], [92.2, 83.7], [91.2, 79.7], [90.8, 75.5], [89, 71], [85, 66.5], [83.3, 61], [88.8, 58], [91.3, 55], [96.8, 52], [101.3, 49], [106, 45.4], [112, 43], [119, 41]]; const NUL = 4;
 { let s = 0; K[NUL][2] = 0; for (let i = NUL - 1; i >= 0; i--) { s -= Math.hypot(K[i][0] - K[i + 1][0], K[i][1] - K[i + 1][1]); K[i][2] = s; } s = 0; for (let i = NUL + 1; i < K.length; i++) { s += Math.hypot(K[i][0] - K[i - 1][0], K[i][1] - K[i - 1][1]); K[i][2] = s; } }
 export const PUNTEN = {
   kust: K, ruine: [122, -36], weide: [44, 60], dal: [-46, 44], rug: [112, -30], grot: [-34, -64], verder: [20, -20], dolfijn: [128, 84],
