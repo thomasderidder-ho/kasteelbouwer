@@ -4,6 +4,7 @@ import * as Q from '../../../ronde/js/jaar.js';
 import { tips, planken, seizoenen } from '../../../ronde/js/woorden.js';
 import { SOORTEN } from '../../../ronde/js/kamp.js';
 import { BRONNEN } from '../../../ronde/js/land.js';
+import { grootsteZorg } from '../../../ronde/js/noodzaak.js';
 import { maakPot } from './nodig.js';
 const RANG = { nood: 0, voorbereiding: 1, kans: 2, rust: 3 };
 /* hoe het met het materiaal staat, in één zin */
@@ -15,7 +16,7 @@ export function materiaal(R) {
   return { goed: true, zin: 'Je hoeft nu niets vooraf te halen. De bouwers halen zelf wat ze nodig hebben.' };
 }
 export function raad(R) {
-  const vrij = Q.ploegVrij(R), L = tips(R).filter(t => t.wat && !(t.wat === 'eten' && t.soort === 'nood' && R.eten + Q.opbrengst(R) - 1 >= 1.5)).sort((a, b) => RANG[a.soort] - RANG[b.soort]), t = L[0];
+  const vrij = Q.ploegVrij(R), L = tips(R).filter(t => t.wat && !(t.wat === 'eten' && t.soort === 'nood' && R.eten + Q.opbrengst(R) - 1 >= 1.5)), Z = grootsteZorg(R), eerst = t => Z && (t.wat === Z.soort || t.wat === Z.naar || t.wat === 'hout' && Z.naar === (/balk/i.test(t.zin) ? 'h-balk' : 'h-brand')) ? -1 : RANG[t.soort], t = L.sort((a, b) => eerst(a) - eerst(b))[0];
   if (!t || vrij < 1 && t.soort !== 'nood') return { wie: 'De oudste', zin: vrij < 1 ? 'Iedereen heeft werk. We kunnen beginnen.' : 'We hebben alles wat we nu nodig hebben.', waarom: '' };
   const eten = t.wat === 'eten', S = SOORTEN[t.wat], k = eten ? 'eten' : t.wat === 'hout' ? /balk/i.test(t.zin) ? 'h-balk' : 'h-brand' : t.wat === 'verkenners' ? 'verkenners' : null;
   return { wie: Q.GEZINNEN[Math.max(0, t.gezin)].een, zin: t.zin, waarom: eten && t.soort === 'nood' ? `We hebben nog eten voor ${R.eten < .25 ? 'heel kort' : seizoenen(R.eten)}.` : t.stappen[0], knop: k ? 'Toon dit werk' : S.op ? 'Doen' : S.gebaar === 'direct' ? 'Doen' : 'Kies een plek', naar: k, soort: k ? null : t.wat, op: !!S?.op };
