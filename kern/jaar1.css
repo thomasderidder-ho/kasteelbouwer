@@ -1,5 +1,5 @@
 /* Jaar 1: wat er bovenop ronde/stijl.css bij komt */
-#film{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;align-items:flex-end;justify-content:space-between;gap:16px;padding:40px calc(18px + env(safe-area-inset-right)) calc(18px + env(safe-area-inset-bottom)) calc(18px + env(safe-area-inset-left));background:linear-gradient(#0000,#14150fb8 70%)}#film[hidden]{display:none}#film p{margin:0;color:#fbf7ea;font-size:21px;line-height:1.35;max-width:32em;text-shadow:0 1px 6px #000a}#film button{flex:none;min-height:44px}
+#film{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;align-items:flex-end;justify-content:space-between;gap:16px;padding:40px calc(18px + env(safe-area-inset-right)) calc(18px + env(safe-area-inset-bottom)) calc(18px + env(safe-area-inset-left));background:linear-gradient(#0000,#14150fb8 70%)}#film[hidden]{display:none}#film p{margin:0;color:#fbf7ea;font-size:21px;line-height:1.35;max-width:32em;text-shadow:0 1px 6px #000a}#film div{display:flex;gap:8px;flex:none}#film button{flex:none;min-height:48px;padding:0 16px}@media(max-width:700px){#film{flex-direction:column;align-items:stretch;gap:10px}#film div{justify-content:flex-end}}
 .film #knoppen,.film #links,.film #kop,.film #labels,.film #zegt{display:none}
 @media(max-width:700px){#film p{font-size:18px}}
 /* ---- het werkbord, overgenomen uit werk.css (knoppen hebben daar geen rand of vaste hoogte) ---- */
@@ -53,5 +53,7 @@
 .bord.tekent:not(.plaatst) .wb-laag,.bord.plaatst #plan,.bord.plaatst #keur,.bord.plaatst #links,.bord.tekent .wb-voet,.bord.tekent .wb-lijst,.bord.tekent .wb-kaart,.film #knoppen,.film .wb-voet,.film .wb-laag,.bord:has(#blad:not([hidden])) .wb-voet,.bord:has(#voor:not([hidden])) .wb-voet,.bord:has(#brief:not([hidden])) .wb-voet,.bord:has(#blad:not([hidden])) .wb-laag,.bordloopt .wb-voet,.bordstil .wb-laag,.bord #werven{display:none!important}
 .wb-voet #begin{background:var(--blauw);color:#fff;border:0;font-weight:600;min-height:50px}.wb-voet #begin.eerst{background:var(--papier);color:var(--inkt)}
 [class^="wb-"][hidden]{display:none!important}.wb-keuze.groot{background:none;border:0;color:var(--inkt)}.bord #links,.bord #knoppen{z-index:3}
-@media(min-width:760px) and (min-height:481px){.bord #knoppen{display:grid;grid-template-columns:repeat(6,1fr);width:324px;right:12px;top:10px;gap:3px}.bord #knoppen button{width:auto;min-width:0;height:48px;min-height:0;padding:2px 0}}
+@media(min-width:760px) and (min-height:481px){.bord #knoppen{display:grid;grid-template-columns:repeat(7,1fr);width:364px;right:12px;top:10px;gap:3px}.bord #knoppen button{width:auto;min-width:0;height:48px;min-height:0;padding:2px 0}}
 .donker #kop{color:#f6f1e2;text-shadow:0 0 10px #1a1712cc,0 0 3px #1a1712}.donker #kop p,.donker #kop svg{color:inherit}
+@media(max-height:480px){.bord #knoppen{grid-template-columns:repeat(7,auto)}.bord #knoppen button{width:66px}}
+#bVol[hidden]{display:none!important}#bVol[aria-pressed=true]{background:var(--inkt);color:#fff}
