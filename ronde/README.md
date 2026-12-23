@@ -58,3 +58,28 @@ Lokale server op deze map, dan `/` openen. Met `?nieuw` begin je zonder bewaard 
 - `AARD` in `js/aard.js`: per plek een factor voor vis, wind, geul en armere grond, de teksten, en het vertrekpunt voor de raad.
 - `BRONPLEK` in `js/land.js` legt per plek vast waar steen, hout, balken, riet en leem liggen; `zetPlek(id)` zet ze goed.
 - De regels lezen het land enkel via `land.js`. Zo kan een ander land (`kern/js/jaar1/land.js`) in de plaats komen.
+
+## Belofte, langer doorwerken en herstel
+
+- **Belofte** (`belofte`, `belooft`, `afwerken` in `js/jaar.js`): wat bij Begin genoeg mensen en materiaal heeft, is op het einde van dat seizoen af. De rest begint niet. Het aantal mensen op een kaart rondt naar boven af. Loopt een ploeg achter, dan springt vanaf 80 % van het seizoen iedereen bij.
+- **Wie vrij is**, begint bij Begin zelf aan het eerste werk waarvoor ze met genoeg zijn (`zelfBezig`).
+- **Goodwill** (`R.moed`, 0 tot 3, nooit als getal op het scherm): bij een klein tekort (één mens of vier balken) werken ze langer door. Dat kost er één. Bij nul zeggen ze nee. Een seizoen zonder extra werk geeft er één terug, met genoeg eten twee.
+- **Herstel** (`herstel` in `js/beter.js`): alle losgewaaide slaapzeilen samen weer ophangen, vanaf de Zaaitijd. De palen staan er nog.
+- **Droog slapen** (`droog`): een hut 3, een vastgezet zeil 2, een los zeil 1,5. Vanaf 10 heeft niemand natte kleren.
+- **Geen onderbreking** (`opTocht` in `js/scherm.js`): wie iemand volgt, krijgt geen vraag of uitnodiging. Enkel de storm kan niet wachten.
+- **Schatten** (`js/schatten.js`): wat de kinderen meebrengen, ligt op een plank bij het vuur. Louter om naar te kijken.
+
+## Balans, groepen en noodzaak (23 december, avond)
+
+- **Groepen** (`jaar.js`): 6 werkers, 4 verzamelaars (eten, brandhout, water, geiten), 2 verkenners. `groepen(R)`, `verschuif(R, van, naar)`, `zetMeehelp(R, aan)`. `stelVoor(R)` vult bij het begin van elk seizoen het voorstel van de verzamelaars in.
+- **Wat moet en wat mag** (`noodzaak.js`): `nodigNu(R)` geeft hoogstens vier punten met gevolg en een ander antwoord, `grootsteZorg(R)` één, `vrijeKeuze(R)` de rest.
+- **Tocht** (`jaar.js`): `R.tochtPlan = { wijze: 'route', punten }` of `{ wijze: 'zone', x, z, r }`; `tochtSchatting(R, plan)` geeft hoeveel ze halen.
+- **Kinderen** (`buit.js`): zoeken eerst wat er tekort is, brengen een mandje mee, de vindplaats telt daarna mee als tweede plek (`R.rijk`).
+- **Voorstellen op maat van de plek** (`plekraad.js`): `plekRaad(R)`, met de reden.
+- **Kleine vuren in de winter** (`vuren.js`): `winterVuren(R)` geeft plaats, gezin en of het brandt; kost geen extra hout.
+- **Doel van de balans**: het noodzakelijke vraagt hoogstens 8 à 9 van de 12 mensen, in elk seizoen en op elke plek, voor wie redelijk speelt. Na storm of regen volgt er rust. Meten: zie de tabel hieronder.
+
+| Nodig, van 12 mensen | Grastijd | Oogsttijd | Droge tijd | Zaaitijd | Wintertijd | Bloeitijd |
+|---|---|---|---|---|---|---|
+| Voor | 6 | 7-8 | 12 | 12-13 | 9-11 | 7-9 |
+| Na | 6 | 5-6 | 6-8 | 7-9 | 3-5 | 2-4 |

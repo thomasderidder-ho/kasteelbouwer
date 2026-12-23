@@ -1,18 +1,18 @@
 // Rondsnuisteren: de kinderen trekken er in twee groepjes op uit. Groep 0 (drie kinderen en een hond) zoekt de kleine details,
 // en gaat waar de speler hen heen stuurt. Groep 1 (twee kinderen) zoekt ook, en vraagt één keer per seizoen hulp bij iets kleins.
 // Alles is extra: wie niet meedoet, verliest niets.
-import { hoogte, STRAND, klem, inBeek } from './land.js';
+import { hoogte, klem, inBeek } from './land.js';
 import { loop } from './wegen.js';
 import { erin, isLijn } from './kamp.js';
-import { VERZAMEL } from './eten.js';
-import { bij, regent, schuilplek } from './jaar.js';
+import { nieuweBuit, gevonden as vondBuit, thuis as brengBuit, LAST as draagt, PER_GROEP } from './buit.js';
+import { schat, nieuweSchat, legSchat } from './schatten.js';
+import { bij, regent, voorraadplek, ontdekPlek } from './jaar.js';
+import { speel, spelUit, staOp, schuil, droog } from './samen.js';
 
 export const GROEPEN = [[0, 1, 2], [3, 4]], KINDVER = 95; // zo ver van het kamp mogen de kinderen (m)
-const KLEIN = [
-  'Een steen met een gaatje erin. Die hou ik.', 'Een veer van een roofvogel!', 'Kijk, een slak met een gestreept huisje.', 'Hier heeft een konijn gegraven.', 'Een tak die op een vis lijkt.',
-  'De hond heeft een oud bot gevonden.', 'Hier ruikt het naar honing. Maar ik zie geen bijen.', 'Een hagedis! Nu zit hij onder de steen.', 'Van hier zie je de rook van ons vuur.', 'Een steen die glinstert.',
+const KLEIN = [ // wat ze zien maar niet meenemen
+  'Hier heeft een konijn gegraven.', 'De hond heeft een oud bot gevonden. Dat geeft hij niet meer af.', 'Hier ruikt het naar honing. Maar ik zie geen bijen.', 'Een hagedis! Nu zit hij onder de steen.', 'Van hier zie je de rook van ons vuur.', 'Mieren! Ze dragen een blad dat groter is dan zijzelf.', 'Hier is het gras plat. Er heeft een dier geslapen.',
 ];
-const NOOT = { schelpen: 'schelpen', blad: 'wilde groenten', honing: 'honing', vijgen: 'vijgen', bramen: 'bramen', kastanjes: 'kastanjes', aardbeiboom: 'boomaardbeien', mirte: 'bessen', asperges: 'asperges' };
 // Eén klein karwei per seizoen: vijf dingen oprapen. De winst is klein.
 export const HULP = [
   { wat: 'takken', knop: 'Help ons takken rapen', doe: 'Tik op de takken op de grond.', vraag: 'De bouwers hebben takken nodig. Tik ze aan, dan rapen wij ze op.', klaar: 'Klaar! De bouwers hebben nu meer hout.', hout: 8 },
@@ -25,13 +25,13 @@ export const HULP = [
 
 const nieuwGroepje = i => ({ fase: 'thuis', doel: null, punt: null, s: 0, wacht: i ? 14 : 4 });
 export const groepVan = (R, k) => GROEPEN.findIndex(l => l.includes(R.kinderen.indexOf(k)));
-const naarHuis = (g, wacht) => { g.fase = 'thuis'; g.doel = g.punt = null; g.s = 0; g.wacht = wacht; };
+const naarHuis = (g, wacht) => { g.fase = 'thuis'; g.doel = g.punt = g.buit = null; g.zelf = false; g.s = g.zocht = 0; g.wacht = wacht; };
 export const plekVan = (R, g) => g.doel ? R.actief.get(g.doel) : g.punt;
 const vrij = (R, ander) => [...R.actief.keys()].filter(id => R.gevonden[id] == null && !R.actief.get(id).zee && ander?.doel !== id);
 
 export function stuurKinderen(R, x, z) { // geeft een reden als het niet kan
   if (hoogte(x, z) < .4) return 'We kunnen niet over zee.'; if (Math.hypot(x - R.kamp.x, z - R.kamp.z) > KINDVER) return 'Zo ver mogen we niet van het kamp.'; if (!R.gezien(x, z)) return 'Daar zijn de verkenners nog niet geweest.';
-  const g = R.speur[0]; g.fase = 'heen'; g.doel = null; g.punt = { x, z }; g.s = 0; return '';
+  const g = R.speur[0]; g.fase = 'heen'; g.doel = g.buit = null; g.zelf = false; g.klein = 0; g.punt = { x, z }; g.s = 0; return '';
 }
 
 export function speuren(R, dt) {
@@ -39,14 +39,23 @@ export function speuren(R, dt) {
   if (buiten) hulpStap(R); else if (R.fase !== 'uitvoeren') R.hulp = R.hulp && R.hulp.nu === R.nu && R.fase === 'storm' ? R.hulp : null;
   R.speur.forEach((g, i) => { if (!buiten && g.fase !== 'thuis') naarHuis(g, 6 + i * 6); groepje(R, g, i, dt, buiten); });
 }
+function afgeven(R, g, kids) { const b = g.mee; g.mee = null; for (const k of kids) { k.draagt = false; k.draagMat = null; } brengBuit(R, b, bij); R.nieuws.push({ soort: 'buit', b }); }
 function groepje(R, g, i, dt, buiten) {
   const kids = GROEPEN[i].map(n => R.kinderen[n]), hond = i === 0 && buiten ? R.honden[1] : null, echt = dt / Math.max(1, R.tempo || 1); // bij een snel tempo blijven ze even lang staan, gemeten in kijktijd
-  if (g.doel && (R.gevonden[g.doel] != null || !R.actief.has(g.doel))) naarHuis(g, 2.5);
-  const nat = buiten && regent(R) > .4; if (nat && g.fase === 'heen' && !g.punt) naarHuis(g, 2); // regen: eerst schuilen, behalve als jij hen ergens heen stuurde
-  if (g.fase === 'thuis') {
-    if (nat) { kids.forEach(k => { const n = R.kinderen.indexOf(k), q = schuilplek(R, n); k.doel = null; k.bij = false; k.stil = loop(R.net, k, q.x, q.z, dt, false, 1.3); if (k.stil) k.hoek = q.hoek; }); if (hond) { hond.snuffel = false; volg(R, hond, kids[0], dt); } g.wacht = Math.max(g.wacht, 1.5 + i); return; }
-    kids.forEach(k => { k.doel = null; k.bij = false; speel(R, k, dt); }); if (hond) { hond.snuffel = false; volg(R, hond, kids[0], dt); } if (!buiten || (g.wacht -= dt) > 0) return;
-    if (i === 1 && R.hulp && !R.hulp.klaar) { g.fase = 'hulp'; return; } let l = vrij(R, R.speur[1 - i]); if (l.length > 1) l = l.filter(id => id !== g.vorig); if (!l.length || R.t > .93) { g.wacht = 6; return; } g.doel = g.vorig = l[Math.floor(R.r() * l.length)]; g.fase = 'heen'; g.s = 0;
+  if (g.doel && !R.actief.has(g.doel)) naarHuis(g, 2.5);
+  if (g.doel && R.gevonden[g.doel] != null) { if (g.fase !== 'kijk' || (g.na = (g.na ?? 16) - echt) < 0) { g.na = null; naarHuis(g, 2.5); } else g.s = 0; } // na de vondst blijven ze nog even staan, zodat je ziet wie het vond
+  if (buiten && regent(R) > .25) g.droogt = 5; const nat = buiten && g.droogt > 0 && (g.droogt -= dt) > 0; /* na de bui wachten ze nog even */ if (nat && g.fase !== 'thuis' && !(g.fase === 'heen' && g.punt && !g.zelf)) naarHuis(g, 2); // regen: eerst schuilen, behalve als jij hen ergens heen stuurde
+  if (g.schat && (g.fase === 'thuis' && Math.hypot(kids[0].x - R.vuur.x, kids[0].z - R.vuur.z) < 13 || R.fase === 'avond')) { legSchat(R, g.schat); g.schat = null; R.nieuws.push({ soort: 'schat' }); } // op de plank bij het vuur
+  if (g.mee && R.fase === 'avond') afgeven(R, g, kids);
+  if (g.mee && g.fase === 'thuis' && !nat && buiten) { // eerst het mandje naar de voorraad
+    spelUit(R, i); let op = false; for (const k of kids) if (staOp(k, dt)) op = true; if (op) return; const q = voorraadplek(R); kids.forEach((k, n) => { k.schuil = k.bij = false; k.doel = null; k.stil = loop(R.net, k, q.x + 1.2 + n * .7, q.z + 1.4, dt, false, 1); }); if (hond) { hond.snuffel = false; volg(R, hond, kids[0], dt); } if (kids[0].stil) afgeven(R, g, kids); return;
+  }
+  if (g.fase !== 'thuis' || nat) spelUit(R, i); if (!nat) droog(R, kids, i); if (g.fase !== 'thuis') { let op = false; for (const k of kids) if (staOp(k, dt)) op = true; if (op) return; } if (g.fase === 'thuis') {
+    if (nat) { kids.forEach(k => { k.doel = null; k.bij = false; }); schuil(R, kids, i, hond, dt); g.wacht = Math.max(g.wacht, 1.5 + i); return; }
+    kids.forEach(k => { k.doel = null; k.bij = false; }); speel(R, kids, i === 0 && !R.zoek && R.fase !== 'dagmars' && !R.honden[1].baas ? R.honden[1] : null, i, dt); if (!buiten || (g.wacht -= dt) > 0) return;
+    if (i === 1 && R.hulp && !R.hulp.klaar) { g.fase = 'hulp'; return; }
+    if ((R.buit || []).filter(b => b.nu === R.nu && b.groep === i).length < PER_GROEP && !R.speur[1 - i].buit && R.t < .85) { const b = nieuweBuit(R); if (b) { g.buit = b; g.zelf = true; g.klein = 0; g.punt = { x: b.x, z: b.z }; g.fase = 'heen'; g.s = 0; return; } }
+    let l = vrij(R, R.speur[1 - i]); if (l.length > 1) l = l.filter(id => id !== g.vorig); if (!l.length || R.t > .93) { g.wacht = 6; return; } g.doel = g.vorig = l[Math.floor(R.r() * l.length)]; g.fase = 'heen'; g.s = 0;
   }
   if (g.fase === 'hulp') { const H = R.hulp; if (!H || H.klaar) return naarHuis(g, 8); kids.forEach((k, n) => { k.stil = loop(R.net, k, H.x + (n ? 1.6 : -1.6), H.z + 2.2, dt, false, 1.05); k.bij = k.stil; if (k.stil) k.hoek = Math.atan2(H.x - k.x, H.z - k.z); }); H.wacht = kids[0].stil; if (H.wacht && (H.s = (H.s || 0) + echt) > 50) H.klaar = 'zelf'; return; }
   const v = plekVan(R, g), kop = kids[0], ver = Math.hypot(v.x - kop.x, v.z - kop.z);
@@ -56,13 +65,12 @@ function groepje(R, g, i, dt, buiten) {
   }
   kids.forEach((k, n) => { const x = v.x + 1.5 + (n % 2) * .9, z = v.z + 1.4 - (n >> 1) * 1.6; k.stil = loop(R.net, k, x, z, dt, false, 1.1 - n * .04) || Math.hypot(v.x - k.x, v.z - k.z) < 2.4; k.doel = g.doel; k.bij = g.fase === 'kijk' && !!g.doel && Math.hypot(v.x - k.x, v.z - k.z) < 4; if (k.stil) k.hoek = Math.atan2(v.x - k.x, v.z - k.z); });
   if (g.fase === 'heen') { if (ver < 3.4) { g.fase = 'kijk'; g.s = 0; if (g.doel) R.nieuws.push({ soort: 'snuffel', groep: i }); } return; }
-  g.s += echt; if (g.doel) { if (g.s > 30) naarHuis(g, 5); return; } if (g.s < 4) return;
-  const l = vrij(R, R.speur[1]).map(id => ({ id, d: Math.hypot(R.actief.get(id).x - v.x, R.actief.get(id).z - v.z) })).filter(q => q.d < 32).sort((a, b) => a.d - b.d)[0]; if (l) { g.doel = l.id; g.punt = null; g.fase = 'heen'; g.s = 0; R.nieuws.push({ soort: 'zegt', wie: kop, tekst: 'De hond ruikt iets!' }); return; }
-  if (!g.klein) { g.klein = 1; const e = Object.keys(NOOT).filter(w => VERZAMEL[w].q[R.sz] && (!VERZAMEL[w].kent || R.bekend(VERZAMEL[w].kent))), eten = e.length && R.r() < .35 ? e[Math.floor(R.r() * e.length)] : null; if (eten) bij(R, eten, .06); R.nieuws.push({ soort: 'zegt', wie: kop, tekst: eten ? `We vinden ${NOOT[eten]}! Die nemen we mee voor het avondeten.` : KLEIN[Math.floor(R.r() * KLEIN.length)] }); }
+  g.s += echt; if (g.doel) { if (g.s > 8 && !g.zocht) { g.zocht = 1; g.schat ||= nieuweSchat(R, 0); } if (g.s > 70) naarHuis(g, 5); return; } if (g.s < 4) return;
+  const l = (g.buit || g.klein ? [] : vrij(R, R.speur[1])).map(id => ({ id, d: Math.hypot(R.actief.get(id).x - v.x, R.actief.get(id).z - v.z) })).filter(q => q.d < 32).sort((a, b) => a.d - b.d)[0]; if (l) { g.doel = l.id; g.punt = null; g.fase = 'heen'; g.s = 0; R.nieuws.push({ soort: 'zegt', wie: kop, tekst: 'De hond ruikt iets!' }); return; }
+  if (!g.klein) { g.klein = 1; const b = g.buit || nieuweBuit(R, g.punt); if (b) { g.mee = b; g.buit = null; vondBuit(R, b, ontdekPlek); R.buit[R.buit.length - 1].groep = i; for (const k of kids) { k.draagMat = draagt(b); k.draagt = !!k.draagMat; } } else g.schat ||= nieuweSchat(R, 1); R.klein = (R.klein ?? R.zaad) + 1; R.nieuws.push({ soort: 'zegt', wie: kop, tekst: b ? b.roep : g.schat ? schat(g.schat).roep : KLEIN[R.klein % KLEIN.length] }); }
   if (g.s > 10) { g.klein = 0; naarHuis(g, 4); }
 }
 function volg(R, h, k, dt) { h.stil = Math.hypot(h.x - k.x, h.z - k.z) < 3 || loop(R.net, h, k.x + 1.2, k.z + .8, dt, false, 1.1); }
-function speel(R, k, dt) { const C = R.boom ? R.vuur : STRAND; if (!k.speel || (k.speel.s -= dt) < 0) { const a = R.r() * 6.28, d = 2 + R.r() * 9; k.speel = { x: C.x + Math.cos(a) * d, z: C.z - (R.boom ? 0 : 4) + Math.sin(a) * d * (R.boom ? 1 : .4), s: 3 + R.r() * 5 }; } k.stil = loop(R.net, k, k.speel.x, k.speel.z, dt, false, .9); }
 
 // ---- het kleine karwei ----
 function hulpStap(R) {

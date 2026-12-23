@@ -6,7 +6,7 @@ import { BETER, HETBETER, WERKBETER, beterDelen } from './beter.js';
 
 export const SOORTEN = {
   weide: { naam: 'Geitenweide', van: 0, max: 1, gebaar: 'vlak', uitleg: 'Een omheining, zodat de geiten niet weglopen. Zet ze naast een van de kleinere bomen. Geiten hebben schaduw nodig.' },
-  afdak: { naam: 'Slaapzeil', van: 0, tot: 2, max: 4, gebaar: 'gebouw', b: 3.4, l: 3.6, bedden: 3, uitleg: 'Een zeil op twee palen. Er kunnen drie mensen droog onder slapen.' },
+  afdak: { naam: 'Slaapzeil', van: 0, max: 4, gebaar: 'gebouw', b: 3.4, l: 3.6, bedden: 3, uitleg: 'Een zeil op twee palen. Er kunnen drie mensen droog onder slapen.' },
   kuil: { naam: 'Waterkuil', van: 0, max: 1, gebaar: 'punt', uitleg: 'Een put waar water in komt te staan. Zet hem laag en dicht bij de beek. Daar moet je het minst diep graven.' },
   rek: { naam: 'Voorraadrek', van: 1, max: 1, gebaar: 'gebouw', b: 1.6, l: 3.4, uitleg: 'Zes planken om eten op te bewaren. Op de grond bederft een deel van het eten.' },
   schaduw: { naam: 'Schaduwzeil', van: 1, tot: 2, max: 1, gebaar: 'gebouw', b: 6, l: 6, uitleg: 'Een groot zeil op hoge palen. In augustus is het heel warm.' },
@@ -34,6 +34,8 @@ export const isLijn = p => !!p.vorm.punten;
 export const midden = p => { if (!isLijn(p)) return [p.vorm.x, p.vorm.z]; const q = p.vorm.punten; return q[q.length >> 1]; };
 // De waterkuil: een brede kuil met een schuine rand, en onderin een steile put met planken.
 export const KUIL = { rand: 4.4, smal: 2.3, put: 1.05, diep: 1.15 };
+/* waar je de waterkuil in loopt (hoek): aan de kant van het vuur, maar niet waar de paal van de hefboom staat */
+export const inloop = (v, vuur) => { if (!vuur) return .12; const a = Math.atan2(vuur.z - v.z, vuur.x - v.x); return Math.PI - Math.abs(a) < 1 ? Math.sign(a || 1) * (Math.PI - 1) : a; };
 export function maat(p) { const S = SOORTEN[p.soort], v = p.vorm; return p.soort === 'kuil' ? [4.6, 4.6] : S.l ? [S.l, S.b] : v.b ? [v.b, v.d] : [1.8, 1.8]; }
 function hoeken(p, extra = 0) { const [a, b] = maat(p); return [[1, 1], [1, -1], [-1, -1], [-1, 1]].map(([i, j]) => wereld(p.vorm, i * (a / 2 + extra), j * (b / 2 + extra))); }
 export function overlap(p, q, speling = .3) { // twee gedraaide rechthoeken
@@ -80,7 +82,7 @@ export function plekFout(soort, vorm, R, stil) { // stil: enkel zoeken naar een 
     if (Math.min(vorm.b, vorm.d) < 6 || vorm.b * vorm.d < 55) return 'Te klein. Hier passen geen vijf geiten in.';
     if (vanBoom(vorm, K.x, K.z) < 1.8) return 'Te dicht bij de oude boom. Daar slapen wij.'; const d = schaduwboom(R, vorm).d; if (d < .9) return 'Er staat een boom in de weg.'; if (d > 3.2) return 'Te ver van een boom. De geiten hebben schaduw nodig.';
   } else if (ver > 34 && soort !== 'bank' && soort !== 'kuil') return 'Te ver van het kamp.';
-  if (soort === 'kuil') { if (ver > 60) return 'Te ver van het kamp.'; if (waterdiepte(vorm.x, vorm.z) > .93) return 'Te hoog. Hier zit het water te diep in de grond.'; }
+  if (soort === 'kuil') { if (ver > 60) return 'Te ver van het kamp.'; if (waterdiepte(vorm.x, vorm.z) > .93) return 'Te hoog. Hier zit het water te diep in de grond.'; if (helling(vorm.x, vorm.z, 4).s > .3) return 'Te steil. De kuil zou aan één kant leeglopen.'; }
   if ((soort === 'akker' || soort === 'moes') && (Math.min(vorm.b, vorm.d) < 3 || vorm.b * vorm.d < 12)) return 'Te klein. Maak het veld groter.';
   for (const k in STRUIK) { const q = R.oogst?.[k]; if (q && soort !== 'schaduw' && (isLijn(p) ? pt.some(([x, z]) => Math.hypot(x - q.x, z - q.z) < 1) : erin(p, q.x, q.z, 1.2))) return `Hier groeit ${STRUIK[k]}. Die hebben we nodig.`; }
   if (!isLijn(p)) {
@@ -105,19 +107,28 @@ const TINT = { hout: .43, riet: .74, leem: .66, steen: .64, zeil: .93 };
 // Welk hout een bouwwerk vraagt. Dunne palen en twijgen halen de bouwers zelf, balken moeten er al liggen: die zijn zwaar en komen van diep in het bos.
 const HOUTSOORT = { hut: 'balk', palen: 'balk', kring: 'balk' };
 export function delenVan(p, R) { const D = delenRuw(p, R); for (const d of D) if (d.mat === 'hout') d.mat = HOUTSOORT[p.soort] || 'knot'; return D; }
+export const stukkeZeilen = R => R.plannen.filter(q => q.soort === 'afdak' && q.vernield); // na de storm: de palen staan er nog, het doek ligt in de buurt
+/* de lijn van de omheining: een rechthoek met ronde hoeken die lichtjes buigt. op(0..1) geeft een punt, met de poort mee rond */
+function weiLijn(v, zaad) {
+  const { b, d } = v, r = Math.min(b, d) * .3, P = []; for (const [i, j, a0] of [[1, 1, 0], [-1, 1, 1], [-1, -1, 2], [1, -1, 3]]) for (let k = 0; k <= 6; k++) { const a = (a0 + k / 6) * Math.PI / 2; P.push([i * (b / 2 - r) + Math.cos(a) * r, j * (d / 2 - r) + Math.sin(a) * r]); } P.push(P[0]);
+  const S = [0]; for (let i = 1; i < P.length; i++) S.push(S[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1])); const T = S.at(-1);
+  return t => { t = (t % 1 + 1) % 1; const s = t * T; let i = 1; while (i < S.length - 1 && S[i] < s) i++; const f = (s - S[i - 1]) / (S[i] - S[i - 1] || 1), x = P[i - 1][0] + (P[i][0] - P[i - 1][0]) * f, z = P[i - 1][1] + (P[i][1] - P[i - 1][1]) * f, w = 1 + .035 * Math.sin(t * 6.2832 * 3 + zaad * 1.7) + .02 * Math.sin(t * 6.2832 * 7 + zaad); return wereld(v, x * w, z * w); };
+}
+/* hoe schuin de grond loopt langs een steen die in richting a ligt: de steen kantelt mee */
+export const kantel = (x, z, a) => { const c = Math.cos(a) * .5, s = Math.sin(a) * .5; return Math.max(-.45, Math.min(.45, Math.atan(hoogte(x + c, z - s) - hoogte(x - c, z + s)) * .85)); };
+/* metselverband: elke laag ligt een halve steen verschoven */
+export const verband = (x, z, a, l) => { const o = (l % 2 - .5) * .45; return [x + Math.cos(a) * o, z - Math.sin(a) * o]; };
 function delenRuw(p, R) {
+  if (p.soort === 'herstel') return p.klaar != null ? [] : stukkeZeilen(R).flatMap(q => q.delen.filter(d => d.mat === 'zeil' || d.laag === 1).map(d => ({ ...d, mat: d.laag === 1 ? null : d.mat }))).sort((a, b) => a.laag - b.laag);
   if (SOORTEN[p.soort].op) return beterDelen(p, R);
   const v = p.vorm, S = SOORTEN[p.soort], r = toeval(p.id * 7919 + 13), D = [], wr = q => (r() - .5) * q;
   // zet een deel in de eigen assen van het plan; y vanaf de grond ter plaatse of vanaf een vaste hoogte
   const zet = (lx, y, lz, dr, sx, sy, sz, mat, laag, o = {}) => { const [x, z] = wereld(v, lx, lz); D.push(deel(x, (o.vast ?? hoogte(x, z)) + y, z, (v.hoek || 0) + dr, sx, sy, sz, (o.t ?? TINT[mat] ?? .4) + wr(.08), { mat, laag, ...o })); };
   if (p.soort === 'weide') {
-    const { b, d } = v, rand = [], n = [Math.round(b / 2.3), Math.round(d / 2.3)], tak = p.riet ? 'riet' : 'twijg';
-    for (let i = 0; i < n[0]; i++) rand.push([(i + .5) / n[0] * b - b / 2, d / 2, 0, b / n[0]]); for (let i = n[1] - 1; i >= 0; i--) rand.push([b / 2, (i + .5) / n[1] * d - d / 2, 1.5708, d / n[1]]);
-    for (let i = n[0] - 1; i >= 0; i--) rand.push([(i + .5) / n[0] * b - b / 2, -d / 2, 0, b / n[0]]); for (let i = 0; i < n[1]; i++) rand.push([-b / 2, (i + .5) / n[1] * d - d / 2, 1.5708, d / n[1]]);
-    rand.forEach(([x, z, a, l], k) => { // per stuk: paal, dwarslat, bundel
-      const ax = a ? 0 : l / 2, az = a ? l / 2 : 0; zet(x - ax, .62, z - az, 0, .16, 1.5, .16, 'hout', 0, { rx: wr(.1), stuk: k }); zet(x, .95, z, a, l, .1, .1, 'hout', 0, { stuk: k, rz: wr(.06) });
-      zet(x, .55, z, a, l * .94, p.riet ? 1.15 : 1, .14, tak, 0, { stuk: k, rz: wr(.1), t: p.riet ? .74 : .52 });
-    });
+    // de omheining loopt rond met zachte hoeken en buigt lichtjes; elk stuk volgt de grond tussen zijn twee palen. d.lijn = de punten waar het stuk langs loopt
+    const { b, d } = v, n = 2 * (Math.round(b / 2.3) + Math.round(d / 2.3)), tak = p.riet ? 'riet' : 'twijg', op = weiLijn(v, p.id);
+    for (let k = 0; k < n; k++) { const L = [0, 1, 2].map(q => op((k + q / 2) / n)), [A, B] = [L[0], L[2]], hA = hoogte(...A), hB = hoogte(...B), l = Math.hypot(B[0] - A[0], B[1] - A[1]), a = Math.atan2(A[1] - B[1], B[0] - A[0]), h = (hA + hB) / 2, rz = Math.atan2(hB - hA, l), mx = (A[0] + B[0]) / 2, mz = (A[1] + B[1]) / 2, stuk = (x, y, z, ry, sx, sy, sz, mat, o) => D.push(deel(x, y, z, ry, sx, sy, sz, (o.t ?? TINT[mat] ?? .4) + wr(.08), { mat, laag: 0, stuk: k, ...o }));
+      stuk(A[0], hA + .62, A[1], a, .16, 1.5, .16, 'hout', { rx: wr(.1) }); stuk(mx, h + .95, mz, a, l, .1, .1, 'hout', { rz: rz + wr(.04), lijn: L }); stuk(mx, h + .55, mz, a, l * .94, p.riet ? 1.15 : 1, .14, tak, { rz: rz + wr(.03), t: p.riet ? .74 : .52, lijn: L }); }
     return D;
   }
   if (p.soort === 'afdak') {
@@ -132,8 +143,8 @@ function delenRuw(p, R) {
     for (let i = 0; i < 4; i++) zet((i - 1.5) * 1.4, 3.72 - (i % 3 ? .22 : 0), 0, 0, 1.42, .05, 5.5, 'zeil', 1, { vast: h0, rz: [-.2, -.05, .05, .2][i], zeil: 1 }); return D;
   }
   if (p.soort === 'kuil') {
-    const n = 6 + Math.round(waterdiepte(v.x, v.z) * 12); for (let i = 0; i < n; i++) { const a = 2.2 + (i / n - .5) * 2.3, q = KUIL.rand + .1 + (i % 3) * .4; zet(Math.cos(a) * q, .1 + (i % 2) * .08, Math.sin(a) * q, a * 3, 1.05, .3, .85, null, 0, { t: .42 }); } // de uitgegraven aarde ligt op een wal aan één kant
-    for (let l = 0; l < 3; l++) for (const [x, z, a] of [[0, .8, 0], [.8, 0, 1.5708], [0, -.8, 0], [-.8, 0, 1.5708]]) zet(x, .16 + l * .3 - KUIL.diep - .55, z, a, 1.75, .27, .16, 'hout', 1 + l, { vast: hoogte(v.x, v.z), t: .5 }); zet(-1.9, .75, 0, 0, .2, 2.7, .2, 'hout', 5, { vast: hoogte(v.x, v.z), t: .4 }); return D;
+    const n = 6 + Math.round(waterdiepte(v.x, v.z) * 12); for (let i = 0; i < n; i++) { const a = 2.2 + (i / n - .5) * 2.3, q = KUIL.rand + .1 + (i % 3) * .4; zet(Math.cos(a) * q, .1 + (i % 2) * .08, Math.sin(a) * q, a * 3, 1.05, .3, .85, null, 0, { t: .42, wal: 1 }); } // de uitgegraven aarde ligt op een wal aan één kant
+    for (let l = 0; l < 3; l++) for (const [x, z, a] of [[0, .8, 0], [.8, 0, 1.5708], [0, -.8, 0], [-.8, 0, 1.5708]]) zet(x, .16 + l * .3 - KUIL.diep - .55, z, a, 1.75, .27, .16, 'hout', 1 + l, { vast: hoogte(v.x, v.z), t: .5 }); zet(-1.9, .3, 0, 0, .2, 3.6, .2, 'hout', 5, { vast: hoogte(v.x, v.z), t: .4 }); return D;
   }
   if (p.soort === 'rek') {
     const h0 = hoogte(v.x, v.z); for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) zet(i * 1.6, 1.6, j * .5, 0, .14, 3.5, .14, 'hout', 0);
@@ -155,7 +166,7 @@ function delenRuw(p, R) {
     const n = Math.max(1, Math.floor(v.d / 1.4)), m = Math.max(1, Math.round(v.b / 2.4)); for (let j = 0; j < n; j++) for (let k = 0; k < m; k++) { const i = j % 2 ? m - 1 - k : k, [x, z] = wereld(v, (i + .5) / m * v.b - v.b / 2, (j + .5) / n * v.d - v.d / 2), g = helling(x, z), c = Math.cos(v.hoek), s = Math.sin(v.hoek); D.push(deel(x, hoogte(x, z) + (st ? .1 : .05), z, v.hoek, v.b / m + .02, .24, st ? .6 : 1.02, (st ? .78 : .4) + wr(.06), { mat: null, gewas: 1, rz: Math.atan(g.gx * c - g.gz * s), rx: -Math.atan(g.gx * s + g.gz * c) })); } return D;
   }
   if (p.soort === 'geul') { for (const [x, z, a] of langs(v.punten, 1.2)) { D.push(deel(x, hoogte(x, z) + .04, z, a, 1.28, .1, .6, .3 + wr(.04), { mat: null })); D.push(deel(x + Math.sin(a) * .55, hoogte(x, z) + .14, z + Math.cos(a) * .55, a, 1.2, .26, .4, .46 + wr(.06), { mat: null })); } return D; }
-  if (p.soort === 'muur') { const pl = langs(v.punten, .9); for (let i = 0; i < pl.length; i += 5) for (let l = 0; l < 3; l++) for (const [x, z, a] of pl.slice(i, i + 5)) D.push(deel(x + wr(.12), hoogte(x, z) + .15 + l * .28, z + wr(.12), a + wr(.2), .88 + wr(.24), .3, .56 - l * .08 + wr(.12), .62 + wr(.18), { mat: 'steen', laag: 0 })); return D; }
+  if (p.soort === 'muur') { const pl = langs(v.punten, .9); for (let i = 0; i < pl.length; i += 5) for (let l = 0; l < 3; l++) for (const [x0, z0, a] of pl.slice(i, i + 5)) { const [x, z] = verband(x0, z0, a, l); D.push(deel(x + wr(.1), hoogte(x, z) + .15 + l * .27, z + wr(.12), a + wr(.16), 1.02 + wr(.26), .3, .56 - l * .08 + wr(.12), .62 + wr(.18), { mat: 'steen', laag: 0, rz: kantel(x, z, a) })); } return D; }
 
   // gesloten hut: palen, vlechtwerk, leem, spanten, riet
   const [L, B] = [S.l, S.b], vl = Math.max(...hoeken(p).map(q => hoogte(...q))) - .1, wand = 1.55, st = 1.45, hk = Math.atan(st / (B / 2)), sch = (B / 2 + .5) / Math.cos(hk), H = (lx, y, lz, dr, sx, sy, sz, mat, laag, o) => zet(lx, y, lz, dr, sx, sy, sz, mat, laag, { vast: vl, ...o });
@@ -173,12 +184,12 @@ export const LADING = { steen: 7, knot: 13, twijg: 16, balk: 2, riet: 16, leem: 
 export const EZELLAST = { knot: 30, twijg: 40, balk: 10 }; // zoveel stukken brengt de ezel per keer
 export const BRAND = { mens: .12, ezel: .4, seizoen: [.5, .5, .5, 1, 2, 1] }; // brandhout, geteld in seizoenen: wat één keer dragen oplevert, en wat het vuur per seizoen opbrandt
 // Seconden werk per deel. Dit is de knop voor het evenwicht tussen werk en mensen: meet met automatische spelers (proef.mjs) voor je eraan draait.
-export const WERK = { oogst: 4.5, kuil: 2.4, mijt: 3.5, hooi: 6, klieven: 1.8, geul: 2.4, weide: 1.1, afdak: 1.6, hut: .8, rek: 4.5, schaduw: 9, droogrek: 6, kring: 9, palen: 9, veld: 1.25, rest: 2.2, ...WERKBETER };
+export const WERK = { oogst: 4.5, kuil: 2.4, mijt: 3.5, hooi: 6, klieven: 1.8, geul: 2.4, weide: 1.1, afdak: 1.6, hut: .6, rek: 4.5, schaduw: 9, droogrek: 6, kring: 9, palen: 9, veld: 1.25, rest: 2.2, ...WERKBETER };
 export const ZWAAR = 1.35; // alles samen zwaarder of lichter. Bij 1,35 krijgt wie alles wil ongeveer driekwart af, en wie enkel het nodige bouwt bijna alles.
 export const ZETTIJD = p => ZWAAR * (p.soort !== 'oogst' && p.gewas ? GEWASSEN[p.gewas].werk * WERK.veld : WERK[p.soort] || WERK.rest);
 export const bedden = p => p.klaar != null && !p.vernield ? SOORTEN[p.soort].bedden || 0 : 0;
 export function werfpunt(p, R) { // waar het materiaal komt te liggen: aan de kant van het vuur
-  if (SOORTEN[p.soort].gebaar === 'direct') { const d = p.delen[0]; return [d.x + 1.3, d.z + 1.3]; }
+  if (SOORTEN[p.soort].gebaar === 'direct') { const d = p.delen[0] || p.vorm; return [d.x + 1.3, d.z + 1.3]; }
   const [x, z] = midden(p); if (isLijn(p)) return p.vorm.punten[0].slice();
   const [a, b] = maat(p); let best = null;
   for (const [lx, lz] of [[0, b / 2 + 1.5], [0, -b / 2 - 1.5], [a / 2 + 1.5, 0], [-a / 2 - 1.5, 0]]) { const [wx, wz] = wereld(p.vorm, lx, lz), d = Math.hypot(wx - R.vuur.x, wz - R.vuur.z) + (hoogte(wx, wz) < .5 ? 99 : 0) + Math.abs(hoogte(wx, wz) - hoogte(x, z)) * 2; if (!best || d < best[0]) best = [d, wx, wz]; }
