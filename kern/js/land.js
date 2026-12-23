@@ -3,6 +3,8 @@
    met de berg links achter en de zee rechts achter. Alles volgt uit h(x, z), dus er zijn geen losse stukken die moeten aansluiten. */
 /* WILD: hetzelfde land vóór er iemand woont, dus zonder dorp, akkers, terrassen en wegen (enkel op de proefpagina van het kamp) */
 export const WILD = !!globalThis.__wild;
+/* CORSICA: dezelfde compositie in graniet, met maquis en dennen (enkel op corsica.html) */
+export const CORSICA = !!globalThis.__corsica;
 export const HALF = 210, N = 421, STAP = 1;           // vierkant van 420 m, hoogteraster van 1 m
 const klem = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * t, glad = (a, b, v) => { const t = klem((v - a) / (b - a)); return t * t * (3 - 2 * t); };
 const h2 = (i, j) => { let n = Math.imul(i | 0, 374761393) + Math.imul(j | 0, 668265263); n = Math.imul(n ^ n >>> 13, 1274126177); return ((n ^ n >>> 16) >>> 0) / 4294967296; };
@@ -22,7 +24,7 @@ export const BRUG = { x: 9, z: 46.6 };
 export const PERCELEN = [[-70, 70, 2, .5], [-46, 52, 1, .42], [-24, 74, 1, .7], [-62, 36, 0, .2], [-2, 82, 2, .1], [22, 74, 3, .15], [-96, 60, 0, .9], [-34, 98, 3, .6], [48, 80, 0, .2], [-88, 28, 4, .5], [20, 100, 1, -.1], [-8, 108, 0, .3], [70, 100, 5, -.2], [46, 112, 2, -.3], [-20, 40, 0, .5]];
 export const perceel = (x, z) => { const X = x + (ruis(x * .06, z * .06) - .5) * 9, Z = z + (ruis(x * .06 + 9, z * .06) - .5) * 9; let a = 1e9, b = 1e9, k = 0; PERCELEN.forEach((p, i) => { const d = Math.hypot(X - p[0], Z - p[1]); if (d < a) { b = a; a = d; k = i; } else if (d < b) b = d; }); return { k, soort: PERCELEN[k][2], hoek: PERCELEN[k][3], rand: (b - a) / 2 }; };
 // afstand tot de kust: positief op het land; een baai bij de monding, een landtong met toren in het noordoosten
-export function kust(x, z) { const oost = 118 + 16 * Math.sin(z * .021 + .6) + 9 * Math.sin(z * .057 + 1) + (fbm(x * .03, z * .03, 3) - .5) * 26 - 34 * Math.exp(-(((z - 74) / 30) ** 2)) + 42 * Math.exp(-(((z + 34) / 20) ** 2)) - 22 * Math.exp(-(((z + 86) / 16) ** 2)) - x, noord = z + 172 + 14 * Math.sin(x * .03) + (fbm(x * .04 + 7, z * .04, 3) - .5) * 24; return zachtMin(oost, noord, 26); }
+export function kust(x, z) { const oost = 118 + 16 * Math.sin(z * .021 + .6) + 9 * Math.sin(z * .057 + 1) + (fbm(x * .03, z * .03, 3) - .5) * 26 - 34 * Math.exp(-(((z - 74) / 30) ** 2)) + 42 * Math.exp(-(((z + 34) / 20) ** 2)) - 22 * Math.exp(-(((z + 86) / 16) ** 2)) + (CORSICA ? (Math.abs(2 * fbm(x * .05 + 3, z * .05 + 40, 2) - 1) - .28) * 26 * (1 - Math.exp(-(((z + 34) / 14) ** 2))) * (1 - Math.exp(-(((z - 74) / 26) ** 2))) : 0) - x, noord = z + 172 + 14 * Math.sin(x * .03) + (fbm(x * .04 + 7, z * .04, 3) - .5) * 24; return zachtMin(oost, noord, 26); }
 export const klif = (x, z) => klem(1 - 1.25 * Math.exp(-(((z - 78) / 38) ** 2)) - .7 * Math.exp(-(((z + 86) / 10) ** 2)));
 const dorpZone = (x, z) => { if (WILD) return 0; const q = langs(DORP.as, x, z).d; return 1 - glad(16, 34, q); };
 export const akkerZone = (x, z) => WILD ? 0 : glad(0, 14, (fbm(x * .035, z * .035 + 4, 3) - .5) * 30 + Math.min(z - 22 - Math.max(0, x + 40) * .12, 124 - z + Math.max(0, -x - 40) * -.5, x + 108, 92 - x)) ;
@@ -33,9 +35,12 @@ export function hoogte(x, z) {
   h += 9 * Math.exp(-((langs(KLOOF, x, z).d / 34) ** 2)) * glad(120, 80, x) + 8 * Math.exp(-(((x + 62) / 26) ** 2) - (((z + 40) / 30) ** 2));       // hoogvlakte waar de kloven in snijden
   // berg: een kam met graten, naar het westen en noorden oplopend
   let berg = 0; { const g = langs([[-225, -20], [-176, -62], [-138, -112], [-86, -160], [-50, -200]], x, z), graat = 1 - Math.abs(2 * fbm(x * .017 + 2, z * .017 + 8, 4) - 1), top = [52, 82, 104, 80, 46], T = mix(top[g.k], top[g.k + 1], g.t); berg = Math.exp(-((g.d / 60) ** 1.55)); h += T * berg * (.62 + .52 * graat) + 10 * glad(80, 20, g.d) * (graat - .5); }
+  // graniet verweert tot naalden op de kam
+  if (CORSICA) { const naald = 1 - Math.abs(2 * fbm(x * .043 + 61, z * .043 + 12, 3) - 1); h += 34 * Math.pow(naald, 3) * glad(.55, .95, berg) + 7 * (naald - .5) * glad(.2, .6, berg); }
   // gesteente in hellende lagen: hoe steiler en hoger, hoe duidelijker de banken
   const vlek = glad(.36, .62, fbm(x * .028 + 31, z * .028, 3)), rots = klem(glad(.16, .42, berg) * (.35 + .65 * vlek) + glad(16, 3, land) * C * .6 + .55 * glad(24, 8, langs(KLOOF, x, z).d) * vlek), helt = x * .1 - z * .06 + (fbm(x * .018, z * .018, 3) - .5) * 26;
-  { const q = (h + helt) / 7.4, i = Math.floor(q), g = .5 + .3 * (h2(i, 5) - .5), f = q - i, e = f < g ? f * .5 : mix(g * .5, 1, glad(g, Math.min(1, g + .3), f) * .8 + .2 * (f - g) / (1 - g)); h = mix(h, (i + e) * 7.4 - helt, rots * .8); }
+  if (CORSICA) { const bol = (s, o) => Math.abs(2 * fbm(x * s + o, z * s + o * 2, 2) - 1); h += rots * (13 * (bol(.034, 5) - .28) + 4.4 * (bol(.11, 17) - .28)); }   // graniet: bolle koppen met diepe naden ertussen, geen lagen
+  else { const q = (h + helt) / 7.4, i = Math.floor(q), g = .5 + .3 * (h2(i, 5) - .5), f = q - i, e = f < g ? f * .5 : mix(g * .5, 1, glad(g, Math.min(1, g + .3), f) * .8 + .2 * (f - g) / (1 - g)); h = mix(h, (i + e) * 7.4 - helt, rots * .8); }
   // terrassen: akkers met lage muurtjes, het dorp in brede treden
   const wd = dorpZone(x, z), wa = akkerZone(x, z) * (1 - wd); { const s = wa > wd ? 1.7 : 2.6, w = Math.max(wa * .78, wd * .9), q = h / s, f = q - Math.floor(q); h = mix(h, (Math.floor(q) + f * .22 + .78 * glad(.8, .98, f)) * s, w); }
   // rivier en kloof snijden in

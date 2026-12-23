@@ -1,7 +1,8 @@
 /* Kern, laag 1: gedeelde waarden, ruisbeeld en de grond. De kleur van de grond wordt één keer van bovenaf berekend (heel de uitsnede + een scherp vierkant rond het
    kijkpunt, zelfde berekening, dus zonder naad) en daarna enkel nog afgelezen. Steile wanden krijgen gesteente in hellende lagen. */
 import * as THREE from 'three';
-import { N, HALF, h2 } from './land.js';
+import { N, HALF, h2, CORSICA } from './land.js';
+import { GRANIET } from './corsica.js';
 export const U = { uTijd: { value: 0 }, uRuis: { value: null }, uHoogte: { value: null }, uZon: { value: new THREE.Vector3(0, 1, 0) }, uZonK: { value: new THREE.Color() }, uWolk: { value: new THREE.Vector4(.5, .5, 0, 0) }, uSneeuw: { value: 0 }, uHemel: { value: new THREE.Color() }, uSch: { value: null }, uSchM: { value: new THREE.Matrix4() } };
 export const WOLK = `uniform sampler2D uRuis; uniform vec4 uWolk; uniform vec3 uZon; uniform float uTijd;
 float wolk(vec3 p) { vec2 q = p.xz + uZon.xz / max(uZon.y, .12) * (130. - p.y); float n = texture2D(uRuis, q * .0021 + uTijd * vec2(.0011, .0004)).r * .7 + texture2D(uRuis, q * .0067 + uTijd * vec2(.0016, .0009)).g * .3; return mix(1., smoothstep(uWolk.x - .07, uWolk.x + .07, n), uWolk.y); }`;
@@ -10,7 +11,7 @@ export function maakRuis() { const n = 256, d = new Uint8Array(n * n * 4), R = [
   const t = new THREE.DataTexture(d, n, n); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t; }
 const beeldT = (d, f, t, lin) => { const x = new THREE.DataTexture(d, N, N, f, t); x.magFilter = x.minFilter = lin ? THREE.LinearFilter : THREE.NearestFilter; x.needsUpdate = true; return x; };
 const lin = c => new THREE.Color(c);
-export const ROTS = `float gVoeg = 1.; vec3 rots(vec3 p, vec3 n) { float q = p.y + p.x * .1 - p.z * .06, l = q * .27 + texture2D(uRuis, p.xz * .006).r * 1.3; vec4 a = texture2D(uRuis, vec2((p.x + p.z) * .011, l * .19)), b = texture2D(uRuis, vec2((p.x - p.z) * .06 + p.y * .02, q * .11)); float band = smoothstep(.42, .5, fract(l * .5 + a.r * .35)) * (1. - smoothstep(.86, .94, fract(l * .5 + a.r * .35)));
+export const ROTS = CORSICA ? GRANIET : `float gVoeg = 1.; vec3 rots(vec3 p, vec3 n) { float q = p.y + p.x * .1 - p.z * .06, l = q * .27 + texture2D(uRuis, p.xz * .006).r * 1.3; vec4 a = texture2D(uRuis, vec2((p.x + p.z) * .011, l * .19)), b = texture2D(uRuis, vec2((p.x - p.z) * .06 + p.y * .02, q * .11)); float band = smoothstep(.42, .5, fract(l * .5 + a.r * .35)) * (1. - smoothstep(.86, .94, fract(l * .5 + a.r * .35)));
   vec3 c = mix(vec3(.46, .37, .265), vec3(.6, .51, .39), band); c = mix(c, vec3(.44, .27, .165), smoothstep(.52, .66, a.g) * .75); c = mix(c, vec3(.33, .29, .235), smoothstep(.5, .7, b.r) * .55); float f = texture2D(uRuis, vec2(p.x + p.z, p.x - p.z) * .037 + q * .05).g; float r = fract(q * .62 + a.b * .9 + f * .5), spl = texture2D(uRuis, vec2((p.x + p.z * .7) * .13, p.y * .012 + f)).b, kor = texture2D(uRuis, vec2(p.x + p.z, p.y * 1.4) * .21).a;   // banken met een lichte bovenkant en een donkere voeg, verticale spleten, korrel
   c *= mix(1., mix(mix(.92, .56, smoothstep(.38, .62, kor * .5 + b.g * .5)), 1., smoothstep(.0, .24, r)) * (1. + .24 * smoothstep(.66, .93, r)), gVoeg); c *= 1. - .38 * smoothstep(.035, .0, abs(spl - .5)) * step(.45, f); return c * (.7 + .34 * b.b + .36 * kor); }`;
 export function maakGrond({ ren, land, perceel, S, spoor }) {
@@ -39,8 +40,8 @@ export function maakGrond({ ren, land, perceel, S, spoor }) {
       // muurtjes op de terrassen, paden, dorp, strand
       { vec3 ce = cellen(vec2(vP.x + vP.y, h * 2.2) * vec2(1.6, 1.)); float muur = max(ak, vk.a) * smoothstep(.9, .78, ny); c = mix(c, mix(vec3(.5, .42, .31), vec3(.38, .315, .235), ce.z) * smoothstep(-.05, .16, ce.y + .06), muur); }
       { float pd = smoothstep(.35, .65, vk.b + (g4.r - .5) * .5); c = mix(c, vec3(.47, .37, .245) * (.82 + .35 * g4.b), pd * .9); c = mix(c, mix(vec3(.5, .41, .29), c, .45) * (.86 + .3 * g3.a), vk.a * (1. - pd) * .75); }
-      { float zand = smoothstep(2.6, 1.3, h + (g3.g - .5) * 1.2) * smoothstep(.8, .92, ny); c = mix(c, vec3(.62, .52, .36) * (.9 + .2 * g4.a), zand); c *= mix(1., .62, smoothstep(.55, .1, h)); c = mix(c, vec3(.1, .2, .2), smoothstep(-.5, -7., h) * .75); }
-      { float bed = smoothstep(.93, .985, vk.r) * step(.5, h); vec3 ce = cellen(vP * 1.9); c = mix(c, mix(vec3(.4, .36, .29), vec3(.56, .5, .4), ce.z) * smoothstep(0., .14, ce.y), bed * .85); }
+      { float zand = smoothstep(2.6, 1.3, h + (g3.g - .5) * 1.2) * smoothstep(.8, .92, ny); c = mix(c, ${CORSICA ? 'vec3(.68, .57, .44)' : 'vec3(.62, .52, .36)'} * (.9 + .2 * g4.a), zand); c *= mix(1., .62, smoothstep(.55, .1, h)); c = mix(c, vec3(.1, .2, .2), smoothstep(-.5, -7., h) * .75); }
+      { float bed = smoothstep(.93, .985, vk.r) * step(.5, h); vec3 ce = cellen(vP * ${CORSICA ? '3.3 + g4.rg' : '1.9'}); c = mix(c, ${CORSICA ? 'mix(vec3(.47, .42, .36), vec3(.66, .59, .5), ce.z)' : 'mix(vec3(.4, .36, .29), vec3(.56, .5, .4), ce.z)'} * smoothstep(0., .14, ce.y), bed * .85); }
       // puin en rots
       float ro = smoothstep(.8, .66, ny + (g3.r - .5) * .16) * (1. - max(ak, vk.a)); { vec3 ce = cellen(vP * .8 + 7.); float puin = smoothstep(.92, .8, ny) * smoothstep(40., 62., h + g2.r * 26.) ; c = mix(c, mix(vec3(.5, .44, .35), vec3(.4, .35, .28), ce.z) * smoothstep(-.02, .12, ce.y), puin * .8 * (1. - ro)); } c = mix(c, rots(wp, n), ro);
       float kr = texture2D(tKroon, uv).r; c = mix(c, mix(c, kDroog[1], .35) * .6, smoothstep(.1, .8, kr) * .85);

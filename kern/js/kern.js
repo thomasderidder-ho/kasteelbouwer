@@ -1,6 +1,6 @@
 /* Kern, laag 1: samenstellen, camera, seizoenen en bediening. */
 import * as THREE from 'three';
-import { maakLand, pakUit, perceelkaart, HALF, WILD } from './land.js';
+import { maakLand, pakUit, perceelkaart, HALF, WILD, CORSICA } from './land.js';
 import { LAND } from './landdata.js';
 import { U, maakRuis, maakGrond } from './stof.js';
 import { L, maakHemel, maakWater, maakBeeld } from './lucht.js';
@@ -8,11 +8,12 @@ import { maakDorp, maakOogst, maakRotsen } from './dorp.js';
 import { maakGras } from './gras.js';
 import { maakGrof, maakWand } from './wand.js';
 import { SFEREN } from './sfeer.js';
+import { verkleur } from './corsica.js'; if (CORSICA) verkleur(SFEREN);
 const Q = new URLSearchParams(window.__q ?? location.search), $ = i => document.getElementById(i), T = window.__tijden = {}, klok = n => { T[n] = Math.round(performance.now()); }, klem = (v, a, b) => Math.max(a, Math.min(b, v));
 /* drie kwaliteiten, naar de rollen van de toestellen */
 export const KWAL = { licht: { pr: 1, aa: 2, mist: 4, stappen: 12, bak: 1024, bakMaat: .08, raster: 3.5, gras: 4500, grasM: 26, wandB: 2.8, wandR: [0, .8, .93], schaduw: 1536, dicht: 13, schil: 6, dichtePlanten: false }, midden: { pr: 1.75, aa: 4, mist: 4, stappen: 16, bak: 1536, bakMaat: .07, raster: 1.5, gras: 13000, grasM: 36, wandB: 1.5, wandR: [0, .45, .8, .92], schaduw: 2048, dicht: 20, schil: 17 }, vol: { pr: 2, aa: 4, mist: 3, stappen: 24, bak: 2048, bakMaat: .06, raster: 1, gras: 30000, grasM: 52, wandB: 1, wandR: [0, .3, .6, .8, .92], schaduw: 4096, dicht: 32, schil: 28 } };
 const canvas = $('cv'), ren = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false }); const gl = ren.getContext(), kaart = (() => { const e = gl.getExtension('WEBGL_debug_renderer_info'); return e ? gl.getParameter(e.UNMASKED_RENDERER_WEBGL) : ''; })();
-let bewaard = null; try { bewaard = localStorage.getItem('kern-kwaliteit'); } catch {} const auto = /iPhone|iPad|Android/.test(navigator.userAgent) ? 'midden' : /NVIDIA|Radeon RX|RTX|GeForce/i.test(kaart) ? 'vol' : 'licht'; const kwal = Q.get('k') || (KWAL[bewaard] ? bewaard : auto), S = { ...KWAL[kwal] };
+let bewaard = null; try { bewaard = localStorage.getItem('kern-kwaliteit'); } catch {} const auto = /iPhone|iPad|Android/.test(navigator.userAgent) ? 'midden' : /NVIDIA|Radeon RX|RTX|GeForce/i.test(kaart) ? 'vol' : 'licht'; const kwal = Q.get('k') || (KWAL[bewaard] ? bewaard : auto), S = { ...KWAL[kwal] }; if (CORSICA) { S.dicht *= .85; S.schil *= .9; }   // meer heesters, dus iets sneller over op het vlakje
 ren.shadowMap.enabled = true; ren.shadowMap.type = THREE.PCFShadowMap; ren.shadowMap.autoUpdate = false; ren.toneMapping = THREE.NoToneMapping; ren.outputColorSpace = THREE.LinearSRGBColorSpace; ren.info.autoReset = false;
 klok('start'); const land = maakLand(await pakUit(LAND)); land.raster = maakGrof(land, S.raster); const KAMP = WILD ? await import('./kamp/kamp.js') : null, kamp = KAMP && await KAMP.maakKamp(land, S); klok('land'); U.uRuis.value = maakRuis(); klok('ruis');
 const sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(34, 1, 1, 6000), zon = new THREE.DirectionalLight('#fff', 1), hemel = new THREE.HemisphereLight('#fff', '#888', 1); zon.castShadow = true; zon.shadow.mapSize.set(S.schaduw, S.schaduw); Object.assign(zon.shadow.camera, { left: -235, right: 235, top: 175, bottom: -175, near: 10, far: 900 }); zon.shadow.bias = -.0009; zon.shadow.normalBias = .35; zon.shadow.radius = 1.6; sc.add(zon, zon.target, hemel);
