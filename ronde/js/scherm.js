@@ -13,6 +13,7 @@ import { VINDEN, vindplaats } from './vinden.js';
 import { maakFeed, KEUZE, DRINGEND, NIEUWS, KAN } from './feed.js';
 import { tekenTaken } from './taken.js';
 import { maakWerken } from './werken.js';
+import { goedePlekken } from './kiesplek.js';
 import { stuurKinderen, groepVan, plekVan, raap, HULP } from './speuren.js';
 
 const $ = id => document.getElementById(id), url = new URLSearchParams(location.search), SLEUTEL = window.__sleutel ?? 'eerste-jaar-grijs-3',  VORIG = window.__sleutel ? '' : 'eerste-jaar-grijs-1', VERSIE = 3, test = url.has('test');
@@ -39,9 +40,11 @@ function schuif(dx, dy) { const K = beeld.K; losVolgen(); K.traag = false; K.dho
 const zoom = f => { beeld.K.dafst *= f; beeld.K.traag = false; tijd.tel('zoom'); };
 doek.addEventListener('pointerdown', e => {
   geluid.start(); doek.setPointerCapture(e.pointerId); const [x, y] = px(e); vingers.set(e.pointerId, [x, y]);
-  if (vingers.size === 1) { gebaar = { x, y, ver: 0, t: performance.now(), knop: e.button, wat: soort && SOORTEN[soort] && SOORTEN[soort].gebaar !== 'direct' && R.fase === 'plannen' && e.button === 0 ? 'teken' : e.button === 2 || e.shiftKey ? 'draai' : 'schuif' }; if (gebaar.wat === 'teken') { const p = beeld.raak(x, y); if (p) pakGhost(p); } }
-  else if (vingers.size === 2) { if (gebaar?.wat === 'teken' && gebaar.ver < 30) stopGhost(); gebaar = { wat: 'twee', ver: 99, ...twee() }; }
+  if (vingers.size === 1) { gebaar = { x, y, ver: 0, t: performance.now(), knop: e.button, wat: soort && SOORTEN[soort] && SOORTEN[soort].gebaar !== 'direct' && R.fase === 'plannen' && e.button === 0 ? 'teken' : e.button === 2 || e.shiftKey ? 'draai' : 'schuif' }; if (gebaar.wat === 'teken') { const p = beeld.raak(x, y); if (werken && SOORTEN[soort].gebaar !== 'lijn' && !(p && opGhost(p, x, y))) Object.assign(gebaar, { wat: 'schuif', leg: true }); else if (p) pakGhost(p); } }
+  else if (vingers.size === 2) { if (gebaar?.wat === 'teken' && werken && ghost?.pak) eindGhost(); else if (gebaar?.wat === 'teken' && gebaar.ver < 30) { stopGhost(); werken?.ververs(); } gebaar = { wat: 'twee', ver: 99, ...twee() }; }
 });
+// met het werkbord: slepen aan de voorvertoning verschuift ze, tikken legt ze daar, slepen naast haar verschuift gewoon het beeld
+function opGhost(p, x, y) { const v = ghost?.vorm; if (!v || v.punten) return false; const s = beeld.scherm(v.x, hoogte(v.x, v.z) + .6, v.z); return Math.hypot(s.x - x, s.y - y) < 40 || !!ghost.p && erin(ghost.p, p.x, p.z, .6); }
 const twee = () => { const [a, b] = [...vingers.values()]; return { d: Math.hypot(a[0] - b[0], a[1] - b[1]), h: Math.atan2(b[1] - a[1], b[0] - a[0]), mx: (a[0] + b[0]) / 2, my: (a[1] + b[1]) / 2 }; };
 doek.addEventListener('pointermove', e => {
   if (!gebaar && ghost?.zweeft && e.pointerType === 'mouse') { const p = beeld.raak(...px(e)); if (p) { ghost.a = p; Object.assign(ghost.vorm, { x: p.x, z: p.z }); if (!ghost.gedraaid) ghost.vorm.hoek = stand(p); toonGhost(); } return; }
@@ -53,7 +56,7 @@ doek.addEventListener('pointermove', e => {
 });
 const los = e => {
   if (!vingers.has(e.pointerId)) return; const [x, y] = px(e); vingers.delete(e.pointerId); const g = gebaar; if (vingers.size) { gebaar = { wat: 'niets', ver: 99 }; return; } gebaar = null; if (!g || e.type === 'pointercancel') return;
-  if (g.wat === 'teken') eindGhost(); else if (g.ver < 9 && g.knop === 0 && performance.now() - g.t < 500) tik(x, y);
+  if (g.wat === 'teken') eindGhost(); else if (g.leg) { const p = g.ver < 9 && beeld.raak(x, y); if (p) { startGhost(p); eindGhost(); } } else if (g.ver < 9 && g.knop === 0 && performance.now() - g.t < 500) tik(x, y);
 };
 doek.addEventListener('pointerup', los); doek.addEventListener('pointercancel', los); doek.addEventListener('contextmenu', e => e.preventDefault());
 doek.addEventListener('wheel', e => { e.preventDefault(); if (e.ctrlKey || Math.abs(e.deltaY) >= Math.abs(e.deltaX)) zoom(Math.exp(klem(e.deltaY, -120, 120) * (e.ctrlKey ? .008 : .0016))); else beeld.K.dyaw += e.deltaX * .003; }, { passive: false });
@@ -151,11 +154,27 @@ const WERK = {
   hout(k, d) { Q.zetHaal(R, k, d); this.klaar('hout ' + k); },
   ploeg(p, d) { Q.zetPloeg(R, p, d); this.klaar(d > 0 ? 'mens erbij' : 'mens weg'); },
   schrap(p) { Q.schrap(R, p.id); this.klaar('geschrapt'); },
-  voorrang(p) { Q.voorrang(R, p.id); this.klaar('voorrang'); },
+  eerst(p) { R.eerst = p ? p.id : null; if (p && R.fase === 'uitvoeren') Q.voorrang(R, p.id); if (p && R.fase === 'plannen' && !p.ploeg && !Q.wachtOpBalken(R, p) && (Q.ploegVrij(R) >= 1 || Q.maakVrij(R))) p.ploeg = 1; this.klaar(p ? 'eerst dit' : 'vlag weg'); }, // wie de vlag krijgt, heeft minstens één mens
   beter(k) { const u = Q.plan(R, k); if (u.fout) return; const [x, z] = midden(u.plan); this.klaar('beter ' + k); beeld.naar(x, z, 26); werken.open('p' + u.plan.id); },
   plaats(k) { geluid.tik(5, true); werken.sluit(); kies(k); },
   ruimte() { margeBij(); },
+  /* vrij bouwen: de voorvertoning staat in de wereld, het werkbord toont of het kan en waar het goed kan */
+  vorm: k => { const g = GROOT[k]; return { x: R.kamp.x + 8, z: R.kamp.z + 6, hoek: 0, ...(g ? { b: g[0], d: g[1] } : {}) }; }, plekken: [],
+  stand() {
+    const S = SOORTEN[soort]; if (!S) return null; const g = ghost?.soort === soort ? ghost : null, lijn = S.gebaar === 'lijn', n = plannenVan(soort).length, naam = S.max > 1 ? `${S.naam} ${n + 1} van ${S.max}` : S.naam;
+    if (!g) return { naam, kan: false, reden: '', wacht: lijn ? S.uitleg : 'Tik op het land.', draai: false, plekken: [] };
+    const kies = (l, aan, doe) => l.map(k => ({ naam: k.naam, aan: aan(k), doe: () => doe(k) })), M = MATEN[soort], G = gewassenVan(soort);
+    return { naam, kan: !g.fout && !!g.p, reden: g.fout || g.zin || '', draai: ['gebouw', 'vlak'].includes(S.gebaar) || soort === 'bank', knop: S.gebaar === 'direct' ? 'Doen' : 'Hier bouwen',
+      keuzes: [M && kies(M, m => m.b === GROOT[soort][0], m => { GROOT[soort] = [m.b, m.d]; Object.assign(ghost.vorm, { b: m.b, d: m.d }); WERK.zoekPlekken(); toonGhost(true); eindGhost(); }), G.length && kies(G.map(k => ({ ...GEWASSEN[k], k })), q => q.k === g.gewas, q => { ghost.gewas = q.k; tijd.tel(q.k); toonGhost(true); keur(); })].filter(Boolean),
+      plekken: g.pak || g.vorm.punten ? [] : this.plekken.map(q => ({ plek: [q.x, q.z, .4], tekst: q.tekst, hier: Math.hypot(q.x - g.vorm.x, q.z - g.vorm.z) < 2.5 })) };
+  },
+  zoekPlekken() { this.plekken = goedePlekken(R, soort, vormOp); },
+  zet(q) { Object.assign(ghost.vorm, { x: q.x, z: q.z, hoek: q.hoek }); ghost.hoek = q.hoek; ghost.gedraaid = false; toonGhost(true); keur(); },
+  /* alle voorgestelde plekken samen in beeld */
+  overzicht() { const L = [...this.plekken, R.kamp], x = L.map(q => q.x), z = L.map(q => q.z), a = Math.min(...x), b = Math.max(...x), c = Math.min(...z), d = Math.max(...z); beeld.naar((a + b) / 2, (c + d) / 2, klem(Math.hypot(b - a, d - c) * (innerWidth < innerHeight ? 1.9 : 1.25), 32, 90)); },
+  bouw: { kies: k => WERK.plaats(k), naar: i => { geluid.tik(5, true); WERK.zet(WERK.plekken[i]); }, draai: () => draaiGhost(Math.PI / 4), bevestig: () => $('ja').onclick(), stop: () => { geluid.tik(5, true); kies(null); } },
 };
+const MATEN = { weide: [{ naam: 'Klein', b: 7.8, d: 7.6 }, { naam: 'Gewoon', b: 9, d: 8 }, { naam: 'Groot', b: 12, d: 10 }], akker: [{ naam: 'Klein', b: 4.5, d: 3.6 }, { naam: 'Gewoon', b: 6, d: 4.5 }, { naam: 'Groot', b: 7.6, d: 5.7 }] }; MATEN.moes = MATEN.akker;
 // ---- hout halen: vier soorten, met wat er ligt en wat de gekozen plannen nog vragen ----
 const houtMensen = () => Object.values(R.haal).reduce((a, b) => a + b, 0), KORT = W.seizoenen;
 const teKort = () => { const n = Q.houtNodig(R); return Object.fromEntries(Object.keys(n).map(k => [k, Math.max(0, n[k] - Q.ligt(R, k))])); };
@@ -196,19 +215,22 @@ $('etenKlaar').onclick = () => { geluid.tik(5, true); kies(null); tipBij(R.eters
 function toonGroei(w) { const q = w === 'vissen' ? null : w === 'kaas' ? R.plannen.find(p => p.soort === 'weide')?.vorm : R.oogst[w]; if (q) beeld.naar(q.x, q.z, 22, beeld.vrijeHoek(R, q.x, q.z, 24, beeld.K.yaw)); }
 function zetEten(n, w) { const van = n > 0 && R.eters < 6 && Q.ploegVrij(R) < 1 && Q.maakVrij(R); if (n > 0 && Q.ploegVrij(R) < 1) return void ($('etenT').textContent = 'Iedereen heeft al werk. Haal eerst iemand weg bij een andere taak.'); R.eters = klem(R.eters + n, 0, 6); if (w) R.wijze = w; Q.verdeel(R); etenBij(); handenBij(); if (van) tipBij(weg(van)); } $('etenMin').onclick = () => zetEten(-1); $('etenPlus').onclick = () => zetEten(1);
 const GROOT = { weide: [9, 8], akker: [6, 4.5], moes: [6, 4.5] }, stand = p => ({ vlak: hoogtelijn, gebouw: richting })[SOORTEN[soort].gebaar]?.(p) ?? (soort === 'bank' ? richting(p) : 0);
-function voorstel() { // meteen iets tonen: de dichtste plek bij het kamp waar het kan. Met de muis volgt de voorvertoning daarna de wijzer.
+function voorstel() {
+  if (werken) { WERK.zoekPlekken(); const q = WERK.plekken[0], v = q ? vormOp(q) : vormOp({ x: R.kamp.x + 6, z: R.kamp.z + 4 }); ghost = { soort, vorm: v, hoek: v.hoek, a: { x: v.x, z: v.z }, gewas: gewassenVan(soort)[0] }; toonGhost(true); WERK.overzicht(); return keur(); }
+  // meteen iets tonen: de dichtste plek bij het kamp waar het kan. Met de muis volgt de voorvertoning daarna de wijzer.
   const o = soort === 'weide' ? buren(R)[0] || R.kamp : R.kamp; let v = null; for (let r = 3; r < 32 && !v; r += 1.5) for (let a = 0; a < 6.28; a += .4) { const p = { x: o.x + Math.sin(a) * r, z: o.z + Math.cos(a) * r }, q = vormOp(p); if (!plekFout(soort, q, R)) { v = q; break; } }
   ghost = { soort, vorm: v || vormOp({ x: o.x + 6, z: o.z + 4 }), gewas: gewassenVan(soort)[0], zweeft: !gsm }; ghost.a = { x: ghost.vorm.x, z: ghost.vorm.z }; ghost.hoek = ghost.vorm.hoek; toonGhost(true); const s = beeld.scherm(ghost.vorm.x, hoogte(ghost.vorm.x, ghost.vorm.z), ghost.vorm.z); if (gsm || !s.voor || s.x < 60 || s.x > innerWidth - 90 || s.y < 120 || s.y > innerHeight - 230) beeld.naar(ghost.vorm.x, ghost.vorm.z, Math.min(beeld.K.dafst, 40)); if (gsm) keur();
 }
 const vormOp = (p, hoek) => { const v = { x: p.x, z: p.z, hoek: hoek ?? stand(p) }, g = GROOT[soort]; if (g) [v.b, v.d] = g; return v; };
 function pakGhost(p) { // druk je op de voorvertoning zelf, dan schuif je ze; druk je ernaast, dan komt ze daar
-  const g = ghost; if (g?.vorm && !g.zweeft && !g.vorm.punten && g.p && erin(g.p, p.x, p.z, .4)) { g.pak = [g.vorm.x - p.x, g.vorm.z - p.z]; $('keur').hidden = true; return; } startGhost(p);
+  const g = ghost; if (g?.vorm && !g.zweeft && !g.vorm.punten && g.p && (werken || erin(g.p, p.x, p.z, .4))) { g.pak = [g.vorm.x - p.x, g.vorm.z - p.z]; $('keur').hidden = true; g.rust = false; return; } startGhost(p);
 }
 function startGhost(p) {
   const oud = ghost?.soort === soort ? ghost : null, hoek = oud?.gedraaid ? oud.vorm.hoek : undefined; ghost = { soort, a: p, gewas: oud?.gewas || gewassenVan(soort)[0], gedraaid: !!oud?.gedraaid }; $('keur').hidden = true;
   ghost.vorm = SOORTEN[soort].gebaar === 'lijn' ? { punten: [[p.x, p.z]] } : vormOp(p, hoek); ghost.hoek = ghost.vorm.hoek; toonGhost();
 }
-function draaiGhost(d, vast) { if (!ghost?.vorm || ghost.vorm.punten || ghost.bestaand || SOORTEN[ghost.soort].gebaar === 'direct') return; ghost.vorm.hoek = ghost.hoek = vast ?? ghost.vorm.hoek + d; ghost.gedraaid = true; toonGhost(vast == null); if (!$('keur').hidden && vast == null) keur(); }
+function draaiGhost(d, vast) { if (!ghost?.vorm || ghost.vorm.punten || ghost.bestaand || SOORTEN[ghost.soort].gebaar === 'direct') return; ghost.vorm.hoek = ghost.hoek = vast ?? ghost.vorm.hoek + d; ghost.gedraaid = true; toonGhost(vast == null); if (rustig() && vast == null) keur(); }
+const rustig = () => werken ? !!ghost?.rust : !$('keur').hidden; // de voorvertoning ligt stil en is gekeurd
 const hoogtelijn = p => { const h = helling(p.x, p.z, 4); let a = Math.atan2(-h.gx, -h.gz) || 0; return h.s < .02 ? 0 : a; }; // gevel evenwijdig met de helling, front naar het dal
 function richting(p) { const q = R.plannen.filter(q => ['hut', 'afdak'].includes(q.soort) && !q.vernield).map(q => ({ q, d: Math.hypot(q.vorm.x - p.x, q.vorm.z - p.z) })).sort((a, b) => a.d - b.d)[0]; return q && q.d < 13 ? q.q.vorm.hoek : hoogtelijn(p); }
 function sleepGhost(p, echt) {
@@ -219,31 +241,32 @@ function sleepGhost(p, echt) {
   toonGhost();
 }
 let ghostT = 0;
-function toonGhost(nu) { if (!ghost) return; if (!nu && performance.now() - ghostT < 45) return; ghostT = performance.now(); ghost.fout = plekFout(ghost.soort, ghost.vorm, R); try { ghost.p = Q.maakPlan(R, ghost.soort, ghost.vorm, ghost.gewas); } catch { ghost.p = null; } beeld.proef(ghost.p, ghost.fout); }
+function toonGhost(nu) { if (!ghost) return; if (!nu && performance.now() - ghostT < 45) return; ghostT = performance.now(); ghost.fout = plekFout(ghost.soort, ghost.vorm, R); try { ghost.p = Q.maakPlan(R, ghost.soort, ghost.vorm, ghost.gewas); } catch { ghost.p = null; } beeld.proef(ghost.p, ghost.fout); if (werken && !ghost.bestaand) { ghost.rust = false; ghost.zin = ''; werken.ververs(); } }
 function eindGhost() {
   if (!ghost) return; ghost.pak = null; const v = ghost.vorm; if (v.punten && v.punten.length > 3) { const u = [v.punten[0]]; for (let i = 1; i < v.punten.length - 1; i++) u.push([(v.punten[i - 1][0] + v.punten[i][0] * 2 + v.punten[i + 1][0]) / 4, (v.punten[i - 1][1] + v.punten[i][1] * 2 + v.punten[i + 1][1]) / 4]); u.push(v.punten.at(-1)); v.punten = u; }
   toonGhost(true); if (ghost.fout && !v.punten) for (const d of [.8, 1.6, ...(ghost.soort === 'weide' ? [2.6, 3.8, 5] : [])]) { let ok = false; for (let a = 0; a < 6.28 && !ok; a += .52) { const q = { ...v, x: v.x + Math.sin(a) * d, z: v.z + Math.cos(a) * d }; if (!plekFout(ghost.soort, q, R)) { ghost.vorm = q; ok = true; } } if (ok) { toonGhost(true); break; } } // net ernaast? schuif het naar de dichtste plek die wel kan
   keur();
 }
-const werkIn = n => `<span class="wie">${PEG.replace('K', 'vol').repeat(Math.max(1, Math.round(n)))}</span>${n < .35 ? 'Klein werk voor 1 mens' : n < .75 ? '1 mens, een half seizoen' : `${mensen(Math.round(n))}, een heel seizoen`}`, keurzin = (t, n) => { $('keurtekst').replaceChildren(); if (n != null) { const w = el('span', '', 'werk'); w.innerHTML = werkIn(n); $('keurtekst').append(w); } $('keurtekst').append(t); };
+const werkZin = n => n < .35 ? 'Klein werk voor 1 mens' : n < .75 ? '1 mens, een half seizoen' : `${mensen(Math.round(n))}, een heel seizoen`, werkIn = n => `<span class="wie">${PEG.replace('K', 'vol').repeat(Math.max(1, Math.round(n)))}</span>${werkZin(n)}`, keurvak = (t, n) => { $('keurtekst').replaceChildren(); if (n != null) { const w = el('span', '', 'werk'); w.innerHTML = werkIn(n); $('keurtekst').append(w); } $('keurtekst').append(t); };
 function gewasKnoppen() { const l = ghost && !ghost.bestaand && !ghost.fout ? gewassenVan(ghost.soort) : []; $('gewas').hidden = !l.length; $('gewas').replaceChildren(...l.map(k => { const b = knop(GEWASSEN[k].naam, () => { ghost.gewas = k; tijd.tel(k); toonGhost(true); keur(); }); b.setAttribute('aria-pressed', k === ghost.gewas); return b; })); }
+const keurzin = (t, n) => { if (werken) { if (ghost) ghost.zin = [n ? werkZin(n) + '.' : '', t].filter(Boolean).join(' '); return werken.ververs(); } keurvak(t, n); };
 function keur() {
-  gewasKnoppen();
-  $('keur').hidden = false; $('draai').hidden = true; $('neen').textContent = 'Annuleer'; $('ja').hidden = false; $('ja').disabled = !!ghost.fout; $('ja').textContent = 'Zet hier'; $('keur').classList.toggle('fout', !!ghost.fout);
+  if (werken) { ghost.rust = true; ghost.zin = ''; } else { gewasKnoppen(); $('keur').hidden = false; }
+  $('draai').hidden = true; $('neen').textContent = 'Annuleer'; $('ja').hidden = false; $('ja').disabled = !!ghost.fout; $('ja').textContent = 'Zet hier'; $('keur').classList.toggle('fout', !!ghost.fout);
   if (ghost.fout || !ghost.p) return void keurzin(ghost.fout || 'Hier kan het niet.'); const r = Q.raming(R, ghost.p), over = gepland() + r.handen - R.handen.vrij, l = []; if (ghost.gewas) l.push(GEWASSEN[ghost.gewas].zin, armeGrond(R) && GEWASSEN[ghost.gewas].arm < .7 ? 'Op deze zandgrond groeit het minder goed.' : '');
   if (ghost.soort === 'kuil') l.push(waterwoord(ghost.p)); if (ghost.soort === 'akker') { const o = ghost.vorm.b * ghost.vorm.d; l.push(o > 38 ? 'Je zaait al het zaad.' : o > 20 ? 'Je zaait ongeveer de helft van het zaad.' : 'Je zaait een klein deel van het zaad.'); }
   const b = r.bronnen.filter(b => b.mat !== 'zeil' && b.mat !== 'stam').sort((a, c) => c.d - a.d)[0]; if (b) l.push(`${{ knot: 'De dunne palen', twijg: 'De twijgen', balk: 'De balken', steen: 'De stenen', riet: 'Het riet', leem: 'De leem' }[b.mat]} ${['riet', 'leem'].includes(b.mat) ? 'komt' : 'komen'} van ${Math.round(b.d)} m ver.`); { const m = r.mist.filter(m => m !== 'balk'); if (m.length) l.push(`We hebben nog geen ${m.join(' en ')} gevonden.`); const n = ghost.p.delen.filter(d => d.mat === 'balk').length, vrij = Math.max(0, Q.ligt(R, 'balk') - Q.houtNodig(R).balk); if (n) l.push(vrij >= n ? `Hier zijn ${n} balken voor nodig. Die liggen klaar.` : `Hier zijn ${n} balken voor nodig. ${vrij ? `Er liggen er maar ${Math.round(vrij)}` : 'Die liggen er nog niet'}: laat mensen hout halen.`); } if (over > .5) l.push('Let op: er is te veel werk. Dit komt misschien niet af.'); keurzin(l.filter(Boolean).join(' '), r.handen);
 }
 const waterwoord = p => { const n = p.delen.filter(d => !d.mat).length; return n < 11 ? 'Goede plek: het water zit hier niet diep.' : n < 15 ? 'In de zomer staat er hier weinig water in.' : 'Het water zit hier diep. In de zomer is de kuil leeg.'; };
 function toonPlan(p) { kies(null); if (werken) return werken.open('p' + p.id); ghost = { bestaand: p }; gewasKnoppen(); $('keur').hidden = false; const r = Q.raming(R, p); $('keur').classList.remove('fout'); keurzin(`${SOORTEN[p.soort].naam}${p.gewas ? `: ${GEWASSEN[p.gewas].naam.toLowerCase()}` : ''}.${p.begonnen != null ? ' Hier zijn we al aan begonnen.' : ''}`, r.handen); $('neen').textContent = 'Schrap'; $('neen').disabled = p.begonnen != null; $('draai').hidden = false; $('draai').textContent = 'Eerst dit'; $('ja').hidden = false; $('ja').disabled = false; $('ja').textContent = 'Goed'; }
-$('ja').onclick = () => { if (!ghost) return; if (!ghost.bestaand) { const k = ghost.soort, u = Q.plan(R, k, ghost.vorm, ghost.gewas); if (u.fout) return void keurzin(u.fout); beeld.vuil.planten = beeld.vuil.delen = 1; geluid.tik(5, true); tijd.tel('plan'); stopGhost(); const nog = SOORTEN[k].max > R.plannen.filter(p => p.soort === k && !p.vernield).length && (k === 'afdak' || k === 'hut'); kies(nog ? k : null); } else stopGhost(); handenBij(); };
+$('ja').onclick = () => { if (!ghost) return; if (!ghost.bestaand) { const k = ghost.soort, u = Q.plan(R, k, ghost.vorm, ghost.gewas); if (u.fout) return void keurzin(u.fout); beeld.vuil.planten = beeld.vuil.delen = 1; geluid.tik(5, true); tijd.tel('plan'); stopGhost(); const nog = SOORTEN[k].max > R.plannen.filter(p => p.soort === k && !p.vernield).length && (k === 'afdak' || k === 'hut'); kies(nog ? k : null); if (werken && !nog && u.plan) { handenBij(); if (SOORTEN[k].gebaar !== 'lijn') beeld.naar(u.plan.vorm.x, u.plan.vorm.z, 30); return werken.open('p' + u.plan.id); } } else stopGhost(); handenBij(); };
 $('neen').onclick = () => { if (ghost?.bestaand) { Q.schrap(R, ghost.bestaand.id); beeld.vuil.planten = 1; } kies(null); handenBij(); tipBij(); };
 $('draai').onclick = () => { if (ghost.bestaand) { Q.voorrang(R, ghost.bestaand.id); const n = SOORTEN[ghost.bestaand.soort].naam; stopGhost(); handenBij(); tipBij(`${n}: daar beginnen ze mee.`); } };
 // het ronde handvat: slepen draait de voorvertoning
 $('handvat').onpointerdown = e => { e.preventDefault(); $('handvat').setPointerCapture(e.pointerId); $('handvat').onpointermove = q => { const p = beeld.raak(...px(q)); if (p && ghost?.vorm) draaiGhost(0, Math.atan2(p.x - ghost.vorm.x, p.z - ghost.vorm.z) + (ghost.achter ? Math.PI : 0)); }; };
 $('handvat').onpointerup = $('handvat').onpointercancel = () => { $('handvat').onpointermove = null; if (ghost) { toonGhost(true); keur(); } };
 function handvatBij() { // aan de kant die naar de speler wijst, zodat het kaartje erboven het niet bedekt
-  const v = ghost?.vorm, toon = v && !v.punten && !ghost.bestaand && !ghost.zweeft && !ghost.pak && !$('keur').hidden && (['vlak', 'gebouw'].includes(SOORTEN[ghost.soort].gebaar) || ghost.soort === 'bank'); $('handvat').hidden = !toon; if (!toon) return;
+  const v = ghost?.vorm, toon = v && !v.punten && !ghost.bestaand && !ghost.zweeft && !ghost.pak && rustig() && (['vlak', 'gebouw'].includes(SOORTEN[ghost.soort].gebaar) || ghost.soort === 'bank'); $('handvat').hidden = !toon; if (!toon) return;
   const l = (v.d || SOORTEN[ghost.soort].l || 2) / 2 + 1.3, plek = k => { const x = v.x + Math.sin(v.hoek) * l * k, z = v.z + Math.cos(v.hoek) * l * k; return beeld.scherm(x, hoogte(x, z) + .2, z); }, a = plek(1), b = plek(-1); if (!$('handvat').onpointermove) ghost.achter = b.y > a.y; const s = ghost.achter ? b : a; $('handvat').style.left = s.x + 'px'; $('handvat').style.top = s.y + 'px';
 }
 function stopGhost() { ghost = null; $('handvat').hidden = true; $('neen').disabled = false; $('keur').hidden = true; beeld?.proef(null); }
