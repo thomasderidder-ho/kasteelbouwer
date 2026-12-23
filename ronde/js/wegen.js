@@ -1,5 +1,6 @@
 // Lopen over het land: goedkoopste weg naar een doel, slijtage door gebruik, aangelegde paden.
 import { ernaast, schuif } from './ruimte.js';
+import * as LAND from './land.js';
 import { STAP, X0, Z0, NX, NZ, rasterHoogte as H, hoogte, zeeCel, beekCel, klem } from './land.js';
 
 const N = NX * NZ;
@@ -11,7 +12,8 @@ const BUUR = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, 1.414], [1, -
 export const KLIM = { mens: .85, hond: 1, geit: 1.7 };
 const KLAUTER = .78; // vanaf dit deel van de grens gaat het traag
 let dicht = null, nat = null, steil = null; // één keer opzoeken: waar niemand loopt, waar je door de beek stapt en hoe steil het is
-export function herzien() { dicht = Uint8Array.from({ length: N }, (_, k) => zeeCel(k)); nat = Float32Array.from({ length: N }, (_, k) => beekCel(k)); steil = Float32Array.from({ length: N }, (_, k) => { const x = celX(k), z = celZ(k); let m = 0; for (const [a, b] of [[0, 0], [.7, .7], [-.7, .7], [.7, -.7], [-.7, -.7]]) m = Math.max(m, Math.hypot(hoogte(x + a + .5, z + b) - hoogte(x + a - .5, z + b), hoogte(x + a, z + b + .5) - hoogte(x + a, z + b - .5))); return m; }); }
+let ruig = null; // waar een struik staat: daar loopt niemand door als het anders kan
+export function herzien() { ruig = new Uint8Array(N); for (const p of LAND.STRUIKEN || []) { const c = celVan(p.x, p.z); if (Math.hypot(celX(c) - p.x, celZ(c) - p.z) < 1.15) ruig[c] = 1; } dicht = Uint8Array.from({ length: N }, (_, k) => zeeCel(k)); nat = Float32Array.from({ length: N }, (_, k) => beekCel(k)); steil = Float32Array.from({ length: N }, (_, k) => { const x = celX(k), z = celZ(k); let m = 0; for (const [a, b] of [[0, 0], [.7, .7], [-.7, .7], [.7, -.7], [-.7, -.7]]) m = Math.max(m, Math.hypot(hoogte(x + a + .5, z + b) - hoogte(x + a - .5, z + b), hoogte(x + a, z + b + .5) - hoogte(x + a, z + b - .5))); return m; }); }
 herzien();
 export function nieuwNet() {
   return { pad: new Uint8Array(N), blok: new Uint8Array(N), vol: new Uint8Array(N), muren: [], slijt: new Float32Array(N), velden: new Map() };
@@ -35,6 +37,7 @@ function maakVeld(net, doel, klim) { // vanuit het doel naar buiten rekenen: elk
       else if (steil[n] > KLAUTER * klim) w += d * STAP * 1.6; // klauteren: traag, dus enkel als het een flinke omweg spaart
       w *= net.pad[n] ? .62 : net.slijt[n] > .5 ? .85 : 1;
       if (net.blok[n]) w *= 9; // binnen de omheining: enkel wie er moet zijn
+      if (ruig[n] && !net.pad[n]) w *= 2.6;
       if (net.vol[n]) w *= 12; // hier staat iets: eromheen
       w += nat[n];
       if (k + w < kost[n]) { kost[n] = k + w; volg[n] = c; op([k + w, n]); }
