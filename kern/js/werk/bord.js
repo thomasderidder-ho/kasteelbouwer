@@ -23,7 +23,8 @@
      bouwen: [{ k, naam, zin, waar, kost, beeld, film, nu, kan }]   mag: wat je vrij kan zetten; nu = het kan enkel in deze periode
      plaatsen: null | { naam, kan, reden, plekken: [{ plek, tekst, hier }], wacht, keuzes, draai, knop }   wacht = er is nog niets gezet, keuzes = [[{ naam, aan, doe }]] rijen knoppen, draai: false = niet te draaien, knop = tekst om te bevestigen   bezig met een plaats te kiezen: de bordjes maken dan plaats voor de goede plekken
      werken: [{ k, naam, buurt, groep, plek, r, aantal, max, stap, janee, zin, beeld, film, tekst, fout, nodig, roep, stof, kan, deel, vast, keuzes, acties, vlag, weg }]
-     raad: { wie, zin, waarom, knop, doe, materiaal: { goed, zin } } | null     mag: wat nu het nuttigst is; staat stil bovenaan de lijst, of als één regel onderaan als de lijst dicht is
+     stand: [{ k, naam, s: goed | let | tekort, t, kort, doe }]     mag: vaste regels onder de raad: waar komen we tekort?
+     raad: { wie, zin, waarom, knop, doe } | null     mag: wat nu het nuttigst is; staat stil bovenaan de lijst, of als één regel onderaan als de lijst dicht is
    }
    stap  = per hoeveel mensen je kiest (1 in een kamp, bv. 4 in een dorp)      janee = geen aantal te kiezen: het gebeurt (met max mensen) of niet
    tekst = wat dit aantal oplevert     fout = dit loopt zo mis     nodig = kort woord op het bordje als ander werk hierop wacht     roep = waarom dit werk nu aandacht vraagt
@@ -45,7 +46,7 @@ export function maakWerkbord({ lees, zet, scherm, vlieg, ruimte, zetEerst, haalW
   const laag = maak('<div class="wb-laag"></div>'), kaart = maak('<section class="wb-kaart" hidden></section>'), rol = maak('<aside class="wb-lijst" aria-label="Werklijst" hidden></aside>'), voet = maak('<div class="wb-voet"></div>'), knop = maak('<button class="wb-knop" aria-expanded="false"></button>', () => lijst(!lijstAan)), vrij = maak('<div class="wb-vrij" aria-live="polite"></div>');
   const bouwKnop = maak('<button class="wb-knop" aria-expanded="false">Bouwen</button>', () => menu(!menuAan)), keus = maak('<aside class="wb-menu" aria-label="Wat wil je bouwen?" hidden></aside>'), plaats = maak('<section class="wb-plaats" hidden></section>');
   const strook = maak('<button class="wb-raadstrook" hidden></button>', () => lijst(true)); voet.append(vrij, bouwKnop, knop); host.append(laag, strook, kaart, rol, keus, plaats, voet);
-  const B = {}, H = {}, G = [], dicht = {}; let menuAan = false, bovenaan = new Set(); let T = lees(), open = null, lijstAan = false, buurtOpen = null, bedekt = 0;
+  const B = {}, H = {}, G = [], dicht = {}; let orde = null, menuAan = false, bovenaan = new Set(); let T = lees(), open = null, lijstAan = false, buurtOpen = null, bedekt = 0;
   const smal = () => innerWidth < 760 || innerHeight < 480, vind = k => T.werken.find(w => w.k === k);
   /* hoogstens drie dingen zijn dringend; anders is niets het nog */
   const dringt = () => T.fase === 'plan' ? (T.dringend ?? []).slice(0, 3) : [];
@@ -64,7 +65,7 @@ export function maakWerkbord({ lees, zet, scherm, vlieg, ruimte, zetEerst, haalW
   /* ---------- de kaart van één werk ---------- */
   function tekenKaart() { const w = open && vind(open); kaart.hidden = !w; if (!w) return;
     const vol = w.max - w.aantal > 0 && T.vrij < (w.janee ? w.max - w.aantal : w.stap);
-    kaart.replaceChildren(maak(`<header>${beeld(w)}<h2>${veilig(w.naam)}</h2></header>`), maak(`<p>${veilig(w.zin)}</p>`), ...(w.keuzes?.length > 1 ? [kiesrij(w)] : []), ...(w.vast ? [] : [keuze(w, true)]), maak(`<p class="wb-uit ${w.fout ? 'fout' : ''}">${veilig(w.tekst) || '&nbsp;'}</p>`));
+    kaart.replaceChildren(maak(`<header>${beeld(w)}<h2>${veilig(w.naam)}</h2></header>`), maak(`<p>${veilig(w.zin)}</p>`), ...(w.keuzes?.length > 1 ? [kiesrij(w)] : []), ...(w.vast ? [] : [keuze(w, true)]), ...(w.kan?.s === 'nee' && T.fase === 'plan' ? [] : [maak(`<p class="wb-uit ${w.fout ? 'fout' : ''}">${veilig(w.tekst) || '&nbsp;'}</p>`)]));
     if (T.fase === 'plan' && (w.stof?.length || w.kan)) kaart.append(stofLijst(w));
     if (w.vlag && zetEerst) { const aan = T.eerst === w.k; kaart.append(maak(`<button class="wb-eerst" aria-pressed="${aan}">${VLAG}<span>Eerst dit${aan ? '<small>Krijgt eerst materiaal en wie vrijkomt</small>' : ''}</span></button>`, () => zetEerst(aan ? null : w.k))); }
     if (w.weg && haalWeg && T.fase === 'plan') kaart.append(maak('<button class="wb-weg">Toch niet hier bouwen</button>', () => { sluit(); haalWeg(w.k); }));
@@ -78,12 +79,13 @@ export function maakWerkbord({ lees, zet, scherm, vlieg, ruimte, zetEerst, haalW
   const kanWoord = k => maak(`<strong class="wb-kan ${k.s}">${veilig(k.t)}</strong>`);
 
   /* ---------- de raad: één tegelijk, zonder iets te onderbreken ---------- */
-  function raadBlok(A) { const u = maak(`<section class="wb-raad"><small>${veilig(A.wie)}</small><b>${veilig(A.zin)}</b>${A.waarom ? `<p>${veilig(A.waarom)}</p>` : ''}</section>`); if (A.knop) u.append(maak(`<button>${veilig(A.knop)}</button>`, A.doe)); if (A.materiaal) u.append(maak(`<p class="mat ${A.materiaal.goed ? '' : 'mis'}"><b>Materiaal</b> ${veilig(A.materiaal.zin)}</p>`)); return u; }
+  function raadBlok(A) { const u = maak(`<section class="wb-raad"><small>${veilig(A.wie)}</small><b>${veilig(A.zin)}</b>${A.waarom ? `<p>${veilig(A.waarom)}</p>` : ''}</section>`); if (A.knop) u.append(maak(`<button>${veilig(A.knop)}</button>`, A.doe)); return u; }
+  function standBlok(L) { const u = maak('<section class="wb-stand"><h3>Waar komen we tekort?</h3></section>'); const ok = L.filter(q => q.s === 'goed'); for (const q of L) if (q.s !== 'goed') u.append(maak(`<button class="${q.s}"><i aria-hidden="true">${{ goed: '✓', let: '!', tekort: '!' }[q.s]}</i><span><b>${veilig(q.naam)}</b><small>${veilig(q.t)}</small></span></button>`, q.doe)); if (ok.length) { const r = maak('<div class="wb-orde"></div>'); for (const q of ok) { const aan = orde === q.k; r.append(maak(`<button aria-expanded="${aan}"><i aria-hidden="true">✓</i><b>${veilig(q.naam)}</b>${q.kort ? `<small>${veilig(q.kort)}</small>` : ''}</button>`, () => { orde = aan ? null : q.k; if (!aan && q.k === 'water') q.doe(); teken(); })); } u.append(r); const q = ok.find(q => q.k === orde); if (q) u.append(maak(`<p>${veilig(q.t)}</p>`)); } return u; }
   function tekenRaad() { const A = T.fase === 'plan' && !T.plaatsen && !lijstAan && !open && !menuAan ? T.raad : null; strook.hidden = !A; if (A) strook.innerHTML = `<small>Raad</small><span>${veilig(A.zin)}</span><i aria-hidden="true">›</i>`; }
 
   /* ---------- de werklijst ---------- */
   function rij(w, metReden) { const r = maak(`<li class="${w.aantal ? 'bezet' : ''} ${open === w.k ? 'open' : ''}"></li>`); r.append(maak(`<button class="wb-naar">${beeld(w)}<span><b>${T.eerst === w.k ? VLAG : ''}${veilig(w.naam)}</b><small class="${w.fout || metReden ? 'fout' : ''}">${veilig(metReden ? w.roep || w.nodig || w.tekst : w.tekst)}</small></span></button>`, () => toon(w.k))); if (!w.vast) r.append(keuze(w)); return r; }
-  function tekenLijst() { const roept = T.fase !== 'plan' ? [] : T.dringend ? dringt().map(vind) : T.werken.filter(w => w.fout || w.nodig || w.roep); knop.innerHTML = `Werklijst${roept.length ? `<em>${roept.length}</em>` : ''}`; knop.setAttribute('aria-expanded', lijstAan); rol.hidden = !lijstAan; if (!lijstAan) return; const y = rol.scrollTop; rol.replaceChildren(); if (T.fase === 'plan' && T.raad) rol.append(raadBlok(T.raad));
+  function tekenLijst() { const roept = T.fase !== 'plan' ? [] : T.dringend ? dringt().map(vind) : T.werken.filter(w => w.fout || w.nodig || w.roep); knop.innerHTML = `Werklijst${roept.length ? `<em>${roept.length}</em>` : ''}`; knop.setAttribute('aria-expanded', lijstAan); rol.hidden = !lijstAan; if (!lijstAan) return; const y = rol.scrollTop; rol.replaceChildren(); if (T.fase === 'plan' && T.raad) rol.append(raadBlok(T.raad)); if (T.fase === 'plan' && T.stand) rol.append(standBlok(T.stand));
     const L = T.fase === 'loopt' ? T.werken.filter(w => w.aantal) : T.werken, stuk = (titel, W, o = {}) => { if (!W.length) return; const u = maak('<ul></ul>'); W.forEach(w => u.append(rij(w, o.reden))); rol.append(maak(`<h3>${veilig(titel)}</h3>`), u); };
     /* wat dringend is staat bovenaan, en blijft daar tot de lijst weer dichtgaat: anders verspringt de rij onder je vinger */
     const top = T.fase === 'plan' && T.dringend ? T.werken.filter(w => bovenaan.has(w.k)) : []; if (T.dringend && T.fase === 'plan') { const nu = dringt(); for (const k of nu) if (!bovenaan.has(k)) { bovenaan.add(k); top.push(vind(k)); } const u = maak('<ul></ul>'); top.forEach(w => u.append(rij(w, nu.includes(w.k)))); if (top.length) rol.append(maak('<h3 class="wb-dring">Dringend</h3>'), u); }

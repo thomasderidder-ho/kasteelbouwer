@@ -11,7 +11,7 @@ import { hoogte, klem, STRAND } from '../../../ronde/js/land.js';
 import { planken, seizoenen } from '../../../ronde/js/woorden.js';
 import { maakWerkbord } from '../werk/bord.js';
 import { vraagt, maakPot } from './nodig.js';
-import { raad } from './raad.js';
+import { raad, stand as standVan } from './raad.js';
 import { maakTekens } from './tekens.js';
 import { maakGloed } from './gloed.js';
 const STEEN = { muurtjes: 1, steen: 1 }, T = k => k === 'kuil' ? './ronde/beeld/kuil.jpg' : STEEN[k] ? `./kern/beeld/werk/${k}.jpg` : `./kern/beeld/taken/${k}.jpg`, BEELD = { oogst: 'akker', mest: 'akker', muisvrij: 'steen', muur: 'muurtjes', hoger: 'muurtjes', net: 'riet', kring: 'bouwhout', bank: 'bouwhout', kuil: 'kuil', dieper: 'kuil', trap: 'steen', geul: 'kuil', weide: 'twijgen', afdak: 'afdak', schaduw: 'afdak', hut: 'hut', akker: 'akker', moes: 'akker', mijt: 'riet', klieven: 'brandhout', palen: 'bouwhout', hooi: 'riet', stal: 'twijgen', luifel: 'hut', droogdak: 'afdak', vast: 'afdak', rek: 'knothout', droogrek: 'knothout', rookrek: 'vuur', haard: 'vuur' }, HOUTB = { brand: 'brandhout', twijg: 'twijgen', knot: 'knothout', balk: 'bouwhout' };
@@ -56,10 +56,11 @@ export function maakWerken({ R: haal, beeld, doe, voet }) {
     const post = R.handen.posten.filter(p => DAGELIJKS[p.tekst]);
     /* het ergste eerst: zonder weide kan het seizoen niet beginnen, dan eten, dan vuur, dan werk waar niemand aan kan */
     const erg = w => w.k === 'n-weide' ? 0 : w.k === 'eten' ? 1 : w.k === 'h-brand' ? 2 : 3, dringend = plan ? W.filter(w => w.k === 'n-weide' || w.fout).sort((a, b) => erg(a) - erg(b)).map(w => w.k) : [];
-    return laatst = { raad: plan ? raadNu(R) : null, dringend, eerst: Q.open(R).some(p => p.id === R.eerst) ? 'p' + R.eerst : null, bouwen: plan ? bouwen(R) : [], plaatsen: P, fase: plan ? 'plan' : 'loopt', vrij: Math.max(0, Q.ploegVrij(R)), handen: 12, vast: post.length ? `Elke dag nodig: ${post.map(p => `${p.n} om ${DAGELIJKS[p.tekst]}`).join(', ')}.` : '', buurten: [{ k: 'kamp', naam: 'Het kamp', plek: [R.kamp.x, R.kamp.z, 3], r: 40 }], werken: W };
+    return laatst = { raad: plan ? raadNu(R) : null, stand: plan ? standNu(R) : null, dringend, eerst: Q.open(R).some(p => p.id === R.eerst) ? 'p' + R.eerst : null, bouwen: plan ? bouwen(R) : [], plaatsen: P, fase: plan ? 'plan' : 'loopt', vrij: Math.max(0, Q.ploegVrij(R)), handen: 12, vast: post.length ? `Elke dag nodig: ${post.map(p => `${p.n} om ${DAGELIJKS[p.tekst]}`).join(', ')}.` : '', buurten: [{ k: 'kamp', naam: 'Het kamp', plek: [R.kamp.x, R.kamp.z, 3], r: 40 }], werken: W };
   }
   /* de raad van een bewoner, met de knop die er meteen naartoe gaat */
   const raadNu = R => { const A = raad(R); return { ...A, doe: () => A.naar ? wb.open(A.naar) : A.op ? doe.beter(A.soort) : doe.plaats(A.soort) }; };
+  const standNu = R => standVan(R).map(q => ({ ...q, doe: () => q.soort ? doe.plaats(q.soort) : q.plek ? (wb.sluit(), innerWidth < 760 && wb.lijst(false), beeld.naar(q.plek.x, q.plek.z, 26)) : wb.open(q.naar) }));
   function zet(k, n) { const R = haal(); if (k === 'eten') return doe.eten(n - R.eters); if (k.startsWith('h-')) return doe.hout(k.slice(2), n - R.haal[k.slice(2)]); const p = R.plannen.find(p => 'p' + p.id === k); if (p) doe.ploeg(p, n - (p.ploeg || 0)); }
   const van = k => haal().plannen.find(p => 'p' + p.id === k);
   const wb = maakWerkbord({ lees, zet, host: document.body, zetEerst: k => doe.eerst(k && van(k)), haalWeg: k => { const p = van(k); if (p) doe.schrap(p); }, bouw: doe.bouw,
