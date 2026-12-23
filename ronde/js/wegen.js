@@ -1,11 +1,14 @@
 // Lopen over het land: goedkoopste weg naar een doel, slijtage door gebruik, aangelegde paden.
-import { STAP, X0, Z0, NX, NZ, rasterHoogte as H, beekX, klem, kust } from './land.js';
+import { STAP, X0, Z0, NX, NZ, rasterHoogte as H, zeeCel, beekCel, klem } from './land.js';
 
 const N = NX * NZ;
 export const celVan = (x, z) => klem(Math.round((z - Z0) / STAP), 0, NZ - 1) * NX + klem(Math.round((x - X0) / STAP), 0, NX - 1);
 export const celX = c => X0 + (c % NX) * STAP, celZ = c => Z0 + ((c / NX) | 0) * STAP;
 const BUUR = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, 1.414], [1, -1, 1.414], [-1, 1, 1.414], [-1, -1, 1.414]];
 
+let dicht = null, nat = null; // één keer opzoeken: waar niemand loopt, en waar je door de beek stapt
+export function herzien() { dicht = Uint8Array.from({ length: N }, (_, k) => zeeCel(k)); nat = Float32Array.from({ length: N }, (_, k) => beekCel(k)); }
+herzien();
 export function nieuwNet() {
   return { pad: new Uint8Array(N), blok: new Uint8Array(N), slijt: new Float32Array(N), velden: new Map() };
 }
@@ -21,12 +24,12 @@ function maakVeld(net, doel) { // vanuit het doel naar buiten rekenen: elke cel 
     const i = c % NX, j = (c / NX) | 0;
     for (const [di, dj, d] of BUUR) {
       const a = i + di, b = j + dj; if (a < 1 || b < 1 || a >= NX - 1 || b >= NZ - 1) continue;
-      const n = b * NX + a, h = H[n]; if (h < .15 && Z0 + b * STAP > 40) continue;
+      const n = b * NX + a, h = H[n]; if (dicht[n]) continue;
       const s = Math.abs(h - H[c]) / (d * STAP);
       let w = d * STAP * (1 + s * 3.5 + (s > .55 ? 14 : 0));
       w *= net.pad[n] ? .62 : net.slijt[n] > .5 ? .85 : 1;
       if (net.blok[n]) w *= 6;
-      if (Math.abs(X0 + a * STAP - beekX(Z0 + b * STAP)) < 1.4 && Z0 + b * STAP < kust(X0 + a * STAP)) w += 5;
+      w += nat[n];
       if (k + w < kost[n]) { kost[n] = k + w; volg[n] = c; op([k + w, n]); }
     }
   }
