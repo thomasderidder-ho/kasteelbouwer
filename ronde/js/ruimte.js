@@ -1,15 +1,15 @@
 // Ruimte: waar niemand door kan. Het vuur, de oude boom, houtstapels en afgewerkte bouwwerken met een dicht volume. Wie loopt, schuift erlangs; de lange weg gaat er al omheen.
-import { maat, isLijn } from './kamp.js';
+import { maat, isLijn, wereld } from './kamp.js';
 import { celVan, vergeet } from './wegen.js';
 
-const DICHT = new Set(['hut', 'rek', 'droogrek', 'mijt', 'palen']); // onder een zeil loop je gewoon door
+const DICHT = new Set(['hut', 'rek', 'droogrek', 'mijt', 'palen', 'afdak']); // onder een schaduwzeil loop je gewoon door; van een slaapzeil telt enkel de lage kant
 const LIJF = .22, STAPEL = { balk: [2.2, 1.25], knot: [1.3, 1], twijg: [1.2, .95] }; // halve lengte en breedte van een stapel, zoals hij getekend wordt
 
 export function ruimteBij(R) { // enkel opnieuw rekenen als er iets veranderd is
   const P = R.plannen.filter(p => DICHT.has(p.soort) && p.klaar != null && !p.vernield && !isLijn(p)), S = R.extra.filter(b => b.stapel && b.rest > 0);
   const sleutel = [R.boom, R.vuur?.x, R.vuur?.z, ...P.map(p => p.id), 's', ...S.map(b => b.id)].join(); if (sleutel === R.net.sleutel) return; R.net.sleutel = sleutel;
   const l = []; if (R.vuur) l.push({ x: R.vuur.x, z: R.vuur.z, r: .7 + LIJF }); if (R.boom) l.push({ x: R.kamp.x, z: R.kamp.z, r: .55 + LIJF }); for (const b of S) { const [a, c] = STAPEL[b.mat] || [.9, .9]; l.push({ id: b.id, x: b.x, z: b.z, c: 1, s: 0, a: a + LIJF, b: c + LIJF }); }
-  R.net.vol.fill(0); for (const p of P) { const [a, b] = maat(p), h = p.vorm.hoek || 0, m = { id: p.id, x: p.vorm.x, z: p.vorm.z, c: Math.cos(h), s: Math.sin(h), a: a / 2 + LIJF, b: b / 2 + LIJF }; l.push(m); for (let i = -m.a + .3; i < m.a; i += .8) for (let j = -m.b + .3; j < m.b; j += .8) R.net.vol[celVan(m.x + i * m.c + j * m.s, m.z - i * m.s + j * m.c)] = 1; }
+  R.net.vol.fill(0); for (const p of P) { const [a, b] = maat(p), h = p.vorm.hoek || 0, laag = p.soort === 'afdak', [mx, mz] = laag ? wereld(p.vorm, 0, -.75) : [p.vorm.x, p.vorm.z], m = { id: p.id, x: mx, z: mz, c: Math.cos(h), s: Math.sin(h), a: a / 2 + LIJF, b: (laag ? .85 : b / 2) + LIJF }; l.push(m); for (let i = -m.a + .3; i < m.a; i += .8) for (let j = -m.b + .3; j < m.b; j += .8) R.net.vol[celVan(m.x + i * m.c + j * m.s, m.z - i * m.s + j * m.c)] = 1; }
   R.net.muren = l; vergeet(R.net);
 }
 const binnen = (m, x, z) => { const dx = x - m.x, dz = z - m.z; if (m.r) { const d = Math.hypot(dx, dz); return d < m.r ? m.r - d : 0; } const u = dx * m.c - dz * m.s, v = dx * m.s + dz * m.c, d = Math.min(m.a - Math.abs(u), m.b - Math.abs(v)); return d > 0 ? d : 0; };
