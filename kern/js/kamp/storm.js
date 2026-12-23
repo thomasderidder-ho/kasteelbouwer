@@ -7,13 +7,13 @@ import { L } from '../lucht.js';
 import { VAL, BOOM } from './plan.js';
 const klem = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), glad = (a, b, v) => { const t = klem((v - a) / (b - a)); return t * t * (3 - 2 * t); };
 /* tijdlijn in seconden */
-export const TIJD = { regen: 14, zeil: { wig: 18.5, nok: 23, schaduw: 28.5, driehoek: 32.5 }, alarm: 36.5, val: 38.6, luwt: 47, einde: 82 };
+export const TIJD = { regen: 14, zeil: { wig: 18.5, nok: 23, schaduw: 25.6, driehoek: 29.5 }, donder: 21.4, alarm: 36.5, val: 38.6, luwt: 47, einde: 82 };
 export const RICHT = (() => { const a = [VAL[0] - .02, VAL[1] + .2], l = Math.hypot(...a); return a.map(v => v / l); })();
 /* 0 = windstil, 1 = volle storm; de vlagen zijn enkele trage golven door elkaar */
 export const wind = t => { const b = .06 + .94 * glad(1, 30, t) * (1 - .93 * glad(TIJD.luwt, TIJD.luwt + 20, t)), v = .5 + .5 * Math.sin(t * .9 + 1.3 * Math.sin(t * .37)), w = .5 + .5 * Math.sin(t * 2.3 + 2); return b * (.58 + .3 * v + .12 * w); };
 const WEG = (() => { const L = [0]; for (let k = 1; k < 60 * 100; k++) L.push(L[k - 1] + wind(k / 60) / 60); return L; })(); export const windweg = t => WEG[klem(Math.round(t * 60), 0, WEG.length - 1)];
 export const donker = t => glad(0, 17, t) * (1 - .8 * glad(TIJD.luwt + 3, TIJD.einde - 4, t)), regen = t => glad(TIJD.regen, TIJD.regen + 7, t) * (1 - glad(TIJD.luwt, TIJD.luwt + 15, t));
-const flits = t => [21.4, 35.2, 45.5].reduce((s, f) => s + (t > f && t < f + .7 ? Math.exp(-(t - f) * 9) + .5 * Math.exp(-Math.abs(t - f - .3) * 14) : 0), 0);
+const flits = t => [21.4, 30.2, 37.4].reduce((s, f) => s + (t > f && t < f + .7 ? Math.exp(-(t - f) * 9) + .5 * Math.exp(-Math.abs(t - f - .3) * 14) : 0), 0);
 
 /* ---------- licht en lucht: bovenop het seizoen ---------- */
 const DOEL = { uTop: '#2b3a44', uKim: '#c9b77e', uWolkA: '#232d34', uWolkB: '#8d8a78', uNevel: '#8a969a' };

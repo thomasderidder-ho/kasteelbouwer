@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { h2, langs, glad } from '../land.js';
 import { U, WOLK } from '../stof.js';
 import { maakPot } from './hout.js';
-import { kamp, HART, VUUR, BRON, BOOM, WEI } from './plan.js';
+import { kamp, HART, VUUR, BRON, BOOM, WEI, ROTS, BLOK } from './plan.js';
 import { sporen, VAK } from './sporen.js';
 import { maakKuil, maakScherm, FASE } from './jaar.js';
 import { maakHutten } from './hutten.js';
@@ -17,6 +17,7 @@ export async function maakKamp(land, S) {
   const D = await uitpak(), g = land.raster.grof, pot = maakPot(), potZ = maakPot(), P = [], UVs = [], A = [], ixZ = [], ixD = { 9: [], 3: [], 2: [] }, merk = [['', 0]], zeilen = {}; let lees = 0; pot.merk = n => merk.push([n, pot.aantal()]);
   const plan = kamp(land, g, pot, d => { const n0 = P.length / 3, nw = d.nu + 1; zeilen[d.naam] = { n0, nu: d.nu, nv: d.nv, pins: d.pins }; const I = d.soort > 6 && !d.naam.startsWith('bed') ? ixZ : ixD[VERTREK.doek[merk.at(-1)[0]] || 9]; for (let j = 0; j <= d.nv; j++) for (let i = 0; i <= d.nu; i++) { const x = HART[0] + D[lees++] / 200, h = D[lees++] / 200, z = HART[1] + D[lees++] / 200; P.push(x, g(x, z) + h, z); const s = i / d.nu, t = j / d.nv; UVs.push(s * d.maat[0], t * d.maat[1]); let v = 9; for (const [a, b] of d.pins) v = Math.min(v, Math.hypot((a - s) * d.maat[0], (b - t) * d.maat[1])); A.push(d.soort, d.pins.length ? glad(.1, 1.7, v) * glad(.12, .7, h) * (d.soort === 7 ? .055 : d.soort > 9 ? .07 : .02) : 0); if (i < d.nu && j < d.nv) { const a = n0 + j * nw + i, b = a + 1, c = a + nw, e = c + 1; (i + j) % 2 ? I.push(a, c, b, b, c, e) : I.push(a, c, e, a, e, b); } }
     return (s, t) => { const k = (n0 + Math.round(t * d.nv) * nw + Math.round(s * d.nu)) * 3; return [P[k], P[k + 1], P[k + 2]]; }; }, potZ);
+  pot.merk(''); for (const [x, z, r] of BLOK) pot.steen(ROTS[0] + x, g(ROTS[0] + x, ROTS[1] + z) + r * .25, ROTS[1] + z, r, { op: .1, plat: .92, kleur: pot.sch(pot.lin('#a08a72'), .85 + .3 * h2(r * 100 | 0, 5)) }); plan.leeg.push([ROTS[0] - .4, ROTS[1], 4.2]);
   merk.push(['', pot.aantal()]); const op = (d, f) => VERTREK[d][f] || 9, delen = [9, 3, 2].map(v => merk.slice(0, -1).map(([n, a], i) => [n, a, merk[i + 1][1]]).filter(([n]) => op('hout', n) === v)), telH = delen.map(L => L.reduce((s, [, a, b]) => s + b - a, 0)), ix = [...ixD[9], ...ixD[3], ...ixD[2]], telD = [9, 3, 2].map(v => ixD[v].length);
   const sp = sporen(land, plan), groep = new THREE.Group();
   const kop = `varying vec3 vW, vN2; uniform float uSneeuw; uniform sampler2D uHoogte; ${WOLK} float hoogte0(vec3 p) { return p.y - texture2D(uHoogte, (p.xz + 210.5) / 421.).r; } float sneeuwOp(float ny, float a) { return smoothstep(.42, .75, ny) * smoothstep(.45, 1., uSneeuw) * smoothstep(.25, .55, a + .1); }`;
@@ -64,4 +65,4 @@ function windIn(K) { const buig = (o, h) => `{ float h = ${h}; vec2 w = uWaai.xy
 /* het kamp ligt in de luwte van de heuvel: bij lage zon uit het westen zou het in de schaduw liggen, dus kijken we op een ander uur van de dag. [hoogte, richting] */
 export const ZON = { zaai: [21, 95], bloei: [19, 108], droog: [17, 72] };
 /* standpunten: [x, z, afstand, richting van de camera, hoogte in graden] */
-export const KIJK = { overzicht: [52, 92, 62, 138, 17], kamp: [54, 101, 27, 122, 13], afdak: [44.3, 98, 8.5, 132, 9], plein: [54.5, 101.5, 13.5, 150, 5], bron: [44, 61.5, 12.5, 235, 14], steen: [33.5, 75.5, 12, 30, 12], bos: [24, 123, 13, 70, 16], put: [54.6, 81.3, 8, 172, 17], hut: [65.4, 106, 11, 256, 13], stam: [63.6, 100, 9.5, 205, 17], boom: [60, 100, 17, 150, 7], wei: [72.5, 100.6, 20, 158, 19], storm: [63.5, 99.5, 36, 103, 9], zee: [57, 99, 31, 256, 8], hoog: [48, 98, 95, 180, 48] };
+export const KIJK = { overzicht: [52, 92, 62, 138, 17], kamp: [54, 101, 27, 122, 13], afdak: [44.3, 98, 8.5, 132, 9], plein: [54.5, 101.5, 13.5, 150, 5], bron: [44, 61.5, 12.5, 235, 14], steen: [33.5, 75.5, 12, 30, 12], bos: [24, 123, 13, 70, 16], put: [54.6, 81.3, 8, 172, 17], hut: [65.4, 106, 11, 256, 13], stam: [63.6, 100, 9.5, 205, 17], boom: [60, 100, 17, 150, 7], wei: [72.5, 100.6, 20, 158, 19], storm: [62.5, 101, 38, 103, 9], zee: [57, 99, 31, 256, 8], hoog: [48, 98, 95, 180, 48] };

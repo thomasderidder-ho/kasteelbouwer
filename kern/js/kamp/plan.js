@@ -8,6 +8,8 @@ export const HART = [54, 101], VUUR = [59.6, 103.4];
 export const BOOM = [60.2, 99.2], WEI = { x: 74, z: 100.3, rx: 5.5, rz: 4.7 }, HOOP = [64.7, 102.2], VAL = (() => { const a = WEI.x - BOOM[0], b = WEI.z - BOOM[1], l = Math.hypot(a, b); return [a / l, b / l]; })();
 /* rand van de wei: een onregelmatige ring; a in radialen */
 export const weirand = (a, k = 1) => { const f = k * (1 + .07 * Math.sin(a * 2 + 1) + .05 * Math.sin(a * 3 + 2.2)); return [WEI.x + Math.cos(a) * WEI.rx * f, WEI.z + Math.sin(a) * WEI.rz * f]; };
+/* rotsblokken op 20 m van de boom, buiten zijn bereik: schuilplek bij onweer. [x, z, straal] rond ROTS; de mensen zitten aan de lijzijde (oosten) */
+export const ROTS = [56, 118.5], BLOK = [[-1.7, -2.3, 1.15], [-2.1, -.3, 1.6], [-1.6, 1.8, 1.3], [-.5, 3.3, .85], [-.7, -3.6, .75], [-3.4, 1.2, .9]];
 export const BRON = { water: [43.5, 60.6], hout: [24, 124], steen: [33, 74.6], strand: [87.6, 91.4] };
 const naar = L => L.map(q => q.toArray ? q.toArray() : q);
 export function kamp(land, g, pot, zeil, zomer = pot) {
