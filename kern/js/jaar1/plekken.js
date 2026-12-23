@@ -7,7 +7,7 @@ export const PLEKKEN = [
 ];
 const R1 = 12, R2 = 24;
 /* vlakt een plek af: binnen 12 m bijna vlak met een lichte helling, naar 24 m toe over in het land zoals het was */
-export function vlakPlek(h, x, z, vlak) { PLEKKEN.forEach((p, i) => { const d = Math.hypot(x - p.x, z - p.z); if (d > R2) return; const t = Math.min(1, Math.max(0, (d - R1) / (R2 - R1))), w = .85 * (1 - t * t * (3 - 2 * t)), v = vlak[i]; h += (v[0] + v[1] * (x - p.x) + v[2] * (z - p.z) - h) * w; }); return h; }
+export function vlakPlek(h, x, z, vlak) { PLEKKEN.forEach((p, i) => { const d = Math.hypot(x - p.x, z - p.z); if (d > R2) return; const t = Math.min(1, Math.max(0, (d - R1) / (R2 - R1))), w = .95 * (1 - t * t * (3 - 2 * t)), v = vlak[i]; h += (v[0] + v[1] * (x - p.x) + v[2] * (z - p.z) - h) * w; }); return h; }
 /* het vlak dat het best bij het bestaande land past, met hoogstens 1 op 33 helling zodat iedereen vlak slaapt */
 export function pasVlak(f) { return PLEKKEN.map(p => { let n = 0, m = 0, a = 0, b = 0, q = 0; const L = []; for (let j = -14; j <= 14; j += 2) for (let i = -14; i <= 14; i += 2) if (i * i + j * j < 200) { const h = f(p.x + i, p.z + j); L.push([i, j, h]); m += h; n++; } m /= n; for (const [i, j, h] of L) { a += i * (h - m); b += j * (h - m); q += i * i; } a /= q; b /= q; const s = Math.hypot(a, b), k = s > .03 ? .03 / s : 1; return [m, a * k, b * k]; }); }
 /* de lagere bomen naast de oude boom: langs één ervan loopt de geitenweide, en die valt in de zomerstorm */
@@ -16,3 +16,25 @@ export const BUREN = PLEKKEN.flatMap(p => BIJ[p.id].map(([x, z], i) => ({ id: p.
 /* zoals de planten ze tekenen: [soort, x, z, maat], altijd vooraan in de lijst */
 const VORM = { eik: ['kurkeik1', 1.75, 'kurkeik2', 1.05], den: ['zeeden1', 1.35, 'zeeden1', .85], kurk: ['steeneik1', 1.8, 'steeneik1', 1.1] };
 export const VASTE = [...PLEKKEN.map(p => [VORM[p.id][0], p.x, p.z, VORM[p.id][1]]), ...BUREN.map((b, i) => [VORM[b.bij][2], b.x, b.z, VORM[b.bij][3] * (1 + (i % 3 - 1) * .06)])];
+/* het stuk land waar de regels mee rekenen: x van, z van, x tot, z tot */
+export const DOMEIN = [-150, -112, 134, 170];
+export const STRAND = { x: 78.5, z: 82.5 };   // verzamelpunt op droog zand
+/* waterlijn van de baai van zuid naar noord, elk met de afstand langs het water vanaf het strand */
+const K = [[106.7, 110], [100.9, 102.6], [95.1, 100.5], [90.5, 96.5], [87.7, 91], [85, 86.2], [82, 81.4], [79.1, 76], [75.3, 69.4], [72.1, 65], [74.6, 61.9], [82.4, 61.5], [87.9, 58.3], [91.6, 54.5], [96.3, 51.9], [100.8, 49], [106, 45.1], [112.5, 42.3], [116.2, 41]]; const NUL = 6;
+{ let s = 0; K[NUL][2] = 0; for (let i = NUL - 1; i >= 0; i--) { s -= Math.hypot(K[i][0] - K[i + 1][0], K[i][1] - K[i + 1][1]); K[i][2] = s; } s = 0; for (let i = NUL + 1; i < K.length; i++) { s += Math.hypot(K[i][0] - K[i - 1][0], K[i][1] - K[i - 1][1]); K[i][2] = s; } }
+export const PUNTEN = {
+  kust: K, ruine: [122, -36], weide: [44, 60], dal: [-46, 44], rug: [112, -30], grot: [-34, -64], verder: [20, -20], dolfijn: [128, 84],
+  inham: [101, 47], visser: [100, 48.5], uitzicht: [72, 100, -2.2],
+  kijk: { keuze: [52, 48, 235, 205, -.55], kaart: [28, 20, 300, -.55], aankomst: [6, -2, 62, -.9], begin: [8, -4, 74] },
+};
+/* bronnen per kampplek, gezocht op het echte land (plantenlijst, puin en oevers). balk = zware bomen, wilgen = twijgen aan het water */
+export const BRONPLEK = {
+  eik: { steen: [-36, -62], hout: [0, -20], beek: [-29, 9], riet: [-25, 10], leem: [-20, 15], balk: [-9, -51], kastanjes: [-27, -48], wilgen: [[-24, 9], [-21, 12]] },
+  den: { steen: [44, 84], hout: [30, 138], beek: [71, 71], riet: [30, 58], leem: [58, 70], balk: [12, 129], kastanjes: [27, 126], wilgen: [[60, 72], [57, 72], [63, 69]] },
+  kurk: { steen: [66, 22], hout: [93, -12], beek: [75, 57], riet: [40, 42], leem: [64, 48], balk: [20, -13], kastanjes: [-9, -48], wilgen: [[66, 45], [63, 45]] },
+};
+/* andere woorden waar het land anders ligt dan in de grijze proef */
+export const TEKST = {
+  riet: { zin: 'Aan de beek groeit veel riet. Daar maken we daken van.', waar: 'aan de beek' }, steen: { waar: 'onder de rotsen' }, inham: { waar: 'aan de noordkant van de baai, onder de klif' },
+  dal: { waar: 'in het westen, over de beek' }, rug: { waar: 'in het noordoosten, boven op de kaap' }, grot: { waar: 'in het noordwesten, aan de voet van de berg' }, kastanjes: { waar: 'in het koele bos' },
+};

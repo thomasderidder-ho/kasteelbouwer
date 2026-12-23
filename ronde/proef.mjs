@@ -13,7 +13,7 @@ const SPELERS = {
 };
 const [ZZ, BB] = [process.argv[2] || 1, process.argv[3]];
 for (const zaad of [+ZZ]) for (const boom of BOMEN.filter(b => !BB || b.id === BB)) for (const naam in SPELERS) {
-  let R = Q.nieuw(zaad), t0 = Date.now(), regel = []; let mars = 0; while (R.fase !== 'kiezen') { if (naam === 'gulzig' && R.fase === 'dagmars' && !R.mars.naar && !R.mars.kijk) Q.stuur(R, -90 + mars % 7 * 30, 40 - mars % 5 * 14); Q.stap(R, .1); if ((mars += .1) > 600) { console.log('VAST verkenning', naam, R.ontdekt); process.exit(1); } if (Math.abs(mars - 30) < .05) R = Q.uitpakken(JSON.parse(JSON.stringify(Q.inpakken(R)))); } Q.kiesKamp(R, boom.id);
+  let R = Q.nieuw(zaad), t0 = Date.now(), regel = []; let mars = 0; while (R.fase !== 'kiezen') { if (naam === 'gulzig' && R.fase === 'dagmars' && !R.mars.naar && !R.mars.kijk) Q.stuur(R, STRAND.x - 96 + mars % 7 * 30, STRAND.z - 22 - mars % 5 * 14); Q.stap(R, .1); if ((mars += .1) > 1800) { console.log('VAST verkenning', naam, R.ontdekt); process.exit(1); } if (Math.abs(mars - 30) < .05) R = Q.uitpakken(JSON.parse(JSON.stringify(Q.inpakken(R)))); } Q.kiesKamp(R, boom.id);
   for (let s = 0; s < 6; s++) {
     SPELERS[naam](R); const vraagt = Q.open(R).reduce((q, p) => q + Q.raming(R, p).handen, 0), vrij = (Q.verdeel(R), R.handen.vrij); for (let i = 0; i < 100; i++) Q.stap(R, .1); Q.begin(R); let n = 0;
     while (R.fase !== 'avond' && n++ < 4000) { Q.stap(R, .1); if (naam === 'braaf' && n % 50 === 0) for (const id of R.actief.keys()) if (R.speur?.some(g => g.doel === id && g.fase === 'kijk')) Q.vind(R, id); if (n === 700) R = Q.uitpakken(JSON.parse(JSON.stringify(Q.inpakken(R)))); R.nieuws.length = 0; if (R.fase === 'storm' && R.st > 25.5 && R.st < 25.7) valProef(R, naam); }
