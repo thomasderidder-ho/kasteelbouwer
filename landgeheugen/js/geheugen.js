@@ -14,7 +14,7 @@ export const STROOK = 7, inStrook = (x, z) => { const d = inWei(x, z); return d 
 export const hakVak = x => klem(Math.floor((x - HAK.x0) / (HAK.x1 - HAK.x0) * HAK.n), 0, HAK.n - 1);
 /* zaai, regen, bloei, groei, oogst, droog: hoe hard het gras groeit in een mediterraan jaar */
 const GROEI = [.9, .5, 1.6, 1.3, .3, .05], BLOEI = 2, DT = 1 / 6, KUDDE = 24;
-export const start = () => ({ jaar: 1, geiten: 8, rust: false, takken: true, hak: [B.nieuw('den', 14), B.nieuw('kastanje', 11, true), B.nieuw('kastanje', 5), B.nieuw('kastanje', 2), B.nieuw('kastanje', 1)], kies: 2, laatst: '', maai: true, strook: 0,
+export const start = () => ({ jaar: 1, geiten: 8, rust: false, takken: true, hak: [B.nieuw('den', 14), B.nieuw('kastanje', 11, 4), B.nieuw('kastanje', 5), B.nieuw('kastanje', 2), B.nieuw('kastanje', 1)], kies: 2, laatst: '', maai: true, strook: 0,
   cel: Array.from({ length: NX * NZ }, (_, k) => { const x = X0 + (k % NX + .5) * VAK, z = Z0 + ((k / NX | 0) + .5) * VAK; return { x, z, wei: inWei(x, z) > -1, rand: Math.max(0, inWei(x, z)), vocht: .45, bodem: .7, gras: .75, uit: 0, hout: .3, mijd: .15, bloem: .5, druk: .33 }; }) });
 /* één seizoen vooruit */
 function seizoen(L, s) { const wei = L.cel.filter(c => c.wei), n = L.rust && s === BLOEI ? 0 : L.geiten, trek = c => (.12 + c.gras) * (.25 + .75 * glad(7, 3.5, c.hout)) * (.75 + .25 * glad(0, 12, c.rand)); let tot = 0; for (const c of wei) tot += trek(c);
