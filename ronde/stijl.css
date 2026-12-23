@@ -83,3 +83,5 @@ table{border-collapse:collapse;font-variant-numeric:tabular-nums}td{padding:4px 
 .wacht #maand::after{content:" · de tijd wacht op jou"}
 #labels .kom{pointer-events:auto;cursor:pointer;background:var(--papier);color:var(--inkt);border:2px solid var(--inkt);width:30px;height:30px}#labels .kom::before{content:"";position:absolute;inset:-9px}
 #rond{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + var(--on));background:var(--glas);border-radius:4px;padding:10px 12px 10px 16px;display:flex;gap:16px;align-items:center;width:max-content;max-width:calc(100vw - 20px)}#rond p{text-wrap:balance}#rond button{flex:none}
+/* wat iemand zegt: een tekstballon, met de staart naar wie spreekt (ronde/js/ballon.js) */
+#zegt{background:#fffdf6;border-radius:18px;padding:10px 15px;box-shadow:0 2px 12px #0005;overflow:visible;transform:translate(-50%,-100%)}#zegt .staart{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;z-index:-1;fill:#fffdf6;filter:drop-shadow(0 2px 2px #0003)}

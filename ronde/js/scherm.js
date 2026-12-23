@@ -19,6 +19,7 @@ import { goedePlekken } from './kiesplek.js';
 import { schat, stukPlek } from './schatten.js';
 import { stuurKinderen, groepVan, plekVan, raap, HULP } from './speuren.js';
 import { maakWijs } from './wijs.js';
+import { maakBallon } from './ballon.js';
 
 const $ = id => document.getElementById(id), url = new URLSearchParams(location.search), SLEUTEL = window.__sleutel ?? 'eerste-jaar-grijs-3',  VORIG = window.__sleutel ? '' : 'eerste-jaar-grijs-1', VERSIE = 3, test = url.has('test');
 const TEMPI = [.5, .7, 1, 1.4, 2, 3, 4], doek = $('doek'), gsm = matchMedia('(pointer:coarse)').matches;
@@ -89,7 +90,7 @@ function tik(x, y) {
 }
 const planken = (e, kort) => `${e < .15 ? 'Het eten is op.' : e < .95 ? 'We hebben minder dan één plank eten.' : `We hebben ${['', 'één plank', 'twee planken', 'drie planken', 'vier planken', 'vijf planken', 'zes planken'][Math.min(6, Math.round(e))]} eten.`}${kort ? '' : ' Van één volle plank eten we met zijn allen één seizoen.'}`;
 const kuiltekst = () => { const q = Q.kuilPeil(R); return q > .7 ? 'De waterkuil is vol.' : q > .4 ? 'Er staat genoeg water in de kuil.' : q > .14 ? 'Er staat nog maar weinig water in de kuil.' : 'De kuil is leeg. Er ligt alleen modder.'; };
-let spreker = null;
+let spreker = null, ballon = null;
 function zeg(w, tekst, vraag, knopt = 'Wat stel je voor?') { spreker = { w, tot: klok + (vraag ? 9 : 5) }; $('zegtT').textContent = tekst; $('vraag').hidden = !vraag; $('vraag').textContent = knopt; $('vraag').onclick = vraag || null; }
 function volgen(w) { const K = beeld.K; if (R.fase === 'dagmars') { K.volg = R.wie[11]; K.dafst = Math.min(K.dafst, 48); K.traag = true; $('volg').hidden = true; return; } K.volg = w; volgen.laatst = w; if (beeld.schuin) K.dkantel = beeld.schuin(w.kind ? 24 : 15, .45); K.dafst = w.kind && R.fase === 'uitvoeren' ? klem(K.dafst, 20, 28) : Math.min(K.dafst, 15); K.traag = true; $('volg').hidden = true; tijd.tel('volg'); zeg(w, W.bezigheid(R, w), w.kind || R.fase === 'storm' || R.fase === 'raad' || R.fase === 'einde' ? null : () => vraagTip(w.gezin)); }
 $('volg').onclick = () => { const w = R.fase === 'dagmars' ? R.wie[11] : volgen.wie || volgen.laatst; if (w) { volgen(w); volgen.wie = null; if (R.zoek) R.zoek.wacht = Math.min(R.zoek.wacht || 0, 1.5); } };
@@ -438,7 +439,7 @@ function beeldStap(dt) {
   if ((ringT -= dt) < 0) { ringT = .4; ringBij(); if (R.fase === 'uitvoeren') vraagBij(); meeBij(.4); if (R.fase === 'uitvoeren') { wervenBij(); const w = W.waarschuwing(R); if (w) { R.gezegd[w.id] = 1; stem(w.wie, w.zin, gezinVan(w.wie)); } } }
   if (ghost && !$('keur').hidden && (ghost.p || ghost.bestaand)) { const [x, z] = midden(ghost.p || ghost.bestaand), s = beeld.scherm(x, hoogte(x, z) + 3, z); const kh = $('keur').offsetHeight, kb = $('keur').offsetWidth / 2 + 8; $('keur').style.left = klem(s.x, kb, Math.max(kb, innerWidth - kb - 58)) + 'px'; $('keur').style.top = klem(s.y, kh + 34, innerHeight - $('plan').offsetHeight + 10) + 'px'; }
   werken?.stap((teller = (teller + 1) % 20) === 0); handvatBij(); if (R.fase === 'storm') for (const [s, z] of STORMZIN) if (st0 < s && R.st >= s) zeg(R.wie[s < 1 ? 3 : 4], z);
-  if (spreker && klok < spreker.tot) { const w = spreker.w, s = beeld.scherm(w.x, hoogte(w.x, w.z) + (w.h || 2.6), w.z); $('zegt').hidden = !s.voor; $('zegt').style.left = klem(s.x, 130, innerWidth - 225) + 'px'; $('zegt').style.top = klem(s.y, 130, innerHeight - 60) + 'px'; } else if (spreker) { spreker = null; $('zegt').hidden = true; }
+  if (spreker && klok < spreker.tot) { const w = spreker.w, s = beeld.scherm(w.x, hoogte(w.x, w.z) + (w.kind ? 1.35 : 1.9), w.z); $('zegt').hidden = false; (ballon ??= maakBallon($('zegt')))(s); } else if (spreker) { spreker = null; $('zegt').hidden = true; }
   feed.stap(); labelsBij(dt); if (R.fase === 'dagmars' && voor === 'aankomst') toonMars(); if (R.fase === 'kiezen' && voor === 'dagmars') { tijd.stap(...stapNaam()); plekkeuze(); } if (voor === 'storm' && R.fase === 'uitvoeren') stormVoorbij(); if (z0 && !R.zoek && R.fase === 'uitvoeren') { tijd.stap(...stapNaam()); $('volg').textContent = 'Terug volgen'; $('volg').hidden = true; if (beeld.K.volg === R.wie[3]) { zeg(R.wie[3], 'Alle geiten zijn weer thuis. Bedankt om mee te zoeken!'); beeld.K.volg = null; } } if (voor === 'uitvoeren' && R.fase === 'avond') avond();
 }
 function toonFase() { // na het openen: verder waar je was
