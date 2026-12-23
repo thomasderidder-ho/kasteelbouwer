@@ -31,3 +31,4 @@ dt{font-weight:600;margin-top:12px}#bronnen{margin-top:18px;font-size:15px}#bron
 @media (max-width:760px) and (orientation:portrait){#paneel{top:auto;left:0;width:auto;height:46%;padding-right:0}#boven,#onder{right:12px}#onder{bottom:calc(46% + 10px)}nav{padding:6px 12px}#fiche,#alles{padding:12px 12px calc(20px + var(--b))}h1{font-size:24px}#versie button{padding:6px 9px;font-size:15px;line-height:1.15}#paneel.groot{height:86%}}
 @media (orientation:landscape) and (max-width:960px){:root{--breed:300px}#helling{font-size:15px;padding:4px 8px}}
 @media (prefers-reduced-motion:reduce){#laden{transition:none}}
+.dank{margin-top:24px;font-size:14px}
