@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="nl"><head><meta charset="utf-8">
+<title>Spelronde in grijs</title>
+<meta name="claude:search" content="Speelbare proef van een trage settler-game op een grijze maquette van een eilandhelling. Je tekent plannen voor een dorp, laat ze één seizoen uitvoeren en zoekt intussen kleine details in het landschap. Zes seizoenen vormen een jaar. Ook: spelronde, bouwspel, dorpje bouwen.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="./stijl.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js"}}</script>
+</head><body>
+<canvas id="doek" aria-label="Maquette van het dorp en het landschap"></canvas>
+<div id="laden"><p>De maquette wordt opgezet</p></div>
+
+<div id="labels"></div>
+<header id="kop">
+  <svg id="ring" viewBox="-50 -50 100 100" aria-hidden="true"></svg>
+  <div><h1 id="seizoen"></h1><p id="maand"></p></div>
+</header>
+<div id="wensen" aria-live="polite"></div>
+<ul id="werven"></ul>
+
+<nav id="knoppen">
+  <button id="bBoek"><svg viewBox="0 0 24 24"><path d="M5 4h12a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2zM5 17a2 2 0 0 1 2-1h12M9 8h6M9 11h4"/></svg><span>Schetsboek</span></button>
+  <button id="bDorp"><svg viewBox="0 0 24 24"><path d="M4 12 12 5l8 7M7 10v9h10v-9M12 19v-5"/></svg><span>Dorp</span></button>
+  <button id="bGeluid" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg><span>Geluid</span></button>
+  <button id="bHulp"><svg viewBox="0 0 24 24"><path d="M9 9a3 3 0 1 1 4.5 2.6c-1 .6-1.5 1.2-1.5 2.4M12 17.5v.1"/><circle cx="12" cy="12" r="9"/></svg><span>Uitleg</span></button>
+</nav>
+<button id="volg" hidden>Terug volgen</button>
+<div id="zegt" hidden></div>
+
+<section id="plan" hidden>
+  <p id="tip"></p>
+  <div id="soorten"></div>
+  <div id="voet"><div id="handen"><div id="pegs"></div><p id="handtekst"></p></div><button id="begin" class="groot"></button></div>
+</section>
+<div id="keur" hidden><p id="keurtekst"></p><div><button id="neen">Weg</button><button id="draai">Draai</button><button id="ja" class="groot">Zo</button></div></div>
+<label id="tempo" hidden><span>rustig</span><input id="tempoS" type="range" min="0" max="6" step="1" value="2" aria-label="Tempo van het seizoen"><span>vlug</span><b id="tempoT"></b></label>
+
+<section id="schets" hidden><img id="schetsB" alt=""><div><h2 id="schetsT"></h2><p id="schetsZ"></p><p id="schetsG"></p></div><button id="schetsX" aria-label="Sluiten">Verder kijken</button></section>
+<section id="blad" hidden><div id="bladin"></div></section>
+<script type="module" src="./js/scherm.js"></script>
+</body></html>
