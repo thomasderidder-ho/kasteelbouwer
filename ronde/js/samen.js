@@ -5,6 +5,7 @@
 // GESPREK Eén spreekt (3 tot 8 seconden), de anderen kijken op. Wie handwerk heeft, kijkt na een ogenblik weer naar zijn handen.
 // HOE LANG Minstens drie kwartier in het spel, dat is 45 tot 110 seconden. Roept het werk, dan staat iemand eerst op en vertrekt daarna.
 // KINDEREN Altijd met twee of drie: tikkertje, stok gooien met de hond, de geiten bezoeken, tekenen in het zand. 's Avonds zitten ze bij hun gezin (avond.js). Tijdens de raad spelen ze stil aan de rand; één komt soms luisteren.
+// REGEN  Kinderen rennen naar de dichtste boom of het schaduwzeil en blijven daar bij elkaar zitten kijken tot het over is.
 // ALLEEN Wie even alleen zit, heeft werk op schoot of de hond bij zich, en krijgt als eerste gezelschap.
 // HOUDING Iedereen wisselt van houding: kleermaker, knieën, hielen, een knie op, gehurkt, achterover, op een zij.
 // WERK   Wie elkaar kruist, groet. Wie naast elkaar werkt, zegt nu en dan iets en kijkt elkaar even aan.
@@ -118,6 +119,21 @@ export function speel(R, kids, hond, n, dt) { // één groepje; hond is de hond 
   if (G.soort === 'geit') { kids.forEach((k, i) => { const [x, z] = G.hek([(i - (kids.length - 1) / 2) * .8, .55]); k.stil = loop(R.net, k, x, z, dt, false, .75); if (k.stil) { const g = ver(k, G.geit) < 2.6 ? G.geit : null, [hx, hz] = G.hek([(i - (kids.length - 1) / 2) * .8, -1]); k.hoek = naar(k, g || { x: hx, z: hz }); k.kijk = g; k.bezig = g && i === (G.u / 9 | 0) % kids.length ? 'voeren' : null; k.praat = g && i !== (G.u / 9 | 0) % kids.length && G.u % 5 < 2 ? 1 : 0; } }); return; }
   if (G.soort === 'zand') { kids.forEach((k, i) => { const a = i / kids.length * TAU + 1, q = { x: C.x + Math.cos(a) * .62, z: C.z + Math.sin(a) * .62 }; const p = k.stil ? q : omheen(k, C, .9, q); k.stil = loop(R.net, k, p.x, p.z, dt, false, .8) && p === q; if (k.stil) { k.hoek = naar(k, C); k.bezig = 'tekenen'; const s = (G.u / 4.5 | 0) % (kids.length + 1); k.praat = s === i ? 1 : 0; k.kijk = s !== i && s < kids.length && G.u % 4.5 < 1.8 ? kids[s] : null; } }); return; }
 }
+
+// ---- kinderen in de regen: rennen naar de dichtste boom of het schaduwzeil en daar samen blijven kijken. Bij onweer geldt dit niet: dan gaat iedereen naar de rotsblokken (stormStap in jaar.js) ----
+function kiesSchuil(R, k, n) {
+  const l = [{ x: R.kamp.x, z: R.kamp.z, d: ver(k, R.kamp) - 4 }], z = R.plannen.find(p => p.soort === 'schaduw' && p.klaar != null && !p.vernield); if (z) l.push({ x: z.vorm.x, z: z.vorm.z, zeil: z.vorm, d: ver(k, z.vorm) - 6 });
+  PLANTEN.forEach((p, i) => { if (p.soort || p.m < .7 || R.gekapt.includes(i) || Math.abs(p.x - k.x) > 30 || Math.abs(p.z - k.z) > 30 || inBeek(p.x, p.z)) return; const h = hoogte(p.x, p.z); if (h < .8 || [0, 1, 2, 3].some(a => Math.abs(hoogte(p.x + Math.cos(a * 1.57) * 1.6, p.z + Math.sin(a * 1.57) * 1.6) - h) > .6)) return; l.push({ x: p.x, z: p.z, d: ver(k, p) }); });
+  const b = l.sort((a, c) => a.d - c.d)[0]; return { ...b, a: Math.atan2(R.vuur.z - b.z, R.vuur.x - b.x) + (n ? 1.5 : 0) }; // met de rug naar de stam, het gezicht naar het kamp
+}
+export function schuil(R, kids, n, hond, dt) {
+  const S = samen(R), G = (S.schuil ||= [])[n] ||= kiesSchuil(R, kids[0], n), mid = (kids.length - 1) / 2; G.u = (G.u || 0) + echt(R, dt); const wie = Math.floor(G.u / 5) % (kids.length + 1);
+  const plek = i => { if (G.zeil) { const [x, z] = wereld(G.zeil, (i - mid) * .75, n ? -.9 : .7); return { x, z, hoek: naar({ x, z }, R.vuur) }; } const a = G.a + (i - mid) * .5, r = i === mid ? 1.15 : 1.3; return { x: G.x + Math.cos(a) * r, z: G.z + Math.sin(a) * r, hoek: Math.atan2(Math.cos(a), Math.sin(a)) }; };
+  kids.forEach((k, i) => { const q = plek(i); if (!k.schuil) { if (staOp(k, dt)) return; k.bezig = null; const p = G.zeil ? q : omheen(k, G, .9, q); k.stil = loop(R.net, k, p.x, p.z, dt, false, 1.35) && p === q; k.kijk = null; k.praat = 0; if (!k.stil) return; k.schuil = true; k.houding = [1, 0, 6][(i + n) % 3]; k.hs = 1.2 + i * .8; }
+    k.stil = true; k.hoek = q.hoek; if ((k.hs -= echt(R, dt)) < 0) { if (k.zit) k.houding = kleine(S.r, [0, 1, 6, 8], k.houding); k.zit = true; k.hs = 20 + S.r() * 25; } k.praat = wie === i ? 1 : 0; k.kijk = wie === i ? kids[(i + 1) % kids.length] : wie < kids.length && G.u % 5 < 2.6 ? kids[wie] : null; });
+  if (hond) { const q = plek(kids.length); hond.snuffel = hond.spel = false; if (!hond.lig) hond.stil = loop(R.net, hond, q.x, q.z, dt, false, 1.4); if (hond.stil) { hond.hoek = q.hoek; hond.lig = true; } }
+}
+export const droog = (R, kids, n) => { const S = samen(R); if (S.schuil?.[n]) { S.schuil[n] = null; const h = R.honden[1]; if (n === 0) h.lig = false; } for (const k of kids) k.schuil = false; };
 
 // ---- honden: rustig bij de mensen, tenzij er iets te doen is ----
 export function hondRust(R, h, i, dt) {
