@@ -1,5 +1,6 @@
 // Het eerste jaar: aankomst → eerste verkenning (drie plekken) → plek kiezen → zes keer (plannen → seizoen uitvoeren → avond) → raad → einde.
 // Na de helft van de Droge tijd breekt de storm in. Pure regels, zonder beeld: draait ook in node (zie ../proef.mjs).
+import { schatplek } from './schatten.js';
 import { toeval, hoogte, BRONNEN, BOMEN, DAGMARS, STRAND, KASTANJES, PLANTEN, X0, Z0, NX, NZ, STAP, klem, zacht, inBeek, landing, strandpunt, OEVER, DIEP as DIEPBOS, PUNT, zetPlek, vanKamp } from './land.js';
 import { nieuwNet, vergeet, route, lengte, loop, celVan, celX, celZ, snelheid, KLIM } from './wegen.js';
 import { SOORTEN, plekFout, delenVan, LADING, EZELLAST, BRAND, ZETTIJD, bedden, werfpunt, midden, isLijn, erin, langs, lokaal, waterdiepte, overlap, buren, schaduwboom, vanBoom, wereld } from './kamp.js';
@@ -413,7 +414,7 @@ export function stap(R, dt) {
     if (R.tik < 0 && waterBron(R).id !== R.bron.id) verdeel(R); if (R.sz === 2 && !R.stormGeweest && R.t >= STORMUUR) beginStorm(R); else if (R.t >= 1) avond(R);
   }
   if (R.fase === 'dagmars') dagmars(R, dt);
-  if (R.fase === 'storm') { stormStap(R, dt); dieren(R, dt); return; } if (R.tik < 0) { R.tik = .5; werkVondstenBij(R); hekBij(R); }
+  if (R.fase === 'storm') { stormStap(R, dt); dieren(R, dt); return; } if (R.tik < 0) { R.tik = .5; werkVondstenBij(R); hekBij(R); if (R.schatten?.length) schatplek(R); }
   if (R.fase === 'aankomst') { R.st += dt; if (R.st > 9) { R.fase = 'dagmars'; R.mars = { rust: 6 }; } }
   if (VOORAF.has(R.fase)) R.wie.forEach((w, i) => { if (!(R.fase === 'dagmars' && i > 9)) wacht(R, w, i, dt); });
   else if (['avond', 'raad', 'einde'].includes(R.fase)) R.wie.forEach((w, i) => { const a = i / 12 * 6.28, d = R.fase === 'avond' ? 2.6 + (i % 2) * 1.1 : 4.6 + (i % 2) * .8; if (R.fase === 'avond') { w.af = (w.af ?? 1 + (i * 5 % 12) * .7) - dt; if (w.af > 0) { w.stil = true; return; } } w.doet = null; w.last = null; w.draagt = false; w.stil = loop(R.net, w, R.vuur.x + Math.cos(a) * d, R.vuur.z + Math.sin(a) * d, dt, false, R.fase === 'avond' ? .62 : 1); if (w.stil) w.hoek = Math.atan2(R.vuur.x - w.x, R.vuur.z - w.z); });
@@ -422,7 +423,7 @@ export function stap(R, dt) {
 }
 
 // ---- bewaren: op elk moment, ook midden in een seizoen ----
-const VELD = ['zaad', 'jaar', 'sz', 'nu', 't', 'klok', 'fase', 'st', 'boom', 'kamp', 'vuur', 'volgnr', 'extra', 'gekapt', 'gehaald', 'eten', 'eters', 'hooi', 'wijze', 'hout', 'haal', 'gezaaid', 'vis', 'waterDroog', 'natGeweest', 'val', 'omgevallen', 'valboom', 'poort', 'stapel', 'ontdekt', 'mars', 'mand', 'oogst', 'gewas', 'stormGeweest', 'schuil', 'vliegt', 'zoek', 'geitenThuis', 'tochtDoel', 'gemeld', 'vind', 'gevonden', 'plek', 'gezegd', 'beloftes', 'keuze', 'zorgen', 'alKlaar', 'nieuweVondst', 'speur', 'hulp', 'begin', 'verslag', 'eerst', 'wacht', 'ritme', 'red'];
+const VELD = ['zaad', 'jaar', 'sz', 'nu', 't', 'klok', 'fase', 'st', 'boom', 'kamp', 'vuur', 'volgnr', 'extra', 'gekapt', 'gehaald', 'eten', 'eters', 'hooi', 'wijze', 'hout', 'haal', 'gezaaid', 'vis', 'waterDroog', 'natGeweest', 'val', 'omgevallen', 'valboom', 'poort', 'stapel', 'ontdekt', 'mars', 'mand', 'oogst', 'gewas', 'stormGeweest', 'schuil', 'vliegt', 'zoek', 'geitenThuis', 'tochtDoel', 'gemeld', 'vind', 'gevonden', 'plek', 'gezegd', 'beloftes', 'keuze', 'zorgen', 'alKlaar', 'nieuweVondst', 'speur', 'hulp', 'begin', 'verslag', 'eerst', 'wacht', 'ritme', 'red', 'schatten', 'schatplek'];
 const plaats = w => [+w.x.toFixed(1), +w.z.toFixed(1)];
 export function inpakken(R) {
   const o = {}; for (const k of VELD) o[k] = R[k]; o.tocht = R.tocht && { fase: R.tocht.fase === 'kijk' ? 'heen' : R.tocht.fase, naar: R.tocht.naar || R.tocht.doel, doel: R.tocht.doel, s: 0, helpt: R.tocht.helpt };
