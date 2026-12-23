@@ -1,6 +1,6 @@
 // Wat je in het eerste jaar kan neerzetten: vorm (uit een gebaar), regels voor de plek, en de losse delen in bouwvolgorde.
 // Een deel = één stuk dat één bewoner op zijn plaats zet. mat = waar het van gemaakt is; zonder mat is het graaf- of bindwerk.
-import { hoogte, helling, inZee, inBeek, binnen, klem, toeval, beekX, BUREN } from './land.js';
+import { hoogte, helling, inZee, inBeek, binnen, klem, toeval, totBeek, bovenWater, BUREN } from './land.js';
 import { GEWASSEN, STRUIK } from './eten.js';
 import { BETER, HETBETER, WERKBETER, beterDelen } from './beter.js';
 
@@ -60,7 +60,7 @@ export function vanBoom(vorm, x, z) { // afstand van een punt tot de rand van ee
 export const buren = R => BUREN.filter(b => b.bij === R.boom);
 export function schaduwboom(R, vorm) { return buren(R).map(b => ({ ...b, d: vanBoom(vorm, b.x, b.z) })).sort((a, b) => a.d - b.d)[0]; } // de boom waar de omheining langs loopt
 const telt = R => R.plannen.filter(p => !p.vernield);
-export const waterdiepte = (x, z) => klem(hoogte(x, z) / 5.2, 0, 1) * klem(Math.abs(x - beekX(z)) / 26, .35, 1); // 0 = water vlak onder de grond, 1 = te diep
+export const waterdiepte = (x, z) => klem(bovenWater(x, z) / 5.2, 0, 1) * klem(totBeek(x, z) / 26, .35, 1); // 0 = water vlak onder de grond, 1 = te diep
 
 // Geeft een korte reden terug als het niet kan, anders ''.
 export function plekFout(soort, vorm, R, stil) { // stil: enkel zoeken naar een vrije plek, ook ver van het kamp

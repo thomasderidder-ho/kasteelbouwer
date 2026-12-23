@@ -1,0 +1,16 @@
+/* Kamp: doek dat hangt en spant. Een zeil is een rooster van knopen die niet verder uit elkaar kunnen dan de stof toelaat, maar wel dichter (dan plooit het).
+   Zwaartekracht en een beetje wind trekken eraan, touwen en stenen houden het vast, stokken en de grond duwen terug. Dit gebeurt één keer, met kern/hulp/kamp-bak.mjs. */
+export function hang(d, grond) {
+  const { nu, nv } = d, n = (nu + 1) * (nv + 1), p = new Float64Array(n * 3), o = new Float64Array(n * 3), vast = new Uint8Array(n), id = (i, j) => j * (nu + 1) + i, V = [];
+  for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) p.set(d.vorm(i / nu, j / nv), id(i, j) * 3);
+  const af = (a, b) => Math.hypot(p[a * 3] - p[b * 3], p[a * 3 + 1] - p[b * 3 + 1], p[a * 3 + 2] - p[b * 3 + 2]), band = (a, b, trek, duw, s) => V.push([a, b, af(a, b) * s, trek, duw]);
+  const [su, sv] = d.slap; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const a = id(i, j); if (i < nu) band(a, id(i + 1, j), 1, .12, su); if (j < nv) band(a, id(i, j + 1), 1, .12, sv); if (i < nu && j < nv) { const m = Math.max(su, sv); band(a, id(i + 1, j + 1), .35, .02, m); band(id(i + 1, j), id(i, j + 1), .35, .02, m); } if (i + 2 <= nu) band(a, id(i + 2, j), .3, d.stijf ?? .04, su); if (j + 2 <= nv) band(a, id(i, j + 2), .3, d.stijf ?? .04, sv); }
+  for (const [s, t, doel] of d.pins) { const a = id(Math.round(s * nu), Math.round(t * nv)); vast[a] = 1; if (doel) p.set(doel, a * 3); }
+  o.set(p); const dt2 = (1 / 60) ** 2, W = d.wind || [0, 0, 0], B = d.buizen || [], stap = d.stappen || 420, dik = .025;
+  for (let k = 0; k < stap; k++) { const demp = k < stap * .7 ? .985 : .95, wk = Math.sin(k * .05) * .3 + .7;
+    for (let a = 0; a < n; a++) { if (vast[a]) continue; for (let c = 0; c < 3; c++) { const q = a * 3 + c, v = (p[q] - o[q]) * demp; o[q] = p[q]; p[q] += v + (c === 1 ? -9.8 : 0) * dt2 + W[c] * wk * dt2; } }
+    for (let r = 0; r < 24; r++) { for (const [a, b, L, trek, duw] of V) { const A = a * 3, D = b * 3, x = p[D] - p[A], y = p[D + 1] - p[A + 1], z = p[D + 2] - p[A + 2], l = Math.hypot(x, y, z) || 1e-6, m = (vast[a] ? 0 : 1) + (vast[b] ? 0 : 1); if (!m) continue; const f = (l - L) / l * (l > L ? trek : duw) / m; if (!vast[a]) { p[A] += x * f; p[A + 1] += y * f; p[A + 2] += z * f; } if (!vast[b]) { p[D] -= x * f; p[D + 1] -= y * f; p[D + 2] -= z * f; } }
+      if (r % 4 === 3) for (let a = 0; a < n; a++) { if (vast[a]) continue; const A = a * 3; for (const [L, straal] of B) for (let s = 0; s + 1 < L.length; s++) { const u = L[s], w = L[s + 1], dx = w[0] - u[0], dy = w[1] - u[1], dz = w[2] - u[2], t = Math.max(0, Math.min(1, ((p[A] - u[0]) * dx + (p[A + 1] - u[1]) * dy + (p[A + 2] - u[2]) * dz) / (dx * dx + dy * dy + dz * dz))), x = p[A] - u[0] - dx * t, y = p[A + 1] - u[1] - dy * t, z = p[A + 2] - u[2] - dz * t, l = Math.hypot(x, y, z) || 1e-6, R = (Array.isArray(straal) ? straal[s] : straal) + dik; if (l < R) { const f = (R - l) / l; p[A] += x * f; p[A + 1] += y * f; p[A + 2] += z * f; o[A] = p[A]; o[A + 2] = p[A + 2]; } }
+        const g = Math.max(grond(p[A], p[A + 2]), d.top ? d.top(p[A], p[A + 2]) : -9) + dik; if (p[A + 1] < g) { p[A + 1] = g; o[A] += (p[A] - o[A]) * .7; o[A + 2] += (p[A + 2] - o[A + 2]) * .7; } } } }
+  let rek = 0; for (const [a, b, L, trek] of V) if (trek === 1) rek = Math.max(rek, af(a, b) / L); return { p, rek };
+}

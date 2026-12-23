@@ -77,6 +77,23 @@ export const KASTANJES = { x: 80, z: -36 };
 export const STRAND = { x: 6, z: 62 };
 export const WEIDE = { x: 88, z: 26 };
 export const RUINE = { x: -92, z: -16 };
+// Alles wat het spel van de kust, de beek en vaste punten wil weten, loopt hierlangs. Zo kan een ander eiland dit bestand vervangen zonder dat de regels wijzigen.
+export const zeeCel = k => H[k] < .15 && Z0 + ((k / NX) | 0) * STAP > 40; // cel van het raster waar niemand kan lopen
+export const beekCel = k => { const x = X0 + (k % NX) * STAP, z = Z0 + ((k / NX) | 0) * STAP; return Math.abs(x - beekX(z)) < 1.4 && z < kust(x) ? 5 : 0; }; // extra moeite om door de beek te stappen
+export const totBeek = (x, z) => Math.abs(x - beekX(z));
+export const bovenWater = (x, z) => hoogte(x, z); // meter boven het water in de grond
+export const landing = (langs, op) => ({ x: STRAND.x + langs, z: STRAND.z - op }); // vanaf het verzamelpunt op het strand: langs het water, en landinwaarts
+export const strandpunt = (langs, op) => { const x = STRAND.x + langs; return { x, z: kust(x) - op }; }; // vanaf de waterlijn
+export const afstandZee = (x, z) => Math.abs(kust(x) - z);
+export const langsKust = (x, z) => x - STRAND.x;
+export const OEVER = []; for (let z = -20; z < 46; z += 4) OEVER.push({ x: beekX(z) - 3.4, z }); // waar wilgen staan
+export const DIEP = { x: -37, z: -34 }; // de zware bomen
+export const PUNT = {
+  inham: [-43, 60], visser: [-44, 61], dal: [82, 6], rug: [-84, 14], grot: [-14, -44], verder: [20, -20], schelp: [[27, -31], [4, -36]], wilgeit: [[-66, 8], [-70, -4]], raapsteen: [[-20, 34], [24, 14]], molensteen: [beekX(-6), -6],
+  kraanvogels: [[76, 44], [96, 12]], bron: [[9, -4], [-24, 1]], sporen: [[38, -16], [-44, -6]], olijf: [[68, 8], [-18, 48]], dolfijn: [-14, 90], uitzicht: [-18, 57, 2.7], schildpad: [[4, 50], [-22, 46]], vuurvlieg: [[38, 26], [34, 44]],
+};
+export const KIJK = { keuze: [-2, 24, 150, 104, .1], kaart: [4, -8, 168, 0], aankomst: [7, 11, 74, .1], begin: [12, 14, 80] }; // standpunten van de camera
+export const zetPlek = () => false; // op een groter eiland heeft elke kampplek haar eigen bronnen in de buurt; hier gelden ze voor de drie plekken
 
 // planten: soort 0 = boom, 1 = struik
 export const PLANTEN = [];
