@@ -1,7 +1,7 @@
 // De kleine details. Elk detail heeft een seizoen, een moment en een plek. Sommige ontstaan door wat je zelf bouwde.
 // zin = wat je ziet. gevolg = wat er in het kamp door verandert ; wie geen gevolg heeft, krijgt weet = één concreet detail.
 import { hoogte, BRONNEN, WEIDE, RUINE, landing, strandpunt, PUNT, PLANTEN, X0, Z0, NX, STAP } from './land.js';
-import { midden, wereld, SOORTEN } from './kamp.js';
+import { midden, wereld, SOORTEN, stukkeZeilen } from './kamp.js';
 
 const G = 0, O = 1, D = 2, Z = 3, W = 4, B = 5; // Grastijd, Oogsttijd, Droge tijd, Zaaitijd, Wintertijd (W = winter), Bloeitijd
 const een = (l, r) => l[Math.floor(r() * l.length)];
@@ -29,7 +29,7 @@ export const VONDSTEN = [
   { id: 'schildpad', sz: [O, D], van: .1, beeld: 'schildpad', plek: (R, r) => uit('schildpad', r), titel: 'Een schildpad', zin: 'Een schildpad steekt heel traag het gras over.', weet: 'Zijn schild zit vast aan zijn ribben. Hij kan er dus niet uit.' },
   { id: 'vuurvlieg', sz: [O], van: .7, beeld: 'vuurvlieg', plek: (R, r) => uit('vuurvlieg', r), titel: 'Vuurvliegjes', zin: 'Bij de beek vliegen kevertjes die licht geven. Je ziet ze alleen op warme avonden.', weet: 'Met hun licht vinden ze elkaar in het donker.' },
   // --- door wat jullie bouwden ---
-  { id: 'zeil', sz: [Z], beeld: 'zeil', blijft: false, plek: () => (strandpunt(24, 1.5)), titel: 'Een aangespoeld zeil', zin: 'Dit zeil waaide weg in de storm. Nu ligt het op het strand.', weet: 'Het zeil is gescheurd op de plaats waar de touwen vastzaten.' },
+  { id: 'zeil', sz: [Z], beeld: 'zeil', blijft: false, plek: R => stukkeZeilen(R).length ? strandpunt(24, 1.5) : null, titel: 'Een aangespoeld zeil', zin: 'Dit zeil waaide weg in de storm. Nu ligt het op het strand.', gevolg: 'Er hangt weer een slaapzeil. Drie mensen kunnen eronder slapen.' },
   { id: 'ringen', sz: [Z, W], van: .1, beeld: 'ringen', plek: R => R.omgevallen && { x: R.valboom.x, z: R.valboom.z }, titel: 'De ringen van de boom', zin: 'Elk jaar krijgt een boom er een ring bij. Deze boom had er negentig. Hij was dus negentig jaar oud.', weet: 'Een smalle ring is een droog jaar. Dan groeide de boom weinig.' },
   { id: 'scherf', sz: [G, O, D, Z, W, B], beeld: 'scherf', plek: R => { const p = bezig(R, 'kuil', 'moes', 'akker', 'dieper', 'geul')[0]; if (!p) return null; const [x, z] = midden(p); return p.soort === 'kuil' || p.soort === 'dieper' ? { x: x - 2.5, z: z + 3.5 } : { x: x + 1.4, z: z + 1.3 }; }, titel: 'Een scherf in de grond', zin: 'Bij het graven vonden we een stuk van een oude kruik. Er is een golf op geschilderd.', weet: 'Aan de binnenkant zie je nog de vingers van wie de kruik maakte.' },
   { id: 'hand', sz: [Z, W, B], beeld: 'hand', plek: R => { const p = af(R, 'hut').filter(p => p.klaar === R.nu)[0]; if (!p) return null; const [x, z] = wereld(p.vorm, -1.5, SOORTEN.hut.b / 2 + .16); return { x, z, h: 1.05, hoek: p.vorm.hoek, yaw: p.vorm.hoek }; }, titel: 'Een kleine hand', zin: 'Een kind heeft een hand in de natte leem geduwd. De leem is nu hard. De hand blijft er altijd staan.', weet: 'De hand is kleiner dan een kastanjeblad.' },

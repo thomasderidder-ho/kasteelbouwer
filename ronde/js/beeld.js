@@ -8,6 +8,7 @@ import { VINDEN } from './vinden.js';
 import { VERZAMEL } from './eten.js';
 import { vondst } from './vondsten.js';
 import { tekenSchatten } from './schatten.js';
+import { winterVuren, grootVuur, KLEIN } from './vuren.js';
 
 export const ROOD = 0xd2432c, BLAUW = 0x2f6ea6, GROEN = 0x4f8f4a; // rood = kan niet, groen = kan, blauw = gepland
 const grijs = (c, g) => c.setRGB(g, g * .985, g * .955, THREE.SRGBColorSpace);
@@ -232,7 +233,7 @@ export function maakBeeld(canvas, licht) {
   const rijp = (R, k) => { const q = VERZAMEL[k].q[R.sz]; if (!q) return 0; const t = R.fase === 'plannen' ? 0 : R.t; return R.wijze === k && R.eters ? 1 - .85 * zacht(.1, .9, t) : 1; };
   function groei(R, t) {
     const O = R.oogst, tak = (q, h, g = .4, a = .1) => blok(q.x, hoogte(q.x, q.z) + h / 2, q.z, 1, .24, h, .24, g, a, a), dot = (q, n, rx, y0, y1, g, m, f, d = .8) => { const y = hoogte(q.x, q.z); for (let i = 0; i < n * f; i++) { const a = i * 2.4, k = y0 + (y1 - y0) * ((i * 7) % n) / n; rond(q.x + Math.cos(a) * rx * (d + .25 * Math.sin(i * 3)), y + k, q.z + Math.sin(a) * rx * (d + .25 * Math.sin(i * 3)), m, g); } };
-    for (const k in O) { const q = O[k]; if (k === 'kastanjes' || !R.gezien(q.x, q.z)) continue; const y = hoogte(q.x, q.z), f = rijp(R, k);
+    for (const [k, q] of [...Object.entries(O), ...Object.entries(R.rijk || {})]) { if (k === 'kastanjes' || !R.gezien(q.x, q.z)) continue; const y = hoogte(q.x, q.z), f = rijp(R, k);
       if (k === 'vijgen') { tak(q, 1.6); const kaal = R.sz === 4 ? .55 : 1; for (const [a, h, b, m] of [[0, 2.1, 0, 1.3], [1.3, 1.6, .3, 1], [-1.2, 1.7, .5, 1.05], [.1, 1.5, -1.3, 1]]) rond(q.x + a, y + h, q.z + b, m * kaal, .5, m * .7 * kaal); if (f) dot(q, 26, 2, 1.1, 2.6, .16, .13, f, .95); }
       if (k === 'bramen') { for (let i = 0; i < 6; i++) { const a = i * 1.05; rond(q.x + Math.cos(a) * 1.1, hoogte(q.x + Math.cos(a) * 1.1, q.z) + .35, q.z + Math.sin(a) * .8, .85, .44 + i % 2 * .04, .6); } if (f) dot(q, 34, 1.5, .5, 1.1, .12, .1, f, .85); }
       if (k === 'aardbeiboom') { tak(q, 1.9, .5, -.12); rond(q.x, y + 2.5, q.z, 1.25, .38, 1.15); rond(q.x + .8, y + 2, q.z + .4, .85, .4, .7); if (f) { dot(q, 20, 1.5, 1.7, 3.2, 0xc25a45, .13, f, .8); dot({ x: q.x + .1, z: q.z - .1 }, 14, 1.45, 1.9, 3.1, .97, .08, 1, .85); } }
@@ -259,8 +260,9 @@ export function maakBeeld(canvas, licht) {
   }
   function kampBij(R, t) {
     afdakjes(R);
-    const V0 = R.vuur, y = hoogte(V0.x, V0.z), brandt = R.fase === 'avond' || R.fase === 'raad' || R.fase === 'einde' ? 1 : R.fase === 'storm' ? Math.max(0, .5 - storm) : R.fase === 'uitvoeren' ? Math.max(R.sz > 3 ? .7 : .35, zacht(.86, .95, R.t)) : .4; for (let i = 0; i < 9; i++) blok(V0.x + Math.cos(i * .7) * .8, y + .12, V0.z + Math.sin(i * .7) * .8, i, .38, .28, .32, .52); for (const k of [0, 1, 2]) blok(V0.x, y + .16, V0.z, k * 1.05, .14, .14, 1.1, .25);
+    const V0 = R.vuur, y = hoogte(V0.x, V0.z), brandt = R.fase === 'avond' || R.fase === 'raad' || R.fase === 'einde' ? grootVuur(R) : R.fase === 'storm' ? Math.max(0, .5 - storm) : R.fase === 'uitvoeren' ? Math.max(R.sz > 3 ? .7 : .35, zacht(.86, .95, R.t)) : .4; for (let i = 0; i < 9; i++) blok(V0.x + Math.cos(i * .7) * .8, y + .12, V0.z + Math.sin(i * .7) * .8, i, .38, .28, .32, .52); for (const k of [0, 1, 2]) blok(V0.x, y + .16, V0.z, k * 1.05, .14, .14, 1.1, .25);
     if (brandt > .02) for (let i = 0; i < 6; i++) { const q = (t * .8 + i / 6) % 1; rond(V0.x + Math.sin(i * 2 + t) * .2, y + .2 + q * 1.4 * brandt, V0.z + Math.cos(i * 2) * .2, (.3 - q * .24) * brandt, 0xffc58a); } if (storm < .3) for (let i = 0; i < 5; i++) { const q = (t * .12 + i / 5) % 1; rond(V0.x + q * 1.8, y + 1 + q * 6, V0.z - q, .22 * Math.sin(q * 3.14) + .02, .92); }
+    for (const q of winterVuren(R)) { const h = hoogte(q.x, q.z), b = q.brandt ? KLEIN * brandt : 0; for (let i = 0; i < 7; i++) blok(q.x + Math.cos(i * .9) * .42, h + .08, q.z + Math.sin(i * .9) * .42, i, .22, .18, .2, .52); for (const k of [0, 1, 2]) blok(q.x, h + .1, q.z, k * 1.05, .08, .08, .6, .25); if (b) for (let i = 0; i < 4; i++) { const u = (t * .8 + i / 4) % 1; rond(q.x + Math.sin(i * 2 + t) * .1, h + .12 + u * 1.5 * b, q.z + Math.cos(i * 2) * .1, (.3 - u * .24) * b, 0xffc58a); } }
     // kisten van het schip onder de boom
     if (R.nu < 3) { const x = R.kamp.x - 1.6, z = R.kamp.z + 1.2, h = hoogte(x, z); blok(x, h + .35, z, .4, 1, .7, .7, .56); blok(x + .9, h + .28, z - .5, 1.1, .8, .55, .6, .5); if (R.nu < 2) blok(x + .1, h + .9, z, .7, .7, .45, .5, .6); }
     // voorraad: elke volle plank is één seizoen eten voor iedereen; acht stuks per plank

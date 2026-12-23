@@ -1,0 +1,34 @@
+// Wat dit seizoen echt nodig is, met wat er gebeurt als je het laat liggen. Al de rest is vrije keuze.
+// nodigNu(R) geeft hoogstens MAX punten, het dringendste eerst: { id, naam, gevolg, klaar, naar of soort, of }.
+//   klaar = er staan genoeg mensen op, of het is al in orde. naar = 'eten', 'h-brand', 'h-balk', 'p' + nummer van een plan. soort = nog te plaatsen.
+//   of    = het andere antwoord op dezelfde zorg (altijd minstens één).
+// Zuivere regels, geen scherm: het werkbord en de proefspelers lezen hetzelfde.
+import * as Q from './jaar.js';
+import { SOORTEN, stukkeZeilen } from './kamp.js';
+
+export const MAX = 4;
+const staat = (R, s) => R.plannen.filter(p => p.soort === s && !p.vernield), komt = (R, s) => staat(R, s).filter(p => p.klaar == null && Q.belofte(R, p).ok && p.ploeg > 0);
+const plan = (R, s) => { const p = staat(R, s).find(p => p.klaar == null && !(p.ploeg > 0 && Q.belofte(R, p).ok)); return p ? { naar: 'p' + p.id } : { soort: s }; };
+
+export function etenStraks(R) { return R.eten + Q.opbrengst(R) - Q.eet(R); } // zoveel planken blijven er over op het einde van dit seizoen, zonder oogst en zonder wat de kinderen meebrengen
+export function houtStraks(R) { return R.hout + (R.haal.brand ? Q.houtSchatting(R, 'brand', R.haal.brand) : 0) - Q.brandt(R, R.sz); }
+export function beddenStraks(R) { return Q.slaapplaats(R) + 3 * (komt(R, 'afdak').length + komt(R, 'hut').length) + (komt(R, 'herstel').length ? 3 * stukkeZeilen(R).length : 0); }
+
+export function nodigNu(R) {
+  const l = [], zet = (id, naam, gevolg, klaar, waar, of) => l.push({ id, naam, gevolg, klaar: !!klaar, ...waar, of });
+  if (!staat(R, 'weide').some(p => p.klaar != null)) zet('weide', R.nu ? 'De geitenweide herstellen' : 'Een weide voor de geiten', 'Anders moet er elke dag iemand de geiten vasthouden.', komt(R, 'weide').length, plan(R, 'weide'), 'Hou de geiten nog een seizoen vast.');
+  { const n = etenStraks(R), genoeg = R.sz === 4 ? .6 : 1; zet('eten', 'Eten zoeken', 'Is het eten op? Dan heeft iedereen honger en werkt iedereen trager.', n >= genoeg, { naar: 'eten' }, n < genoeg && !R.meehelp ? 'Laat de verkenners een seizoen meehelpen.' : 'Kies iets dat meer eten geeft.'); }
+  const bed = beddenStraks(R), stuk = stukkeZeilen(R).length;
+  if (R.nu === 0) { if (Q.slaapplaats(R) < 6) zet('slapen', 'Twee slaapzeilen', 'Anders slaapt bijna iedereen zonder dak.', bed >= 6, plan(R, 'afdak'), 'Begin met één zeil en hang de rest later op.'); }
+  else if (R.nu === 1 && Q.slaapplaats(R) < 12) zet('slapen', `Slaapzeilen: nog ${12 - Q.slaapplaats(R)} mensen zonder plaats`, 'Anders worden ze nat als het regent.', bed >= 12, plan(R, 'afdak'), 'Doe de rest na de zomer, met een hut.');
+  if (R.nu === 1 && Q.kanSoort(R, 'rek') && !staat(R, 'rek').some(p => p.klaar != null)) zet('rek', 'Een voorraadrek', 'Op de grond bederft een deel van ons eten.', komt(R, 'rek').length, plan(R, 'rek'), 'Zoek elk seizoen wat meer eten.');
+  if (R.nu === 2 && !R.stormGeweest) { const los = staat(R, 'afdak').filter(p => p.klaar != null).length - staat(R, 'vast').length, k = komt(R, 'vast').length; if (los > 0 && staat(R, 'vast').filter(p => p.klaar != null).length < 2) zet('storm', 'De slaapzeilen vastzetten', 'Na de zomer komt er een storm. Losse zeilen waaien weg.', k + staat(R, 'vast').filter(p => p.klaar != null).length >= Math.min(2, staat(R, 'afdak').length), plan(R, 'vast'), 'Hang ze na de storm weer op.'); }
+  if (R.nu >= 3 && stuk && Q.slaapplaats(R) < 12) zet('herstel', 'De losgewaaide zeilen ophangen', 'Anders hebben niet genoeg mensen een slaapplaats.', komt(R, 'herstel').length || bed >= 12, plan(R, 'herstel'), 'Bouw een hut in de plaats.');
+  if (R.nu === 3 && !staat(R, 'hut').some(p => p.klaar != null) || R.nu === 4 && (Q.slaapplaats(R) + 3 * stuk < 12 || !staat(R, 'hut').some(p => p.klaar != null))) zet('hut', 'Een hut voor de winter', 'Onder een zeil worden mensen nat. Dan moet er elke dag iemand kleren drogen.', komt(R, 'hut').length, plan(R, 'hut'), 'Zet de slaapzeilen vast met stenen. Dat is minder werk.');
+  if ((R.nu === 2 || R.nu === 3) && Q.ligt(R, 'balk') < 13 && !staat(R, 'hut').some(p => p.klaar != null)) zet('balk', 'Balken voor een hut', 'Zonder balken kan je geen hut bouwen.', R.haal.balk > 0, { naar: 'h-balk' }, 'Zet de slaapzeilen vast met stenen.');
+  if (R.nu >= 2) { const n = houtStraks(R), w = R.nu === 3 ? .8 : 0; if (n < w || R.haal.brand) zet('brand', 'Brandhout halen', 'Zonder brandhout moet er elke dag iemand takken zoeken.', n >= w, { naar: 'h-brand' }, R.omgevallen && !staat(R, 'klieven').length ? 'Hak de omgevallen boom in stukken.' : 'Raap takken bij het kamp.'); }
+  const rang = { storm: 0, herstel: 1, slapen: 2, eten: etenStraks(R) < .5 ? 0 : 3, weide: R.nu ? 4 : 1, hut: 2.5, balk: 5, brand: 6, rek: 7 }; // wat nog niet geregeld is, eerst
+  return l.sort((a, b) => rang[a.id] - rang[b.id]).slice(0, MAX);
+}
+export const grootsteZorg = R => nodigNu(R).find(q => !q.klaar) || null; // nooit meer dan één tegelijk in beeld
+export function vrijeKeuze(R) { const n = new Set(nodigNu(R).map(q => q.soort || q.id)); return Object.keys(SOORTEN).filter(k => !n.has(k) && !['oogst', 'weide'].includes(k) && Q.kanSoort(R, k) && staat(R, k).length < (SOORTEN[k].max || 1)); } // mag, als er handen over zijn
