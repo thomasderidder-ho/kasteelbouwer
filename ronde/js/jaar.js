@@ -281,7 +281,7 @@ export function begin(R) {
 }
 // Een tocht volgens plan. route = ze volgen de punten en kijken vlug rond; zone = ze zoeken een stuk land goed af, in een spiraal van buiten naar binnen.
 const ZIET = { route: 13, zone: 20 }, TERUG = .62, GANG = 2.6; // hoe ver ze iets opmerken (m), en wanneer ze omkeren (deel van het seizoen)
-function tochtPunten(R, P) {
+export function tochtPunten(R, P) {
   if (!P) return []; const mag = (x, z) => hoogte(x, z) > .3 && Math.hypot(x - R.kamp.x, z - R.kamp.z) < 150; if (P.wijze !== 'zone') return (P.punten || []).filter(q => mag(q.x, q.z)).map(q => ({ x: q.x, z: q.z }));
   const l = [], a0 = Math.atan2(R.kamp.x - P.x, R.kamp.z - P.z); for (let r = Math.max(8, P.r - 8); r > 6; r -= 16) { const n = Math.max(4, Math.round(r / 5)); for (let i = 0; i < n; i++) { const a = a0 + i / n * 6.28, x = P.x + Math.sin(a) * r, z = P.z + Math.cos(a) * r; if (mag(x, z)) l.push({ x, z }); } } if (mag(P.x, P.z)) l.push({ x: P.x, z: P.z }); return l;
 }

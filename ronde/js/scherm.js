@@ -21,6 +21,7 @@ import { naam as BUITNAAM } from './buit.js';
 import { stuurKinderen, groepVan, plekVan, raap, HULP } from './speuren.js';
 import { maakWijs } from './wijs.js';
 import { maakBallon } from './ballon.js';
+import { maakBelang } from './belang.js';
 
 const $ = id => document.getElementById(id), url = new URLSearchParams(location.search), SLEUTEL = window.__sleutel ?? 'eerste-jaar-grijs-3',  VORIG = window.__sleutel ? '' : 'eerste-jaar-grijs-1', VERSIE = 3, test = url.has('test');
 const TEMPI = [.5, .7, 1, 1.4, 2, 3, 4], doek = $('doek'), gsm = matchMedia('(pointer:coarse)').matches;
@@ -75,7 +76,7 @@ function tik(x, y) {
   tijd.tel('tik'); const g = beeld.raak(x, y);
   if (R.fase === 'dagmars') { if (!g) return; const u = Q.stuur(R, g.x, g.z); tijd.tel('sturen'); geluid.tik(5, true); return zeg(R.wie[11], u === 'zee' ? 'We kunnen niet over zee.' : u ? 'Dat is te ver voor vandaag. We gaan wel die kant op.' : ['Goed. We gaan die kant op.', 'We gaan daar kijken.', 'Goed, we zijn onderweg.'][Math.floor(klok) % 3]); }
   if (R.fase === 'kiezen') { const b = g && BOMEN.map(b => { const s = beeld.scherm(b.x, hoogte(b.x, b.z) + 4, b.z); return { b, d: Math.min(Math.hypot(b.x - g.x, b.z - g.z) * 6, Math.hypot(s.x - x, s.y - y)) }; }).sort((a, b) => a.d - b.d)[0]; if (b && b.d < 90) toonPlek(b.b.id); return; }
-  if (soort === 'verkenners') return void (g && zetTocht(g));
+  if (soort === 'verkenners') return void (g && (werken?.tocht?.bezig ? (geluid.tik(5, true), werken.tocht.tik(g)) : zetTocht(g)));
   if (R.fase === 'uitvoeren' && R.hulp && !R.hulp.klaar) { const i = R.hulp.stuk.map(([a, b, op], i) => { const s = beeld.scherm(a, hoogte(a, b) + .3, b); return { i, op, d: s.voor && s.d < 60 ? Math.hypot(s.x - x, s.y - y) : 999 }; }).filter(q => !q.op && q.d < 42).sort((a, b) => a.d - b.d)[0]; if (i) { const af = raap(R, i.i); geluid.tik(3, true); tijd.tel('geholpen'); if (af) { geluid.toon([523, 659]); zeg(R.kinderen[3], HULP[R.nu].klaar); beeld.vuil.delen = 1; } return; } }
   let best = null; for (const [id, v] of R.actief) { const s = beeld.scherm(v.x, v.y + .6, v.z); if (!s.voor) continue; const o = v.h > 3 ? beeld.scherm(v.x, v.y - v.h + 1, v.z) : s, d = Math.min(Math.hypot(s.x - x, s.y - y), Math.hypot(o.x - x, o.y - y)), m = klem(1100 / s.d, 30, 90); if (d < m && (!best || d < best.d)) best = { id, v, d, ver: s.d }; }
   let wie = null; [...R.wie, ...R.kinderen].forEach(w => { const s = beeld.scherm(w.x, hoogte(w.x, w.z) + 1, w.z), d = Math.hypot(s.x - x, s.y - y); if (s.voor && d < klem(700 / s.d, 22, 60) && (!wie || d < wie.d)) wie = { w, d }; });
@@ -91,7 +92,7 @@ function tik(x, y) {
 }
 const planken = (e, kort) => `${e < .15 ? 'Het eten is op.' : e < .95 ? 'We hebben minder dan één plank eten.' : `We hebben ${['', 'één plank', 'twee planken', 'drie planken', 'vier planken', 'vijf planken', 'zes planken'][Math.min(6, Math.round(e))]} eten.`}${kort ? '' : ' Van één volle plank eten we met zijn allen één seizoen.'}`;
 const kuiltekst = () => { const q = Q.kuilPeil(R); return q > .7 ? 'De waterkuil is vol.' : q > .4 ? 'Er staat genoeg water in de kuil.' : q > .14 ? 'Er staat nog maar weinig water in de kuil.' : 'De kuil is leeg. Er ligt alleen modder.'; };
-let spreker = null, ballon = null;
+let spreker = null, ballon = null, belang = null; const hoofd = w => beeld.scherm(w.x, hoogte(w.x, w.z) + (w.kind ? 1.35 : 1.9), w.z);
 function zeg(w, tekst, vraag, knopt = 'Wat stel je voor?') { spreker = { w, tot: klok + (vraag ? 9 : 5) }; $('zegtT').textContent = tekst; $('vraag').hidden = !vraag; $('vraag').textContent = knopt; $('vraag').onclick = vraag || null; }
 function volgen(w) { const K = beeld.K; if (R.fase === 'dagmars') { K.volg = R.wie[11]; K.dafst = Math.min(K.dafst, 48); K.traag = true; $('volg').hidden = true; return; } K.volg = w; volgen.laatst = w; if (beeld.schuin) K.dkantel = beeld.schuin(w.kind ? 24 : 15, .45); K.dafst = w.kind && R.fase === 'uitvoeren' ? klem(K.dafst, 20, 28) : Math.min(K.dafst, 15); K.traag = true; $('volg').hidden = true; tijd.tel('volg'); zeg(w, W.bezigheid(R, w), w.kind || R.fase === 'storm' || R.fase === 'raad' || R.fase === 'einde' ? null : () => vraagTip(w.gezin)); }
 $('volg').onclick = () => { const w = R.fase === 'dagmars' ? R.wie[11] : volgen.wie || volgen.laatst; if (w) { volgen(w); volgen.wie = null; if (R.zoek) R.zoek.wacht = Math.min(R.zoek.wacht || 0, 1.5); } };
@@ -300,6 +301,12 @@ function stem(wie, zin, gezin) {
   const plan = R.fase === 'plannen', w = wie === 'Een verkenner' ? R.wie[11] : lid(gezin ?? 3);
   feed.meld({ id: plan ? 'zorg' : R.fase === 'dagmars' ? 'mars' : 'w' + zin, rang: plan || R.fase === 'dagmars' ? KEUZE : NIEUWS, wie, tekst: zin, plek: () => w, roept: plan ? w : null, knop: plan ? ['Wat stel je voor?', () => vraagTip(gezin)] : null });
 }
+// Een waarschuwing over eten, water of vuur blijft staan tot de speler ze gezien heeft, en brengt hem bij het werk. Heeft het spel er al een vraag over gesteld, dan niet nog eens.
+const WERKVAN = { eten1: ['eten', 'eten'], hout: ['hout', 'h-brand'], balk: ['balk', 'h-balk'], kuil: ['', 'water'] };
+function dringendBij(w) {
+  const [k, naar] = Object.entries(WERKVAN).find(([k]) => w.id.endsWith(k))?.[1] || []; if (!naar || vraagId || R.ritme?.gehad.includes(k)) return; const weg = () => { geluid.tik(5, true); feed.weg('belang'); };
+  feed.meld({ id: 'belang', rang: KEUZE, ballon: true, wie: w.wie, tekst: w.zin, roept: lid(gezinVan(w.wie)), knoppen: [['Toon me waar', () => { weg(); tijd.tel('belangrijk bekeken'); losVolgen(); werken?.toonWerk?.(naar); }], ['Ik weet het', weg]] });
+}
 const gezinVan = wie => ({ 'Een visser': 0, 'Een herder': 1, 'Een bouwer': 2, 'Een zoeker': 3 })[wie] ?? 3;
 
 // ---- fasen ----
@@ -396,7 +403,7 @@ function labelsBij(dt) {
   if (R.fase === 'kiezen' || R.fase === 'dagmars') for (const b of BOMEN) if (R.ontdekt.includes(b.id)) zet(b.id, b.naam, b.x, hoogte(b.x, b.z) + 11, b.z); if (R.fase === 'dagmars' && R.mars.gestuurd && R.mars.naar) zet('doel', '', R.mars.naar.x, hoogte(R.mars.naar.x, R.mars.naar.z) + 5, R.mars.naar.z);
   if (soort === 'weide') for (const b of buren(R)) zet(b.id, 'Schaduw', b.x, hoogte(b.x, b.z) + 7.5, b.z); if (soort === 'eten') for (const w of verzamelNu(R)) { const q = R.oogst[w]; if (q && w !== 'kastanjes') zet('w' + w, VERZAMEL[w].naam, q.x, hoogte(q.x, q.z) + 3, q.z); } if (R.tochtDoel && R.fase === 'plannen') zet('doel', '', R.tochtDoel.x, hoogte(R.tochtDoel.x, R.tochtDoel.z) + 6, R.tochtDoel.z);
   if (R.boom && R.fase !== 'storm') for (const v of VINDEN) if (R.bekend(v.id)) { const n = nieuwTeken.get(v.id); if (n > 0 || beeld.K.afst > 95) { zet(v.id, v.titel, v.x, hoogte(v.x, v.z) + 4, v.z); if (n > 0 && toon.has(v.id)) nieuwTeken.set(v.id, n - dt); } }
-  if (R.fase !== 'storm' && !soort && $('blad').hidden) for (const o of feed.zichtbaar()) if (o.roept) { const w = o.roept; zet('roep' + o.id, o.id === 'vraag' ? '!' : '?', w.x, hoogte(w.x, w.z) + 3, w.z); }
+  if (R.fase !== 'storm' && !soort && $('blad').hidden) for (const o of feed.zichtbaar()) if (o.roept && !o.ballon) { const w = o.roept; zet('roep' + o.id, o.id === 'vraag' ? '!' : '?', w.x, hoogte(w.x, w.z) + 3, w.z); }
   for (const o of feed.zichtbaar()) for (const [woord, , p] of o.kanten || []) zet('kant' + woord, woord, p.x, hoogte(p.x, p.z) + 2, p.z);
   if (teken && $('blad').hidden) zet('kom', '?', teken.wie.x, hoogte(teken.wie.x, teken.wie.z) + 2.4, teken.wie.z);
   for (const [id, e] of labels) if (!toon.has(id)) { e.remove(); labels.delete(id); } for (const [id, { s, tekst }] of toon) { let e = labels.get(id); if (!e) { e = el('span', tekst, id === 'kom' ? 'roep kom' : id.startsWith('kant') ? 'kant' : id.startsWith('roep') ? 'roep' + (tekst === '!' ? ' nood' : '') : id === 'doel' ? 'doel' : VINDEN.some(v => v.id === id && v.dorp) ? 'dorp' : ''); if (id === 'kom') { e.setAttribute('role', 'button'); e.setAttribute('aria-label', 'Ga kijken'); e.onclick = () => teken?.doe(); } $('labels').append(e); labels.set(id, e); } e.style.left = s.x + 'px'; e.style.top = s.y + 'px'; }
@@ -428,7 +435,7 @@ function vraagBij() {
   if (!R.wacht && opTocht() && !(R.sz === 2 && !R.stormGeweest && R.t > Q.STORMUUR - .03)) return; // wie iemand volgt of helpt, wordt niet onderbroken: enkel de storm kan niet wachten
   const v = $('schets').hidden && $('blad').hidden && !wachtSchets || R.wacht ? vraagt(R) : null; if (v?.id === vraagId && (!v || feed.heeft('vraag'))) return; const oud = vraagId; vraagId = v?.id || null; feed.weg('vraag'); document.body.classList.toggle('wacht', !!v); if (!v) { if (oud) bewaar(); return; }
   if (oud !== v.id) { geluid.toon([392, 494]); tijd.tel('vraag ' + v.id); } const w = R.wie[v.wie];
-  feed.meld({ id: 'vraag', rang: KEUZE, wie: v.naam, tekst: v.tekst, plek: () => w, roept: w, kanten: v.keuzes.filter(k => k[2]), knoppen: v.keuzes.map(([woord], i) => [woord, () => { const a = antwoord(R, i); feed.noteer({ id: 'vraag' + v.id, wie: v.naam, tekst: `${v.tekst} Jij koos: ${a[0].toLowerCase()}${a.slice(1)}.`, plek: w }); tijd.tel('antwoord'); geluid.tik(5, true); vraagBij(); }]) });
+  feed.weg('belang'); feed.meld({ id: 'vraag', rang: KEUZE, ballon: true, wie: v.naam, tekst: v.tekst, plek: () => w, roept: w, kanten: v.keuzes.filter(k => k[2]), knoppen: v.keuzes.map(([woord], i) => [woord, () => { const a = antwoord(R, i); feed.noteer({ id: 'vraag' + v.id, wie: v.naam, tekst: `${v.tekst} Jij koos: ${a[0].toLowerCase()}${a.slice(1)}.`, plek: w }); tijd.tel('antwoord'); geluid.tik(5, true); vraagBij(); }]) });
 }
 let wijs; // gemaakt in begin(), als er een beeld is
 function naarVondst(g, wie, zin) { const v = plekVan(R, g); g.s = 0; losVolgen(); $('volg').hidden = true; kijkNaar(v.x, v.z, 12, .3); zeg(wie, zin); } // de camera gaat naar de vondst zelf, niet naar wie ernaast staat
@@ -439,10 +446,11 @@ function beeldStap(dt) {
   beeld.teken(R, dt, klok); if (wachtSchets && klok > wachtSchets.t) { neemSchets(wachtSchets.id); toonSchets(wachtSchets.id); wachtSchets = null; }
   if (begonnen) { tijd.deel(R.fase === 'avond' ? ($('blad').hidden ? 'rondkijken' : 'terugblik') : R.fase === 'uitvoeren' && R.wacht ? 'vraag beantwoorden' : R.fase !== 'plannen' ? null : !$('blad').hidden ? 'schetsboek of uitleg' : !$('brief').hidden ? 'verslag of tip lezen' : ghost?.bestaand ? 'plan aanpassen' : soort ? SOORTEN[soort]?.naam || H(soort) : 'rondkijken'); if (!test) tijd.tik(); if ((lokaalT -= dt) < 0) bewaar((kluisT -= 5) < 0); }
   if (R.fase !== 'uitvoeren' && vraagId) { vraagId = null; document.body.classList.remove('wacht'); }
-  if ((ringT -= dt) < 0) { ringT = .4; ringBij(); if (R.fase === 'uitvoeren') vraagBij(); meeBij(.4); if (R.fase === 'uitvoeren') { wervenBij(); const w = W.waarschuwing(R); if (w) { R.gezegd[w.id] = 1; stem(w.wie, w.zin, gezinVan(w.wie)); } } }
+  if ((ringT -= dt) < 0) { ringT = .4; ringBij(); if (R.fase === 'uitvoeren') vraagBij(); meeBij(.4); if (R.fase === 'uitvoeren') { wervenBij(); const w = W.waarschuwing(R); if (w) { R.gezegd[w.id] = 1; stem(w.wie, w.zin, gezinVan(w.wie)); if (w.dringend) dringendBij(w); } } }
   if (ghost && !$('keur').hidden && (ghost.p || ghost.bestaand)) { const [x, z] = midden(ghost.p || ghost.bestaand), s = beeld.scherm(x, hoogte(x, z) + 3, z); const kh = $('keur').offsetHeight, kb = $('keur').offsetWidth / 2 + 8; $('keur').style.left = klem(s.x, kb, Math.max(kb, innerWidth - kb - 58)) + 'px'; $('keur').style.top = klem(s.y, kh + 34, innerHeight - $('plan').offsetHeight + 10) + 'px'; }
   werken?.stap((teller = (teller + 1) % 20) === 0); handvatBij(); if (R.fase === 'storm') for (const [s, z] of STORMZIN) if (st0 < s && R.st >= s) zeg(R.wie[s < 1 ? 3 : 4], z);
-  if (spreker && klok < spreker.tot) { const w = spreker.w, s = beeld.scherm(w.x, hoogte(w.x, w.z) + (w.kind ? 1.35 : 1.9), w.z); $('zegt').hidden = false; (ballon ??= maakBallon($('zegt')))(s); } else if (spreker) { spreker = null; $('zegt').hidden = true; }
+  if (spreker && klok < spreker.tot) { $('zegt').hidden = false; (ballon ??= maakBallon($('zegt')))(hoofd(spreker.w)); } else if (spreker) { spreker = null; $('zegt').hidden = true; }
+  { const o = feed.zichtbaar().find(o => o.ballon) || null; if (o && spreker) { spreker = null; $('zegt').hidden = true; } (belang ??= maakBelang(hoofd)).stap(o, !$('schets').hidden || !$('blad').hidden); }
   feed.stap(); labelsBij(dt); if (R.fase === 'dagmars' && voor === 'aankomst') toonMars(); if (R.fase === 'kiezen' && voor === 'dagmars') { tijd.stap(...stapNaam()); plekkeuze(); } if (voor === 'storm' && R.fase === 'uitvoeren') stormVoorbij(); if (z0 && !R.zoek && R.fase === 'uitvoeren') { tijd.stap(...stapNaam()); $('volg').textContent = 'Terug volgen'; $('volg').hidden = true; if (beeld.K.volg === R.wie[3]) { zeg(R.wie[3], 'Alle geiten zijn weer thuis. Bedankt om mee te zoeken!'); beeld.K.volg = null; } } if (voor === 'uitvoeren' && R.fase === 'avond') avond();
 }
 function toonFase() { // na het openen: verder waar je was
@@ -454,7 +462,7 @@ function voorblad(o, vorig) { // begin, of ga verder
   const snel = knop('Meteen naar het eerste plan', () => { // zonder aankomst en verkenning, onder de oude eik
     if (o && snel.dataset.z !== '1') { snel.dataset.z = '1'; snel.textContent = 'Zeker? Alles begint opnieuw'; return; }
     R.ontdekt = BOMEN.map(b => b.id); Q.kiesKamp(R, 'eik'); [...R.wie, ...R.kinderen, ...R.geiten, ...R.honden, R.ezel].forEach((w, i) => { w.x = R.vuur.x + Math.cos(i * 2.4) * (2 + i * .25); w.z = R.vuur.z + Math.sin(i * 2.4) * (2 + i * .25); }); start(); });
-  const nieuw = knop(o ? 'Opnieuw beginnen' : 'Aan land', () => { if (o && nieuw.dataset.z !== '1') { nieuw.dataset.z = '1'; nieuw.textContent = 'Zeker? Alles begint opnieuw'; return; } start(); }, o ? '' : 'groot'); nieuw.id = 'start'; r.append(nieuw, snel); if (o) { const v = knop(`Verder: ${o.waar || o.T?.stappen?.at(-1)?.naam || 'waar je was'}`, () => start(o), 'groot'); v.id = 'verderspelen'; r.append(v); } e.push(r); $('voorin').replaceChildren(...e); $('voor').hidden = false;
+  const nieuw = knop(o ? 'Opnieuw beginnen' : 'Aan land', () => { if (o && nieuw.dataset.z !== '1') { nieuw.dataset.z = '1'; nieuw.textContent = 'Zeker? Alles begint opnieuw'; return; } start(); }, o ? '' : 'groot'); nieuw.id = 'start'; r.append(nieuw, snel); if (window.__begin) { const b = knop(window.__begin.naam, () => start({ R: structuredClone(window.__begin.R) }), 'groot'); b.id = 'proef'; nieuw.className = ''; r.prepend(b); } /* een proef opent op een klaargezet moment */ if (o) { const v = knop(`Verder: ${o.waar || o.T?.stappen?.at(-1)?.naam || 'waar je was'}`, () => start(o), 'groot'); v.id = 'verderspelen'; r.append(v); } e.push(r); $('voorin').replaceChildren(...e); $('voor').hidden = false;
 }
 function vorigeProef() { // een spel van de vorige versie past niet meer: de speeltijden en notities ervan gaan wel mee naar de databank
   try { const o = JSON.parse(localStorage.getItem(VORIG)); if (o?.T?.id && !o.bewaard) kluis.klaar.then(db => { if (!db) return; kluis.schrijf('tijd/' + o.T.id, { ...o.T, versie: 1 }); localStorage.setItem(VORIG, JSON.stringify({ ...o, bewaard: 1 })); }); return !!o?.T; } catch { return false; }
