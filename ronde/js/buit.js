@@ -19,7 +19,7 @@ const mist = R => { const n = { twijg: 0, knot: 0 }, l = R.plannen.filter(p => p
 export function nieuweBuit(R, bij = null) { // { soort, wat, x, z, n, roep, zin } of null. bij = het punt waar de speler hen heen stuurde
   const nu = (R.buit || []).filter(b => b.nu === R.nu), al = new Set(nu.map(b => b.soort)); if (nu.length >= METSTUREN || !bij && nu.length >= 2) return null; const l = [];
   { // eten: hoe minder er is, hoe meer ze ernaar zoeken en hoe meer ze dragen
-    const e = Object.keys(MANDJE).filter(w => VERZAMEL[w].q[R.sz] && !nu.some(b => b.wat === w) && (w !== 'kastanjes' || !R.bekend(w))), w = e.length && e[Math.floor(R.r() * e.length)], nood = R.eten < 1.2;
+    const e = Object.keys(MANDJE).filter(w => VERZAMEL[w].q[R.sz] && !nu.some(b => b.wat === w) && (w !== 'kastanjes' || R.bekend(w))), w = e.length && e[Math.floor(R.r() * e.length)], nood = R.eten < 1.2;
     const q = w && (w === 'schelpen' && !bij ? R.oogst.schelpen : w === 'kastanjes' ? VINDEN.find(v => v.id === w) : plek(R, bij)); if (q && (w !== 'kastanjes' || Math.hypot(q.x - R.kamp.x, q.z - R.kamp.z) < 90 && !bij)) l.push({ soort: 'eten', wat: w, x: q.x, z: q.z, n: nood ? .22 : .12, w: nood ? 5 : R.eten < 2.2 ? 2.4 : 1.6, roep: `Kijk, ${MANDJE[w]}! We vullen ons mandje.`, zin: `We hebben ${MANDJE[w]} meegebracht. Er is nog meer. Wie eten zoekt, kan de rest halen.` });
   }
   if (R.hout < 1.3) { const q = plek(R, bij); if (q) l.push({ soort: 'hout', ...q, n: .3, w: R.hout < .5 ? 4 : 2, roep: 'Hier liggen veel droge takken.', zin: 'We hebben droge takken meegebracht. Die zijn goed voor het vuur.' }); }
@@ -29,7 +29,7 @@ export function nieuweBuit(R, bij = null) { // { soort, wat, x, z, n, roep, zin 
   const k = l.filter(b => !al.has(b.soort) || b.w >= 4).sort((a, b) => b.w - a.w)[0]; return k ? { ...k, w: undefined, nu: R.nu } : null;
 }
 export const LAST = b => b.soort === 'eten' ? 'eten' : b.soort === 'hout' ? 'brand' : b.soort === 'palen' ? b.wat : null; // wat ze zichtbaar dragen
-export function gevonden(R, b, ontdek) { (R.buit ||= []).push({ soort: b.soort, wat: b.wat, x: b.x, z: b.z, nu: b.nu, zin: b.zin }); if (b.soort === 'eten') { if (b.wat === 'kastanjes') ontdek(R, 'kastanjes'); else if (b.wat !== 'schelpen') (R.rijk ||= {})[b.wat] = { x: b.x, z: b.z, nu: b.nu }; } if (b.soort === 'spoor') ontdek(R, b.wat); if (b.soort === 'water') R.natteGrond = { x: b.x, z: b.z }; }
+export function gevonden(R, b, ontdek) { (R.buit ||= []).push({ soort: b.soort, wat: b.wat, x: b.x, z: b.z, nu: b.nu, zin: b.zin }); if (b.soort === 'eten') { if (b.wat !== 'kastanjes' && b.wat !== 'schelpen') (R.rijk ||= {})[b.wat] = { x: b.x, z: b.z, nu: b.nu }; } if (b.soort === 'spoor') ontdek(R, b.wat); if (b.soort === 'water') R.natteGrond = { x: b.x, z: b.z }; }
 export function thuis(R, b, bij) { // ze leggen het bij de voorraad
   if (b.soort === 'eten') bij(R, b.wat, b.n); if (b.soort === 'hout') R.hout = klem(R.hout + b.n, 0, 6);
   if (b.soort === 'palen') { const p = R.plannen.find(p => p.klaar == null && !p.vernield && !p.later && p.delen.some((d, i) => d.mat === b.wat && !p.gezet[i])); if (p) p.voorraad[b.wat] = (p.voorraad[b.wat] || 0) + b.n; }
