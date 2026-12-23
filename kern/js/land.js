@@ -2,9 +2,10 @@
    Compositie: de kijker staat op een donkere heuvel (zuidwest) en kijkt over een dalende helling naar de vallei met rivier en dorp,
    met de berg links achter en de zee rechts achter. Alles volgt uit h(x, z), dus er zijn geen losse stukken die moeten aansluiten. */
 /* WILD: hetzelfde land vóór er iemand woont, dus zonder dorp, akkers, terrassen en wegen (enkel op de proefpagina van het kamp) */
-export const WILD = !!globalThis.__wild;
+export const PROEF = !!globalThis.__wild, JAAR1 = !!globalThis.__jaar1, WILD = PROEF || JAAR1;   // PROEF: het proefmodel van het kamp; JAAR1: het eerste jaar in het echte landschap (jaar1/)
 /* CORSICA: dezelfde compositie in graniet, met maquis en dennen (enkel op corsica.html) */
 export const CORSICA = !!globalThis.__corsica;
+import { vlakPlek, pasVlak } from './jaar1/plekken.js';
 export const HALF = 210, N = 421, STAP = 1;           // vierkant van 420 m, hoogteraster van 1 m
 const klem = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * t, glad = (a, b, v) => { const t = klem((v - a) / (b - a)); return t * t * (3 - 2 * t); };
 const h2 = (i, j) => { let n = Math.imul(i | 0, 374761393) + Math.imul(j | 0, 668265263); n = Math.imul(n ^ n >>> 13, 1274126177); return ((n ^ n >>> 16) >>> 0) / 4294967296; };
@@ -48,8 +49,9 @@ export function hoogte(x, z) {
   // kust: strand in de baai, klif elders
   const zee = -1.2 - 11 * glad(0, 55, -K) - 3 * glad(0, 6, -K); const br = mix(30, 4, C), t = glad(-1, br, K); return K < -1 ? zee : mix(zee, h, C > .5 ? Math.pow(t, .7) : t);
 }
-export function reken() { const H = new Float32Array(N * N), vak = new Uint8Array(N * N * 4); for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const k = j * N + i, x = i - HALF, z = j - HALF, h = H[k] = Math.round(hoogte(x, z) * 200) / 200;
-    const r = langs(RIVIER, x, z), kl = langs(KLOOF, x, z), nat = klem(Math.max(1 - (r.d - r.v[1]) / 26, .7 * (1 - kl.d / 14), glad(6, 1.5, h) * .5)), pad = WILD ? 0 : Math.max(glad(2.3, 1.2, langs(PAD, x, z).d), glad(2.8, 1.9, langs(DORP.as, x, z).d), glad(8, 6.8, Math.hypot(x - DORP.plein[0], (z - DORP.plein[1]) * 1.2)));
+let vlak = null; const metPlek = (x, z) => JAAR1 ? vlakPlek(hoogte(x, z), x, z, vlak ??= pasVlak(hoogte)) : hoogte(x, z);
+export function reken() { const H = new Float32Array(N * N), vak = new Uint8Array(N * N * 4); for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const k = j * N + i, x = i - HALF, z = j - HALF, h = H[k] = Math.round(metPlek(x, z) * 200) / 200;
+    const r = langs(RIVIER, x, z), kl = langs(KLOOF, x, z), nat = klem(Math.max(1 - (r.d - r.v[1]) / 26, .7 * (1 - kl.d / 14), glad(6, 1.5, h) * .5)), pad = WILD ? 0 : Math.max(CORSICA ? glad(1.9, 1, langs(PAD.slice(35), x, z).d) : glad(2.3, 1.2, langs(PAD, x, z).d), glad(2.8, 1.9, langs(DORP.as, x, z).d), glad(8, 6.8, Math.hypot(x - DORP.plein[0], (z - DORP.plein[1]) * 1.2)));
     vak.set([nat * 255, akkerZone(x, z) * (1 - dorpZone(x, z)) * 255, pad * 255, dorpZone(x, z) * 255], k * 4); } return { H, vak }; }
 export function maakLand({ H, vak }) {
   const nor = new Uint8Array(N * N * 4);

@@ -8,7 +8,7 @@ import { tempo } from './gang.js';
 import { BOOM, VALB, BUREN, WEI, HOOP, VUUR, HART, BRON, ROTS, BLOK, HAKBLOK, HAKKER, weirand } from './plan.js';
 import { POORT } from './wei.js';
 /* bergop en steil bergaf gaat het trager; de tijd wordt per stuk van de weg gerekend */
-const traag = (g, a, b, l) => g && l > .01 ? Math.max(.5, Math.min(1.08, tempo((g(b[0], b[1]) - g(a[0], a[1])) / l))) : 1;
+const traag = (g, a, b, l) => g && l > .01 ? (h => Math.max(.5 - .2 * Math.max(0, Math.min(1, (Math.abs(h) - .4) / .3)), Math.min(1.08, tempo(h))))((g(b[0], b[1]) - g(a[0], a[1])) / l) : 1;
 const mix = (a, b, t) => a + (b - a) * t, X0 = 10, Z0 = 52, B = 92, D = 82;
 
 /* wegen: kortste weg die steil terrein, tenten, water en de wei mijdt */
