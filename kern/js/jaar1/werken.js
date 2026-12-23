@@ -1,0 +1,55 @@
+/* Jaar 1: de bordjes en de werklijst. Vertaalt de speelregels (R en jaar.js) naar de lijst die werk/bord.js vraagt, en terug.
+   maakWerken({ R(), beeld, doe, voet }) geeft { ververs, stap, open, sluit, hoog }.
+     doe.eten(n, wijze)  doe.hout(soort, d)  doe.ploeg(plan, d)  doe.schrap(plan)  doe.voorrang(plan)  doe.beter(soort)  doe.plaats(soort)  doe.ruimte()
+   Vervangbaar: zonder dit bestand (zie ronde/js/werken.js) toont scherm.js de strook met taakkaarten. */
+import * as Q from '../../../ronde/js/jaar.js';
+import { SOORTEN, midden } from '../../../ronde/js/kamp.js';
+import { VERZAMEL, verzamelNu } from '../../../ronde/js/eten.js';
+import { hoogte, klem, STRAND } from '../../../ronde/js/land.js';
+import { planken, seizoenen } from '../../../ronde/js/woorden.js';
+import { maakWerkbord } from '../werk/bord.js';
+const T = k => k === 'kuil' ? './ronde/beeld/kuil.jpg' : `./kern/beeld/taken/${k}.jpg`, BEELD = { kuil: 'kuil', dieper: 'kuil', trap: 'kuil', geul: 'kuil', weide: 'twijgen', afdak: 'afdak', schaduw: 'afdak', hut: 'hut', akker: 'akker', moes: 'akker', mijt: 'riet', klieven: 'brandhout', palen: 'bouwhout', hooi: 'riet', stal: 'twijgen', luifel: 'hut', droogdak: 'afdak', vast: 'afdak', rek: 'knothout', droogrek: 'knothout', rookrek: 'vuur', haard: 'vuur' }, HOUTB = { brand: 'brandhout', twijg: 'twijgen', knot: 'knothout', balk: 'bouwhout' };
+const DAGELIJKS = { 'water halen': 'water te halen', 'geiten vasthouden': 'de geiten vast te houden', 'geiten zoeken': 'de geiten te zoeken', 'natte kleren drogen': 'natte kleren te drogen', 'brandhout zoeken': 'brandhout te zoeken', 'water wegscheppen': 'water weg te scheppen' };
+const mensen = n => n === 1 ? '1 mens' : n + ' mensen';
+export function maakWerken({ R: haal, beeld, doe, voet }) {
+  let hoog = 0;
+  /* een bordje voor iets dat ver weg gebeurt, staat aan de rand van het kamp in die richting */
+  const kant = (R, p, d = 17, zij = 0) => { const dx = p.x - R.kamp.x, dz = p.z - R.kamp.z, l = Math.hypot(dx, dz) || 1, m = Math.min(l, d); return [R.kamp.x + dx / l * m - dz / l * zij, R.kamp.z + dz / l * m + dx / l * zij, 2]; };
+  const etenPlek = R => R.wijze === 'vissen' ? STRAND : R.wijze === 'kaas' ? R.plannen.find(p => p.soort === 'weide')?.vorm || R.kamp : R.oogst[R.wijze] || R.kamp;
+  function lees() {
+    const R = haal(); if (!R || !R.handen) return { fase: 'niets', vrij: 0, handen: 0, vast: '', buurten: [], werken: [] };
+    const plan = R.fase === 'plannen', loopt = R.fase === 'uitvoeren' && !R.zoek, W = [], zet = o => W.push({ buurt: 'kamp', stap: 1, r: 36, film: true, tekst: '', zin: '', deel: R.t, ...o });
+    if (!plan && !loopt) return { fase: 'niets', vrij: 0, handen: 0, vast: '', buurten: [], werken: [] };
+    const nodig = Q.houtNodig(R), kort = Object.fromEntries(Object.keys(nodig).map(k => [k, Math.max(0, Math.ceil(nodig[k] - Q.ligt(R, k) - Q.houtSchatting(R, k, R.haal[k])))]));
+    /* wat al gekozen is: één bordje per plek */
+    for (const p of Q.open(R)) { const S = SOORTEN[p.soort], [x, z] = midden(p), n = p.ploeg || 0, af = p.gezet.filter(Boolean).length / p.gezet.length, h = Q.raming(R, p).handen, wacht = Q.wachtOpBalken(R, p), g = n / Math.max(.1, h);
+      const balk = p.delen.filter((d, i) => d.mat === 'balk' && !p.gezet[i]).length - (p.voorraad.balk || 0);
+      zet({ k: 'p' + p.id, naam: S.naam, groep: 'Gekozen', plek: [x, z, 3], aantal: n, max: Math.max(n, Q.nodig(R, p)), zin: S.een ? S.nut : S.uitleg, beeld: BEELD[p.soort] && T(BEELD[p.soort]), deel: af, fout: plan && (wacht || !n), tekst: wacht ? 'Wacht op balken' : !n ? 'Niemand werkt hier' : g > .85 ? 'Klaar dit seizoen' : g > .6 ? 'Bijna klaar dit seizoen' : g > .35 ? 'Half klaar dit seizoen' : 'Nog lang niet klaar dit seizoen',
+        stof: balk > 0 ? [{ naam: 'Balken', heeft: Q.ligt(R, 'balk'), komt: Math.round(Q.houtSchatting(R, 'balk', R.haal.balk)), vraag: balk, van: 'h-balk' }] : null,
+        acties: plan ? [Q.open(R)[0] !== p && { tekst: 'Hier eerst beginnen', doe: () => doe.voorrang(p) }, p.begonnen == null && !(p.soort === 'weide' && R.nu > 0) && { tekst: 'Toch niet', doe: () => doe.schrap(p) }].filter(Boolean) : [] }); }
+    /* eten zoeken: één werk, en je kiest wat ze zoeken */
+    { const V = VERZAMEL[R.wijze], n = R.eters, k = Q.opbrengst(R); zet({ k: 'eten', naam: n ? V.naam : 'Eten zoeken', groep: 'Halen', plek: kant(R, etenPlek(R), 15), aantal: n, max: Math.max(n, V.vol), beeld: T('eten'), zin: `${V.zin} We hebben ${(Math.round(R.eten * 2) / 2).toString().replace('.', ',')} planken eten. Elk seizoen eten we er één op.`, tekst: n ? `Dat geeft ${planken(k)}` : 'Niemand zoekt eten', fout: plan && !n && R.eten < 2,
+      keuzes: plan ? verzamelNu(R).map(w => ({ naam: VERZAMEL[w].naam, aan: w === R.wijze, doe: () => doe.eten(0, w) })) : [] }); }
+    for (const [i, [k, H]] of Object.entries(Q.HOUT).entries()) { const n = R.haal[k], q = Q.houtSchatting(R, k, n), er = Q.ligt(R, k), s = R.extra.find(b => b.id === 'stapel-' + k), laag = k === 'brand' && R.hout + (n ? q : 0) < Q.brandt(R, R.sz);
+      zet({ k: 'h-' + k, naam: H.naam, groep: 'Halen', plek: s ? [s.x, s.z, 2.5] : kant(R, Q.houtbron(R, k), 13, (i - 1.5) * 4.5), aantal: n, max: 4, beeld: T(HOUTB[k]), zin: `${H.voor} ${k === 'brand' ? R.hout <= 0 ? 'Er is geen brandhout meer.' : `Het vuur heeft genoeg voor ${seizoenen(R.hout)}.` : er ? `Er liggen er ${Math.round(er)}.` : 'Er liggen er geen.'}`, tekst: n ? k === 'brand' ? `Ongeveer ${seizoenen(q)} erbij` : `Ongeveer ${Math.round(q)} erbij` : laag ? 'Te weinig voor dit seizoen' : k !== 'balk' && kort[k] ? 'De bouwers halen ze zelf' : er && k !== 'brand' ? `Er liggen er ${Math.round(er)}` : '', fout: plan && laag, nodig: k === 'balk' && kort.balk ? `nog ${kort.balk} nodig` : '' }); }
+    if (plan) { zet({ k: 'verkenners', naam: 'Verkenners', groep: 'Halen', plek: [R.kamp.x - 5, R.kamp.z + 7, 2.5], aantal: 2, max: 2, vast: true, beeld: T('verkennen'), zin: 'Ze zoeken eten, bouwmateriaal en een plek voor het dorp.', tekst: R.tochtDoel ? 'Ze gaan waar jij koos' : 'Ze kiezen zelf waarheen', acties: [{ tekst: R.tochtDoel ? 'Kies een andere plek' : 'Kies waarheen', groot: true, doe: () => doe.plaats('verkenners') }] });
+      /* wat er nog bij kan: enkel in de lijst, want er is nog geen plek gekozen */
+      const eerst = R.nu === 0 && !R.plannen.some(p => p.soort === 'weide');
+      for (const [k, S] of Object.entries(SOORTEN)) { if (!Q.kanSoort(R, k)) continue; const n = R.plannen.filter(p => p.soort === k && !p.vernield).length; if (S.max <= n) continue; const b = BEELD[k] && T(BEELD[k]);
+        if (S.op) { const w = Math.max(1, Math.round(Q.raming(R, Q.maakPlan(R, k)).handen)); zet({ k: 'n-' + k, naam: S.naam, groep: 'Beter maken', plek: null, aantal: 0, max: 0, vast: true, zin: S.nut, beeld: b, tekst: `Werk voor ${mensen(w)}`, acties: [{ tekst: 'Doen', groot: true, doe: () => doe.beter(k) }] }); }
+        else zet({ k: 'n-' + k, naam: S.naam, groep: 'Bouwen', plek: eerst && k === 'weide' ? [R.vuur.x, R.vuur.z, 3] : null, aantal: 0, max: 0, vast: true, zin: S.uitleg, beeld: b, tekst: n ? `Er ${n > 1 ? 'zijn' : 'is'} er al ${n}` : '', roep: eerst && k === 'weide' ? 'Hier beginnen we mee' : '', acties: [{ tekst: S.gebaar === 'direct' ? 'Doen' : 'Kies een plek', groot: true, doe: () => doe.plaats(k) }] }); } }
+    const O = ['Gekozen', 'Bouwen', 'Beter maken', 'Halen']; W.sort((a, b) => O.indexOf(a.groep) - O.indexOf(b.groep));
+    const post = R.handen.posten.filter(p => DAGELIJKS[p.tekst]);
+    return { fase: plan ? 'plan' : 'loopt', vrij: Math.max(0, Q.ploegVrij(R)), handen: 12, vast: post.length ? `Elke dag nodig: ${post.map(p => `${p.n} om ${DAGELIJKS[p.tekst]}`).join(', ')}.` : '', buurten: [{ k: 'kamp', naam: 'Het kamp', plek: [R.kamp.x, R.kamp.z, 3], r: 40 }], werken: W };
+  }
+  function zet(k, n) { const R = haal(); if (k === 'eten') return doe.eten(n - R.eters); if (k.startsWith('h-')) return doe.hout(k.slice(2), n - R.haal[k.slice(2)]); const p = R.plannen.find(p => 'p' + p.id === k); if (p) doe.ploeg(p, n - (p.ploeg || 0)); }
+  const wb = maakWerkbord({ lees, zet, host: document.body,
+    scherm: ([x, z, h]) => { const s = beeld.scherm(x, Math.max(0, hoogte(x, z)) + h, z); return { x: s.x, y: s.y, voor: s.voor, ver: s.d }; },
+    vlieg: (p, r) => { if (p) beeld.naar(p[0], p[1], klem(r, 16, 60)); }, ruimte: px => { hoog = px; doe.ruimte(); } });
+  document.body.classList.add('bord'); voet.classList.add('wb-begin'); wb.voet.append(voet);
+  let was = '', stand = ''; const A = {
+    ververs() { wb.ververs(); const f = wb.toestand.fase; if (f !== was) { was = f; document.body.classList.toggle('bordloopt', f === 'loopt'); if (f === 'plan') wb.lijst(innerWidth >= 1000 && innerHeight >= 560); else wb.sluit(); if (f === 'loopt') wb.lijst(false); } },
+    /* bij een andere fase meteen opnieuw; wie meeloopt met iemand of dicht kijkt, ziet geen bordjes */
+    stap(vordering) { const R = haal(), nu = R.fase + !!R.zoek + R.nu; if (nu !== stand) { stand = nu; A.ververs(); } document.body.classList.toggle('bordstil', R.fase === 'uitvoeren' && (!!beeld.K.volg || beeld.K.afst < 20)); if (vordering) wb.vordering(); wb.stap(); }, open: k => wb.open(k, true), sluit: () => { wb.sluit(); }, lijst: () => wb.lijst(true), get hoog() { return hoog; }, wb,
+  }; return A;
+}

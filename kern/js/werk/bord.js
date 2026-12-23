@@ -15,12 +15,14 @@
      vrij, handen: mensen zonder werk, mensen die kunnen werken
      vast: 'Twee mensen zorgen voor ...'   wat vanzelf loopt, één zin (mag leeg)
      buurten: [{ k, naam, plek, r }]       r = camera-afstand om de buurt te bekijken
-     werken: [{ k, naam, buurt, groep, plek, r, aantal, max, stap, janee, zin, beeld, film, tekst, fout, nodig, roep, stof, deel }]
+     werken: [{ k, naam, buurt, groep, plek, r, aantal, max, stap, janee, zin, beeld, film, tekst, fout, nodig, roep, stof, deel, vast, keuzes, acties }]
    }
    stap  = per hoeveel mensen je kiest (1 in een kamp, bv. 4 in een dorp)      janee = geen aantal te kiezen: het gebeurt (met max mensen) of niet
    tekst = wat dit aantal oplevert     fout = dit loopt zo mis     nodig = kort woord op het bordje als ander werk hierop wacht     roep = waarom dit werk nu aandacht vraagt
    beeld = adres van een beeld, film = het is een strook van acht momenten naast elkaar
-   stof  = [{ naam, heeft, komt, vraag, van }]   van = sleutel van het werk dat het levert       deel = 0..1 vordering tijdens het seizoen */
+   stof  = [{ naam, heeft, komt, vraag, van }]   van = sleutel van het werk dat het levert       deel = 0..1 vordering tijdens het seizoen
+   mag ook: plek null = enkel in de lijst, geen bordje     vast = het aantal ligt vast of is er niet, dus geen min en plus
+   keuzes = [{ naam, aan, doe }] naast elkaar op de kaart, bv. wat ze zoeken     acties = [{ tekst, doe, groot }] knoppen onderaan de kaart */
 const maak = (html, doe) => { const t = document.createElement('template'); t.innerHTML = html.trim(); const e = t.content.firstChild; if (doe) e.addEventListener('click', doe); return e; };
 const veilig = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const POP = '<svg viewBox="0 0 12 22" aria-hidden="true"><path d="M6 1a3.100 3.100 0 1 1 0 6.200A3.100 3.100 0 0 1 6 1zM1.500 21V12.500a4.500 4.500 0 0 1 9 0V21z"/></svg>';
@@ -35,7 +37,7 @@ export function maakWerkbord({ lees, zet, scherm, vlieg, ruimte, host = document
   const smal = () => innerWidth < 760 || innerHeight < 480, vind = k => T.werken.find(w => w.k === k);
 
   /* ---------- wat mag? ---------- */
-  const mag = (w, n) => n >= 0 && n <= w.max && n !== w.aantal && n - w.aantal <= T.vrij && (T.fase === 'plan' || (T.fase === 'loopt' && w.aantal > 0 && n > 0 && !w.janee));
+  const mag = (w, n) => !w.vast && n >= 0 && n <= w.max && n !== w.aantal && n - w.aantal <= T.vrij && (T.fase === 'plan' || (T.fase === 'loopt' && w.aantal > 0 && n > 0 && !w.janee));
   const doe = (w, n) => { if (mag(w, n)) zet(w.k, n); };
   /* de knoppen: min, aantal, plus; of één knop als er niets te tellen valt */
   function keuze(w, groot) { const r = maak(`<div class="wb-keuze ${groot ? 'groot' : ''}"></div>`);
@@ -43,16 +45,19 @@ export function maakWerkbord({ lees, zet, scherm, vlieg, ruimte, host = document
     const min = maak(`<button aria-label="${veilig(w.naam)}: minder">−</button>`, () => doe(w, w.aantal - w.stap)), plus = maak(`<button aria-label="${veilig(w.naam)}: meer">+</button>`, () => doe(w, w.aantal + w.stap)); min.disabled = !mag(w, w.aantal - w.stap); plus.disabled = !mag(w, w.aantal + w.stap); r.append(min, maak(`<b>${w.aantal}</b>`), plus); return r; }
   const beeld = w => w.beeld ? `<i class="wb-beeld ${w.film ? 'film' : ''}" style="background-image:url(${w.beeld})"></i>` : '';
 
+  const kiesrij = w => { const u = maak('<div class="wb-kies"></div>'); for (const q of w.keuzes) u.append(maak(`<button aria-pressed="${!!q.aan}">${veilig(q.naam)}</button>`, q.doe)); return u; };
+
   /* ---------- de kaart van één werk ---------- */
   function tekenKaart() { const w = open && vind(open); kaart.hidden = !w; if (!w) return;
     const tekort = w.stof?.filter(s => s.vraag > s.heeft + s.komt) ?? [], vol = w.max - w.aantal > 0 && T.vrij < (w.janee ? w.max - w.aantal : w.stap);
-    kaart.replaceChildren(maak(`<header>${beeld(w)}<h2>${veilig(w.naam)}</h2></header>`), maak(`<p>${veilig(w.zin)}</p>`), keuze(w, true), maak(`<p class="wb-uit ${w.fout ? 'fout' : ''}">${veilig(w.tekst) || '&nbsp;'}</p>`));
+    kaart.replaceChildren(maak(`<header>${beeld(w)}<h2>${veilig(w.naam)}</h2></header>`), maak(`<p>${veilig(w.zin)}</p>`), ...(w.keuzes?.length > 1 ? [kiesrij(w)] : []), ...(w.vast ? [] : [keuze(w, true)]), maak(`<p class="wb-uit ${w.fout ? 'fout' : ''}">${veilig(w.tekst) || '&nbsp;'}</p>`));
     if (tekort.length && T.fase === 'plan') { const u = maak('<div class="wb-tekort"></div>'); for (const s of tekort) { const m = s.vraag - s.heeft - s.komt; u.append(maak(`<button>${veilig(s.naam)}: nog ${m} te weinig<span aria-hidden="true">›</span></button>`, () => toon(s.van))); } kaart.append(u); }
-    if (vol) kaart.append(maak(`<p class="wb-vol">${T.vrij ? `Er ${T.vrij === 1 ? 'is' : 'zijn'} maar ${mensen(T.vrij)} vrij.` : 'Niemand is nog vrij. Haal eerst ergens iemand weg.'}</p>`));
+    if (vol && !w.vast) kaart.append(maak(`<p class="wb-vol">${T.vrij ? `Er ${T.vrij === 1 ? 'is' : 'zijn'} maar ${mensen(T.vrij)} vrij.` : 'Niemand is nog vrij. Haal eerst ergens iemand weg.'}</p>`));
+    if (w.acties?.length) { const u = maak('<div class="wb-acties"></div>'); for (const a of w.acties) u.append(maak(`<button class="${a.groot ? 'groot' : ''}">${veilig(a.tekst)}</button>`, a.doe)); kaart.append(u); }
     kaart.firstChild.append(maak('<button class="wb-dicht" aria-label="Sluiten">×</button>', () => sluit())); }
 
   /* ---------- de werklijst ---------- */
-  function rij(w, metReden) { const r = maak(`<li class="${w.aantal ? 'bezet' : ''} ${open === w.k ? 'open' : ''}"></li>`); r.append(maak(`<button class="wb-naar">${beeld(w)}<span><b>${veilig(w.naam)}</b><small class="${w.fout || metReden ? 'fout' : ''}">${veilig(metReden ? w.roep || w.nodig || w.tekst : w.tekst)}</small></span></button>`, () => toon(w.k)), keuze(w)); return r; }
+  function rij(w, metReden) { const r = maak(`<li class="${w.aantal ? 'bezet' : ''} ${open === w.k ? 'open' : ''}"></li>`); r.append(maak(`<button class="wb-naar">${beeld(w)}<span><b>${veilig(w.naam)}</b><small class="${w.fout || metReden ? 'fout' : ''}">${veilig(metReden ? w.roep || w.nodig || w.tekst : w.tekst)}</small></span></button>`, () => toon(w.k))); if (!w.vast) r.append(keuze(w)); return r; }
   function tekenLijst() { const roept = T.fase !== 'plan' ? [] : T.werken.filter(w => w.fout || w.nodig || w.roep); knop.innerHTML = `Werklijst${roept.length ? `<em>${roept.length}</em>` : ''}`; knop.setAttribute('aria-expanded', lijstAan); rol.hidden = !lijstAan; if (!lijstAan) return; const y = rol.scrollTop; rol.replaceChildren();
     const L = T.fase === 'loopt' ? T.werken.filter(w => w.aantal) : T.werken, stuk = (titel, W, o = {}) => { if (!W.length) return; const u = maak('<ul></ul>'); W.forEach(w => u.append(rij(w, o.reden))); rol.append(maak(`<h3>${veilig(titel)}</h3>`), u); };
     if (T.buurten.length > 1) { if (T.fase === 'plan') stuk('Vraagt aandacht', roept, { reden: true });
@@ -61,15 +66,15 @@ export function maakWerkbord({ lees, zet, scherm, vlieg, ruimte, host = document
     if (T.vast) rol.append(maak(`<p>${veilig(T.vast)}</p>`)); rol.scrollTop = y; }
 
   /* ---------- de bordjes ---------- */
-  function tekenBorden() { const zie = T.fase === 'niets' ? [] : T.werken.filter(w => T.fase === 'plan' || w.aantal), er = new Set(zie.map(w => w.k)); for (const k in B) if (!er.has(k)) { B[k].remove(); delete B[k]; }
+  function tekenBorden() { const zie = T.fase === 'niets' ? [] : T.werken.filter(w => w.plek && (T.fase === 'plan' || w.aantal)), er = new Set(zie.map(w => w.k)); for (const k in B) if (!er.has(k)) { B[k].remove(); delete B[k]; }
     for (const w of zie) { const e = B[w.k] ??= laag.appendChild(maak(`<div class="wb-bord"><button data-werk="${veilig(w.k)}"></button></div>`)), p = e.firstChild; p.onclick ??= () => toon(w.k, true); e.className = `wb-bord ${w.aantal ? 'bezet' : ''} ${w.fout ? 'fout' : ''} ${open === w.k ? 'open' : ''}`; p.setAttribute('aria-label', `${w.naam}, ${w.aantal ? mensen(w.aantal) : 'niemand'}`);
-      p.innerHTML = `${beeld(w)}<span><b>${veilig(w.naam)}</b>${w.aantal ? T.fase === 'loopt' ? `<u><i data-deel="${veilig(w.k)}"></i></u>` : w.janee ? `<small class="ja">${mensen(w.aantal)}</small>` : poppen(w) : w.nodig ? `<small class="nodig">${veilig(w.nodig)}</small>` : ''}</span>`; e.maat = null; }
+      p.innerHTML = `${beeld(w)}<span><b>${veilig(w.naam)}</b>${w.aantal ? T.fase === 'loopt' ? `<u><i data-deel="${veilig(w.k)}"></i></u>` : w.janee ? `<small class="ja">${mensen(w.aantal)}</small>` : poppen(w) : w.nodig || w.roep ? `<small class="nodig">${veilig(w.nodig || w.roep)}</small>` : ''}</span>`; e.maat = null; }
     for (const b of T.buurten) { if (T.fase === 'niets') { H[b.k]?.remove(); delete H[b.k]; continue; } const W = zie.filter(w => w.buurt === b.k), n = W.reduce((s, w) => s + w.aantal, 0), e = H[b.k] ??= laag.appendChild(maak('<div class="wb-bord wb-buurt"><button></button></div>')), roept = W.filter(w => w.fout || w.nodig || w.roep).length; e.firstChild.onclick ??= () => { buurtOpen = b.k; open = null; vlieg(b.plek, b.r); teken(); }; e.firstChild.innerHTML = `<span><b>${veilig(b.naam)}</b><small>${n ? mensen(n) + ' aan het werk' : 'niemand aan het werk'}</small></span>${roept && T.fase === 'plan' ? `<em>${roept}</em>` : ''}`; e.maat = null; } }
   function tekenVrij() { voet.hidden = T.fase === 'niets'; const e = T.werken[0]?.stap ?? 1, n = Math.ceil(T.vrij / e); vrij.innerHTML = `<b>${T.vrij} vrij</b>${n && e > 1 ? `<small>${n === 1 ? '1 ploeg' : n + ' ploegen'} van ${e}</small>` : n && n <= 14 ? `<span class="wb-pop">${`<i class="vol">${POP}</i>`.repeat(n)}</span>` : ''}`; vrij.classList.toggle('op', !T.vrij); }
   function teken() { if (T.fase === 'niets') { open = null; lijstAan = false; } if (open && !(vind(open) && (T.fase === 'plan' || vind(open).aantal))) open = null; tekenBorden(); tekenKaart(); tekenLijst(); tekenVrij(); host.classList.toggle('wb-lijstaan', lijstAan); host.classList.toggle('wb-kaartaan', !!open); const px = open && innerWidth < 760 ? kaart.offsetHeight : 0; if (px !== bedekt) { bedekt = px; ruimte?.(px); } }
 
   /* naar een werk: vanuit de lijst vliegt de camera erheen, op een bordje tikken laat de camera staan */
-  function toon(k, hier) { const w = vind(k); if (!w) return; if (hier && open === k) return sluit(); open = k; if (T.buurten.length > 1) buurtOpen = w.buurt; if (!hier) { vlieg(w.plek, w.r ?? 22); if (smal()) lijstAan = false; } else if (smal() && lijstAan) lijstAan = false; teken(); }
+  function toon(k, hier) { const w = vind(k); if (!w) return; if (hier && open === k) return sluit(); open = k; if (T.buurten.length > 1) buurtOpen = w.buurt; if (!hier) { if (w.plek) vlieg(w.plek, w.r ?? 22); if (smal()) lijstAan = false; } else if (smal() && lijstAan) lijstAan = false; teken(); }
   function sluit() { open = null; teken(); }
   function lijst(aan) { lijstAan = aan; if (aan && smal()) open = null; teken(); }
   addEventListener('keydown', e => { if (e.key === 'Escape') open ? sluit() : lijst(false); });

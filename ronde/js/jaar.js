@@ -208,7 +208,7 @@ export function plan(R, soort, vorm, gewas = { moes: 'gierst', akker: 'gerst' }[
   const fout = plekFout(soort, vorm, R); if (fout || SOORTEN[soort].op && !kanSoort(R, soort)) return { fout: fout || 'Dat kan nu niet.' };
   const p = maakPlan(R, soort, vorm, gewas); R.volgnr++; p.later = R.fase !== 'plannen'; R.plannen = R.plannen.filter(q => !(q.vernield && !isLijn(p) && SOORTEN[soort].gebaar !== 'direct' && (Math.hypot(q.vorm.x - p.vorm.x, q.vorm.z - p.vorm.z) < 4 || (q.vorm.b && overlap(q, p))))); R.plannen.push(p); if (R.fase === 'plannen') ploegen(R); if ((soort === 'akker' || soort === 'moes') && R.fase === 'plannen') { voorrang(R, p.id); if (!p.ploeg && maakVrij(R)) p.ploeg = 1; } return { plan: p }; // zaaien kan enkel nu, dus daar gaat altijd iemand heen
 }
-export function schrap(R, id) { const p = R.plannen.find(q => q.id === id); if (!p || p.begonnen != null) return false; for (const w of R.wie) if (w.taak?.p === p) { w.taak = null; w.last = null; } R.plannen.splice(R.plannen.indexOf(p), 1); return true; }
+export function schrap(R, id) { const p = R.plannen.find(q => q.id === id); if (!p || p.begonnen != null || p.soort === 'weide' && R.nu > 0) return false; for (const w of R.wie) if (w.taak?.p === p) { w.taak = null; w.last = null; } R.plannen.splice(R.plannen.indexOf(p), 1); return true; }
 export function voorrang(R, id) { const i = R.plannen.findIndex(q => q.id === id); if (i > 0) R.plannen.unshift(...R.plannen.splice(i, 1)); }
 export function weggehaald(R) { // planten die moeten wijken
   const s = new Set(R.gekapt), vl = R.plannen.filter(p => !isLijn(p)), ln = R.plannen.filter(isLijn).flatMap(p => langs(p.vorm.punten, 1.2));

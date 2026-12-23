@@ -92,3 +92,6 @@ export const PLEKZIN = {
   dal: { water: ['', '', 'De beek loopt door het dal.'], wind: ['', 'De heuvel houdt een deel van de wind tegen.'], grond: ['', '', 'De grond is heel goed.'], koelte: ['', '', 'In het dal blijft het koel.'], plaats: ['', '', 'Er is plaats voor veel huizen.'], zee: ['De zee is ver.'], droog: ['In de winter overstroomt de beek.'] },
   rug: { water: ['Er is geen water.'], wind: ['', '', 'De oude muren houden de wind tegen.'], grond: ['Er is veel rots. Er groeit weinig.'], koelte: ['', 'Er is geen schaduw, maar wel wind.'], plaats: ['', 'Er is plaats voor ongeveer tien huizen.'], zee: ['Je ziet de zee, maar je kan er niet naartoe.'], droog: ['', '', 'Het regenwater loopt vanzelf weg.'] },
 };
+// Hoeveelheden in gewone woorden: seizoenen brandhout, planken eten.
+export const seizoenen = n => n <= 0 ? 'niets meer' : n < .75 ? 'een half seizoen' : n < 1.25 ? 'een seizoen' : n < 1.75 ? 'anderhalf seizoen' : `${Math.round(n)} seizoenen`;
+export const planken = n => n < .13 ? 'bijna niets' : n < .38 ? 'een kwart plank' : n < .63 ? 'een halve plank' : n < .88 ? 'driekwart plank' : n < 1.13 ? 'een volle plank' : n < 1.4 ? 'ruim een plank' : n < 1.75 ? 'anderhalve plank' : 'bijna twee planken';
