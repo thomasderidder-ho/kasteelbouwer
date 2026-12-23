@@ -70,6 +70,6 @@ function hulpStap(R) {
   for (let n = 0; n < 30; n++) { const a = R.r() * 6.28, d = 12 + R.r() * 14, x = R.kamp.x + Math.sin(a) * d, z = R.kamp.z + Math.cos(a) * d; if (hoogte(x, z) < .8 || !R.gezien(x, z) || inBeek(x, z) || R.plannen.some(p => !isLijn(p) && erin(p, x, z, 4)) || Math.abs(hoogte(x + 2, z) - hoogte(x - 2, z)) > 1.2) continue; R.hulp = { nu: R.nu, x, z, klaar: null, stuk: Array.from({ length: 5 }, (_, i) => [+(x + Math.sin(i * 1.26 + a) * (1.3 + i % 2 * 1.2)).toFixed(2), +(z + Math.cos(i * 1.26 + a) * (1.2 + i % 2)).toFixed(2), 0]) }; return; }
 }
 export function raap(R, i) { // geeft true als alles opgeraapt is
-  const H = R.hulp, W = HULP[R.nu]; if (!H || H.klaar || H.stuk[i][2]) return false; H.stuk[i][2] = 1; if (H.stuk.some(s => !s[2])) return false; H.klaar = 'samen'; if (W.eten) bij(R, W.eten, .12); if (W.vuur) R.hout = klem(R.hout + W.vuur, 0, 2);
-  if (W.hout) { const p = R.plannen.find(p => p.klaar == null && !p.vernield && p.delen.some((d, j) => d.mat === 'hout' && !p.gezet[j])); if (p) p.voorraad.hout = (p.voorraad.hout || 0) + W.hout; } return true;
+  const H = R.hulp, W = HULP[R.nu]; if (!H || H.klaar || H.stuk[i][2]) return false; H.stuk[i][2] = 1; if (H.stuk.some(s => !s[2])) return false; H.klaar = 'samen'; if (W.eten) bij(R, W.eten, .12); if (W.vuur) R.hout = klem(R.hout + W.vuur, 0, 6);
+  if (W.hout) { const p = R.plannen.find(p => p.klaar == null && !p.vernield && p.delen.some((d, j) => d.mat === 'knot' && !p.gezet[j])); if (p) p.voorraad.knot = (p.voorraad.knot || 0) + W.hout; } return true;
 }
