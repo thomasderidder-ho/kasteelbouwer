@@ -81,7 +81,7 @@ export function plekFout(soort, vorm, R) {
     const h = pt.map(q => hoogte(...q)), val = Math.max(...h) - Math.min(...h), [a, b] = maat(p);
     if (S.gebaar === 'gebouw' && val > 1.7) return 'Te steil.'; if (S.gebaar === 'vlak' && val > Math.max(a, b) * .24) return 'Te steil.';
     if (soort !== 'schaduw' && Math.hypot(vorm.x - K.x, vorm.z - K.z) < 1.4 + Math.min(a, b) / 2) return 'Hier staat de oude boom.';
-    if (soort !== 'weide' && buren(R).some(q => (q.id !== R.valboom?.id || !R.omgevallen) && Math.hypot(vorm.x - q.x, vorm.z - q.z) < 2.4 + Math.min(a, b) / 2)) return 'Te dicht bij een boom. Er kan een tak op vallen.'; if (R.stapel && Math.hypot(vorm.x - R.stapel.x, vorm.z - R.stapel.z) < 2 + Math.min(a, b) / 2) return 'Hier komt het brandhout.';
+    if (soort !== 'weide' && buren(R).some(q => (q.id !== R.valboom?.id || !R.omgevallen) && Math.hypot(vorm.x - q.x, vorm.z - q.z) < 2.4 + Math.min(a, b) / 2)) return 'Te dicht bij een boom. Er kan een tak op vallen.'; if (R.stapel && Math.hypot(vorm.x - R.stapel.x, vorm.z - R.stapel.z) < 2 + Math.min(a, b) / 2) return 'Hier komt het brandhout.'; const hs = R.extra?.find(b => b.id === 'stapel'); if (hs && Math.hypot(vorm.x - hs.x, vorm.z - hs.z) < 1.6 + Math.min(a, b) / 2) return 'Hier ligt de houtstapel.';
     if (soort !== 'schaduw' && Math.hypot(vorm.x - R.vuur.x, vorm.z - R.vuur.z) < 1.6 + Math.min(a, b) / 2) return 'Te dicht bij het vuur.';
   }
   for (const q of telt(R)) {

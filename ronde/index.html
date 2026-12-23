@@ -15,8 +15,7 @@
   <svg id="ring" viewBox="-50 -50 100 100" aria-hidden="true"></svg>
   <div><h1 id="seizoen"></h1><p id="maand"></p></div>
 </header>
-<div id="wensen" aria-live="polite"></div>
-<ul id="werven"></ul>
+<div id="links"><div id="feed" aria-live="polite"></div><ul id="werven"></ul></div>
 
 <nav id="knoppen">
   <button id="bKamp"><svg viewBox="0 0 24 24"><path d="M12 21v-7M12 14c-5 0-7-2.500-7-5s3-5 7-5 7 2.500 7 5-2 5-7 5zM8 21h8"/></svg><span>Kamp</span></button>
@@ -27,7 +26,6 @@
   <button id="bHulp"><svg viewBox="0 0 24 24"><path d="M9 9a3 3 0 1 1 4.500 2.600c-1 .600-1.500 1.200-1.500 2.400M12 17.500v.100M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0"/></svg><span>Uitleg</span></button>
 </nav>
 <button id="volg" hidden>Verder volgen</button>
-<button id="mee" hidden></button>
 <button id="verderop" class="groot" hidden>Verder</button>
 <div id="zegt" hidden><p id="zegtT"></p><button id="vraag" hidden>Wat stel je voor?</button></div>
 
@@ -35,7 +33,7 @@
 <section id="raad" hidden></section>
 <section id="eten" hidden><div class="keuzes" id="etenK"></div><p id="etenZ" class="klein"></p><div id="etenRij"><button id="etenMin" aria-label="Eén minder">−</button><b id="etenN"></b><button id="etenPlus" aria-label="Eén meer">+</button></div><p id="etenT"></p><div class="rij"><button id="etenKlaar" class="groot">Goed</button></div></section>
 <section id="plan" hidden>
-  <p id="tip"></p>
+  <div id="tiprij"><p id="tip"></p><button id="terug">Terug</button></div>
   <div id="soorten"></div>
   <div id="voet"><div id="handen"><div id="pegs"></div><p id="handtekst"></p></div><button id="begin" class="groot"></button></div>
 </section>

@@ -5,6 +5,7 @@ Speelbare proef van het eerste jaar, van de landing tot de raad. Alles is bewust
 - `js/jaar.js`: regels van het jaar (seizoenen, handen, eten, water, storm, raad). Zonder beeld of scherm, dus te draaien in node.
 - `js/eten.js`: gewassen en wat er per seizoen te verzamelen is, met de groeiplaatsen.
 - `js/kamp.js`: wat je kan bouwen en uit welke delen het bestaat. `js/vinden.js` en `js/vondsten.js`: wat verkenners en spelers ontdekken.
+- `js/taken.js` en `beeld/`: de taakkaarten, met per taak een strook van acht momenten uit het kampmodel. `js/feed.js`: de ene plek voor keuzes, waarschuwingen en nieuws. `js/speuren.js`: kinderen en honden op stap.
 - `js/woorden.js`: wat bewoners zeggen (zorg, verslag, waarschuwing, tips).
 - `js/tijd.js`: meet de speeltijd per stap en bewaart die.
 - `js/beeld.js`, `js/scherm.js`, `js/geluid.js`: maquette, knoppen, klank. `js/land.js`, `js/wegen.js`: terrein en looproutes.
