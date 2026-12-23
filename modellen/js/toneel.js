@@ -36,7 +36,7 @@ function zoekPlek(soort, schuin) {
     const c = Math.cos(hoek), s = Math.sin(hoek), vorm = S.gebaar === 'lijn' ? { punten: [-1, -.33, .33, 1].map(k => [x + c * k * 3.6 + s * k * k * .7, z - s * k * 3.6 + c * k * k * .7]) } : { x, z, hoek, ...VORM[soort] };
     if (plekFout(soort, vorm, R)) continue;
     const [a, b] = S.gebaar === 'lijn' ? [7, 1] : maat({ soort, vorm }), H = [[1, 1], [1, -1], [-1, -1], [-1, 1]].map(([i, j]) => hoogte(...wereld({ x, z, hoek }, i * a / 2, j * b / 2))), val = Math.max(...H) - Math.min(...H);
-    const boom = Math.min(...[R.kamp, ...BUREN.filter(b => b.bij === 'eik')].map(q => Math.hypot(q.x - x, q.z - z))), punt = (schuin ? val * 8 : -val * 8) + Math.min(boom, 9) * .25 - Math.max(0, d - 20) * .08;
+    const boom = Math.min(...[R.kamp, ...BUREN.filter(b => b.bij === 'eik')].map(q => Math.hypot(q.x - x, q.z - z))), punt = (schuin ? (S.gebaar === 'lijn' && val > 1.8 ? -val : val) * 8 : -val * 8) + Math.min(boom, 9) * .25 - Math.max(0, d - 20) * .08;
     if (!best || punt > best.punt) best = { punt, vorm, val };
   }
   [R.plannen, R.extra] = oud; bewaard.set(sl, best); return best;
