@@ -49,7 +49,7 @@ export function hoogte(x, z) {
   const zee = -1.2 - 11 * glad(0, 55, -K) - 3 * glad(0, 6, -K); const br = mix(30, 4, C), t = glad(-1, br, K); return K < -1 ? zee : mix(zee, h, C > .5 ? Math.pow(t, .7) : t);
 }
 export function reken() { const H = new Float32Array(N * N), vak = new Uint8Array(N * N * 4); for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const k = j * N + i, x = i - HALF, z = j - HALF, h = H[k] = Math.round(hoogte(x, z) * 200) / 200;
-    const r = langs(RIVIER, x, z), kl = langs(KLOOF, x, z), nat = klem(Math.max(1 - (r.d - r.v[1]) / 26, .7 * (1 - kl.d / 14), glad(6, 1.5, h) * .5)), pad = WILD ? 0 : Math.max(glad(2.3, 1.2, langs(PAD, x, z).d), glad(2.8, 1.9, langs(DORP.as, x, z).d), glad(8, 6.8, Math.hypot(x - DORP.plein[0], (z - DORP.plein[1]) * 1.2)));
+    const r = langs(RIVIER, x, z), kl = langs(KLOOF, x, z), nat = klem(Math.max(1 - (r.d - r.v[1]) / 26, .7 * (1 - kl.d / 14), glad(6, 1.5, h) * .5)), pad = WILD ? 0 : Math.max(CORSICA ? glad(1.9, 1, langs(PAD.slice(35), x, z).d) : glad(2.3, 1.2, langs(PAD, x, z).d), glad(2.8, 1.9, langs(DORP.as, x, z).d), glad(8, 6.8, Math.hypot(x - DORP.plein[0], (z - DORP.plein[1]) * 1.2)));
     vak.set([nat * 255, akkerZone(x, z) * (1 - dorpZone(x, z)) * 255, pad * 255, dorpZone(x, z) * 255], k * 4); } return { H, vak }; }
 export function maakLand({ H, vak }) {
   const nor = new Uint8Array(N * N * 4);
