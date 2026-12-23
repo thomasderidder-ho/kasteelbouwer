@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { h2, langs, glad } from '../land.js';
 import { U, WOLK } from '../stof.js';
 import { maakPot } from './hout.js';
-import { kamp, HART, VUUR, BRON, BOOM, WEI, ROTS, BLOK } from './plan.js';
+import { kamp, HART, VUUR, BRON, BOOM, VALB, BUREN, WEI, ROTS, BLOK } from './plan.js';
 import { sporen, VAK } from './sporen.js';
 import { maakKuil, maakScherm, FASE } from './jaar.js';
 import { maakHutten } from './hutten.js';
@@ -17,7 +17,7 @@ export async function maakKamp(land, S) {
   const D = await uitpak(), g = land.raster.grof, pot = maakPot(), potZ = maakPot(), P = [], UVs = [], A = [], ixZ = [], ixD = { 9: [], 3: [], 2: [] }, merk = [['', 0]], zeilen = {}; let lees = 0; pot.merk = n => merk.push([n, pot.aantal()]);
   const plan = kamp(land, g, pot, d => { const n0 = P.length / 3, nw = d.nu + 1; zeilen[d.naam] = { n0, nu: d.nu, nv: d.nv, pins: d.pins }; const I = d.soort > 6 && !d.naam.startsWith('bed') ? ixZ : ixD[VERTREK.doek[merk.at(-1)[0]] || 9]; for (let j = 0; j <= d.nv; j++) for (let i = 0; i <= d.nu; i++) { const x = HART[0] + D[lees++] / 200, h = D[lees++] / 200, z = HART[1] + D[lees++] / 200; P.push(x, g(x, z) + h, z); const s = i / d.nu, t = j / d.nv; UVs.push(s * d.maat[0], t * d.maat[1]); let v = 9; for (const [a, b] of d.pins) v = Math.min(v, Math.hypot((a - s) * d.maat[0], (b - t) * d.maat[1])); A.push(d.soort, d.pins.length ? glad(.1, 1.7, v) * glad(.12, .7, h) * (d.soort === 7 ? .055 : d.soort > 9 ? .07 : .02) : 0); if (i < d.nu && j < d.nv) { const a = n0 + j * nw + i, b = a + 1, c = a + nw, e = c + 1; (i + j) % 2 ? I.push(a, c, b, b, c, e) : I.push(a, c, e, a, e, b); } }
     return (s, t) => { const k = (n0 + Math.round(t * d.nv) * nw + Math.round(s * d.nu)) * 3; return [P[k], P[k + 1], P[k + 2]]; }; }, potZ);
-  pot.merk(''); for (const [x, z, r] of BLOK) pot.steen(ROTS[0] + x, g(ROTS[0] + x, ROTS[1] + z) + r * .25, ROTS[1] + z, r, { op: .1, plat: .92, kleur: pot.sch(pot.lin('#a08a72'), .85 + .3 * h2(r * 100 | 0, 5)) }); plan.leeg.push([ROTS[0] - .4, ROTS[1], 4.2]);
+  pot.merk(''); for (const [x, z, r] of BLOK) pot.steen(ROTS[0] + x, g(ROTS[0] + x, ROTS[1] + z) + r * .25, ROTS[1] + z, r, { op: .1, plat: .92, kleur: pot.sch(pot.lin('#a08a72'), .85 + .3 * h2(r * 100 | 0, 5)) }); plan.leeg.push([ROTS[0] - .4, ROTS[1], 4.2], [...VALB, 3], ...BUREN.map(q => [q[0], q[1], 2.6]));
   merk.push(['', pot.aantal()]); const op = (d, f) => VERTREK[d][f] || 9, delen = [9, 3, 2].map(v => merk.slice(0, -1).map(([n, a], i) => [n, a, merk[i + 1][1]]).filter(([n]) => op('hout', n) === v)), telH = delen.map(L => L.reduce((s, [, a, b]) => s + b - a, 0)), ix = [...ixD[9], ...ixD[3], ...ixD[2]], telD = [9, 3, 2].map(v => ixD[v].length);
   const sp = sporen(land, plan), groep = new THREE.Group();
   const kop = `varying vec3 vW, vN2; uniform float uSneeuw; uniform sampler2D uHoogte; ${WOLK} float hoogte0(vec3 p) { return p.y - texture2D(uHoogte, (p.xz + 210.5) / 421.).r; } float sneeuwOp(float ny, float a) { return smoothstep(.42, .75, ny) * smoothstep(.45, 1., uSneeuw) * smoothstep(.25, .55, a + .1); }`;

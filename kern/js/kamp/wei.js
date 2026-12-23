@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { U } from '../stof.js';
 import { maakPot } from './hout.js';
-import { weirand, WEI, HOOP, VAL, BOOM } from './plan.js';
+import { weirand, WEI, HOOP, VAL, VALB } from './plan.js';
 export const HOOGTE = 1.02, POORT = { a: 2.45, breed: 1.9 };
 const mix = (a, b, t) => a + (b - a) * t;
 /* de ring op lengte: van poortpaal tot poortpaal */
@@ -23,7 +23,7 @@ export function maakWei(g, hout) {
   const geo = pot.klaar(), N = geo.attributes.position.count, aS = new Float32Array(N * 4), aV = new Float32Array(N * 4), pos = geo.attributes.position.array;
   stukken.forEach((s, k) => { let d = 1e9, x0 = 0, z0 = 0; const w = s.v1 - s.v0; if (s.soort !== 'staak') { x0 = pos[s.v0 * 3]; z0 = pos[s.v0 * 3 + 2]; d = 0; for (let v = s.v0; v < s.v1; v++) d = Math.max(d, Math.hypot(pos[v * 3] - x0, pos[v * 3 + 2] - z0)); } const zn = Math.sin(k * 91.7) * .5 + .5;
     /* waar de kroon terechtkomt: dwars op de valrichting gemeten; aan de rand breekt er minder */
-    const dx = s.voet[0] - BOOM[0], dz = s.voet[2] - BOOM[1], langs = dx * VAL[0] + dz * VAL[1], dwars = Math.abs(dz * VAL[0] - dx * VAL[1]), kracht = langs < 13.2 ? Math.max(0, Math.min(1, (5.1 - dwars - Math.max(0, langs - 10) * .7) / 1.1)) : 0; s.breekt = kracht; for (let v = s.v0; v < s.v1; v++) { aS[v * 4 + 2] = s.soort === 'staak' ? -1 : s.soort === 'ligger' ? -2 : Math.hypot(pos[v * 3] - x0, pos[v * 3 + 2] - z0) / d; aS[v * 4 + 3] = zn; aV.set([langs, kracht, s.voet[0], s.voet[2]], v * 4); } });
+    const dx = s.voet[0] - VALB[0], dz = s.voet[2] - VALB[1], langs = dx * VAL[0] + dz * VAL[1], dwars = Math.abs(dz * VAL[0] - dx * VAL[1]), kracht = langs < 13 && langs > .5 ? Math.max(0, Math.min(1, ((langs < 3.5 ? 1.6 + (langs - .5) * .9 : 4.9) - dwars - Math.max(0, langs - 10.2) * .6) / 1.1)) : 0; s.breekt = kracht; for (let v = s.v0; v < s.v1; v++) { aS[v * 4 + 2] = s.soort === 'staak' ? -1 : s.soort === 'ligger' ? -2 : Math.hypot(pos[v * 3] - x0, pos[v * 3 + 2] - z0) / d; aS[v * 4 + 3] = zn; aV.set([langs, kracht, s.voet[0], s.voet[2]], v * 4); } });
   geo.setAttribute('aS', new THREE.BufferAttribute(aS, 4)); geo.setAttribute('aV', new THREE.BufferAttribute(aV, 4));
   const uni = { uKlok: { value: 1e6 }, uRaak: { value: -1 }, uHoogte: U.uHoogte, uVal2: { value: new THREE.Vector2(...VAL) } };
   const GL = `attribute vec4 aS, aV; uniform float uKlok, uRaak; uniform vec2 uVal2; uniform highp sampler2D uHoogte; varying float vF;

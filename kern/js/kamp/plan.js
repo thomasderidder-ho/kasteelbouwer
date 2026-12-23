@@ -4,8 +4,9 @@
 import { h2, langs, RIVIER } from '../land.js';
 const mix = (a, b, t) => a + (b - a) * t, meng = (A, B, t) => A.map((v, i) => mix(v, B[i], t)), op = (L, t) => { const k = Math.min(L.length - 2, Math.floor(t * (L.length - 1))); return meng(L[k], L[k + 1], t * (L.length - 1) - k); };
 export const HART = [54, 101], VUUR = [59.6, 103.4];
-/* de kastanje waar het kamp rond staat: schuilplaats, stapelplaats en één hoek van het schaduwzeil. In de zomerstorm valt hij naar VAL, dwars door de geitenwei. */
-export const BOOM = [60.2, 99.2], WEI = { x: 74, z: 100.3, rx: 5.5, rz: 4.7 }, HOOP = [64.7, 102.2], VAL = (() => { const a = WEI.x - BOOM[0], b = WEI.z - BOOM[1], l = Math.hypot(a, b); return [a / l, b / l]; })();
+/* BOOM = de oude kastanje waar het kamp rond staat: schuilplaats, stapelplaats en één hoek van het schaduwzeil. Hij blijft staan, als herkenningspunt.
+   VALB = een jongere kastanje vlak naast de geitenwei (schaduw voor de geiten). Die valt in de zomerstorm naar VAL: over de omheining, weg van tenten en mensen. BUREN = twee bomen die ook blijven staan: [x, z, soort, breedte, hoogte, draai]. */
+export const BOOM = [60.2, 99.2], VALB = [67, 99.3], BUREN = [[58.3, 86.6, 'eik1', 1.05, 1.15, 2], [71.6, 90.6, 'ahorn1', 1.05, 1.1, 4]], WEI = { x: 74, z: 100.3, rx: 5.5, rz: 4.7 }, HOOP = [64.7, 102.2], VAL = (() => { const a = 6.1, b = 5.4, l = Math.hypot(a, b); return [a / l, b / l]; })();
 /* rand van de wei: een onregelmatige ring; a in radialen */
 export const weirand = (a, k = 1) => { const f = k * (1 + .07 * Math.sin(a * 2 + 1) + .05 * Math.sin(a * 3 + 2.2)); return [WEI.x + Math.cos(a) * WEI.rx * f, WEI.z + Math.sin(a) * WEI.rz * f]; };
 /* rotsblokken op 20 m van de boom, buiten zijn bereik: schuilplek bij onweer. [x, z, straal] rond ROTS; de mensen zitten aan de lijzijde (oosten) */

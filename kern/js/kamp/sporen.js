@@ -1,7 +1,7 @@
 /* Kamp: uitgelopen sporen. Iemand loopt telkens de weg die het minst moeite kost (kort, niet te steil, niet door de afdaken). Waar al gelopen is, loopt het makkelijker, dus komen
    sporen vanzelf samen en splitsen ze pas laat. Elke gang slijt de grond wat verder: gras, platgetrapt gras, kale aarde. */
 import { h2, fbm, glad, klem, langs, RIVIER } from '../land.js';
-import { HART, VUUR, BRON, BOOM, WEI, HOOP, weirand } from './plan.js';
+import { HART, VUUR, BRON, BOOM, VALB, WEI, HOOP, weirand } from './plan.js';
 export const VAK = { x: 60, z: 108, m: 120 }; const M = 1024, G = 121, X0 = VAK.x - 60, Z0 = VAK.z - 60;
 export function sporen(land, K) {
   const H = new Float32Array(G * G), W = new Float32Array(G * G), sl = new Float32Array(G * G); for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) { const x = X0 + i, z = Z0 + j; H[j * G + i] = land.op(x, z); let w = 1 + (fbm(x * .16, z * .16, 2) - .3) * .9; for (const [a, b, r] of K.vrij) if (Math.hypot(a - HART[0], b - HART[1]) > 3 && Math.hypot(a - x, b - z) < r + .5) w += 14; if (Math.hypot((x - WEI.x) / (WEI.rx + .7), (z - WEI.z) / (WEI.rz + .7)) < 1 || Math.hypot(x - BOOM[0], z - BOOM[1]) < 1.2) w += 14; if (H[j * G + i] < .35 || langs(RIVIER, x, z).d < langs(RIVIER, x, z).v[1] + .3) w += 40; W[j * G + i] = w; }
