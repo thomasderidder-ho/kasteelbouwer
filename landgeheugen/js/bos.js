@@ -48,6 +48,11 @@ export const REGEL = {
   gaard: { naam: 'Kastanjes planten', werk: 3, duurzaam: .5, groot: false, vrucht: 4, rijp: Infinity },
   kurk: { naam: 'Kurkeiken planten', werk: 2, duurzaam: 0, groot: false, vrucht: 6, rijp: Infinity },
   olijf: { naam: 'Olijven planten', werk: 3, duurzaam: 0, groot: false, vrucht: 5, rijp: Infinity } };   // daarna om de twee jaar een grote oogst
+/* VOORLOPIG: drie extra soorten die nog niet beoordeeld zijn. Zet er een op false en ze verdwijnt uit de keuzes; de rest blijft werken */
+export const EXTRA = { kurk: true, olijf: true, wilg: true };
+/* knotwilgen staan langs het water en hangen dus niet aan de kap. Een stok in natte grond wordt boom; elk jaar wordt een derde van de rij geknot. Geeft [stam, twijgen], elk van 0 tot 1 */
+export const WILG = { werk: 1, duurzaam: 0, groot: false, vrucht: 1, ronde: 3 };
+export const wilg = (sinds, nr) => { const oud = sinds < WILG.vrucht ? sinds : (sinds + nr) % WILG.ronde; return [.3 + .7 * glad(0, 6, sinds), [.22, .62, 1][Math.floor(oud)] ?? 1]; };
 const EERST = 3.5, OM = 2;   // het oude bos van voor de regel: vanaf deze leeftijd bruikbaar, om de twee jaar een stuk. Nieuw bos om de vier jaar, zodat er altijd stukken volgroeid staan
 /* kurk: de eerste schil na 6 jaar, daarna wordt elk jaar een derde van de bomen geschild. deel (0 tot 1) hoort bij de boom. Geeft of de stam nu roestrood is */
 export const geschild = (v, deel) => v.plant === 'kurk' && v.zaad >= REGEL.kurk.vrucht && Math.floor(v.zaad + .01) % 3 === Math.floor(deel * 3) % 3;
