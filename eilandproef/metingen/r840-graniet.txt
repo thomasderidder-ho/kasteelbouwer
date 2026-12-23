@@ -1,0 +1,3 @@
+graniet 840 jong leefbaar 10/10 ruim 10 ha 35.7 bron 9.8 ms 581.5 mis {} {"kleisteen+plat+naakt+terras":9,"1:kleisteen+plat":10,"kleisteen+pannen+naakt+rij":1}
+graniet 840 rijp leefbaar 10/10 ruim 10 ha 34.8 bron 10.2 ms 645.4 mis {} {"kleisteen+pannen+naakt+rij":10,"1:kleisteen+plat":10}
+graniet 840 oud leefbaar 10/10 ruim 10 ha 32.2 bron 6.3 ms 1591.2 mis {} {"kleisteen+pannen+naakt+rij":10,"1:kleisteen+plat":9,"1:kleisteen+riet":1}

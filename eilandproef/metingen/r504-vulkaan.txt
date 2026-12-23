@@ -1,0 +1,3 @@
+vulkaan 504 jong leefbaar 1/10 ruim 1 ha 12.8 bron 5.4 ms 247.2 mis {"zaai":9,"weide":2} {"tufblok+kleigewelf+naakt+terras":1,"1:tufblok+kleigewelf":1}
+vulkaan 504 rijp leefbaar 4/10 ruim 4 ha 12.2 bron 2.4 ms 253.1 mis {"zaai":6} {"kleisteen+plat+naakt+terras":1,"1:kleisteen+plat":1,"tufblok+kleigewelf+naakt+terras":2,"1:tufblok+kleigewelf":2,"kleisteen+kleigewelf+naakt+terras":1,"1:kleisteen+kleigewelf":1}
+vulkaan 504 oud leefbaar 5/10 ruim 4 ha 10.4 bron 0.2 ms 521.9 mis {"zomer":2,"zaai":3,"kamp":3,"weide":1} {"kleisteen+kleigewelf+naakt+terras":5,"1:kleisteen+kleigewelf":5}

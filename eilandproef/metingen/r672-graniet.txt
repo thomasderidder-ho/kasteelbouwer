@@ -1,0 +1,3 @@
+graniet 672 jong leefbaar 23/30 ruim 23 ha 23.7 bron 5.8 ms 259.5 mis {"zaai":7} {"kleisteen+plat+naakt+terras":23,"1:kleisteen+plat":23}
+graniet 672 rijp leefbaar 22/30 ruim 22 ha 22.9 bron 5.5 ms 440.9 mis {"kamp":3,"weide":2,"zaai":4} {"kleisteen+pannen+naakt+rij":21,"1:kleisteen+plat":22,"kleisteen+plat+naakt+terras":1}
+graniet 672 oud leefbaar 28/30 ruim 27 ha 20.8 bron 3.0 ms 947.2 mis {"zomer":1,"weide":2} {"kleisteen+pannen+naakt+rij":28,"1:kleisteen+plat":28}
