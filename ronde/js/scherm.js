@@ -4,7 +4,7 @@ import * as W from './woorden.js';
 import { maakBeeld } from './beeld.js';
 import { maakGeluid } from './geluid.js';
 import { maakTijd, maakKluis } from './tijd.js';
-import { SOORTEN, HET, plekFout, buren, isLijn, erin, midden, langs, lokaal, BRAND } from './kamp.js';
+import { SOORTEN, HET, plekFout, buren, isLijn, erin, midden, langs, lokaal } from './kamp.js';
 import { hoogte, helling, klem, BOMEN, STRAND, DAGMARS } from './land.js';
 import { VERZAMEL, GEWASSEN, verzamelNu, gewassenVan, armeGrond } from './eten.js';
 import { VONDSTEN, vondst } from './vondsten.js';
@@ -70,16 +70,16 @@ function tik(x, y) {
   if (best && (R.gevonden[best.id] == null || !wie)) { if (best.ver > 75) { beeld.naar(best.v.x, best.v.z, 24); return; } return R.gevonden[best.id] == null ? ontdek(best.id) : toonSchets(best.id); }
   if (wie) { if (wie.w.kind && wie.w.doel && wie.w.bij && beeld.K.afst > 40) return beeld.naar(wie.w.x, wie.w.z, 16); volgen(wie.w); return; }
   if (g && R.fase === 'uitvoeren' && beeld.K.volg?.kind && groepVan(R, beeld.K.volg) === 0) { const u = stuurKinderen(R, g.x, g.z); tijd.tel('kinderen gestuurd'); if (!u) geluid.tik(5, true); return zeg(R.kinderen[0], u || ['Goed, we gaan daar kijken!', 'Kom, die kant op!', 'Wie er eerst is!'][Math.floor(klok) % 3]); }
-  if (!g) return; const p = R.plannen.find(p => !p.vernield && p.soort !== 'schaduw' && (isLijn(p) ? langs(p.vorm.punten, 1).some(q => Math.hypot(q[0] - g.x, q[1] - g.z) < 1.4) : erin(p, g.x, g.z, .8)));
-  if (p && p.klaar == null && R.fase === 'plannen') return toonPlan(p); if (p && p.klaar != null && ['rek', 'kuil'].includes(p.soort)) return zeg({ x: p.vorm.x, z: p.vorm.z }, p.soort === 'rek' ? planken(R.eten) : kuiltekst()); if (beeld.K.afst > 45) beeld.naar(g.x, g.z, 26);
+  if (!g) return; const p = R.plannen.find(p => !p.vernield && p.soort !== 'schaduw' && (p.klaar == null || !SOORTEN[p.soort].op) && (isLijn(p) ? langs(p.vorm.punten, 1).some(q => Math.hypot(q[0] - g.x, q[1] - g.z) < 1.4) : erin(p, g.x, g.z, .8)));
+  if (p && p.klaar == null && R.fase === 'plannen') return toonPlan(p); if (p && p.klaar != null) { if (beeld.K.afst > 45) beeld.naar(g.x, g.z, 26); const [x, z] = midden(p); tijd.tel('bouwwerk'); return zeg({ x, z }, W.overBouw(R, p, p.soort === 'rek' ? planken(R.eten) : p.soort === 'kuil' ? kuiltekst() : ''), R.fase === 'plannen' && Object.keys(SOORTEN).some(k => SOORTEN[k].op === p.soort && Q.kanSoort(R, k)) ? () => { spreker = null; $('zegt').hidden = true; kies('beter'); } : null, 'Beter maken'); } if (beeld.K.afst > 45) beeld.naar(g.x, g.z, 26);
 }
 const planken = (e, kort) => `${e < .15 ? 'Het eten is op.' : e < .95 ? 'We hebben minder dan één plank eten.' : `We hebben ${['', 'één plank', 'twee planken', 'drie planken', 'vier planken', 'vijf planken', 'zes planken'][Math.min(6, Math.round(e))]} eten.`}${kort ? '' : ' Van één volle plank eten we met zijn allen één seizoen.'}`;
 const kuiltekst = () => { const q = Q.kuilPeil(R); return q > .7 ? 'De waterkuil is vol.' : q > .4 ? 'Er staat genoeg water in de kuil.' : q > .14 ? 'Er staat nog maar weinig water in de kuil.' : 'De kuil is leeg. Er ligt alleen modder.'; };
 let spreker = null;
-function zeg(w, tekst, vraag) { spreker = { w, tot: klok + (vraag ? 9 : 5) }; $('zegtT').textContent = tekst; $('vraag').hidden = !vraag; $('vraag').onclick = vraag || null; }
+function zeg(w, tekst, vraag, knopt = 'Wat stel je voor?') { spreker = { w, tot: klok + (vraag ? 9 : 5) }; $('zegtT').textContent = tekst; $('vraag').hidden = !vraag; $('vraag').textContent = knopt; $('vraag').onclick = vraag || null; }
 function volgen(w) { const K = beeld.K; if (R.fase === 'dagmars') { K.volg = R.wie[11]; K.dafst = Math.min(K.dafst, 48); K.traag = true; $('volg').hidden = true; return; } K.volg = w; volgen.laatst = w; K.dafst = w.kind && R.fase === 'uitvoeren' ? klem(K.dafst, 20, 28) : Math.min(K.dafst, 15); K.traag = true; $('volg').hidden = true; tijd.tel('volg'); zeg(w, W.bezigheid(R, w), w.kind || R.fase === 'storm' || R.fase === 'raad' || R.fase === 'einde' ? null : () => vraagTip(w.gezin)); }
 $('volg').onclick = () => { const w = R.fase === 'dagmars' ? R.wie[11] : volgen.wie || volgen.laatst; if (w) { volgen(w); volgen.wie = null; } };
-function vraagTip(gezin) { const t = W.tipVan(R, gezin); tijd.tel('tip'); spreker = null; $('zegt').hidden = true; const k = [knop('Goed', sluitBrief)]; if (t.wat && R.fase === 'plannen') k.unshift(knop('Dat doen we', () => { sluitBrief(); kies(t.wat); }, 'groot')); brief({ boven: Q.GEZINNEN[t.gezin]?.een || Q.GEZINNEN[gezin].een, titel: `“${t.zin}”`, stappen: t.stappen, knoppen: k }); }
+function vraagTip(gezin) { const t = W.tipVan(R, gezin); tijd.tel('tip'); spreker = null; $('zegt').hidden = true; const k = [knop('Goed', sluitBrief)]; if (t.wat && R.fase === 'plannen') k.unshift(knop('Dat doen we', () => { sluitBrief(); kies(SOORTEN[t.wat]?.op ? 'beter' : t.wat); }, 'groot')); brief({ boven: Q.GEZINNEN[t.gezin]?.een || Q.GEZINNEN[gezin].een, titel: `“${t.zin}”`, stappen: t.stappen, knoppen: k }); }
 
 // ---- een kaartje onderaan: verslag, tip, keuze ----
 let briefWeg = null;
@@ -124,17 +124,31 @@ function bouwSoorten() { // één kaart per taak: beeld, en plaatsen voor de men
     { k: 'eten', naam: 'Eten zoeken', staat: V.naam, plaatsen: Math.max(R.eters, V.vol), vol: R.eters, gepland: R.eters > 0 },
     { k: 'hout', naam: 'Hout halen', staat: houtStaat(), plaatsen: Math.max(houtMensen() + (houtMensen() < 6 ? 1 : 0), 2), vol: houtMensen(), gepland: houtMensen() > 0 },
     { k: 'verkenners', naam: 'Verkenners', staat: R.tochtDoel ? 'Ze gaan waar jij koos' : 'Kies waarheen', plaatsen: 2, vol: 2, vast: true, gepland: !!R.tochtDoel }];
-  for (const [k, S] of Object.entries(SOORTEN)) {
+  { const o = beterOpen(), kan = Object.keys(SOORTEN).filter(k => SOORTEN[k].op && Q.kanSoort(R, k)).length, vol = o.reduce((s, p) => s + (p.ploeg || 0), 0); if (o.length || kan) l.push({ k: 'beter', naam: 'Beter maken', gepland: o.length > 0, plaatsen: o.reduce((s, p) => s + Math.max(p.ploeg || 0, Q.nodig(R, p)), 0), vol, staat: !o.length ? 'Kies wat er beter kan' : !vol ? 'Wacht op mensen' : `${o.length} gekozen` }); }
+  for (const [k, S] of Object.entries(SOORTEN)) { if (S.op) continue;
     const o = openVan(k), n = plannenVan(k).length, kan = Q.kanSoort(R, k) && (S.max > n || k === soort); if (!kan && !o.length) continue; const vol = o.reduce((s, p) => s + (p.ploeg || 0), 0);
     l.push({ k, naam: S.naam, gepland: o.length > 0, plaatsen: o.reduce((s, p) => s + Math.max(p.ploeg || 0, Q.nodig(R, p)), 0), vol, staat: !o.length ? n ? 'Nog één bouwen?' : 'Kies een plek' : o.some(p => Q.wachtOpBalken(R, p)) ? 'Wacht op balken' : !vol ? 'Wacht op mensen' : o.length > 1 || (n < S.max && S.max > 1 && kan) ? `${o.length} gekozen${kan && n < S.max ? ', meer kan' : ''}` : 'Plek gekozen' });
   }
   l.sort((a, b) => (b.k === 'weide' && !b.gepland) - (a.k === 'weide' && !a.gepland)); for (const q of l) q.gekozen = q.k === soort; tekenTaken($('soorten'), l, { kies: tikTaak, mens: zetMens });
 }
+// ---- beter maken: wat er al staat, krijgt er iets bij ----
+const beterOpen = () => R.plannen.filter(p => SOORTEN[p.soort].op && p.klaar == null && !p.vernield);
+function beterBij() {
+  const l = Object.entries(SOORTEN).filter(([k, S]) => S.op && (Q.kanSoort(R, k) || openVan(k).length)); $('beterR').replaceChildren(...l.map(([k, S]) => {
+    const o = openVan(k), r = el('div', '', 'houtrij'), t = el('p'), w = Q.raming(R, o[0] || Q.maakPlan(R, k)), werk = el('small', '', 'werk'); werk.innerHTML = werkIn(w.handen); t.append(el('b', S.een), el('small', S.nut), werk);
+    const tel = el('div', '', 'tel'), min = knop('−', () => zetBeter(k, -1)), plus = knop('+', () => zetBeter(k, 1)); min.disabled = !o.some(p => p.begonnen == null); plus.disabled = !Q.kanSoort(R, k); min.id = 'b-' + k; plus.id = 'B-' + k; min.setAttribute('aria-label', `Niet doen: ${S.een}`); plus.setAttribute('aria-label', `Wel doen: ${S.een}`); tel.append(min, el('b', String(o.length)), plus); r.append(t, tel); return r;
+  })); margeBij();
+}
+function zetBeter(k, d) {
+  if (d > 0) { const u = Q.plan(R, k); if (u.fout) return; const [x, z] = midden(u.plan); beeld.naar(x, z, 26); tijd.tel('beter ' + k); $('beterT').textContent = u.plan.ploeg ? '' : 'Iedereen heeft al werk. Dit gebeurt enkel als er tijd over is.'; }
+  else { const p = openVan(k).reverse().find(p => p.begonnen == null); if (p) Q.schrap(R, p.id); $('beterT').textContent = ''; } geluid.tik(5, true); beeld.vuil.planten = beeld.vuil.delen = 1; beterBij(); handenBij();
+}
+$('beterKlaar').onclick = () => { geluid.tik(5, true); kies(null); };
 // ---- hout halen: vier soorten, met wat er ligt en wat de gekozen plannen nog vragen ----
 const houtMensen = () => Object.values(R.haal).reduce((a, b) => a + b, 0), KORT = n => n <= 0 ? 'niets meer' : n < .75 ? 'een half seizoen' : n < 1.25 ? 'een seizoen' : n < 1.75 ? 'anderhalf seizoen' : `${Math.round(n)} seizoenen`;
 const teKort = () => { const n = Q.houtNodig(R); return Object.fromEntries(Object.keys(n).map(k => [k, Math.max(0, n[k] - Q.ligt(R, k))])); };
-function houtStaat() { const t = teKort(); return t.balk && !R.haal.balk ? `Nog ${t.balk} balken nodig` : houtMensen() ? Object.keys(R.haal).filter(k => R.haal[k]).map(k => Q.HOUT[k].naam).join(', ') : R.hout < BRAND.seizoen[R.sz] ? 'Te weinig brandhout' : 'Kies welk hout'; }
-const houtKeuze = d => { const t = teKort(); return d > 0 ? t.balk ? 'balk' : R.hout < BRAND.seizoen[R.sz] + BRAND.seizoen[(R.sz + 1) % 6] ? 'brand' : 'balk' : ['twijg', 'knot', 'brand', 'balk'].find(k => R.haal[k]); }; // waar iemand bij komt of weg gaat als je op de kaart zelf tikt
+function houtStaat() { const t = teKort(); return t.balk && !R.haal.balk ? `Nog ${t.balk} balken nodig` : houtMensen() ? Object.keys(R.haal).filter(k => R.haal[k]).map(k => Q.HOUT[k].naam).join(', ') : R.hout < Q.brandt(R, R.sz) ? 'Te weinig brandhout' : 'Kies welk hout'; }
+const houtKeuze = d => { const t = teKort(); return d > 0 ? t.balk ? 'balk' : R.hout < Q.brandt(R, R.sz) + Q.brandt(R, R.sz + 1) ? 'brand' : 'balk' : ['twijg', 'knot', 'brand', 'balk'].find(k => R.haal[k]); }; // waar iemand bij komt of weg gaat als je op de kaart zelf tikt
 const HOUTBEELD = { brand: '<path d="M4 28h15M23 28h15M9 20h15M27 20h11M15 12h15" stroke-width="7"/>', twijg: '<path d="M4 31C14 21 28 13 40 5M5 26c10-6 22-14 34-14M9 33c10-10 20-12 31-13M6 30C16 16 24 9 33 3" stroke-width="2"/>', knot: '<path d="M3 27h38M4 20h36M2 13h38M5 6h34" stroke-width="3.5"/>', balk: '<path d="M2 25h40M4 11h38" stroke-width="10"/>' };
 function houtBij() {
   const t = teKort(); $('houtR').replaceChildren(...Object.entries(Q.HOUT).map(([k, H]) => {
@@ -151,15 +165,15 @@ function tikTaak(k) { // het beeld: een plek kiezen, of kijken naar wat er al st
 const weg = p => `Die mens komt van ${HET[p.soort]}.`;
 function zetMens(k, d) {
   tijd.tel(d > 0 ? 'mens erbij' : 'mens weg'); const van = d > 0 && ['eten', 'hout'].includes(k) && Q.ploegVrij(R) < 1 && Q.maakVrij(R); if (d > 0 && Q.ploegVrij(R) < 1) { geluid.tik(8, false); return tipBij('Iedereen heeft al werk. Haal eerst iemand weg bij een andere taak.'); }
-  geluid.tik(5, true); if (k === 'eten') { R.eters = klem(R.eters + d, 0, 6); Q.verdeel(R); if (soort === 'eten') etenBij(); } else if (k === 'hout') { const h = houtKeuze(d); if (h) Q.zetHaal(R, h, d); if (soort === 'hout') houtBij(); } else { const o = openVan(k), p = d > 0 ? o.find(p => (p.ploeg || 0) < Q.nodig(R, p)) : o.reverse().find(p => p.ploeg > 0); if (p) Q.zetPloeg(R, p, d); }
+  geluid.tik(5, true); if (k === 'eten') { R.eters = klem(R.eters + d, 0, 6); Q.verdeel(R); if (soort === 'eten') etenBij(); } else if (k === 'hout') { const h = houtKeuze(d); if (h) Q.zetHaal(R, h, d); if (soort === 'hout') houtBij(); } else { const o = k === 'beter' ? beterOpen() : openVan(k), p = d > 0 ? o.find(p => (p.ploeg || 0) < Q.nodig(R, p)) : o.reverse().find(p => p.ploeg > 0); if (p) Q.zetPloeg(R, p, d); }
   handenBij(); tipBij(van && weg(van));
 }
 function kies(k) {
-  soort = k; stopGhost(); $('eten').hidden = k !== 'eten'; $('hout').hidden = k !== 'hout'; if (k) { $('brief').hidden = true; briefWeg = null; } bouwSoorten(); document.body.classList.toggle('tekent', !!k); doek.style.cursor = k ? 'crosshair' : '';
-  if (k === 'eten') etenBij(); else if (k === 'hout') houtBij(); else if (k === 'verkenners') { const D = beeld.K; if (D.dafst < 110) beeld.naar(R.kamp.x, R.kamp.z - 14, 150); } else if (k && SOORTEN[k].gebaar === 'direct') { ghost = { soort: k, vorm: {} }; toonGhost(true); if (ghost.p) beeld.naar(ghost.p.vorm.x, ghost.p.vorm.z, 26); keur(); } else if (k) { if (beeld.K.dafst > 70) beeld.naar(R.kamp.x, R.kamp.z, 46); if (SOORTEN[k].gebaar !== 'lijn') voorstel(); }
+  soort = k; stopGhost(); $('eten').hidden = k !== 'eten'; $('hout').hidden = k !== 'hout'; $('beter').hidden = k !== 'beter'; if (k) { $('brief').hidden = true; briefWeg = null; } bouwSoorten(); document.body.classList.toggle('tekent', !!k); doek.style.cursor = k ? 'crosshair' : '';
+  if (k === 'eten') etenBij(); else if (k === 'hout') houtBij(); else if (k === 'beter') { $('beterT').textContent = ''; beterBij(); } else if (k === 'verkenners') { const D = beeld.K; if (D.dafst < 110) beeld.naar(R.kamp.x, R.kamp.z - 14, 150); } else if (k && SOORTEN[k].gebaar === 'direct') { ghost = { soort: k, vorm: {} }; toonGhost(true); if (ghost.p) beeld.naar(ghost.p.vorm.x, ghost.p.vorm.z, 26); keur(); } else if (k) { if (beeld.K.dafst > 70) beeld.naar(R.kamp.x, R.kamp.z, 46); if (SOORTEN[k].gebaar !== 'lijn') voorstel(); }
   tipBij(); requestAnimationFrame(margeBij);
 }
-const tipBij = t => { $('tip').textContent = t || (soort === 'verkenners' ? 'Waar gaan de verkenners kijken? Tik op de kaart. Ze zoeken eten, bouwmateriaal en een plek voor het dorp.' : soort === 'eten' ? 'Hoeveel mensen gaan eten zoeken? Zij kunnen dan niet bouwen.' : soort === 'hout' ? 'Welk hout halen we, en met hoeveel mensen?' : soort ? SOORTEN[soort].uitleg : !Q.open(R).some(p => p.soort === 'weide') && R.nu === 0 ? 'Maak eerst een geitenweide.' : Q.open(R).length ? 'Kies nog iets, of begin het seizoen. Tik op een blauw plan om het te veranderen.' : 'Wat gaan we dit seizoen maken? Kies hieronder.'); };
+const tipBij = t => { $('tip').textContent = t || (soort === 'verkenners' ? 'Waar gaan de verkenners kijken? Tik op de kaart. Ze zoeken eten, bouwmateriaal en een plek voor het dorp.' : soort === 'eten' ? 'Hoeveel mensen gaan eten zoeken? Zij kunnen dan niet bouwen.' : soort === 'hout' ? 'Welk hout halen we, en met hoeveel mensen?' : soort === 'beter' ? 'Wat er al staat, kan beter worden. Wat kiezen we?' : soort ? SOORTEN[soort].uitleg : !Q.open(R).some(p => p.soort === 'weide') && R.nu === 0 ? 'Maak eerst een geitenweide.' : Q.open(R).length ? 'Kies nog iets, of begin het seizoen. Tik op een blauw plan om het te veranderen.' : 'Wat gaan we dit seizoen maken? Kies hieronder.'); };
 function zetTocht(g) { const d = Math.hypot(g.x - R.kamp.x, g.z - R.kamp.z); if (d > 135) return tipBij('Dat is te ver. Kies een plek dichter bij het kamp.'); if (hoogte(g.x, g.z) < .3) return tipBij('Dat is zee. Kies een plek op het land.'); R.tochtDoel = { x: g.x, z: g.z }; geluid.tik(5, true); tijd.tel('tochtdoel'); kies(null); tipBij('De verkenners gaan daar kijken. Volgend seizoen vertellen ze wat ze vonden.'); }
 function etenBij() {
   const q = Q.opbrengst(R), k = n => n < .13 ? 'bijna niets' : n < .38 ? 'een kwart plank' : n < .63 ? 'een halve plank' : n < .88 ? 'driekwart plank' : n < 1.13 ? 'een volle plank' : n < 1.4 ? 'ruim een plank' : n < 1.75 ? 'anderhalve plank' : 'bijna twee planken', V = VERZAMEL[R.wijze];
@@ -239,14 +253,14 @@ const gezinVan = wie => ({ 'Een visser': 0, 'Een herder': 1, 'Een bouwer': 2, 'E
 
 // ---- fasen ----
 function stapNaam() { const s = Q.SEIZOENEN[R.sz].naam; return { aankomst: ['a', 'Aankomst'], dagmars: ['m', 'Eerste verkenning'], kiezen: ['k', 'Plek kiezen'], plannen: [R.nu + 'p', `${s}: plannen`], uitvoeren: [R.nu + (R.zoek ? 'z' : R.nu === 2 && R.stormGeweest ? 'v' : 'u'), R.zoek ? 'Na de storm: geiten zoeken' : `${s}: kijken`], storm: ['s', 'De storm'], avond: [R.nu + 'n', `${s}: avond`], raad: ['r', 'De raad'], einde: ['e', 'Na de raad'] }[R.fase]; }
-const klaarzetten = f => { feed.wis(); for (const [id, l] of Object.entries({ plan: ['plannen'], tempo: ['uitvoeren'], werven: ['uitvoeren'], raad: ['raad'] })) $(id).hidden = !l.includes(f); $('blad').hidden = $('volg').hidden = $('brief').hidden = $('eten').hidden = $('hout').hidden = true; briefWeg = null; beeld.K.volg = null; };
+const klaarzetten = f => { feed.wis(); for (const [id, l] of Object.entries({ plan: ['plannen'], tempo: ['uitvoeren'], werven: ['uitvoeren'], raad: ['raad'] })) $(id).hidden = !l.includes(f); $('blad').hidden = $('volg').hidden = $('brief').hidden = $('eten').hidden = $('hout').hidden = $('beter').hidden = true; briefWeg = null; beeld.K.volg = null; };
 $('terug').onclick = () => kies(null);
 function naarPlannen() {
   klaarzetten('plannen'); feed.leegOud(); $('soorten').scrollLeft = 0; Object.assign(beeld.vuil, { planten: 1, delen: 1, plannen: 1, grond: 1, gewas: 1 }); kies(null); handenBij(); kop(); tijd.stap(...stapNaam()); beeld.naar(R.kamp.x, R.kamp.z - 2, 52); const [wie, zin] = W.zorg(R); stem(wie, zin, gezinVan(wie)); requestAnimationFrame(margeBij);
   const v = W.verslag(R); if (v && !R.gezegd['v' + R.nu]) { R.gezegd['v' + R.nu] = 1; const fotos = v.ids.map(id => { const q = vindplaats(id); return beeld.foto(R, klok, q.x, q.z, q.dorp ? 46 : 17, .5); }); v.ids.forEach((id, i) => S.schetsen['p-' + id] = fotos[i]); const nm = v.ids.map(id => vindplaats(id).titel); const toon = () => { feed.weg('verslag'); brief({ titel: v.titel, fotos, zinnen: v.zinnen, knoppen: [knop('Goed', sluitBrief, 'groot')] }); };
     if (v.ids.length) feed.meld({ id: 'verslag', rang: KEUZE, wie: v.titel, tekst: `Gevonden: ${som(nm)}.`, foto: fotos[0], doe: toon, knop: ['Bekijk', toon] }); else feed.meld({ id: 'verslag', rang: NIEUWS, wie: v.titel, tekst: v.zinnen[0] }); } bewaar(true);
 }
-const margeBij = () => { const h = id => $(id).hidden ? 0 : $(id).offsetHeight; beeld.marge(Math.round(Math.min(innerHeight * .62, !$('schets').hidden ? h('schets') + 60 : h('raad') || h('plan') + h('eten') + h('hout') + (h('brief') ? h('brief') + 10 : 0)))); document.body.style.setProperty('--plan', h('plan') + 'px'); }; addEventListener('resize', () => requestAnimationFrame(margeBij));
+const margeBij = () => { const h = id => $(id).hidden ? 0 : $(id).offsetHeight; beeld.marge(Math.round(Math.min(innerHeight * .62, !$('schets').hidden ? h('schets') + 60 : h('raad') || h('plan') + h('eten') + h('hout') + h('beter') + (h('brief') ? h('brief') + 10 : 0)))); document.body.style.setProperty('--plan', h('plan') + 'px'); }; addEventListener('resize', () => requestAnimationFrame(margeBij));
 $('begin').onclick = () => { if (weideEerst()) return kies('weide'); geluid.start(); kies(null); Q.begin(R); geluid.toon([330, 440]); toonUitvoeren(); bewaar(true); };
 function toonUitvoeren() { klaarzetten('uitvoeren'); kop(); margeBij(); beeld.vuil.plannen = 1; wervenT = 0; tempoBij(); tijd.stap(...stapNaam()); }
 let wervenT = 0;
@@ -262,7 +276,7 @@ function stormVoorbij() { toonUitvoeren(); $('volg').textContent = 'Ga mee geite
 function avond() {
   if (wachtSchets) neemSchets(wachtSchets.id); $('schets').hidden = true; wachtSchets = null; S.film.push({ nu: R.nu, b: (() => { const f = R.fase; R.fase = 'uitvoeren'; R.t = .45; const b = beeld.foto(R, klok, R.kamp.x, R.kamp.z, 46, .3); R.fase = f; R.t = 1; return b; })() }); klaarzetten('avond'); tijd.stap(...stapNaam()); margeBij(); geluid.toon([523, 440, 330]); const K = beeld.K; beeld.naar(R.vuur.x + Math.sin(K.yaw) * 4, R.vuur.z + Math.cos(K.yaw) * 4, 24, K.yaw); bewaar(true); setTimeout(avondkaart, test ? 50 : 2600);
 }
-const MEER = { afdak: 'slaapzeilen', hut: 'hutten', geul: 'geulen', muur: 'stenen muurtjes', bank: 'zitbanken' }, som = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' en ' + a.at(-1), H = t => t[0].toUpperCase() + t.slice(1);
+const MEER = { afdak: 'slaapzeilen', hut: 'hutten', geul: 'geulen', muur: 'stenen muurtjes', bank: 'zitbanken', haard: 'haarden', vast: 'zeilen vastgezet met stenen' }, som = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' en ' + a.at(-1), H = t => t[0].toUpperCase() + t.slice(1);
 const namen = ids => { const t = new Map(); for (const i of ids) { const p = R.plannen.find(p => p.id === i); if (p) t.set(p.soort, (t.get(p.soort) || 0) + 1); } return [...t].map(([k, n]) => n > 1 ? `${['', '', 'twee', 'drie', 'vier'][n] || n} ${MEER[k]}` : HET[k]); };
 function rekje(nu, voor) { let u = ''; for (let l = 0; l < 6; l++) { const y = 62 - l * 11, b = klem(nu - l, 0, 1), a = klem(voor - l, 0, 1); if (a > b) u += `<rect x="${5 + b * 70}" y="${y - 7}" width="${(a - b) * 70}" height="7" fill="#d9d4ca"/>`; if (b) u += `<rect x="5" y="${y - 7}" width="${b * 70}" height="7" fill="#55524c"/>`; u += `<path d="M2 ${y}h76" stroke="#2b2a28" stroke-width="1.6"/>`; } const d = el('div', '', 'rekje'); d.innerHTML = `<svg viewBox="0 0 80 68" aria-hidden="true"><path d="M3 0v68M77 0v68" stroke="#2b2a28" stroke-width="2"/>${u}</svg>`; return d; }
 function avondkaart() {

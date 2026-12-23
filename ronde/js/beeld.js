@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { HULP } from './speuren.js';
 import { X0, Z0, NX, NZ, STAP, rasterHoogte as H, hoogte, helling, beekX, kust, PLANTEN, BOMEN, BUREN, DAGMARS, RUINE, STRAND, BRONNEN, KASTANJES, klem, zacht, toeval } from './land.js';
 import { weggehaald, beekPeil, kuilPeil, voorraadplek, regent, natWerk, aanDeKuil, STORM } from './jaar.js';
-import { isLijn, maat, wereld, erin, langs, KUIL } from './kamp.js';
+import { SOORTEN, isLijn, maat, wereld, erin, langs, KUIL } from './kamp.js';
 import { VINDEN } from './vinden.js';
 import { VERZAMEL } from './eten.js';
 import { vondst } from './vondsten.js';
@@ -41,7 +41,7 @@ export function maakBeeld(canvas, licht) {
   function putBij(R, vers) {
     const p = R.plannen.find(q => q.soort === 'kuil' && !q.vernield && q.gezet.some(Boolean)); let n = null;
     if (p) { const v = p.vorm, aarde = p.delen.map((d, i) => d.mat ? null : !!p.gezet[i]).filter(q => q != null), f = p.klaar != null ? 1 : aarde.filter(Boolean).length / aarde.length; let r = KUIL.rand;
-      for (const q of R.plannen) if (q !== p && !q.vernield && !['dieper', 'schaduw', 'kring', 'rookrek'].includes(q.soort)) for (let e = r; e > KUIL.smal; e -= .2) { let raakt = false; if (isLijn(q)) raakt = langs(q.vorm.punten, 1).some(([x, z]) => Math.hypot(x - v.x, z - v.z) < e + .4); else for (let a = 0; a < 6.28 && !raakt; a += .4) raakt = erin(q, v.x + Math.cos(a) * e, v.z + Math.sin(a) * e, .3); if (!raakt) break; r = e - .2; }
+      for (const q of R.plannen) if (q !== p && !q.vernield && !SOORTEN[q.soort].op && !['schaduw', 'kring', 'rookrek'].includes(q.soort)) for (let e = r; e > KUIL.smal; e -= .2) { let raakt = false; if (isLijn(q)) raakt = langs(q.vorm.punten, 1).some(([x, z]) => Math.hypot(x - v.x, z - v.z) < e + .4); else for (let a = 0; a < 6.28 && !raakt; a += .4) raakt = erin(q, v.x + Math.cos(a) * e, v.z + Math.sin(a) * e, .3); if (!raakt) break; r = e - .2; }
       for (const b of [...BOMEN, ...BUREN, R.vuur]) r = Math.min(r, Math.max(KUIL.smal, Math.hypot(b.x - v.x, b.z - v.z) - 1.8)); if (f) n = { x: v.x, z: v.z, r, d: KUIL.diep * f }; }
     const s = n ? [n.x, n.z, n.r, n.d, Math.round((R.sz + R.t) * 20)].map(q => q.toFixed(2)).join() : ''; if (s === putOud && !vers) return; putOud = s; put = n; putM.visible = !!n; zeeGat.value.set(n ? n.x : 0, n ? n.z : 0, n ? n.r + 1 : 0);
     for (let k = 0; k < NX * NZ; k++) { const x = X0 + (k % NX) * STAP, z = Z0 + ((k / NX) | 0) * STAP; pos[k * 3 + 1] = H[k] - (n && Math.hypot(x - n.x, z - n.z) < n.r ? n.d + 1.4 : 0); } geo.attributes.position.needsUpdate = true;
@@ -272,6 +272,7 @@ export function maakBeeld(canvas, licht) {
       h -= onder; if (q > .03) blok(v.x, h + .08 + q * (top - .16), v.z, 0, 1.46, .05, 1.46, .58 + Math.sin(t * 2) * .03); if (R.sz === 4 && R.fase === 'uitvoeren' && q < .97) for (let i = 0; i < 5; i++) { const e = (t * .5 + i / 5) % 1, m = .06 + e * .3; for (let a = 0; a < 6; a++) blok(v.x + Math.sin(i * 2.1) * .35 + Math.cos(a * 1.05) * m, h + .12 + q * (top - .16), v.z + Math.cos(i * 1.7) * .35 + Math.sin(a * 1.05) * m, -a * 1.05, .04, .02, .16, .98 - e * .16); } }
     const dr = R.plannen.find(p => p.soort === 'droogrek' && p.klaar != null); if (dr) for (let i = 0; i < 9; i++) { const [x, z] = wereld(dr.vorm, -1.7 + i * .42, i % 2 ? 0 : .3); blok(x, hoogte(dr.vorm.x, dr.vorm.z) + (i % 2 ? 1.6 : .95), z, dr.vorm.hoek, .1, .44, .2, i % 3 ? .88 : .5, Math.sin(t * 2 + i) * .1); }
     if (R.plannen.some(p => p.soort === 'rookrek' && p.klaar != null)) for (let i = 0; i < 16; i++) rond(V0.x - .9 + (i % 6) * .36, y + 2.55, V0.z - .6 + (i / 6 | 0) * .5, .12, .3);
+    if (R.sz > 2) for (const p of R.plannen) if (p.soort === 'haard' && p.klaar != null) for (let i = 0; i < 6; i++) { const d = p.delen.at(-1), e = (t * .16 + i / 6) % 1; rond(d.x + e * e * 1.6 + Math.sin(t + i) * .08, d.y + .35 + e * 2.6, d.z + e * .5, .1 + e * .2 * (1 - e * .6), .84 + e * .1); } // rook uit de haard
     // wat de verkenners bij het vuur neerlegden
     if (R.fase === 'plannen') (R.gemeld || []).forEach((id, i) => { const v = VINDEN.find(q => q.id === id), [g, a, b, d] = DING[v.teken], x = V0.x + 1.7 + i * 1.1, z = V0.z + 1.6; blok(x, y + .05, z, .2, 1, .05, 1, .96); for (let k = 0; k < 3; k++) blok(x - .22 + k * .22, y + .14 + (k % 2) * .06, z, .2 + k * .3, a, b, d, g + k * .04); });
   }
