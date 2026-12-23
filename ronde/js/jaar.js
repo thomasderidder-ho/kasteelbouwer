@@ -35,7 +35,7 @@ function methodes(R) {
 export function nieuw(zaad = 1) {
   const R = {
     zaad, jaar: 1, sz: 0, nu: 0, t: 0, klok: 0, fase: 'aankomst', st: 0, boom: null, kamp: { ...STRAND }, vuur: { ...STRAND }, plannen: [], volgnr: 1, mensen: 12, extra: [], gekapt: [], gehaald: 0,
-    eten: 3, mand: { schip: 3 }, oogst: {}, eters: 2, wijze: 'vissen', hout: 1, haal: { brand: 0, twijg: 0, knot: 0, balk: 0 }, zaaigoed: 1, vis: 0, waterDroog: 0, natGeweest: 0, val: 0, omgevallen: false, valboom: null, poort: null, stapel: null, ontdekt: [], mars: null, zoek: null, geitenThuis: true, tochtDoel: null, tocht: null, gemeld: [], vind: {}, gevonden: {}, plek: {}, gezegd: {}, beloftes: [], keuze: null, zorgen: null, moed: 2, moe: 0,
+    eten: 3, mand: { schip: 3 }, oogst: {}, eters: 2, wijze: 'vissen', hout: 1, haal: { brand: 0, twijg: 0, knot: 0, balk: 0 }, zaaigoed: 1, vis: 0, waterDroog: 0, natGeweest: 0, val: 0, omgevallen: false, valboom: null, poort: null, stapel: null, ontdekt: [], mars: null, zoek: null, geitenThuis: true, tochtDoel: null, tochtPlan: null, tocht: null, groep: { ...GROEP }, meehelp: false, buit: [], gemeld: [], vind: {}, gevonden: {}, plek: {}, gezegd: {}, beloftes: [], keuze: null, zorgen: null, moed: 2, moe: 0,
     zicht: new Uint8Array(NX * NZ), zichtV: 0, net: nieuwNet(), wie: [], kinderen: [], geiten: [], honden: [], ezel: { ...landing(3, 2), hoek: 0 }, actief: new Map(), nieuws: [], r: toeval(zaad),
   };
   methodes(R); bevolk(R); onthul(R, STRAND.x, STRAND.z, 30); return R;
@@ -104,6 +104,7 @@ export const opbrengst = (R, n = R.eters, wijze = R.wijze) => verzamelt(R, n, wi
 export function bij(R, wat, n) { // de voorraad onthoudt waaruit ze bestaat: dat zie je op het rek
   const v = klem(R.eten + n, 0, 6) - R.eten; R.eten += v; if (n > 0) R.mand[wat] = (R.mand[wat] || 0) + n; const som = Object.values(R.mand).reduce((q, m) => q + m, 0) || 1; for (const k in R.mand) { R.mand[k] *= R.eten / som; if (R.mand[k] < 1e-6) delete R.mand[k]; }
 }
+export const eet = R => 1 + (R.nu > 0 ? !heeft(R, 'rek') ? .22 : heeft(R, 'muisvrij') ? 0 : .08 : 0); // planken per seizoen: wat iedereen eet en wat er bederft
 export const slaapplaats = R => R.plannen.reduce((s, p) => s + bedden(p), 0);
 const hutplaats = R => R.plannen.reduce((s, p) => s + (p.soort === 'hut' ? bedden(p) : 0), 0);
 
@@ -124,13 +125,16 @@ export function handen(R) {
 }
 // De twaalf mensen in drie groepen: 6 werkers bouwen en halen balken, 4 verzamelaars zorgen voor eten, brandhout, water en geiten, 2 verkenners trekken eropuit of helpen mee.
 export const GROEP = { werkers: 6, verzamelaars: 4, verkenners: 2 };
-export function groepen(R) { // per groep hoeveel er zijn en hoeveel er nog niets te doen hebben. Is er meer te verzamelen dan vier mensen aankunnen, dan springen er werkers bij
-  const n = R.handen.posten.filter(p => p.rol !== 'verken' && p.haal !== 'balk').reduce((q, p) => q + p.n, 0), vrij = Math.max(0, ploegVrij(R)), V = GROEP.verzamelaars, W = GROEP.werkers + (R.meehelp ? GROEP.verkenners : 0), v = Math.min(vrij, Math.max(0, V - n));
-  return { werkers: { n: W, vrij: vrij - v }, verzamelaars: { n: V, vrij: v, extra: Math.max(0, n - V) }, verkenners: { n: GROEP.verkenners, helpt: !!R.meehelp, doel: R.tochtDoel } };
+export function groepen(R) { // per groep hoeveel er zijn en hoeveel er nog niets te doen hebben. Is er meer te verzamelen dan de verzamelaars aankunnen, dan springen er werkers bij
+  const G = R.groep, n = R.handen.posten.filter(p => p.rol !== 'verken' && p.haal !== 'balk' && p.haal !== 'knot' && p.haal !== 'twijg').reduce((q, p) => q + p.n, 0), vrij = Math.max(0, ploegVrij(R)), v = Math.min(vrij, Math.max(0, G.verzamelaars - n)), w = Math.min(G.werkers, vrij - v);
+  return { werkers: { n: G.werkers, vrij: w }, verzamelaars: { n: G.verzamelaars, vrij: v, extra: Math.max(0, n - G.verzamelaars) }, verkenners: { n: G.verkenners, vrij: R.meehelp ? Math.min(G.verkenners, vrij - v - w) : 0, doet: R.meehelp ? 'helpen' : R.tochtPlan || R.tochtDoel || R.fase !== 'plannen' ? 'verkennen' : null, doel: R.tochtDoel } };
+}
+export function verschuif(R, van, naar) { // één mens van de werkers naar de verzamelaars, of terug. Blijft zo in de volgende seizoenen
+  if (R.fase !== 'plannen' || van === naar || ![van, naar].every(g => g === 'werkers' || g === 'verzamelaars') || R.groep[van] <= 2) return false; R.groep = { ...R.groep, [van]: R.groep[van] - 1, [naar]: R.groep[naar] + 1 }; return true;
 }
 export function zetMeehelp(R, aan) { if (R.fase !== 'plannen') return; R.meehelp = !!aan; verdeel(R); } // de verkenners blijven een seizoen in het kamp
 export function stelVoor(R) { // het voorstel van de verzamelaars voor dit seizoen: eerst genoeg eten, dan brandhout. De speler mag het veranderen
-  R.wijze = beste(R)[0]; R.eters = 0; R.haal.brand = 0; verdeel(R); const vast = R.handen.posten.filter(p => p.rol !== 'verken').reduce((q, p) => q + p.n, 0), over = Math.max(R.eten < 1.2 ? 3 : 1, GROEP.verzamelaars - vast + (R.eten < 1.2 ? 1 : 0)), na = R.hout - brandt(R, R.sz) - (R.sz < 5 ? brandt(R, R.sz + 1) * .5 : 0);
+  R.wijze = beste(R)[0]; R.eters = 0; R.haal.brand = 0; verdeel(R); const vast = R.handen.posten.filter(p => p.rol !== 'verken').reduce((q, p) => q + p.n, 0), over = Math.max(R.eten < 1.2 ? 3 : 1, R.groep.verzamelaars - vast + (R.eten < 1.2 ? 1 : 0)), na = R.hout - brandt(R, R.sz) - (R.sz < 5 ? brandt(R, R.sz + 1) * .5 : 0);
   const hout = na < 0 && over > 1 ? 1 : 0; for (R.eters = 1; R.eters < over - hout && R.eten + opbrengst(R) < 3.2; R.eters++); R.haal.brand = hout || (na < 1 && R.eters < over ? 1 : 0); verdeel(R);
 }
 const VOORKEUR = { verken: [11, 10], eten: [0, 1, 2, 6, 7, 9], geit: [3], water: [9, 8, 5], nat: [4, 5, 8, 7, 6], sprokkel: [5, 8, 6], haal: [8, 7, 6, 5, 4] };
@@ -269,7 +273,18 @@ export function begin(R) {
   if (R.sz !== 0) R.gezegd = Object.fromEntries(Object.entries(R.gezegd).filter(([k]) => !k.startsWith('s')));
   if (R.eerst != null) voorrang(R, R.eerst); // het plan met de vlag 'Eerst dit' gaat voor
   belooft(R);
-  const doel = R.tochtDoel || kiesTocht(R); R.tocht = R.meehelp ? { fase: 'thuis', doel, naar: doel, s: 0, helpt: 2 } : { fase: 'heen', doel, naar: doel, s: 0 }; R.tochtDoel = null; verdeel(R); for (const w of R.wie) w.vraag = 0;
+  const pad = tochtPunten(R, R.tochtPlan), doel = pad[0] || R.tochtDoel || kiesTocht(R); R.tocht = R.meehelp ? { fase: 'thuis', doel, naar: doel, s: 0, helpt: 2 } : { fase: 'heen', doel, naar: doel, s: 0, rij: pad.slice(1), wijze: pad.length ? R.tochtPlan.wijze : null }; R.tochtDoel = R.tochtPlan = null; verdeel(R); for (const w of R.wie) w.vraag = 0;
+}
+// Een tocht volgens plan. route = ze volgen de punten en kijken vlug rond; zone = ze zoeken een stuk land goed af, in een spiraal van buiten naar binnen.
+const ZIET = { route: 13, zone: 20 }, TERUG = .62, GANG = 2.6; // hoe ver ze iets opmerken (m), en wanneer ze omkeren (deel van het seizoen)
+function tochtPunten(R, P) {
+  if (!P) return []; const mag = (x, z) => hoogte(x, z) > .3 && Math.hypot(x - R.kamp.x, z - R.kamp.z) < 150; if (P.wijze !== 'zone') return (P.punten || []).filter(q => mag(q.x, q.z)).map(q => ({ x: q.x, z: q.z }));
+  const l = [], a0 = Math.atan2(R.kamp.x - P.x, R.kamp.z - P.z); for (let r = Math.max(8, P.r - 8); r > 6; r -= 16) { const n = Math.max(4, Math.round(r / 5)); for (let i = 0; i < n; i++) { const a = a0 + i / n * 6.28, x = P.x + Math.sin(a) * r, z = P.z + Math.cos(a) * r; if (mag(x, z)) l.push({ x, z }); } } if (mag(P.x, P.z)) l.push({ x: P.x, z: P.z }); return l;
+}
+export function tochtSchatting(R, P) { // hoeveel van het plan ze halen voor ze terug moeten
+  const l = tochtPunten(R, P); if (!l.length) return { haalt: 0, meter: 0 }; let x = R.vuur.x, z = R.vuur.z, som = 0, heen = 0; const kan = TERUG * SEIZOEN * GANG;
+  l.forEach((q, i) => { const m = lengte(route(R.net, x, z, q.x, q.z)); if (!i) heen = m; som += m; x = q.x; z = q.z; });
+  const deel = P.wijze === 'zone' ? Math.max(0, (Math.min(som, kan) - heen) / Math.max(1, som - heen)) : Math.min(1, kan / Math.max(1, som)); return { haalt: +klem(deel, 0, 1).toFixed(2), meter: Math.round(som) };
 }
 export function kiesTocht(R) { const l = VINDEN.filter(v => !v.geit && !R.bekend(v.id)).map(v => ({ v, d: Math.hypot(v.x - R.kamp.x, v.z - R.kamp.z) - (v.dorp && R.nu > 1 ? 300 : 0) })).sort((a, b) => a.d - b.d); return l.length ? { x: l[0].v.x, z: l[0].v.z } : { x: PUNT.verder[0], z: PUNT.verder[1] }; }
 function avond(R) {
@@ -353,10 +368,10 @@ function verken(R, w, i, dt) { // twee verkenners en een hond: heen, onderweg be
   if (T.fase === 'thuis') { if (T.helpt === 1) { T.helpt = 2; verdeel(R); } return rust(R, w, dt); } if (staOp(w, dt)) return; if (w.kring) ontspan(w); // wie geroepen is om te helpen, bouwt mee (ritme.js)
   if (!kop) { w.stil = loop(R.net, w, lead.x + 1.5, lead.z + 1, dt, false, T.fase === 'kijk' ? .8 : 1.1); w.doet = T.fase === 'kijk' && lead.stil ? 'bukken' : null; return; }
   if (celVan(w.x, w.z) !== T.cel) { T.cel = celVan(w.x, w.z); onthul(R, w.x, w.z, 23); }
-  if (T.fase !== 'kijk') { const v = VINDEN.find(v => !v.geit && !R.bekend(v.id) && (v.van ?? 0) <= R.nu && Math.hypot(v.x - w.x, v.z - w.z) < 20); if (v) { T.fase = 'kijk'; T.vind = v; T.s = 0; } }
+  if (T.fase !== 'kijk') { const v = VINDEN.find(v => !v.geit && !R.bekend(v.id) && (v.van ?? 0) <= R.nu && Math.hypot(v.x - w.x, v.z - w.z) < (ZIET[T.wijze] || 20)); if (v) { T.fase = 'kijk'; T.vind = v; T.s = 0; } }
   if (T.fase === 'kijk') { w.stil = loop(R.net, w, T.vind.x, T.vind.z, dt); if (w.stil) { w.doet = 'bukken'; if ((T.s += dt) > 4.5) { w.doet = null; ontdekPlek(R, T.vind.id); T.fase = T.klaar || R.t > .6 ? 'terug' : 'heen'; if (T.klaar) T.naar = null; } } return; }
-  if (R.t > .62) T.fase = 'terug';
-  if (T.fase === 'heen') { w.stil = false; if (loop(R.net, w, T.naar.x, T.naar.z, dt) || Math.hypot(w.x - T.naar.x, w.z - T.naar.z) < 3) { T.klaar = true; const v = VINDEN.filter(v => !v.geit && !R.bekend(v.id) && (v.van ?? 0) <= R.nu).map(v => ({ v, d: Math.hypot(v.x - w.x, v.z - w.z) })).sort((a, b) => a.d - b.d)[0]; if (v && v.d < 46 && R.t < .5) T.naar = { x: v.v.x, z: v.v.z }; else T.fase = 'terug'; } }
+  if (R.t > TERUG) T.fase = 'terug';
+  if (T.fase === 'heen') { w.stil = false; if (loop(R.net, w, T.naar.x, T.naar.z, dt) || Math.hypot(w.x - T.naar.x, w.z - T.naar.z) < 3) { if (T.rij?.length) { T.naar = T.rij.shift(); return; } T.klaar = true; if (T.wijze) { T.fase = 'terug'; return; } const v = VINDEN.filter(v => !v.geit && !R.bekend(v.id) && (v.van ?? 0) <= R.nu).map(v => ({ v, d: Math.hypot(v.x - w.x, v.z - w.z) })).sort((a, b) => a.d - b.d)[0]; if (v && v.d < 46 && R.t < .5) T.naar = { x: v.v.x, z: v.v.z }; else T.fase = 'terug'; } }
   else { w.stil = false; if (loop(R.net, w, R.vuur.x + 1.6, R.vuur.z, dt)) T.fase = 'thuis'; }
 }
 export function ontdekPlek(R, id) { if (R.vind[id] != null) return; const v = vindplaats(id); R.vind[id] = R.nu; R.gemeld.push(id); onthul(R, v.x, v.z, v.dorp ? 38 : 26); R.nieuws.push({ soort: 'vind', v }); vergeet(R.net); }
@@ -452,7 +467,7 @@ export function stap(R, dt) {
   R.klok += dt; R.tik = (R.tik || 0) - dt;
   if (R.wacht && R.fase === 'uitvoeren') { for (const w of [...R.wie, ...R.kinderen]) w.stil = true; dieren(R, dt); return; } // er staat een vraag open (ritme.js): de tijd staat stil, de dieren niet
   if (R.fase === 'uitvoeren') {
-    R.t += dt / SEIZOEN; const q = dt / SEIZOEN; for (const w of verzamelt(R)) bij(R, w, q * perMens(R, w)); if (heeft(R, 'weide')) bij(R, 'kaas', q * (.06 + (R.sz === 4 ? .35 * (R.hooi || 0) : 0) + (R.sz > 2 && heeft(R, 'stal') ? .14 : 0))); bij(R, '', -q * (1 + (R.nu > 0 ? !heeft(R, 'rek') ? .22 : heeft(R, 'muisvrij') ? 0 : .08 : 0))); if (R.sz === 2) R.waterDroog += q * R.bron.d;
+    R.t += dt / SEIZOEN; const q = dt / SEIZOEN; for (const w of verzamelt(R)) bij(R, w, q * perMens(R, w)); if (heeft(R, 'weide')) bij(R, 'kaas', q * (.06 + (R.sz === 4 ? .35 * (R.hooi || 0) : 0) + (R.sz > 2 && heeft(R, 'stal') ? .14 : 0))); bij(R, '', -q * eet(R)); if (R.sz === 2) R.waterDroog += q * R.bron.d;
     afwerken(R, dt); if (R.sz === 2 && !R.stormGeweest && R.t >= STORMUUR - .035) vastVoorStorm(R);
     if (R.tik < 0 && waterBron(R).id !== R.bron.id) verdeel(R); if (R.sz === 2 && !R.stormGeweest && R.t >= STORMUUR) beginStorm(R); else if (R.t >= 1) avond(R);
   }
@@ -466,10 +481,10 @@ export function stap(R, dt) {
 }
 
 // ---- bewaren: op elk moment, ook midden in een seizoen ----
-const VELD = ['zaad', 'jaar', 'sz', 'nu', 't', 'klok', 'fase', 'st', 'boom', 'kamp', 'vuur', 'volgnr', 'extra', 'gekapt', 'gehaald', 'eten', 'eters', 'hooi', 'wijze', 'hout', 'haal', 'gezaaid', 'vis', 'waterDroog', 'natGeweest', 'val', 'omgevallen', 'valboom', 'poort', 'stapel', 'ontdekt', 'mars', 'mand', 'oogst', 'gewas', 'stormGeweest', 'schuil', 'vliegt', 'zoek', 'geitenThuis', 'tochtDoel', 'gemeld', 'vind', 'gevonden', 'plek', 'gezegd', 'beloftes', 'keuze', 'zorgen', 'alKlaar', 'nieuweVondst', 'speur', 'hulp', 'begin', 'verslag', 'eerst', 'wacht', 'ritme', 'red', 'moed', 'moe', 'meehelp', 'schatten', 'schatplek', 'buit', 'rijk', 'natteGrond'];
+const VELD = ['zaad', 'jaar', 'sz', 'nu', 't', 'klok', 'fase', 'st', 'boom', 'kamp', 'vuur', 'volgnr', 'extra', 'gekapt', 'gehaald', 'eten', 'eters', 'hooi', 'wijze', 'hout', 'haal', 'gezaaid', 'vis', 'waterDroog', 'natGeweest', 'val', 'omgevallen', 'valboom', 'poort', 'stapel', 'ontdekt', 'mars', 'mand', 'oogst', 'gewas', 'stormGeweest', 'schuil', 'vliegt', 'zoek', 'geitenThuis', 'tochtDoel', 'gemeld', 'vind', 'gevonden', 'plek', 'gezegd', 'beloftes', 'keuze', 'zorgen', 'alKlaar', 'nieuweVondst', 'speur', 'hulp', 'begin', 'verslag', 'eerst', 'wacht', 'ritme', 'red', 'moed', 'moe', 'meehelp', 'schatten', 'schatplek', 'buit', 'rijk', 'natteGrond', 'groep', 'tochtPlan'];
 const plaats = w => [+w.x.toFixed(1), +w.z.toFixed(1)];
 export function inpakken(R) {
-  const o = {}; for (const k of VELD) o[k] = R[k]; o.tocht = R.tocht && { fase: R.tocht.fase === 'kijk' ? 'heen' : R.tocht.fase, naar: R.tocht.naar || R.tocht.doel, doel: R.tocht.doel, s: 0, helpt: R.tocht.helpt };
+  const o = {}; for (const k of VELD) o[k] = R[k]; o.tocht = R.tocht && { fase: R.tocht.fase === 'kijk' ? 'heen' : R.tocht.fase, naar: R.tocht.naar || R.tocht.doel, doel: R.tocht.doel, s: 0, helpt: R.tocht.helpt, rij: R.tocht.rij, wijze: R.tocht.wijze };
   o.plannen = R.plannen.map(p => { const v = { ...p.voorraad }; for (const w of R.wie) if (w.taak?.p === p) { const m = w.taak.wat === 'haal' ? w.last?.mat : p.delen[w.taak.i].mat; if (m) v[m] = (v[m] || 0) + (w.taak.wat === 'haal' ? w.last.n : 1); } return { id: p.id, soort: p.soort, vorm: p.vorm, riet: p.riet, op: p.op, kant: p.kant, gewas: p.gewas, winst: p.winst, voorraad: v, gezet: p.gezet.map(Number).join(''), klaar: p.klaar, begonnen: p.begonnen, vernield: p.vernield, deel: p.deel, later: p.later, ploeg: p.ploeg, belofte: p.belofte }; });
   o.waar = [R.wie, R.kinderen, R.geiten, R.honden].map(l => l.map(plaats)); o.ezel = plaats(R.ezel);
   o.slijt = []; R.net.slijt.forEach((v, i) => { if (v > .05) o.slijt.push(i, +v.toFixed(2)); }); o.zicht = []; let v = 0, n = 0; for (const q of R.zicht) { if (q === v) n++; else { o.zicht.push(n); v = q; n = 1; } } o.zicht.push(n); return JSON.parse(JSON.stringify(o));
