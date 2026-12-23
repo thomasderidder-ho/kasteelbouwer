@@ -63,7 +63,7 @@ $('volg').onclick = () => { if (volgen.laatst) volgen(volgen.laatst); };
 // ---- ontdekken ----
 let schetsKlok = 0, wachtSchets = null;
 function ontdek(id) {
-  const v = R.actief.get(id); if (!Q.vind(R, id)) return; if (wachtSchets) neemSchets(wachtSchets.id); geluid.toon(); S.log.at(-1)?.vondsten?.push([id, +R.t.toFixed(2)]);
+  const v = R.actief.get(id); if (!Q.vind(R, id)) return; if (wachtSchets) { beeld.teken(R, 0, klok); neemSchets(wachtSchets.id); } geluid.toon(); S.log.at(-1)?.vondsten?.push([id, +R.t.toFixed(2)]);
   const af = v.zee ? 22 : v.lijn || v.l ? 11 : 7.5; beeld.naar(v.x, v.z, af, beeld.vrijeHoek(R, v.x, v.z, af, v.yaw ?? beeld.K.yaw), v.h ? v.h * .7 : 0); if (v.h > 2 && v.h < 3) beeld.K.dkantel = -.3; wachtSchets = { id, t: klok + 1.8 }; bouwSoorten();
 }
 function neemSchets(id) { const s = document.createElement('canvas'); s.width = s.height = 200; const x = s.getContext('2d'), z = Math.min(doek.width, doek.height) * .62; x.filter = 'contrast(1.15) sepia(.18)'; x.drawImage(doek, (doek.width - z) / 2, (doek.height - z) / 2 + z * .06, z, z, 0, 0, 200, 200); S.schetsen[id] = s.toDataURL('image/jpeg', .72); }
