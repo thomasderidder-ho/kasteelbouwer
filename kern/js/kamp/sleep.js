@@ -1,6 +1,6 @@
 /* Kamp: een trekdier sleept een stam. Een begeleider leidt het aan een touw, een hond loopt mee.
    De stam wordt echt getrokken: de ketting trekt het voorste eind mee, het achterste eind volgt (een sleepkromme, zoals een aanhangwagen). In een bocht snijdt hij dus af, en hij ligt op de grond zoals de helling daar is.
-   Hoe zwaar mag het? Een ezel van 180 kg trekt langdurig 12 tot 14 % van zijn gewicht (FAO). Een stam van 5 m bij 20 cm weegt ongeveer 75 kg en vraagt bij het slepen het dubbele: dat kan, maar niet ver aan een stuk. Daarom rust hij onderweg.
+   Hoe zwaar mag het? Een ezel van 180 kg trekt langdurig 12 tot 14 % van zijn gewicht (FAO), maar kort een veelvoud. Een stam van 4,8 m bij 27 cm weegt ongeveer 150 kg (vers grenen, berekend): dat is zwoegen. Hij gaat traag, met rukken bij elke afzet, en blijft om de tien meter staan om op adem te komen.
    Niets hangt aan de ezel vast: geef een ander bouwplan (een boerenpaard) en andere maten mee en alles volgt. */
 import * as THREE from 'three';
 import { maakGang } from './gang.js';
@@ -11,7 +11,7 @@ import { h2 } from '../land.js';
 import { WOLK, U } from '../stof.js';
 const DT = .05, KET = .6, mix = (a, b, t) => a + (b - a) * t, klem = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), HOUT = new THREE.Color('#8a6d4e'), IJZER = new THREE.Color('#5b4a38'), draai = a => Math.atan2(Math.sin(a), Math.cos(a));
 /* dier = { soort, s ... }, start = [x, z] van de stal, gids = Loper van wie het dier leidt; stammen = [{ van: [x, z] waar hij ligt, naar: [x, z] waar het dier stopt, via: het begin van de laatste rechte lijn, len, r }] */
-export function maakSleep({ g, weg, dier, stal, gids, stammen, v = .95, trekV = .62, rustNa = 12, haak = 1.32 }) {
+export function maakSleep({ g, weg, dier, stal, gids, stammen, v = .95, trekV = .52, rustNa = 10, haak = 1.32 }) {
   const E = new Loper({ id: dier.id }, ...stal, weg), fase = [], K = haak * dier.s; E.v = v; E.ang = -.6; const ritten = [];
   E.doe(Math.max(0, gids.t + Math.hypot(gids.x - stal[0], gids.z - stal[1]) / gids.v - E.t) + 1.5, undefined, { eet: 1 }); gids.naar(stal[0] + .9, stal[1] - .9); gids.doe(3.5, 'rapen', { kijk: stal }); E.tot(gids.t); const T0 = E.t;
   for (const s of stammen) { const heen = p => s.via ? [...weg(p, s.via), s.naar] : weg(p, s.naar), naar = heen(s.van); let k = 1; while (k < naar.length - 1 && Math.hypot(naar[k][0] - s.van[0], naar[k][1] - s.van[1]) < s.len * .6 + 2) k++; const d = [naar[k][0] - s.van[0], naar[k][1] - s.van[1]], l = Math.hypot(...d); d[0] /= l; d[1] /= l; const n = [-d[1], d[0]], op = (u, w) => [s.van[0] + d[0] * u + n[0] * w, s.van[1] + d[1] * u + n[1] * w], h = s.len / 2;
@@ -21,7 +21,7 @@ export function maakSleep({ g, weg, dier, stal, gids, stammen, v = .95, trekV = 
     for (let i = 1; i < P.length; i++) { const q = Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]), st = Math.max(0, (g(...P[i]) - g(...P[i - 1])) / (q || 1)); m += q * (1 + 5 * st); over -= q; stuk.push(P[i]); if (m > rustNa && over > 5) { eind(); E.doe(5.5, undefined, { rust: 1, trek: .15 }); } } eind(); const los = E.t; E.doe(5.5, undefined, { rust: .7 }); ritten.push({ s, aan, van, los, vrij: E.t }); }
   E.naar(...stal); const T1 = E.t;
   /* stand: eten, rusten en trekken komen en gaan geleidelijk */
-  const zacht = (k, t, r = .9) => { let q = 0; for (let i = -2; i <= 2; i++) q += E.op(Math.max(0, t + i * r / 4))[k] || 0; return q / 5; }, bron = { op: t => { const s = E.op(t); return { x: s.x, z: s.z, ang: s.ang, dist: s.dist, trek: s.trek || 0 }; } }, gang = maakGang(bron, g, gangVan(dier.soort, dier.s)), stand = t => ({ ...bron.op(t), eet: zacht('eet', t, 1.6), rust: zacht('rust', t, 1.2), trek: zacht('trek', t) });
+  const zacht = (k, t, r = .9) => { let q = 0; for (let i = -2; i <= 2; i++) q += E.op(Math.max(0, t + i * r / 4))[k] || 0; return q / 5; }, bron = { op: t => { const s = E.op(t); return { x: s.x, z: s.z, ang: s.ang, dist: s.dist, trek: s.trek || 0 }; } }, gang = maakGang(bron, g, gangVan(dier.soort, dier.s)), stand = t => ({ ...bron.op(t), eet: zacht('eet', t, 1.6), rust: zacht('rust', t, 1.2), trek: zacht('trek', t + .5) });
   const N = Math.ceil((T1 + 2) / DT), X = new Float32Array(N * 3); for (let i = 0; i < N; i++) { const s = gang.op(i * DT); X.set([s.x, s.z, s.a], i * 3); }
   const lijf = t => { const f = klem(t / DT, 0, N - 1.001), i = f | 0, w = f - i, a = X[i * 3 + 2]; return [mix(X[i * 3], X[i * 3 + 3], w), mix(X[i * 3 + 1], X[i * 3 + 4], w), a + draai(X[i * 3 + 5] - a) * w]; };
   /* de sleepkromme van elke stam */
@@ -40,7 +40,7 @@ export function maakSleep({ g, weg, dier, stal, gids, stammen, v = .95, trekV = 
     /* zonder last ligt de zwengel opgebonden op de rug */
     if (q) { const p = pose(q, t).voor, zx = x - c * K, zz = z - n * K, sp = klem((Math.hypot(p[0] - zx, p[2] - zz) - KET * .7) / (KET * .3)), y = g(zx, zz) + mix(.16, .34, sp) * dier.s; V[0].set(zx, y, zz); m4.compose(V[0], qq.setFromAxisAngle(opY, -a), een); F.zet('zwengel', m4, HOUT); for (const k of [0, 1]) { const w = (k ? -1 : 1) * .29; V[1].set(zx - n * w, y, zz + c * w); const o = pr.reduce((u, e) => e.distanceToSquared(V[1]) < u.distanceToSquared(V[1]) ? e : u); lijn(F, o, V[1], .012, undefined, 'touwlijn', .1 * (1 - sp)); } V[2].set(...p); lijn(F, V[0], V[2], .014, IJZER, 'touwlijn', .06 * (1 - sp)); }
     /* leidtouw naar de rechterhand van wie leidt */
-    const h = gids.op(t); if (h.leidt) { const kop = V[3].set(.88, .98, 0).applyMatrix4(m.kop).applyMatrix4(m.root), ca = Math.cos(h.ang), sa = Math.sin(h.ang); V[4].set(h.x + ca * .3 - sa * .22, g(h.x, h.z) + .98, h.z + sa * .3 + ca * .22); lijn(F, kop, V[4], .008, undefined, 'touwlijn', .09); } };
+    const h = gids.op(t); if (h.leidt) { const kop = V[3].set(.82, .99, 0).applyMatrix4(m.kop).applyMatrix4(m.root), ca = Math.cos(h.ang), sa = Math.sin(h.ang); V[4].set(h.x + ca * .3 - sa * .22, g(h.x, h.z) + .98, h.z + sa * .3 + ca * .22); lijn(F, kop, V[4], .008, undefined, 'touwlijn', .09); } };
 
   /* ---------- het spoor: een geul in het gras waar de stam gesleept is ---------- */
   const spoor = () => { const P = [], C = [], T = [], ix = []; for (const q of ritten) { let vx = 1e9, vz = 0, l = 0, eerst = true; for (let i = 0; i < q.n; i += 2) { const t = q.van + i * DT, x = q.B[i * 4 + 2], z = q.B[i * 4 + 3], xf = q.B[i * 4], zf = q.B[i * 4 + 1]; if (Math.hypot(x - vx, z - vz) < .22) continue; const a = Math.atan2(zf - z, xf - x), b = P.length / 3, br = q.s.r * (.95 + .3 * h2(i, 3)); l++; vx = x; vz = z; for (const [k, d] of [[-1.7, 0], [-.8, .75], [.8, .75], [1.7, 0]]) { const X = x - Math.sin(a) * k * br, Z = z + Math.cos(a) * k * br; P.push(X, g(X, Z) + .022, Z); const e = Math.min(1, l / 5) * (.65 + .35 * h2(i, 8)); C.push(.115, .078, .042, d * e); T.push(t); } if (!eerst) for (let k = 0; k < 3; k++) ix.push(b + k - 4, b + k, b + k - 3, b + k - 3, b + k, b + k + 1); eerst = false; } }
