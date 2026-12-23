@@ -11,6 +11,7 @@ import { N, HALF, h2, fbm, glad, klem, langs, RIVIER, KLOOF, PAD, DORP, perceel,
 import { zicht, RUIL, KLASSE_C, BLOEI, soorten, BOSJE, BOSZICHT, inPuin, puin, muren } from './corsica.js';
 import { zaai, drukkaart } from './zaaien.js';
 import { HEESTER, KRUID } from './leefwereld.js';
+import { taxusvormen, zetTaxus } from './taxus.js';
 import { KRUIDRIJK, verrijk, kruidsoorten, TINT, rust, leef } from './kruidlaag.js';
 /* klasse voor de seizoenskleur; r = kroonstraal, los = afstand tot soortgenoten van dezelfde laag */
 const KLASSE = { olijf: 'altijd', vijg: 'loof', cipres: 'altijd', den: 'altijd', parasolden: 'altijd', eik: 'loof', esdoorn: 'loof', plataan: 'loof', populier: 'loof', oleander: 'altijd', tamarisk: 'altijd', amandel: 'loof', jeneverbes: 'altijd', brem: 'struik', struik: 'struik', mastiek: 'altijd', steeneik: 'altijd', aleppoden: 'altijd', kapper: 'struik', wegedoorn: 'struik', steenlinde: 'altijd', mirte: 'altijd', riet: 'riet', asfodel: 'struik', tijm: 'struik', pkussenb: 'struik', pkussenc: 'altijd', ferula: 'struik', johannesbrood: 'altijd', pkussen: 'struik', kussen: 'struik', rank: 'loof', ...KLASSE_C }; verrijk({ HEESTER, KRUID, BLOEI, KLASSE });
@@ -45,7 +46,7 @@ function vormen() { const b = Uint8Array.from(atob(DATA), c => c.charCodeAt(0)),
   const ruw = {}; for (const [naam, s, n] of LIJST) { if (WEG?.test(naam)) continue; const p = new Float32Array(n * 3), k = new Uint8Array(n * 3), t = new Uint8Array(n); for (let i = 0; i < n; i++) { const o = (s + i) * 10; for (let a = 0; a < 3; a++) { p[i * 3 + a] = dv.getInt16(o + a * 2, true) / 100; k[i * 3 + a] = b[o + 6 + a]; } t[i] = b[o + 9]; } if (CORSICA && /kussen/.test(naam)) ruw[naam] = { p, t: Array.from({ length: n }, (_, i) => t[i]) }; if (naam !== 'pkussen') { const m = naam.match(/^(den|parasolden|aleppoden|eik|esdoorn|plataan)(\d)$/); if (!m) { klaar(naam, p, k, t); continue; } let h = 0, r = 0; for (let i = 0; i < n; i++) { h = Math.max(h, p[i * 3 + 1]); r = Math.max(r, Math.hypot(p[i * 3], p[i * 3 + 2])); } const nieuw = (P, T, blad, stam) => klaar(naam, Float32Array.from(P), new Uint8Array(P.length).map((_, i) => (T[i / 3 | 0] ? blad : stam)[i % 3]), Uint8Array.from(T));
       if (/den$/.test(m[1])) { const [P, T] = denVorm(m[1] === 'aleppoden' ? h * 1.1 : h, r * .95, s % 97, m[1] === 'parasolden'); nieuw(P, T, m[1] === 'parasolden' ? [38, 58, 24] : [44, 60, 28], [70, 47, 34]); }
       else { const H = { eik: 5, esdoorn: 5.6, plataan: 7.4 }[m[1]], E = [], G = kaleVorm(H * .92, r, s % 89, false, E), P = [...G], T = new Array(G.length / 3).fill(0); E.sort((a, b) => a.y - b.y); const ne = 11; for (let q = 0; q < ne; q++) { const e = E[Math.floor((q + .5) / ne * E.length)]; massa(P, T, e, H * .17 * (.85 + .4 * h2(q, s)), H * .115, q + s % 31); } nieuw(P, T, m[1] === 'eik' ? [58, 74, 28] : m[1] === 'plataan' ? [72, 92, 34] : [66, 82, 30], [58, 46, 36]); const w = S[S.length - 1]; w.geraamte = G; } continue; } for (const [a, c] of [['', [74, 78, 38]], ['b', [94, 88, 44]], ['c', [70, 84, 56]]]) klaar(naam + a, p, k.map((v, i) => c[i % 3] * (.72 + .4 * v / 255)), t.map(v => v ? 200 : 0)); }
-  if (CORSICA) { const h = soorten({ klaar, kaleVorm, massa, vorm: n => ruw[n] }); if (KRUIDRIJK) kruidsoorten(h); }
+  if (CORSICA) { const h = soorten({ klaar, kaleVorm, massa, vorm: n => ruw[n] }); if (KRUIDRIJK) { kruidsoorten(h); taxusvormen(h); } }
   for (const naam of CORSICA ? ['vijg1', 'eik1', 'eik2', 'kastanje1', 'kastanje2', 'els1', 'amandel1', 'ahorn1', 'oudkast1', 'oudkast2', 'oudkast3'] : ['vijg1', 'eik1', 'eik2', 'esdoorn1', 'plataan1', 'populier1', 'amandel1']) { const s = S.find(q => q.naam === naam), p = s.geraamte || kaleVorm(s.h * .98, s.r, s.nr + 3, naam === 'populier1' || naam === 'els1'), n = p.length / 3; const w = klaar(naam + 'k', p, s.kaalK || new Uint8Array(n * 3).map((_, i) => [44, 34, 25][i % 3] * (naam === 'plataan1' ? 1.7 : 1)), new Uint8Array(n), { klasse: 'hout' }); s.kaal = w.nr; w.R = Math.max(w.R, .5); }
   for (const s of S) { s.sch = schil(s); if (s.sch) s.R *= 1.06; } return S; }
 
@@ -93,6 +94,7 @@ function groei(land, dorp, S, dicht, voor) { if (CORSICA) muren(land); const ix 
   }
   // over de kruin van de stapelmuur hangt wat er op het terras groeit
   for (const [x, z] of CORSICA ? land.muurkruin : []) if (R() < .72) zet(kies([['pkussen', 1.2], ['pkussenb', .7], ['varen1', .6], ['boomheide2', .25], ['brem1', .5]]), x + (R() - .5) * .5, z + (R() - .5) * .5, .55 + .5 * R(), { vrij: 0, laag: 2 });
+  if (KRUIDRIJK && land.leef) zetTaxus({ land, P, S, schaduw });
   }
   const klaar = teller;
   // 5 op de richels van de kloven: wat wortelt in een voeg

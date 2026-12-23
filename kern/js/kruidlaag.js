@@ -30,12 +30,15 @@ export const KRUIDRIJK = !!globalThis.__kruid;
 /* ---------- 1. palet: aandeel van de bloemvlakjes dat open is ---------- */
 export const BLIKVANGER = { zaai: ['vlam', 'vuur', 'varen'], regen: ['arbousier'], bloei: ['boomheide', 'wolfsmelk'], groei: ['brem', 'cistusr', 'cytisus'], oogst: ['immortelle'], droog: ['zeeajuin'] };
 export const BLOEI_RIJK = {
+  taxus: { zaai: .8, regen: .3 },
   arbousier: { zaai: .3, regen: .5 }, boomheide: { bloei: .95, groei: .12 }, brem: { bloei: .2, groei: 1 }, cytisus: { bloei: .12, groei: .55 }, cistus: { groei: .24, oogst: .04 }, cistusr: { groei: .5, oogst: .06 },
   lavendel: { groei: .3, oogst: .08 }, immortelle: { groei: .06, oogst: .85, droog: .22 }, genista: { groei: .35, oogst: .15 }, sneeuwbal: { regen: .12, bloei: .3 }, wolfsmelk: { bloei: .75, groei: .4 },
   mirte: { oogst: .2 }, braam: { oogst: .22 }, affodil: { bloei: .75, groei: .3 }, nieskruid: { regen: .25, bloei: .8, groei: .3 }, vingerhoed: { groei: .2, oogst: .9 }, zeeajuin: { droog: 1 }, rus: {}, polgras: {}, filaria: {}, toorts: { groei: .15, oogst: .8, droog: .1 }, distel: { groei: .1, oogst: .75 },
   pkussen: { groei: .12 }, pkussenb: { groei: .12 }, kussen: {}, jeneverbes: {} };
 /* eigen kleurverloop, boven op de klasse: in de herfst grijs en groen in plaats van geel, zodat roest en rood van enkele soorten eruit springen */
 export const TINT = {
+  taxus: { zaai: [.92, 1, .88], regen: [.86, .94, .86], bloei: [.94, 1.02, .86], groei: [1.05, 1.14, .9], oogst: [.98, 1.04, .88], droog: [.94, 1, .86] },   // blijft het hele jaar groen; in de winter het donkerst
+
   cistus: { zaai: [.98, .96, .86], regen: [.84, .84, .8], droog: [1.08, .94, .78] }, cistusr: { zaai: [1, .93, .84], regen: [.86, .82, .78], droog: [1.12, .92, .76] },
   lavendel: { zaai: [.92, .96, .96], droog: [1.02, .96, .86] }, immortelle: { zaai: [.98, 1, .98], regen: [.9, .92, .9], droog: [1.12, 1.02, .84] }, genista: { zaai: [.9, .96, .84], droog: [1.04, .96, .74] }, pkussen: { zaai: [1.02, .98, .84] },
   braam: { zaai: [1.25, .82, .62], regen: [1.12, .7, .62], bloei: [.95, .82, .66] }, wolfsmelk: { zaai: [.86, 1, .72], regen: [.92, 1.08, .74], bloei: [1.02, 1.12, .7], groei: [1.22, .96, .62], oogst: [1.5, .66, .46], droog: [1.2, .74, .56] },   // verliest in de zomer zijn blad: eerst roestrood
@@ -46,7 +49,7 @@ const RUST = { pkussen: .78, pkussenb: .78, pkussenc: .75, kussen: .6, lavendel:
 const gem = L => { const c = new THREE.Color(), r = [0, 0, 0]; for (const h of L) { c.set(h); r[0] += c.r / L.length; r[1] += c.g / L.length; r[2] += c.b / L.length; } return r; };
 /* geeft [doelkleur, aandeel blad, aandeel bloem]; 285 = iets meer dan 255, want een plant heeft ook eigen schaduw */
 export function rust(naam, s) { const w = RUST[naam]; if (!w) return null; const top = BLIKVANGER[s.sleutel]?.includes(naam), g = gem(s.gras), d = gem(s.droog), q = DROOGSTAAND.test(naam) ? .4 : .1; return [g.map((v, a) => 285 * mix(v, d[a], q)), w * (top ? .6 : 1), top ? 0 : w * .8]; }
-export const KLASSE_K = { filaria: 'altijd', sneeuwbal: 'altijd', cytisus: 'struik', genista: 'struik', cistusr: 'struik', braam: 'struik', wolfsmelk: 'struik', affodil: 'struik', nieskruid: 'altijd', zeeajuin: 'struik', vingerhoed: 'struik', rus: 'struik', polgras: 'struik', toorts: 'struik', distel: 'struik' };
+export const KLASSE_K = { taxus: 'altijd', filaria: 'altijd', sneeuwbal: 'altijd', cytisus: 'struik', genista: 'struik', cistusr: 'struik', braam: 'struik', wolfsmelk: 'struik', affodil: 'struik', nieskruid: 'altijd', zeeajuin: 'struik', vingerhoed: 'struik', rus: 'struik', polgras: 'struik', toorts: 'struik', distel: 'struik' };
 /* levensloop per seizoen: [hoogte van het blad, hoogte van stengel en bloemhoofd, hoe dor het blad is, hoe donker het silhouet is], alles van 0 tot 1.
    Stevige stengels (toorts, distel, vingerhoed, affodil) blijven staan nadat het blad weg is; slappe kruiden zakken in tot er niets overblijft */
 export const LEVEN = {
