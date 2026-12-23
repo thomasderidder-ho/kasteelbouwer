@@ -3,14 +3,19 @@
 Speelbare proef van het eerste jaar, van de landing tot de raad. Alles is bewust een grijze maquette: plezier en tempo worden hier getoetst, niet het beeld. Rood is altijd een plan dat nog niet gebouwd is.
 
 - `js/jaar.js`: regels van het jaar (seizoenen, handen, eten, water, storm, raad). Zonder beeld of scherm, dus te draaien in node.
+- `js/eten.js`: gewassen en wat er per seizoen te verzamelen is, met de groeiplaatsen.
 - `js/kamp.js`: wat je kan bouwen en uit welke delen het bestaat. `js/vinden.js` en `js/vondsten.js`: wat verkenners en spelers ontdekken.
 - `js/woorden.js`: wat bewoners zeggen (zorg, verslag, waarschuwing, tips).
 - `js/tijd.js`: meet de speeltijd per stap en bewaart die.
 - `js/beeld.js`, `js/scherm.js`, `js/geluid.js`: maquette, knoppen, klank. `js/land.js`, `js/wegen.js`: terrein en looproutes.
 
+## Verloop
+
+Aankomst, eerste verkenning (twee verkenners, hoogstens een dagmars ver: `DAGMARS` in `land.js`), kiezen uit drie vaste plekken, zes seizoenen plannen en kijken, raad. In de storm valt altijd de boom waar de geitenweide langs loopt: `valboom` en `val` in `jaar.js`. De oude boom blijft staan.
+
 ## Bewaren en meten
 
-Het spel bewaart elke 5 seconden in de browser en elke 20 seconden in de databank van het artifact: `tijd/<id>` (seconden per stap, stiltes, onderbrekingen, notities) en `spel/<id>` (de stand, om verder te spelen). Enkel tijd waarop de pagina in beeld is, telt mee.
+Het spel bewaart elke 5 seconden in de browser en elke 20 seconden in de databank van het artifact: `tijd/<id>` (seconden per stap, stiltes, onderbrekingen, notities) en `spel/<id>` (de stand, om verder te spelen). Een stand van een oudere versie (`versie`) wordt niet meer geladen; de speeltijden en notities ervan blijven bewaard. Enkel tijd waarop de pagina in beeld is, telt mee.
 
 ## Draaien
 

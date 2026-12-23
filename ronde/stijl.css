@@ -55,3 +55,4 @@ table{border-collapse:collapse;font-variant-numeric:tabular-nums}td{padding:4px 
 @media(max-height:480px){#knoppen{grid-template-columns:repeat(6,auto)}#brief,#raad{max-height:74vh}}
 #brief{z-index:7}
 @media(max-width:600px){#zegt{max-width:200px}}
+#etenK{flex-wrap:wrap}#etenK button{flex:1 1 auto}#keur #gewas{flex-wrap:wrap}#keur #gewas button{flex:1 1 auto}#keur #gewas[hidden]{display:none}#gewas [aria-pressed=true]{background:var(--inkt);color:#fff;border-color:var(--inkt)}

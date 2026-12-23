@@ -4,12 +4,14 @@
 
 export const STAP = 2, X0 = -130, Z0 = -112, NX = 131, NZ = 108; // rasterpunten om de 2 m
 export const DORP = { x: -8, z: 20 };
-// Drie grote bomen waar het kamp rond kan staan.
+// Drie vooraf vastgelegde plekken voor het kamp, elk rond een oude boom die blijft staan. buren = de lagere bomen ernaast [dx, dz]: langs één ervan loopt de omheining, en die valt in de storm.
+export const DAGMARS = 74; // zo ver gaan de eerste verkenners, gerekend vanaf de landingsplaats
 export const BOMEN = [
-  { id: 'eik', naam: 'De brede eik', x: -8, z: 20, m: 1.1 },
-  { id: 'den', naam: 'De strandden', x: 22, z: 42, m: 1 },
-  { id: 'kurk', naam: 'De oude kurkeik', x: -31, z: 27, m: 1.05 },
+  { id: 'eik', naam: 'De oude eik', x: -6, z: -4, m: 1.1, buren: [[10, 5], [-10, 5], [-5, -11]] },
+  { id: 'den', naam: 'De oude den', x: 36, z: 40, m: 1, buren: [[3, -12], [-10, -7], [-11, 5]] },
+  { id: 'kurk', naam: 'De oude kurkeik', x: -36, z: 24, m: 1.05, buren: [[10, -5], [3, 11], [2, -12]] },
 ];
+export const BUREN = BOMEN.flatMap(b => b.buren.map(([x, z], i) => ({ id: b.id + i, bij: b.id, soort: b.id, x: b.x + x, z: b.z + z, m: .7 + i * .02 })));
 
 export function toeval(zaad) { // zelfde zaad geeft telkens dezelfde reeks
   let a = zaad >>> 0;
@@ -80,7 +82,7 @@ export const RUINE = { x: -92, z: -16 };
 export const PLANTEN = [];
 {
   const r = toeval(77);
-  const vrij = (x, z, m) => binnen(x, z) && hoogte(x, z) > 1.2 && !inBeek(x, z) && BOMEN.every(b => Math.hypot(x - b.x, z - b.z) > m) && Math.hypot(x - KASTANJES.x, z - KASTANJES.z) > 11 && Math.hypot(x - RUINE.x, z - RUINE.z) > 9
+  const vrij = (x, z, m) => binnen(x, z) && hoogte(x, z) > 1.2 && !inBeek(x, z) && BOMEN.every(b => Math.hypot(x - b.x, z - b.z) > m) && BUREN.every(b => Math.hypot(x - b.x, z - b.z) > 7) && Math.hypot(x - KASTANJES.x, z - KASTANJES.z) > 11 && Math.hypot(x - RUINE.x, z - RUINE.z) > 9
     && BRONNEN.every(b => Math.hypot(x - b.x, z - b.z) > 5);
   for (let n = 0; n < 5200 && PLANTEN.length < 1500; n++) {
     const x = X0 + r() * NX * STAP, z = Z0 + r() * NZ * STAP, s = helling(x, z).s;

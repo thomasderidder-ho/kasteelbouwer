@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="nl"><head><meta charset="utf-8">
 <title>Het eerste jaar in grijs</title>
-<meta name="claude:search" content="Speelbare proef van het eerste jaar van een trage settler-game, op een grijze maquette van een eiland. Je kiest een boom voor het kamp, omheint de geiten, graaft water, stuurt verkenners de nevel in, doorstaat een zomerstorm en beslist op de raad waar het dorp komt. Ook: spelronde, kamp, overleven, speeltest.">
+<meta name="claude:search" content="Speelbare proef van het eerste jaar van een trage settler-game, op een grijze maquette van een eiland. Twee verkenners zoeken drie plekken voor het kamp, je kiest er een, omheint de geiten, graaft water, stuurt verkenners de nevel in, doorstaat een zomerstorm en beslist op de raad waar het dorp komt. Ook: spelronde, kamp, overleven, speeltest.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="./stijl.css">
@@ -31,13 +31,13 @@
 
 <section id="brief" hidden></section>
 <section id="raad" hidden></section>
-<section id="eten" hidden><div class="keuzes"><button id="vissen">Vissen</button><button id="land">Op het land</button></div><div id="etenRij"><button id="etenMin" aria-label="Eén minder">−</button><b id="etenN"></b><button id="etenPlus" aria-label="Eén meer">+</button></div><p id="etenT"></p></section>
+<section id="eten" hidden><div class="keuzes" id="etenK"></div><p id="etenZ" class="klein"></p><div id="etenRij"><button id="etenMin" aria-label="Eén minder">−</button><b id="etenN"></b><button id="etenPlus" aria-label="Eén meer">+</button></div><p id="etenT"></p></section>
 <section id="plan" hidden>
   <p id="tip"></p>
   <div id="soorten"></div>
   <div id="voet"><div id="handen"><div id="pegs"></div><p id="handtekst"></p></div><button id="begin" class="groot"></button></div>
 </section>
-<div id="keur" hidden><p id="keurtekst"></p><div><button id="neen">Weg</button><button id="draai">Draai</button><button id="ja" class="groot">Zo</button></div></div>
+<div id="keur" hidden><p id="keurtekst"></p><div id="gewas" hidden></div><div><button id="neen">Weg</button><button id="draai">Draai</button><button id="ja" class="groot">Zo</button></div></div>
 <label id="tempo" hidden><span>rustig</span><input id="tempoS" type="range" min="0" max="6" step="1" value="2" aria-label="Tempo van het seizoen"><span>vlug</span><b id="tempoT"></b></label>
 
 <section id="schets" hidden><img id="schetsB" alt=""><div><h2 id="schetsT"></h2><p id="schetsZ"></p><p id="schetsG"></p></div><button id="schetsX" aria-label="Sluiten">Verder kijken</button></section>
