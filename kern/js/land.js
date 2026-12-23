@@ -1,6 +1,8 @@
 /* Kern, laag 1: het land van de uitsnede. Zuivere data, zonder three.js. Maten in meter, x naar het oosten, z naar het zuiden.
    Compositie: de kijker staat op een donkere heuvel (zuidwest) en kijkt over een dalende helling naar de vallei met rivier en dorp,
    met de berg links achter en de zee rechts achter. Alles volgt uit h(x, z), dus er zijn geen losse stukken die moeten aansluiten. */
+/* WILD: hetzelfde land vóór er iemand woont, dus zonder dorp, akkers, terrassen en wegen (enkel op de proefpagina van het kamp) */
+export const WILD = !!globalThis.__wild;
 export const HALF = 210, N = 421, STAP = 1;           // vierkant van 420 m, hoogteraster van 1 m
 const klem = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * t, glad = (a, b, v) => { const t = klem((v - a) / (b - a)); return t * t * (3 - 2 * t); };
 const h2 = (i, j) => { let n = Math.imul(i | 0, 374761393) + Math.imul(j | 0, 668265263); n = Math.imul(n ^ n >>> 13, 1274126177); return ((n ^ n >>> 16) >>> 0) / 4294967296; };
@@ -22,8 +24,8 @@ export const perceel = (x, z) => { const X = x + (ruis(x * .06, z * .06) - .5) *
 // afstand tot de kust: positief op het land; een baai bij de monding, een landtong met toren in het noordoosten
 export function kust(x, z) { const oost = 118 + 16 * Math.sin(z * .021 + .6) + 9 * Math.sin(z * .057 + 1) + (fbm(x * .03, z * .03, 3) - .5) * 26 - 34 * Math.exp(-(((z - 74) / 30) ** 2)) + 42 * Math.exp(-(((z + 34) / 20) ** 2)) - 22 * Math.exp(-(((z + 86) / 16) ** 2)) - x, noord = z + 172 + 14 * Math.sin(x * .03) + (fbm(x * .04 + 7, z * .04, 3) - .5) * 24; return zachtMin(oost, noord, 26); }
 export const klif = (x, z) => klem(1 - 1.25 * Math.exp(-(((z - 78) / 38) ** 2)) - .7 * Math.exp(-(((z + 86) / 10) ** 2)));
-const dorpZone = (x, z) => { const q = langs(DORP.as, x, z).d; return 1 - glad(16, 34, q); };
-export const akkerZone = (x, z) => glad(0, 14, (fbm(x * .035, z * .035 + 4, 3) - .5) * 30 + Math.min(z - 22 - Math.max(0, x + 40) * .12, 124 - z + Math.max(0, -x - 40) * -.5, x + 108, 92 - x)) ;
+const dorpZone = (x, z) => { if (WILD) return 0; const q = langs(DORP.as, x, z).d; return 1 - glad(16, 34, q); };
+export const akkerZone = (x, z) => WILD ? 0 : glad(0, 14, (fbm(x * .035, z * .035 + 4, 3) - .5) * 30 + Math.min(z - 22 - Math.max(0, x + 40) * .12, 124 - z + Math.max(0, -x - 40) * -.5, x + 108, 92 - x)) ;
 export function hoogte(x, z) {
   const K = kust(x, z), C = klif(x, z), land = Math.max(0, K); let h = 5 + 13 * (1 - Math.exp(-land / 70)) + (fbm(x * .013 + 4, z * .013, 4) - .5) * 15;
   h += 40 * Math.exp(-((Math.hypot((x + 122) * .85, z - 150) / 66) ** 2)) + 9 * Math.exp(-(((x + 60) / 50) ** 2) - (((z - 128) / 34) ** 2));                       // de heuvel vooraan
@@ -42,7 +44,7 @@ export function hoogte(x, z) {
   const zee = -1.2 - 11 * glad(0, 55, -K) - 3 * glad(0, 6, -K); const br = mix(30, 4, C), t = glad(-1, br, K); return K < -1 ? zee : mix(zee, h, C > .5 ? Math.pow(t, .7) : t);
 }
 export function reken() { const H = new Float32Array(N * N), vak = new Uint8Array(N * N * 4); for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const k = j * N + i, x = i - HALF, z = j - HALF, h = H[k] = Math.round(hoogte(x, z) * 200) / 200;
-    const r = langs(RIVIER, x, z), kl = langs(KLOOF, x, z), nat = klem(Math.max(1 - (r.d - r.v[1]) / 26, .7 * (1 - kl.d / 14), glad(6, 1.5, h) * .5)), pad = Math.max(glad(2.3, 1.2, langs(PAD, x, z).d), glad(2.8, 1.9, langs(DORP.as, x, z).d), glad(8, 6.8, Math.hypot(x - DORP.plein[0], (z - DORP.plein[1]) * 1.2)));
+    const r = langs(RIVIER, x, z), kl = langs(KLOOF, x, z), nat = klem(Math.max(1 - (r.d - r.v[1]) / 26, .7 * (1 - kl.d / 14), glad(6, 1.5, h) * .5)), pad = WILD ? 0 : Math.max(glad(2.3, 1.2, langs(PAD, x, z).d), glad(2.8, 1.9, langs(DORP.as, x, z).d), glad(8, 6.8, Math.hypot(x - DORP.plein[0], (z - DORP.plein[1]) * 1.2)));
     vak.set([nat * 255, akkerZone(x, z) * (1 - dorpZone(x, z)) * 255, pad * 255, dorpZone(x, z) * 255], k * 4); } return { H, vak }; }
 export function maakLand({ H, vak }) {
   const nor = new Uint8Array(N * N * 4);
