@@ -25,7 +25,7 @@ const VRAAG = {
   tocht(R) { // de verkenners staan op een tweesprong
     const T = R.tocht, w = R.wie[11]; if (R.ritme.zelf || !T || T.fase !== 'heen' || R.t > .48 || !(R.t > .2 || R.gemeld?.length)) return null; const l = [];
     for (const v of VINDEN.filter(v => !v.geit && !R.bekend(v.id) && (v.van ?? 0) <= R.nu).map(v => ({ v, d: Math.hypot(v.x - w.x, v.z - w.z) })).filter(q => q.d > 14 && q.d < 120).sort((a, b) => a.d - b.d)) { const n = plek(R, v.v, w); if (!l.some(q => q[0] === n)) l.push([n, () => { T.naar = { x: v.v.x, z: v.v.z }; T.klaar = false; }, naast(w, v.v)]); }
-    const p = { wie: 11, naam: 'De verkenners' }; if (l.length > 1) return { ...p, tekst: 'We kunnen hier twee kanten op. Waar gaan we eerst kijken?', keuzes: l.slice(0, 2) };
+    const p = { wie: 11, naam: 'De verkenners' }; if (l.length > 1) return { ...p, tekst: ['We kunnen hier twee kanten op. Waar gaan we eerst kijken?', 'Waar gaan we nu zoeken?', 'Hier splitst de weg. Welke kant kiezen we?'][R.nu % 3], keuzes: l.slice(0, 2) };
     const al = R.gezegd.helpt ?? -9; return l.length === 1 && Q.open(R).length > 0 && (al === R.nu || al < R.nu - 1) && { ...p, merk: 'helpt', tekst: 'Zoeken we verder? Of komen we terug om te helpen bouwen?', keuzes: [['Zoek verder', l[0][1], l[0][2]], ['Kom helpen bouwen', () => { T.fase = 'terug'; T.helpt = 1; }]] };
   },
   storm(R) {

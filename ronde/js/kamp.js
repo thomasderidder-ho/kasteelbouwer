@@ -6,7 +6,7 @@ import { BETER, HETBETER, WERKBETER, beterDelen } from './beter.js';
 
 export const SOORTEN = {
   weide: { naam: 'Geitenweide', van: 0, max: 1, gebaar: 'vlak', uitleg: 'Een omheining, zodat de geiten niet weglopen. Zet ze naast een van de kleinere bomen. Geiten hebben schaduw nodig.' },
-  afdak: { naam: 'Slaapzeil', van: 0, tot: 2, max: 4, gebaar: 'gebouw', b: 3.4, l: 3.6, bedden: 3, uitleg: 'Een zeil op twee palen. Er kunnen drie mensen droog onder slapen.' },
+  afdak: { naam: 'Slaapzeil', van: 0, max: 4, gebaar: 'gebouw', b: 3.4, l: 3.6, bedden: 3, uitleg: 'Een zeil op twee palen. Er kunnen drie mensen droog onder slapen.' },
   kuil: { naam: 'Waterkuil', van: 0, max: 1, gebaar: 'punt', uitleg: 'Een put waar water in komt te staan. Zet hem laag en dicht bij de beek. Daar moet je het minst diep graven.' },
   rek: { naam: 'Voorraadrek', van: 1, max: 1, gebaar: 'gebouw', b: 1.6, l: 3.4, uitleg: 'Zes planken om eten op te bewaren. Op de grond bederft een deel van het eten.' },
   schaduw: { naam: 'Schaduwzeil', van: 1, tot: 2, max: 1, gebaar: 'gebouw', b: 6, l: 6, uitleg: 'Een groot zeil op hoge palen. In augustus is het heel warm.' },
@@ -105,7 +105,9 @@ const TINT = { hout: .43, riet: .74, leem: .66, steen: .64, zeil: .93 };
 // Welk hout een bouwwerk vraagt. Dunne palen en twijgen halen de bouwers zelf, balken moeten er al liggen: die zijn zwaar en komen van diep in het bos.
 const HOUTSOORT = { hut: 'balk', palen: 'balk', kring: 'balk' };
 export function delenVan(p, R) { const D = delenRuw(p, R); for (const d of D) if (d.mat === 'hout') d.mat = HOUTSOORT[p.soort] || 'knot'; return D; }
+export const stukkeZeilen = R => R.plannen.filter(q => q.soort === 'afdak' && q.vernield); // na de storm: de palen staan er nog, het doek ligt in de buurt
 function delenRuw(p, R) {
+  if (p.soort === 'herstel') return p.klaar != null ? [] : stukkeZeilen(R).flatMap(q => q.delen.filter(d => d.mat === 'zeil' || d.laag === 1).map(d => ({ ...d, mat: d.laag === 1 ? null : d.mat }))).sort((a, b) => a.laag - b.laag);
   if (SOORTEN[p.soort].op) return beterDelen(p, R);
   const v = p.vorm, S = SOORTEN[p.soort], r = toeval(p.id * 7919 + 13), D = [], wr = q => (r() - .5) * q;
   // zet een deel in de eigen assen van het plan; y vanaf de grond ter plaatse of vanaf een vaste hoogte

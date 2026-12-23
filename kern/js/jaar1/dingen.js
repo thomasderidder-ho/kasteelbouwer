@@ -7,6 +7,7 @@ import { isLijn, wereld, KUIL } from '../../../ronde/js/kamp.js';
 import { VINDEN } from '../../../ronde/js/vinden.js';
 import { VERZAMEL } from '../../../ronde/js/eten.js';
 import { vondst } from '../../../ronde/js/vondsten.js';
+import { tekenSchatten } from '../../../ronde/js/schatten.js';
 const meng = (a, b, t) => a + (b - a) * t, ROOD = 0xd2432c;
 /* waar begint het water op deze lengte? één keer opgezocht per 20 cm */
 const KUST = new Map(), kust = x => { const k = Math.round(x * 5); let z = KUST.get(k); if (z === undefined) { z = 40; while (z < 110 && !(hoogte(x, z) < .3 && hoogte(x, z + 4) < .3)) z += .5; KUST.set(k, z); } return z; };
@@ -115,5 +116,5 @@ export function maakDingen({ blok, rond, T, K, mens, geit, vuurIs }) {
       for (const v of VINDEN) if (R.bekend(v.id)) { if (v.id === 'leem') T('leem'); if (v.id === 'leem') for (let i = 0; i < 10; i++) { const z = v.z - 2.2 + i * .5, x = v.x + Math.sin(i) * .3; blok(x, hoogte(x, z) + .1, z, i * .3, 1.3, .5, .7, .9, 0, -.3); } }
       T('hout'); if (R.hulp && !R.hulp.klaar && R.fase === 'uitvoeren') R.hulp.stuk.forEach(([x, z, op], i) => { if (op) return; const y = hoogte(x, z), w = HULP[R.nu].wat, l = 1 + Math.sin(t * 3 + i) * .06; if (w === 'takken') { blok(x, y + .16, z, i * 1.7, .16 * l, .16 * l, 1.7 * l, .5, .06); blok(x + .22, y + .24, z + .1, i * 1.7 + .7, .1, .1, .9, .56, -.2); blok(x - .15, y + .22, z - .2, i * 1.7 - .6, .08, .08, .7, .52, .2); } else if (w === 'asperges') for (let k = 0; k < 4; k++) blok(x + (k - 1.5) * .12, y + .35 * l, z + (k % 2) * .12, k, .06, .7 * l, .06, .5 + k * .05); else { const g = { schelpen: .95, vijgen: .34, kastanjes: .28 }[w]; for (let k = 0; k < 3; k++) rond(x + Math.cos(k * 2.1) * .2, y + .14, z + Math.sin(k * 2.1) * .2, .18 * l, g, (w === 'schelpen' ? .09 : .17) * l); } }); if (R.hulp && R.fase === 'uitvoeren' && HULP[R.nu].wat !== 'takken' && R.hulp.klaar !== 'zelf') { const { x, z } = R.hulp, y = hoogte(x, z), n = R.hulp.stuk.filter(s => s[2]).length; rond(x, y + .28, z, .5, .6, .3); for (let k = 0; k < n * 2; k++) rond(x + Math.cos(k * 2.4) * .26, y + .5, z + Math.sin(k * 2.4) * .26, .14, .85, .1); }
   }
-  return { V, kringPlek, teken(R, t, st) { storm = st; if (R.boom) { groei(R, t); veld(R, t); kampBij(R, t); } if (R.fase === 'raad' || R.fase === 'einde') kringen(R, t); rest(R, t); for (const [id, v] of R.actief) V[vondst(id).beeld](v, t); } };
+  return { V, kringPlek, teken(R, t, st) { storm = st; if (R.boom) { groei(R, t); veld(R, t); kampBij(R, t); tekenSchatten(R, { blok, rond, T }); } if (R.fase === 'raad' || R.fase === 'einde') kringen(R, t); rest(R, t); for (const [id, v] of R.actief) V[vondst(id).beeld](v, t); } };
 }
