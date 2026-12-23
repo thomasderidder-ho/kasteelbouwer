@@ -1,0 +1,25 @@
+/* Kamp: geiten, hond en ezel. Zelfde manier als de mensen: enkele gelede delen, elk dier een eigen vacht en postuur, alles in dezelfde tekenopdracht (figuur.js). */
+import * as THREE from 'three';
+import { vacht } from './figuur.js';
+const ico = (r, d, sx, sy, sz, x, y, z) => new THREE.IcosahedronGeometry(r, d).scale(sx, sy, sz).translate(x, y, z), buis = (a, b, r0, r1, m = 6) => { const A = new THREE.Vector3(...a), D = new THREE.Vector3(...b).sub(A), g = new THREE.CylinderGeometry(r1, r0, D.length(), m); g.translate(0, D.length() / 2, 0).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), D.normalize())).translate(...a); return g; };
+function samen(L) { const P = [], N = [], K = []; for (const [g0, k] of L) { const g = g0.index ? g0.toNonIndexed() : g0; g.computeVertexNormals(); P.push(...g.attributes.position.array); N.push(...g.attributes.normal.array); const p = g.attributes.position.array; for (let i = 0; i < p.length; i += 3) { const v = typeof k === 'function' ? k(p[i], p[i + 1], p[i + 2]) : k; K.push(v, v, v); } } const g = new THREE.BufferGeometry(); for (const [n, A] of [['position', P], ['normal', N], ['color', K]]) g.setAttribute(n, new THREE.Float32BufferAttribute(A, 3)); return g; }
+/* maten in meter, vooruit = +x, de voeten op y = 0; de romp heeft zijn oorsprong op de grond, kop en poten op hun gewricht */
+export const DIERVORM = {
+  geitromp: () => samen([[ico(.2, 2, 1.75, 1, .8, -.02, .6, 0), (x, y) => .72 + .45 * Math.min(1, Math.max(0, (y - .42) / .3))], [ico(.15, 1, 1, 1.1, .85, .26, .66, 0), 1], [buis([-.34, .68, 0], [-.44, .8, 0], .035, .012, 4), .8]]),
+  geitkop: () => samen([[buis([0, 0, 0], [.17, .24, 0], .085, .06), .95], [ico(.075, 1, 1.5, .95, .8, .24, .28, 0), 1], [ico(.045, 0, 1.2, .9, .8, .34, .25, 0), .75], [buis([.31, .21, 0], [.29, .09, 0], .022, .004, 4), .6], ...[-1, 1].flatMap(s => [[buis([.19, .34, s * .03], [.12, .46, s * .06], .018, .013, 5), .5], [buis([.12, .46, s * .06], [.0, .5, s * .09], .013, .003, 4), .45], [ico(.05, 0, .5, .35, 1.3, .16, .31, s * .1), .8]])]),
+  dierpoot: () => samen([[buis([0, .04, 0], [.012, -.26, 0], .045, .026, 5), .9], [buis([.012, -.25, 0], [0, -.5, 0], .022, .019, 5), .7], [ico(.028, 0, 1.2, .7, 1, .008, -.51, 0), .35]]),
+  hondromp: () => samen([[ico(.13, 2, 2.1, 1, .85, 0, .42, 0), 1], [buis([-.25, .46, 0], [-.42, .62, 0], .025, .01, 4), .85]]),
+  hondkop: () => samen([[buis([0, 0, 0], [.1, .12, 0], .065, .055), .95], [ico(.07, 1, 1.15, 1, .95, .15, .16, 0), 1], [ico(.04, 0, 1.7, .8, .8, .24, .13, 0), .7], ...[-1, 1].map(s => [ico(.03, 0, .6, 1.4, .9, .12, .23, s * .05), .6])]),
+  ezelromp: () => samen([[ico(.29, 2, 1.8, 1, .82, 0, .86, 0), (x, y) => y < .7 ? 1.35 : 1], [buis([-.48, .92, 0], [-.6, .5, 0], .03, .02, 4), .7]]),
+  ezelkop: () => samen([[buis([0, 0, 0], [.27, .32, 0], .13, .085), 1], [ico(.1, 1, 1.9, .95, .8, .4, .34, 0), 1], [ico(.065, 0, 1.1, .95, .9, .56, .28, 0), 1.5], [buis([-.02, .13, 0], [.24, .42, 0], .03, .03, 4), .4], ...[-1, 1].map(s => [buis([.28, .42, s * .05], [.24, .66, s * .1], .035, .008, 4), .8])]),
+  twijg: () => samen([[buis([0, -1.1, 0], [0, 0, .03], .013, .011, 4), 1], [buis([0, 0, .03], [0, 1.1, -.04], .011, .005, 4), .85]]),
+  staak: () => samen([[buis([0, -.75, 0], [0, .75, 0], .032, .024, 6), 1]]),
+};
+const MAAT = { geit: { b: .5, voor: .24, achter: -.24, z: .085, kop: [.3, .72], poot: 1 }, hond: { b: .33, voor: .19, achter: -.2, z: .06, kop: [.24, .47], poot: .66 }, ezel: { b: .74, voor: .36, achter: -.38, z: .13, kop: [.42, .98], poot: 1.46 } };
+export const dier = (soort, id, klein = 1) => { const v = vacht(soort, id), k = v.kleur.clone(); if (soort === 'ezel') k.multiply(new THREE.Color('#8a7a6a')); return { soort, id, kleur: k, poot: k.clone().multiplyScalar(.75), s: v.schaal.map(q => q * klein) }; };
+const W = new THREE.Matrix4(), T = new THREE.Matrix4(), I = new THREE.Matrix4();
+/* p = { x, y, z, ang, dist, t, eet: 0..1, ren: 0..1, helling } */
+export function tekenDier(F, d, p) { const m = MAAT[d.soort], s = d.s, id = d.id * 1.7, ren = p.ren || 0, pas = (d.soort === 'ezel' ? .95 : .62) * s[0] * (1 + ren * 1.1), f = p.loopt ? p.dist / pas * 6.2832 + id : 0, veer = p.loopt ? Math.abs(Math.sin(f)) * (.012 + .1 * ren) : Math.sin(p.t * 1.6 + id) * .004;
+  F.lid(W, I.identity(), p.x, p.y + veer, p.z, Math.atan(p.helling || 0) * .8 + (ren ? Math.sin(f) * .16 * ren : 0), 0, -p.ang, ...s);
+  F.zet(d.soort + 'romp', W, d.kleur); const eet = p.eet || 0, kop = p.loopt ? Math.sin(f * 2) * .04 : Math.sin(p.t * .7 + id) * .08; F.zet(d.soort + 'kop', F.lid(T, W, m.kop[0], m.kop[1], 0, -eet * 1.75 + kop + eet * .1 * Math.sin(p.t * 5 + id), 0, (1 - eet) * Math.sin(p.t * .31 + id * 3) * .55 * (p.loopt ? .3 : 1)), d.kleur);
+  for (const [x, z, o] of [[m.voor, -1, 0], [m.voor, 1, ren > .5 ? .5 : 3.1416], [m.achter, 1, ren > .5 ? 2.6 : 0], [m.achter, -1, 3.1416]]) F.zet('dierpoot', F.lid(T, W, x, m.b + (m.poot > 1.2 ? .02 : .02), z * m.z, p.loopt ? Math.sin(f + o) * (.42 + .4 * ren) : 0, 0, 0, m.poot, m.poot, m.poot), d.poot); }
