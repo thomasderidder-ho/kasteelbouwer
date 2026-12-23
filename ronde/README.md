@@ -6,7 +6,7 @@ Speelbare proef van het eerste jaar, van de landing tot de raad. Alles is bewust
 - `js/eten.js`: gewassen en wat er per seizoen te verzamelen is, met de groeiplaatsen.
 - `js/kamp.js`: wat je kan bouwen en uit welke delen het bestaat. `js/vinden.js` en `js/vondsten.js`: wat verkenners en spelers ontdekken.
 - `js/beter.js`: verbeteringen aan bouwwerken die er al staan. `js/aard.js`: wat elke kampplek goed en minder goed doet.
-- `js/taken.js` en `beeld/`: de taakkaarten, met per taak een strook van acht momenten uit het kampmodel. `js/feed.js`: de ene plek voor keuzes, waarschuwingen en nieuws. `js/speuren.js`: kinderen en honden op stap.
+- `js/taken.js` en `beeld/`: de taakkaarten, met per taak een strook van acht momenten uit het kampmodel. `js/feed.js`: wat op de speler wacht, en het dagboek. `js/ritme.js`: wanneer het spel iets vraagt. `js/speuren.js`: kinderen en honden op stap.
 - `js/woorden.js`: wat bewoners zeggen (zorg, verslag, waarschuwing, tips).
 - `js/tijd.js`: meet de speeltijd per stap en bewaart die.
 - `js/beeld.js`, `js/scherm.js`, `js/geluid.js`: maquette, knoppen, klank. `js/land.js`, `js/wegen.js`: terrein en looproutes.
@@ -14,6 +14,15 @@ Speelbare proef van het eerste jaar, van de landing tot de raad. Alles is bewust
 ## Verloop
 
 Aankomst, eerste verkenning (twee verkenners, hoogstens een dagmars ver: `DAGMARS` in `land.js`), kiezen uit drie vaste plekken (dal, strand, kaap), zes seizoenen plannen en kijken, raad. In de storm valt altijd de boom waar de geitenweide langs loopt: `valboom` en `val` in `jaar.js`. De oude boom blijft staan.
+
+## Ritme van een seizoen
+Voorstel van 23 december, nog te bevestigen door Thomas (vraag: per seizoen maar een paar keer iets echt zelf doen).
+- Zelf doen: het plan, en daarna hoogstens twee vragen (`MOMENTEN`). Dan staat `R.wacht` en ligt de tijd stil. Vragen: waar de verkenners heen gaan of of ze komen helpen, wat er voor de storm eerst gered wordt, en eten, brandhout of balken als die op zijn.
+- Uitnodiging: hoogstens één rond teken in de wereld, drie per seizoen, met 22 seconden rust ertussen.
+- Vanzelf: enkel een regel in het dagboek, met een sprong naar de plek.
+- Einde: de avond duurt tot de speler op `Bekijk het seizoen` en dan op `Naar de ...` tikt.
+- De proefspelers roepen ritme.js niet aan en spelen dus zonder vragen.
+- Geteld met een automatische speler: meldingen tijdens het kijken van 11 tot 16 per seizoen naar 0 tot 2.
 
 ## Bewaren en meten
 

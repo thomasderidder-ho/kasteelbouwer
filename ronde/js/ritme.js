@@ -14,18 +14,19 @@ const TUSSEN = .2, STIL = 22, DUUR = 35;      // tussen twee vragen (deel van he
 export function beginRitme(R) { R.ritme = { nu: R.nu, n: 0, t: -1, gehad: [], zelf: !!R.tochtDoel, uit: null, uitN: 0, stil: STIL * .6 }; R.wacht = null; R.red = null; } // vlak voor Q.begin
 const ritme = R => { if (R.ritme?.nu !== R.nu) { const n = R.wacht; beginRitme(R); R.wacht = n; } return R.ritme; };
 
-// ---- vragen: wie = nummer in R.wie, keuzes = [[woorden, wat er gebeurt]] ----
+// ---- vragen: wie = nummer in R.wie, keuzes = [[woorden, wat er gebeurt, waar het te zien is]] ----
 const extra = (R, doe) => { if (Q.ploegVrij(R) < 1) Q.maakVrij(R); doe(); Q.verdeel(R); };
 const plek = (R, v, w) => { // hoe ziet de weg ernaartoe eruit?
   const zee = [0, 1, 2, 3, 4, 5, 6, 7].some(i => hoogte(v.x + Math.sin(i * .785) * 16, v.z + Math.cos(i * .785) * 16) < .2), beek = [0, 1, 2, 3, 4, 5, 6, 7].some(i => inBeek(v.x + Math.sin(i * .785) * 9, v.z + Math.cos(i * .785) * 9)), h = hoogte(v.x, v.z) - hoogte(w.x, w.z);
   return beek ? 'Langs het water' : h > 5 ? 'Naar boven' : zee ? 'Langs de zee' : h < -5 ? 'Naar beneden' : 'Verder het land in';
 };
+const naast = (w, v) => { const d = Math.hypot(v.x - w.x, v.z - w.z), r = Math.min(d, 11); return { x: w.x + (v.x - w.x) / d * r, z: w.z + (v.z - w.z) / d * r }; }; // een bordje vlak bij hen, in de goede richting
 const VRAAG = {
   tocht(R) { // de verkenners staan op een tweesprong
     const T = R.tocht, w = R.wie[11]; if (R.ritme.zelf || !T || T.fase !== 'heen' || R.t > .48 || !(R.t > .2 || R.gemeld?.length)) return null; const l = [];
-    for (const v of VINDEN.filter(v => !v.geit && !R.bekend(v.id) && (v.van ?? 0) <= R.nu).map(v => ({ v, d: Math.hypot(v.x - w.x, v.z - w.z) })).filter(q => q.d > 14 && q.d < 120).sort((a, b) => a.d - b.d)) { const n = plek(R, v.v, w); if (!l.some(q => q[0] === n)) l.push([n, () => { T.naar = { x: v.v.x, z: v.v.z }; T.klaar = false; }]); }
+    for (const v of VINDEN.filter(v => !v.geit && !R.bekend(v.id) && (v.van ?? 0) <= R.nu).map(v => ({ v, d: Math.hypot(v.x - w.x, v.z - w.z) })).filter(q => q.d > 14 && q.d < 120).sort((a, b) => a.d - b.d)) { const n = plek(R, v.v, w); if (!l.some(q => q[0] === n)) l.push([n, () => { T.naar = { x: v.v.x, z: v.v.z }; T.klaar = false; }, naast(w, v.v)]); }
     const p = { wie: 11, naam: 'De verkenners' }; if (l.length > 1) return { ...p, tekst: 'We kunnen hier twee kanten op. Waar gaan we eerst kijken?', keuzes: l.slice(0, 2) };
-    return l.length === 1 && Q.open(R).length > 0 && { ...p, tekst: 'Zoeken we verder? Of komen we terug om te helpen bouwen?', keuzes: [['Zoek verder', l[0][1]], ['Kom helpen bouwen', () => { T.fase = 'terug'; T.helpt = 1; }]] };
+    const al = R.gezegd.helpt ?? -9; return l.length === 1 && Q.open(R).length > 0 && (al === R.nu || al < R.nu - 1) && { ...p, merk: 'helpt', tekst: 'Zoeken we verder? Of komen we terug om te helpen bouwen?', keuzes: [['Zoek verder', l[0][1], l[0][2]], ['Kom helpen bouwen', () => { T.fase = 'terug'; T.helpt = 1; }]] };
   },
   storm(R) {
     if (R.sz !== 2 || R.stormGeweest || R.t < Q.STORMUUR - .03) return null; const k = [], staat = s => R.plannen.filter(p => p.soort === s && !p.vernield), vast = new Set(staat('vast').filter(p => p.klaar != null).map(p => p.op));
@@ -44,7 +45,7 @@ const RIJ = ['storm', 'eten', 'balk', 'hout', 'tocht']; // het dringendste eerst
 export function vraagt(R) { // de vraag die nu openstaat, of een nieuwe die nu mag komen
   if (R.fase !== 'uitvoeren') return null; const M = ritme(R); if (R.wacht) { const v = VRAAG[R.wacht]?.(R); if (v) return { id: R.wacht, ...v }; R.wacht = null; }
   if (R.zoek || M.n >= MOMENTEN) return null; const voorStorm = R.sz === 2 && !R.stormGeweest;
-  for (const id of RIJ) { if (M.gehad.includes(id) || id !== 'storm' && (R.t < .08 || R.t - M.t < TUSSEN || voorStorm && M.n >= MOMENTEN - 1 || voorStorm && R.t > Q.STORMUUR - .15)) continue; const v = VRAAG[id](R); if (v) { M.gehad.push(id); M.n++; M.t = R.t; R.wacht = id; return { id, ...v }; } }
+  for (const id of RIJ) { if (M.gehad.includes(id) || id !== 'storm' && (R.t < .08 || R.t - M.t < TUSSEN || voorStorm && M.n >= MOMENTEN - 1 || voorStorm && R.t > Q.STORMUUR - .15)) continue; const v = VRAAG[id](R); if (v) { M.gehad.push(id); if (v.merk) R.gezegd[v.merk] = R.nu; M.n++; M.t = R.t; R.wacht = id; return { id, ...v }; } }
   return null;
 }
 export function antwoord(R, i) { const v = R.wacht && VRAAG[R.wacht]?.(R), k = v && v.keuzes[i]; if (!k) return ''; k[1](); R.wacht = null; R.ritme.stil = STIL; return k[0]; }
