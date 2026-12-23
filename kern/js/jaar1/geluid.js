@@ -1,12 +1,15 @@
 /* Jaar 1: zet het spel om naar het geluid van kern/js/geluid.js. Zelfde afspraken als ronde/js/geluid.js, dat dit bestand vervangt:
-   start(), aan(v), krak(zwaar), stap(K, t, regen, storm, R, beeld), tik(afstand, hout, plek), toon(lijst). Vervangbaar. */
+   start(), aan(v), krak(zwaar), stap(K, t, regen, storm, R, beeld), tik(afstand, hout, plek), toon(lijst). Vervangbaar.
+   De mix (luisterpunt, zee, dichtbij en ver) zit in kern/js/geluid.js; hier wordt enkel gezegd waar de camera staat, waar ze naar kijkt en waar de kust loopt. G = voor tests. */
 import { maakGeluid as maak } from '../geluid.js';
 import { golfslag } from '../kust/zee.js';
 import { K as KERN } from '../kern.js';
-import { hoogte, STRAND, BRONNEN } from '../../../ronde/js/land.js';
+import { hoogte, STRAND, BRONNEN, X0, Z0, NX, NZ, STAP, zeeCel } from '../../../ronde/js/land.js';
+/* de hele kustlijn: droge punten van het raster met zee ernaast, om de 4 m */
+const KUST = []; for (let j = 2; j < NZ - 2; j += 2) for (let i = 2; i < NX - 2; i += 2) { const k = j * NX + i; if (!zeeCel(k) && (zeeCel(k + 2) || zeeCel(k - 2) || zeeCel(k + 2 * NX) || zeeCel(k - 2 * NX))) KUST.push([X0 + i * STAP, Z0 + j * STAP]); }
 const JAAR = ['groei', 'oogst', 'droog', 'zaai', 'regen', 'bloei'], FLITS = [8.4, 15.2, 19.7, 24.9, 30.6];
 export function maakGeluid() {
-  const G = maak({ map: './kern/geluid/' }); let uit = false, T0 = 0, golfT = null, bijT = 0, flits = 0, film = null, filmT = 0, oog = null, zwaarT = -9;
+  const G = maak({ map: './kern/geluid/' }); G.wereld({ hoogte, kust: KUST }); let uit = false, T0 = 0, golfT = null, bijT = 0, flits = 0, film = null, filmT = 0, oog = null, zwaarT = -9;
   const p = (x, z, h = 1) => ({ x, y: Math.max(0, hoogte(x, z)) + h, z }), bij = d => oog ? { x: oog.x + Math.sin(d * 7) * d * .8, y: oog.y, z: oog.z + Math.cos(d * 7) * d * .8 } : null;
   /* mensen die hakken of graven: af en toe een slag, op de plek waar je ze ziet */
   const slag = new Map(); function werk(R, t) { if (R.fase !== 'uitvoeren') return; for (const w of R.wie) { if (w.doet !== 'hakken') continue; const v = slag.get(w) ?? 0; if (t < v) continue; slag.set(w, t + 1.5 + Math.random() * .5); G.klank((w.haal || w.last) === 'twijg' ? 'twijg' : 'bijl', p(w.x, w.z)); } }
@@ -18,12 +21,12 @@ export function maakGeluid() {
     const z = R.plannen.find(q => q.soort === 'afdak' && q.klaar != null && !q.vernield)?.vorm; G.bron('zeil', z ? { soort: 'zeil', ...p(z.x, z.z, 1.5) } : null); G.bron('tent', z ? { soort: 'tent', ...p(z.x, z.z, 1.5) } : null);
   }
   return {
-    start() { if (!uit) G.start(); }, aan(v) { uit = !v; if (v) G.start(); G.volume(v ? 1 : 0); },
+    G, start() { if (!uit) G.start(); }, aan(v) { uit = !v; if (v) G.start(); G.volume(v ? 1 : 0); },
     krak(zwaar) { zwaarT = T0; G.klank('kraak', bij(14)); if (zwaar) G.klank('val', { ...bij(14), over: 1.6 }); },
     tik(d, hout, q) { if (q) return void G.klank(q.mat === 'steen' ? 'stenen' : q.mat === 'riet' || q.mat === 'gras' ? 'riet' : q.mat === 'twijg' ? 'twijg' : q.mat === 'balk' || q.mat === 'knot' ? 'paal' : 'hout', { x: q.x, y: q.y, z: q.z, v: .8 }); G.klank('hout', { v: hout ? .22 : .34 }); },
     toon(l = [392, 523, 659]) { const ac = G.context; if (!ac || uit || !G.speelt) return; l.forEach((f, i) => { const n = ac.currentTime + i * .13, o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = f; g.gain.setValueAtTime(0, n); g.gain.linearRampToValueAtTime(.05, n + .02); g.gain.exponentialRampToValueAtTime(.0001, n + 1.1); o.connect(g).connect(ac.destination); o.start(n); o.stop(n + 1.2); }); },
     stap(K, t, regen, storm, R, beeld) {
-      T0 = t; if (!R || !G.speelt) return; const c = oog = beeld.cam.position, e = beeld.cam.matrixWorld.elements; G.oor(c.x, c.y, c.z, e[0], e[2]);
+      T0 = t; if (!R || !G.speelt) return; const c = oog = beeld.cam.position, e = beeld.cam.matrixWorld.elements; { const q = beeld.film ? KERN.C : K; G.blik({ cam: c, punt: { x: q.x, y: Math.max(0, hoogte(q.x, q.z)) + 1.5 + (q.hoog || 0), z: q.z }, rechts: [e[0], e[2]] }); }
       const zee = KERN.U?.uTijd?.value ?? t; if (golfT == null || zee - golfT > 2 || zee < golfT) golfT = zee; if (Math.hypot(c.x - STRAND.x, c.z - STRAND.z) < 130) for (const [, x, z, v] of golfslag(golfT, zee)) G.golf({ x, z, v }); golfT = zee;
       if (R.fase === 'storm') { while (flits < FLITS.length && R.st > FLITS[flits]) G.donder([2600, 1700, 900, 320, 2100][flits++]); } else flits = 0;
       /* de film van de aankomst heeft zijn eigen ogenblikken: riemen, kiel op het zand, plons */
