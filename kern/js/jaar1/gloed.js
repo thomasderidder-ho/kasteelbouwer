@@ -2,7 +2,8 @@
      zacht = dit kan je aanklikken: onder de muis, of onder je vinger op een telefoon
      rustig ademend = dit moet je aanklikken: het blijft oplichten tot het gebeurd is
    Zonder muis glanst er af en toe één ding even op in de buurt van waar je kijkt, zodat je weet dat het kan.
-   Het licht zelf zit in de laatste beeldstap (GLOED in lucht.js) en valt dus op het ding én op de grond eronder; er komt niets bij in de wereld.
+   Wat moet, krijgt ook een klein zacht schijnsel dat boven gras en takken uitkomt, want een vondst kan achter een boom liggen.
+   Het licht zelf zit in de laatste beeldstap (GLOED in lucht.js) en valt dus op het ding én op de grond eronder; er komt niets bij in de wereld zelf.
    maakGloed({ beeld, doek }) geeft { zet(id, { x, y, z, r }), weg(id), stap(R, dt) }: zet() is voor wat moet. */
 import { GLOED } from '../lucht.js';
 import { hoogte, BOMEN } from '../../../ronde/js/land.js';
@@ -33,7 +34,8 @@ export function maakGloed({ beeld, doek }) {
     for (const [id, q] of vast) nu.set(id, () => q);
     if ((zoekT -= dt) < 0) { zoekT = .08; const o = vrij && !tekent && px ? onder(R, ...px) : null; stap.o = o; if (muis && !tekent) doek.style.cursor = o ? 'pointer' : ''; } if (vinger > 0 && (vinger -= dt) <= 0) px = null;
     if (!muis && vrij && !tekent && beeld.K.afst < 60) { if ((wacht -= dt) < 0) { wacht = 7; const o = glansZoek(R); if (o) { laatste = o.id; glans = { ...o, t: 0 }; } } if (glans && (glans.t += dt) > 2.2) glans = null; } else glans = null;
-    for (const p of P.values()) p.doel = 0; if (glans) punt(glans.id, glans.q, .55 * Math.sin(Math.PI * glans.t / 2.2)); if (stap.o) punt(stap.o.id, stap.o.q, .75); const adem = .62 + .3 * Math.sin(tijd * 2.1); for (const [id, q] of nu) punt(id, q, Math.max(adem, P.get(id)?.doel || 0));
-    const l = []; for (const [id, p] of P) { p.k += (p.doel - p.k) * (1 - Math.exp(-dt * 7)); if (p.k < .01 && !p.doel) P.delete(id); else l.push(p); } l.sort((a, b) => b.k - a.k); for (let i = 0; i < N; i++) { const p = l[i], v = GLOED.uGl.value[i]; if (p) { const c = p.q(); v.set(c.x, c.y, c.z, c.r); } GLOED.uGk.value[i] = p ? p.k : 0; } GLOED.uGn.value = Math.min(N, l.length); }
-  const vast = new Map(); return { zet: (id, q) => vast.set(id, { ...q, y: q.y ?? hoogte(q.x, q.z) + .3, r: q.r ?? 1.4 }), weg: id => vast.delete(id), stap, get aan() { return [...P].map(([id, p]) => [id, +p.k.toFixed(2)]); } };
+    for (const p of P.values()) p.doel = 0; if (glans) punt(glans.id, glans.q, .55 * Math.sin(Math.PI * glans.t / 2.2)); if (stap.o) punt(stap.o.id, stap.o.q, .6); const adem = .72 + .28 * Math.sin(tijd * 2.1); for (const [id, q] of nu) punt(id, q, Math.max(adem, P.get(id)?.doel || 0));
+    const l = []; for (const [id, p] of P) { p.k += (p.doel - p.k) * (1 - Math.exp(-dt * 7)); if (p.k < .01 && !p.doel) P.delete(id); else l.push(p); } l.sort((a, b) => b.k - a.k); for (let i = 0; i < N; i++) { const p = l[i], v = GLOED.uGl.value[i]; if (p) { const c = p.q(); v.set(c.x, c.y, c.z, c.r); } GLOED.uGk.value[i] = p ? p.k : 0; } GLOED.uGn.value = Math.min(N, l.length);
+    let n = 0; const stil = document.body.classList.contains('film') || !['schets', 'blad'].every(i => document.getElementById(i)?.hidden ?? true); if (!stil) for (const q of nu.values()) { const c = q(), s = beeld.scherm(c.x, c.y + .15, c.z); if (!s.voor || s.x < 0 || s.x > innerWidth || s.y < 0 || s.y > innerHeight) continue; const e = S[n] ??= laag.appendChild(document.createElement('i')), m = Math.max(34, Math.min(80, 900 / s.d)); n++; e.hidden = false; e.style.cssText = `transform:translate(${s.x.toFixed(1)}px,${s.y.toFixed(1)}px) scale(${(m / 100 * (.8 + .25 * adem)).toFixed(3)});opacity:${(.35 + .6 * adem).toFixed(2)}`; } for (; n < S.length; n++) S[n].hidden = true; }
+  const vast = new Map(), S = [], laag = document.createElement('div'); laag.className = 'gl-laag'; document.body.append(laag); return { zet: (id, q) => vast.set(id, { ...q, y: q.y ?? hoogte(q.x, q.z) + .3, r: q.r ?? 1.4 }), weg: id => vast.delete(id), stap, get aan() { return [...P].map(([id, p]) => [id, +p.k.toFixed(2)]); } };
 }
