@@ -1,0 +1,6 @@
+import { open } from './lib.mjs'; import fs from 'fs';
+const {b,p}=await open('99d3d41',{}); const r=await p.evaluate(async()=>{ const V=KS.B.V,wt=await(await fetch('js/wereld/world.js')).text(),i=wt.indexOf('export const TREES = ['),TREES=eval(wt.slice(wt.indexOf('[',i),wt.indexOf(']',i)+1)); const uit={};
+ TREES.forEach((n,t)=>{ for(const v of [1,2]){ let g; try{ g=V.shape(V.verdor(V.boomVorm(t,v)||V.TREE_SHAPES[t]().userData.parts,0)); }catch(e){continue;} const a=g.attributes; const q=(x,s)=>Array.from(x,c=>Math.round(c*s)); uit[n+v]={p:q(a.position.array,100),k:q(a.color.array,255),m:Array.from(a.mat.array),n:a.position.count,ix:!!g.index}; } });
+ KS.B.scene.traverse(o=>{ const k=o.userData.kind; if(o.isInstancedMesh&&(k==='kussen'||k==='pol')&&!uit['p'+k]){const a=o.geometry.attributes;uit['p'+k]={p:Array.from(a.position.array,c=>Math.round(c*100)),k:Array.from(a.color.array,c=>Math.round(c*255)),m:Array.from(a.mat.array),n:a.position.count};} });
+ const tel={};W=KS.B.W;W.trees.forEach(t=>tel[TREES[t.type]]=(tel[TREES[t.type]]||0)+1); return {uit,tel,TREES,s:W.trees.slice(0,3)}; });
+fs.writeFileSync('planten-ruw.json',JSON.stringify(r)); console.log(Object.entries(r.uit).map(([k,v])=>k+':'+v.n/3+(v.ix?'i':'')).join(' ')); console.log(JSON.stringify(r.tel)); await b.close();
