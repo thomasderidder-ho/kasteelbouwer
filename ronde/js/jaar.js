@@ -224,7 +224,8 @@ export function begin(R) {
 }
 export function kiesTocht(R) { const l = VINDEN.filter(v => !v.geit && !R.bekend(v.id)).map(v => ({ v, d: Math.hypot(v.x - R.kamp.x, v.z - R.kamp.z) - (v.dorp && R.nu > 1 ? 300 : 0) })).sort((a, b) => a.d - b.d); return l.length ? { x: l[0].v.x, z: l[0].v.z } : { x: PUNT.verder[0], z: PUNT.verder[1] }; }
 function avond(R) {
-  R.fase = 'avond'; R.t = 1; if (R.ezel.last) { lever(R, R.ezel.last.mat, true); R.ezel.last = null; } for (const w of R.wie) if (w.rol === 'haal' && w.kant && ezelLeider(R) !== w) lever(R, w.haal); if (R.zoek) rondZoekAf(R); for (const w of R.wie) laatVallen(R, w); for (const p of R.plannen) { p.wacht.clear(); p.onderweg = {}; }
+  R.fase = 'avond'; R.t = 1; for (const w of R.wie) w.af = undefined; // elk legt op zijn eigen moment het werk neer en wandelt naar het vuur
+  if (R.ezel.last) { lever(R, R.ezel.last.mat, true); R.ezel.last = null; } for (const w of R.wie) if (w.rol === 'haal' && w.kant && ezelLeider(R) !== w) lever(R, w.haal); if (R.zoek) rondZoekAf(R); for (const w of R.wie) laatVallen(R, w); for (const p of R.plannen) { p.wacht.clear(); p.onderweg = {}; }
   if (R.sz === 3) { const p = R.plannen.find(q => q.soort === 'akker'); if (p && p.klaar == null) { p.deel = p.gezet.filter(Boolean).length / p.gezet.length; if (p.deel) p.klaar = R.nu; else R.plannen.splice(R.plannen.indexOf(p), 1); } const deel = p ? (p.deel ?? 1) * Math.min(1, p.vorm.b * p.vorm.d / 42) : 0; R.gezaaid = +deel.toFixed(2); bij(R, 'zaad', (1 - deel) * .8); R.gewas = p && deel ? p.gewas : null; }
   if (R.sz === 0) { const p = R.plannen.find(q => q.soort === 'moes' && q.klaar == null); if (p && p.gezet.some(Boolean)) p.klaar = R.nu; else if (p) R.plannen.splice(R.plannen.indexOf(p), 1); }
   if (R.wijze === 'vissen' || R.wijze === 'schelpen') R.vis += R.eters; if (R.sz === 4 || R.sz === 5) R.natGeweest += R.handen.nat; R.hout = Math.max(0, R.hout - brandt(R, R.sz));
@@ -272,7 +273,7 @@ function wacht(R, w, i, dt) {
 }
 function recht(w, x, z, dt) { const dx = x - w.x, dz = z - w.z, d = Math.hypot(dx, dz); if (d < .15) return true; const s = Math.min(d, 2.9 * dt); w.x += dx / d * s; w.z += dz / d * s; w.hoek = Math.atan2(dx, dz); return s === d; }
 function werk(R, w, dt) {
-  w.zit = false; if (!w.taak && w.vraag > R.klok) return rust(R, w, dt); const T = w.taak || kiesTaak(R, w), modder = R.sz === 4; if (!T) { w.vraag = R.klok + .5; return rust(R, w, dt); } w.rust = null; w.stil = false; const p = T.p, flink = (R.eten <= 0 ? .7 : 1) * hitte(R);
+  w.zit = false; if (!w.taak && (w.vraag > R.klok || naarHuis(R, w))) return rust(R, w, dt); const T = w.taak || kiesTaak(R, w), modder = R.sz === 4; if (!T) { w.vraag = R.klok + .5; return rust(R, w, dt); } w.rust = null; w.stil = false; const p = T.p, flink = (R.eten <= 0 ? .7 : 1) * hitte(R);
   if (T.wat === 'haal') {
     if (!w.last) { if (loop(R.net, w, T.bron.x + w.dx * 3, T.bron.z + w.dz * 3, dt, modder, flink)) { w.stil = true; w.doet = HOUT[T.mat] || T.mat === 'stam' ? 'hakken' : 'laden'; if ((T.s += dt) > 1.8) { w.last = { mat: T.mat, n: T.n }; w.doet = null; if (T.bron.stapel) { /* al afgeteld toen hij vertrok */ } else if (T.bron.rest != null) T.bron.rest -= T.n; else if (T.mat === 'knot' && ++R.gehaald % 4 === 0) kap(R, T.bron); } } }
     else if (loop(R.net, w, p.werf[0] + w.dx, p.werf[1] + w.dz, dt, modder, flink)) { p.voorraad[T.mat] = (p.voorraad[T.mat] || 0) + w.last.n; p.onderweg[T.mat] -= T.n; w.last = null; w.taak = null; }
@@ -296,7 +297,10 @@ function metEzel(R, w, dt) {
 export const aanDeKuil = R => R.wie.some(w => w.stil && R.bron?.id === 'kuil' && Math.hypot(w.x - R.bron.x, w.z - R.bron.z) < 2.2 && (w.rust?.put || w.rol === 'water' && !w.kant)); // iemand haalt water op
 export function voorraadplek(R) { const p = af(R, 'rek'); return p ? { x: p.vorm.x, z: p.vorm.z } : { x: R.kamp.x + 1.4, z: R.kamp.z - 1.6 }; }
 const kustpunt = (R, i) => strandpunt(vanKamp(R.kamp.x, R.kamp.z) + (i * 11) % 40 - 24, 1.5);
+// tegen de avond begint wie klaar is niets nieuws meer: wie ver van het vuur is, stopt eerst
+const naarHuis = (R, w) => R.fase === 'uitvoeren' && !R.zoek && R.t > .985 - Math.min(.07, Math.hypot(w.x - R.vuur.x, w.z - R.vuur.z) / 900) - (R.wie.indexOf(w) % 4) * .006;
 function plicht(R, w, i, dt) {
+  if (w.rol !== 'verken' && w.rol !== 'geit' && w.rol !== 'nat' && !w.last && naarHuis(R, w) && !(w.rol === 'haal' && ezelLeider(R) === w)) { w.doet = null; return rust(R, w, dt); }
   if (w.rol === 'verken') return verken(R, w, i, dt);
   if (w.rol === 'water') return pendel(R, w, R.bron, R.vuur, dt, 2.5, 2);
   if (w.rol === 'eten') { const V = VERZAMEL[R.wijze]; if (R.wijze === 'vissen') return pendel(R, w, R.bekend('inham') && i % 2 ? { x: PUNT.visser[0], z: PUNT.visser[1] } : kustpunt(R, i), voorraadplek(R), dt, 20, 3, 'vis', 'vissen'); const m = R.plannen.find(p => p.soort === 'weide'), k = R.wijze === 'kaas' ? { x: m.vorm.x, z: m.vorm.z } : R.oogst[R.wijze]; return pendel(R, w, k, voorraadplek(R), dt, 11 + i % 3 * 2, 3, R.wijze, V.doet || 'bukken'); }
@@ -411,7 +415,7 @@ export function stap(R, dt) {
   if (R.fase === 'storm') { stormStap(R, dt); dieren(R, dt); return; } if (R.tik < 0) { R.tik = .5; werkVondstenBij(R); hekBij(R); }
   if (R.fase === 'aankomst') { R.st += dt; if (R.st > 9) { R.fase = 'dagmars'; R.mars = { rust: 6 }; } }
   if (VOORAF.has(R.fase)) R.wie.forEach((w, i) => { if (!(R.fase === 'dagmars' && i > 9)) wacht(R, w, i, dt); });
-  else if (['avond', 'raad', 'einde'].includes(R.fase)) R.wie.forEach((w, i) => { const a = i / 12 * 6.28, d = R.fase === 'avond' ? 2.6 + (i % 2) * 1.1 : 4.6 + (i % 2) * .8; w.doet = null; w.draagt = false; w.stil = loop(R.net, w, R.vuur.x + Math.cos(a) * d, R.vuur.z + Math.sin(a) * d, dt, false, 1.6); if (w.stil) w.hoek = Math.atan2(R.vuur.x - w.x, R.vuur.z - w.z); });
+  else if (['avond', 'raad', 'einde'].includes(R.fase)) R.wie.forEach((w, i) => { const a = i / 12 * 6.28, d = R.fase === 'avond' ? 2.6 + (i % 2) * 1.1 : 4.6 + (i % 2) * .8; if (R.fase === 'avond') { w.af = (w.af ?? 1 + (i * 5 % 12) * .7) - dt; if (w.af > 0) { w.stil = true; return; } } w.doet = null; w.last = null; w.draagt = false; w.stil = loop(R.net, w, R.vuur.x + Math.cos(a) * d, R.vuur.z + Math.sin(a) * d, dt, false, R.fase === 'avond' ? .62 : 1); if (w.stil) w.hoek = Math.atan2(R.vuur.x - w.x, R.vuur.z - w.z); });
   else R.wie.forEach((w, i) => w.rol === 'bouw' ? werk(R, w, dt) : R.fase === 'uitvoeren' ? plicht(R, w, i, dt) : w.rol === 'geit' ? plicht(R, w, i, dt) : rust(R, w, dt));
   speuren(R, dt); dieren(R, dt);
 }
