@@ -57,7 +57,7 @@ export function maakWerken({ R: haal, beeld, doe, voet }) {
   const van = k => haal().plannen.find(p => 'p' + p.id === k);
   const wb = maakWerkbord({ lees, zet, host: document.body, zetEerst: k => doe.eerst(k && van(k)), haalWeg: k => { const p = van(k); if (p) doe.schrap(p); }, bouw: doe.bouw,
     scherm: ([x, z, h]) => { const s = beeld.scherm(x, Math.max(0, hoogte(x, z)) + h, z); return { x: s.x, y: s.y, voor: s.voor, ver: s.d }; },
-    vlieg: (p, r) => { if (p) beeld.naar(p[0], p[1], klem(r, 16, 60)); }, ruimte: px => { hoog = px; doe.ruimte(); } });
+    vlieg: (p, r) => { if (p) beeld.kijk(haal(), p[0], p[1], klem(r, 16, 60), 0, .5); }, ruimte: px => { hoog = px; doe.ruimte(); } });
   document.body.classList.add('bord'); voet.classList.add('wb-begin'); wb.voet.append(voet);
   let was = '', stand = ''; const A = {
     ververs() { wb.ververs(); document.body.classList.toggle('plaatst', !!wb.toestand.plaatsen); const f = wb.toestand.fase; if (f !== was) { was = f; document.body.classList.toggle('bordloopt', f === 'loopt'); if (f === 'plan') wb.lijst(innerWidth >= 1000 && innerHeight >= 560); else wb.sluit(); if (f === 'loopt') wb.lijst(false); } },
