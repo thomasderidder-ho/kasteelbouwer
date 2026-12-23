@@ -122,18 +122,20 @@ export function speel(R, kids, hond, n, dt) { // één groepje; hond is de hond 
 
 // ---- kinderen in de regen: rennen naar de dichtste boom of het schaduwzeil en daar samen blijven kijken. Bij onweer geldt dit niet: dan gaat iedereen naar de rotsblokken (stormStap in jaar.js) ----
 function kiesSchuil(R, k, n) {
-  const l = [{ x: R.kamp.x, z: R.kamp.z, d: ver(k, R.kamp) - 4 }], z = R.plannen.find(p => p.soort === 'schaduw' && p.klaar != null && !p.vernield); if (z) l.push({ x: z.vorm.x, z: z.vorm.z, zeil: z.vorm, d: ver(k, z.vorm) - 6 });
+  const l = [{ x: R.kamp.x, z: R.kamp.z, d: ver(k, R.kamp) - 4 }], z = R.plannen.find(p => p.soort === 'schaduw' && p.klaar != null && !p.vernield); if (z) l.push({ x: z.vorm.x, z: z.vorm.z, zeil: z.vorm, d: ver(k, z.vorm) - 6 }); for (const p of R.plannen) if (p.soort === 'afdak' && p.klaar != null && !p.vernield) l.push({ x: p.vorm.x, z: p.vorm.z, zeil: p.vorm, laag: true, d: ver(k, p.vorm) - 9 });
   PLANTEN.forEach((p, i) => { if (p.soort || p.m < .7 || R.gekapt.includes(i) || Math.abs(p.x - k.x) > 30 || Math.abs(p.z - k.z) > 30 || inBeek(p.x, p.z)) return; const h = hoogte(p.x, p.z); if (h < .8 || [0, 1, 2, 3].some(a => Math.abs(hoogte(p.x + Math.cos(a * 1.57) * 1.6, p.z + Math.sin(a * 1.57) * 1.6) - h) > .6)) return; l.push({ x: p.x, z: p.z, d: ver(k, p) }); });
-  const b = l.sort((a, c) => a.d - c.d)[0]; return { ...b, a: Math.atan2(R.vuur.z - b.z, R.vuur.x - b.x) + (n ? 1.5 : 0) }; // met de rug naar de stam, het gezicht naar het kamp
+  const b = l.sort((a, c) => a.d - c.d)[0], a0 = Math.atan2(R.vuur.z - b.z, R.vuur.x - b.x) + (n ? 1.5 : 0), draai = [0, .5, -.5, 1, 2, 3, 4].find(v => ![-.5, 0, .5].some(u => R.extra.some(e => Math.hypot(b.x + Math.cos(a0 + v + u) * 1.25 - e.x, b.z + Math.sin(a0 + v + u) * 1.25 - e.z) < 1))) ?? 0; return { ...b, a: a0 + draai }; // met de rug naar de stam, het gezicht naar het kamp
 }
+/* een slaapzeil loopt schuin af van 1,75 m tot op de grond: zo ver vooraan zit een kind (lengte 2,1 x m) dat zijn hoofd ook bij het rechtstaan vrij blijft */
+const onderZeil = m => klem((2.1 * m + .08 - .89) / .565, .3, 1.25);
 export function schuil(R, kids, n, hond, dt) {
   const S = samen(R), G = (S.schuil ||= [])[n] ||= kiesSchuil(R, kids[0], n), mid = (kids.length - 1) / 2; G.u = (G.u || 0) + echt(R, dt); const wie = Math.floor(G.u / 5) % (kids.length + 1);
-  const plek = i => { if (G.zeil) { const [x, z] = wereld(G.zeil, (i - mid) * .75, n ? -.9 : .7); return { x, z, hoek: naar({ x, z }, R.vuur) }; } const a = G.a + (i - mid) * .5, r = i === mid ? 1.15 : 1.3; return { x: G.x + Math.cos(a) * r, z: G.z + Math.sin(a) * r, hoek: Math.atan2(Math.cos(a), Math.sin(a)) }; };
-  kids.forEach((k, i) => { const q = plek(i); if (!k.schuil) { if (staOp(k, dt)) return; k.bezig = null; const p = G.zeil ? q : omheen(k, G, .9, q); k.stil = loop(R.net, k, p.x, p.z, dt, false, 1.35) && p === q; k.kijk = null; k.praat = 0; if (!k.stil) return; k.schuil = true; k.houding = [1, 0, 6][(i + n) % 3]; k.hs = 1.2 + i * .8; }
+  const plek = i => { const m = kids[i]?.m ?? .4; if (G.laag) { const [x, z] = wereld(G.zeil, kids.length > 2 ? -1.35 + i * .66 : .68 + i * .66, onderZeil(m)); return { x, z, hoek: G.zeil.hoek || 0 }; } if (G.zeil) { const [x, z] = wereld(G.zeil, (i - mid) * .75, n ? -.9 : .7); return { x, z, hoek: naar({ x, z }, R.vuur) }; } const a = G.a + (i - mid) * .5, r = i === mid ? 1.15 : 1.3; return { x: G.x + Math.cos(a) * r, z: G.z + Math.sin(a) * r, hoek: Math.atan2(Math.cos(a), Math.sin(a)) }; };
+  kids.forEach((k, i) => { const q = plek(i); if (!k.schuil) { if (staOp(k, dt)) return; k.bezig = null; let p = q; if (G.laag && !k.voor) { const [x, z] = wereld(G.zeil, 0, 2.9); p = { x: x + (q.x - G.x) * .4, z: z + (q.z - G.z) * .4 }; if (ver(k, p) < .8 || ver(k, q) < 1.2) { k.voor = true; p = q; } } else if (!G.zeil) p = omheen(k, G, .9, q); k.stil = loop(R.net, k, p.x, p.z, dt, false, 1.35) && p === q; k.kijk = null; k.praat = 0; if (!k.stil) return; k.schuil = true; k.houding = [1, 0, 6][(i + n) % 3]; k.hs = G.laag ? .2 : 1.2 + i * .8; }
     k.stil = true; k.hoek = q.hoek; if ((k.hs -= echt(R, dt)) < 0) { if (k.zit) k.houding = kleine(S.r, [0, 1, 6, 8], k.houding); k.zit = true; k.hs = 20 + S.r() * 25; } k.praat = wie === i ? 1 : 0; k.kijk = wie === i ? kids[(i + 1) % kids.length] : wie < kids.length && G.u % 5 < 2.6 ? kids[wie] : null; });
   if (hond) { const q = plek(kids.length); hond.snuffel = hond.spel = false; if (!hond.lig) hond.stil = loop(R.net, hond, q.x, q.z, dt, false, 1.4); if (hond.stil) { hond.hoek = q.hoek; hond.lig = true; } }
 }
-export const droog = (R, kids, n) => { const S = samen(R); if (S.schuil?.[n]) { S.schuil[n] = null; const h = R.honden[1]; if (n === 0) h.lig = false; } for (const k of kids) k.schuil = false; };
+export const droog = (R, kids, n) => { const S = samen(R); if (S.schuil?.[n]) { S.schuil[n] = null; const h = R.honden[1]; if (n === 0) h.lig = false; } for (const k of kids) k.schuil = k.voor = false; };
 
 // ---- honden: rustig bij de mensen, tenzij er iets te doen is ----
 export function hondRust(R, h, i, dt) {

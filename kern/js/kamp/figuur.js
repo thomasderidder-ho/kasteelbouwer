@@ -26,7 +26,7 @@ import { GANGDATA, STAND } from './gangdata.js';
 let nevelPatch = m => m; export const zetNevel = f => { nevelPatch = f; };   // render.js geeft de mist door; het Dorpsmodel gebruikt de figuren zonder
 
 /* ---------- vormen: kleine geometrieën met hun draaipunt in de oorsprong; vertexkleur = schaduw/accent, instancekleur = stof ---------- */
-const C = c => new THREE.Color(c);
+const C = c => new THREE.Color(c), klem01 = v => Math.max(0, Math.min(1, v));
 function bouw(delen) {
   const P = [], N = [], K = [];
   for (const [g0, kleur] of delen) {
@@ -64,6 +64,8 @@ const VORM = {
   tulband: () => bouw([[new THREE.TorusGeometry(.105, .045, 5, 9).rotateX(Math.PI / 2).translate(-.005, .22, 0), 1], [bol(.1, 1, 1, .7, 1, -.005, .25, 0), .9]]),
   gordel: () => bouw([[cyl(.15, .153, .042, 18, -.002, .1, 0).scale(1, 1, 1.2), 1]]),
   mantel: () => bouw([[lathe([[.08, .6], [.2, .55], [.23, .3], [.26, -.1], [.3, -.6]], 8, Math.PI * 1.12, Math.PI * .76), (x, y) => y < -.52 ? .8 : 1]]),   // open cape over de rug
+  /* wollen omslagdoek: ligt over de schouders, plooit naar onder, punt op de rug en vooraan over elkaar geslagen */
+  doek: () => { const g = lathe([[.066, .592], [.092, .574], [.142, .546], [.178, .49], [.194, .41], [.2, .33], [.197, .322], [.188, .4], [.17, .48]], 30), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), a = Math.atan2(z, x), l = klem01((.57 - y) / .24), k = 1 + .045 * l * Math.sin(a * 9 + 2 * Math.sin(a * 2)); p.setXYZ(i, x * k * (x > 0 ? 1.0 : .98), y - l * (.1 * Math.max(0, -Math.cos(a)) ** 3 + .07 * Math.max(0, Math.cos(a - .25)) ** 4), z * k * 1.34); } return bouw([[g, (x, y, z) => .9 + .1 * Math.sin(Math.atan2(z / 1.34, x) * 9 + 2 * Math.sin(Math.atan2(z / 1.34, x) * 2)) - (x > .05 && Math.abs(z - .05 - (y - .5) * .35) < .012 ? .25 : 0)]]); },
   schort: () => bouw([[doos(.02, .78, .3, .2, -.12, 0), 1], [doos(.02, .04, .34, .2, .26, 0), .8]]),
   tas: () => bouw([[(() => { const g = new THREE.SphereGeometry(1, 16, 12), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const u = [p.getX(i), p.getY(i), p.getZ(i)].map(v => Math.sign(v) * Math.abs(v) ** .55), k = 1 + .14 * Math.max(0, -u[1]); p.setXYZ(i, u[2] * .098 * k, u[1] * .088 - .055, u[0] * .036 * k * (1 - .3 * u[1])); } return g.rotateY(.1).translate(.0, 0, -.205); })(), (x, y, z) => .92 + .08 * Math.sin(x * 70 + y * 40)], [(() => { const g = new THREE.SphereGeometry(1, 14, 8, 0, 6.3, 0, 1.75), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const u = [p.getX(i), p.getY(i), p.getZ(i)].map(v => Math.sign(v) * Math.abs(v) ** .6); p.setXYZ(i, u[2] * .103, u[1] * .094 - .052, u[0] * .041 * (1 - .25 * u[1])); } return g.rotateY(.1).translate(0, 0, -.206); })(), .74], [bol(.008, 0, 1, 1, .6, 0, -.055, -.248), .5]]),
   stok: () => bouw([[cyl(.017, .022, 1.55, 5, 0, -.35, 0), 1]]),
@@ -384,10 +386,11 @@ export function maakFiguren({ max = 700, mens = 14, fijn = 1, mat, extra = {}, d
     e.set(0, -G.a, 0, 'YXZ'); q.setFromEuler(e); root.compose(v.set(G.x, G.y, G.z), q, s3.set(L, L, L));
     const bz = h.bzij ?? h.zij, by = h.bdraai ?? -(h.draai || 0); const bX = bx + (ZB ? ZB.x * zb0 : 0) - .15 * hurk; lid(bekken, root, bX, HEUP - zak, h.zijd || 0, -h.buig * .12 + kp, bz + kr, by); lid(LY, bekken, 0, 0, 0, -h.buig * .42, (h.bzij === undefined ? h.zij * -.4 : (h.zij - bz) * .5), ((h.draai || 0) - by) * .5);
     lid(romp, bekken, 0, 0, 0, -h.buig * .88, h.bzij === undefined ? h.zij * -.6 : h.zij - bz, (h.draai || 0) - by);
-    const li = lijf.nieuw(), rk = f.rokLang > .6 && OPBINDEN.has(p.werk) ? mix(f.rokLang, .5, mw) : zb0 && f.rokLang < .62 ? mix(f.rokLang, Math.min(f.rokLang, .4), zacht(zb0 * 1.4 - .4)) : f.rokLang; { const K = f.kleur, k = (i, c) => lijf.kleur(li, i, c.r, c.g, c.b); k(0, K.huid); k(1, K.romp); k(2, K.rok); k(3, K.bovenarm); k(4, K.onderarm); k(5, K.dij || K.been); k(6, K.been); k(7, tmpK.copy(K.been).multiplyScalar(.74)); lijf.kleur(li, 8, (f.id * .37) % 1, dik, rk + .1); }
+    const li = lijf.nieuw(), rk = f.rokLang > .6 && OPBINDEN.has(p.werk) ? mix(f.rokLang, .5, mw) : zb0 && f.rokLang < .62 ? mix(f.rokLang, Math.min(f.rokLang, .4), zacht(zb0 * 1.4 - .4)) : f.rokLang; { const K = f.kleur, k = (i, c) => lijf.kleur(li, i, c.r, c.g, c.b); k(0, K.huid); k(1, K.romp); k(2, K.rok); k(3, K.bovenarm); k(4, K.onderarm); k(5, K.dij || K.been); k(6, K.been); k(7, K.voet || tmpK.copy(K.been).multiplyScalar(.74)); lijf.kleur(li, 8, (f.id * .37) % 1, dik, rk + .1); }
     a.makeScale(br, 1, br).multiply(LZ.makeTranslation(0, -HEUP, 0)); lijf.bot(li, BOT.bekken, tmp.multiplyMatrices(bekken, a)); lijf.bot(li, BOT.buik, tmp.multiplyMatrices(LY, a)); lijf.bot(li, BOT.borst, tmp.multiplyMatrices(romp, a));
     if (f.gordel && !nb) zet('gordel', tmp.multiplyMatrices(romp, a.makeScale(br * 1.02, 1, br * 1.02)), f.gordel);
     if (f.schort) zet('schort', tmp.multiplyMatrices(romp, a.makeScale(br, 1 - .85 * Math.max(zb0, hurk), br)), f.schort);
+    if (f.doek) zet('doek', lid(tmp, romp, 0, 0, 0, 0, 0, 0, br, 1, br), f.doek);
     if (f.mantel && !nb) zet('mantel', lid(tmp, romp, 0, 0, 0, -.06 * ga, 0, 0, br, 1, br), f.mantel);
     if (opRug) zet('stok', lid(tmp, romp, -.2, .3, 0, 0, .5, 0, 1, .85, 1), HOUT);
     if (f.rol === 'begeleider') zet('stok', lid(tmp, romp, -.2, .45, 0, 0, .35, 0, 1, .85, 1), LAT);   // de meetlat schuin op de rug
