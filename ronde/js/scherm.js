@@ -13,7 +13,7 @@ import { maakFeed, KEUZE, DRINGEND, NIEUWS, KAN } from './feed.js';
 import { tekenTaken } from './taken.js';
 import { stuurKinderen, groepVan, plekVan, raap, HULP } from './speuren.js';
 
-const $ = id => document.getElementById(id), url = new URLSearchParams(location.search), SLEUTEL = 'eerste-jaar-grijs-2', VORIG = 'eerste-jaar-grijs-1', VERSIE = 2, test = url.has('test');
+const $ = id => document.getElementById(id), url = new URLSearchParams(location.search), SLEUTEL = window.__sleutel ?? 'eerste-jaar-grijs-2', VORIG = window.__sleutel ? '' : 'eerste-jaar-grijs-1', VERSIE = 2, test = url.has('test');
 const TEMPI = [.5, .7, 1, 1.4, 2, 3, 4], doek = $('doek'), gsm = matchMedia('(pointer:coarse)').matches;
 const lees = () => { try { return JSON.parse(localStorage.getItem(SLEUTEL)); } catch { return null; } }, schrijf = v => { try { localStorage.setItem(SLEUTEL, JSON.stringify(v)); } catch { /* geen opslag: het spel loopt gewoon door */ } };
 let R, beeld, tijd, S = { schetsen: {}, film: [], tempo: 2 }; const geluid = maakGeluid(), kluis = maakKluis();

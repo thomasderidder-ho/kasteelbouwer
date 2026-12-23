@@ -13,6 +13,9 @@ export function pasVlak(f) { return PLEKKEN.map(p => { let n = 0, m = 0, a = 0, 
 /* de lagere bomen naast de oude boom: langs één ervan loopt de geitenweide, en die valt in de zomerstorm */
 const BIJ = { eik: [[10, 5.5], [-10.5, 4.5], [-4, -11.5]], den: [[4, -11.5], [-10.5, -5.5], [-9, 8]], kurk: [[-10.5, -5], [-3, 11.5], [6, -11]] };
 export const BUREN = PLEKKEN.flatMap(p => BIJ[p.id].map(([x, z], i) => ({ id: p.id + i, bij: p.id, soort: p.id, x: p.x + x, z: p.z + z, m: .7 + i * .02 })));
+/* rond de oude boom ligt een grazige open plek met een grillige rand, zoals onder oude bomen waar lang wild gegraasd heeft: hoge bomen pas voorbij 25 tot 37 m, hier en daar een struik. ho = hoogte, r = straal van de plant */
+const h2 = (a, b) => { const q = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return q - Math.floor(q); };
+export function nietOpen(x, z, ho, r) { for (const p of PLEKKEN) { const dx = x - p.x, dz = z - p.z, d = Math.hypot(dx, dz) - r * .6; if (d > 38) continue; const a = Math.atan2(dx, dz), rand = 31 + 3.5 * Math.sin(a * 3 + p.x) + 2.5 * Math.sin(a * 5 + p.z), los = h2(Math.floor(x / 3.5) + 91, Math.floor(z / 3.5) + 17); if (ho > 3 ? d < rand : d < 13 || (d < rand - 5 && los > .16)) return true; } return false; }
 /* zoals de planten ze tekenen: [soort, x, z, maat], altijd vooraan in de lijst */
 const VORM = { eik: ['kurkeik1', 1.75, 'kurkeik2', 1.05], den: ['zeeden1', 1.35, 'zeeden1', .85], kurk: ['steeneik1', 1.8, 'steeneik1', 1.1] };
 export const VASTE = [...PLEKKEN.map(p => [VORM[p.id][0], p.x, p.z, VORM[p.id][1]]), ...BUREN.map((b, i) => [VORM[b.bij][2], b.x, b.z, VORM[b.bij][3] * (1 + (i % 3 - 1) * .06)])];
