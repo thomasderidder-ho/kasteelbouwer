@@ -17,18 +17,18 @@ import { h2 } from './land.js';
 export const BLADRIJK = !!globalThis.__kruid && !globalThis.__oudblad;
 export const KOL = 6, RIJ = 5, NAMEN = ['lauwer', 'heide', 'roede', 'cistus', 'cistusr', 'mastiek', 'mirte', 'filaria', 'olijf', 'eik', 'kastanje', 'els', 'naald', 'lavendel', 'draad', 'braam', 'krans', 'varen', 'stekel', 'lob', 'hand', 'klok', 'vlinder', 'open', 'taxus', 'bes'];
 
-/* soort -> [bladtype, stand (op: omhoog, uit: naar buiten, hang: omlaag), hoe sterk die stand is, hoe steil het kaartje op de kroon staat (0 vlak, 1 rechtop), maat, bloemtype] */
+/* soort -> [bladtype, stand (op: omhoog, uit: naar buiten, hang: omlaag), hoe sterk die stand is, hoe steil het kaartje op de kroon staat (0 vlak, 1 rechtop), maat, bloemtype, maat van de bloem tegenover het blad] */
 export const BLAD = {
-  arbousier: ['lauwer', 'op', .6, .2, 1.5, 'klok'], boomheide: ['heide', 'op', 1, .5, .85, 'klok'], brem: ['roede', 'op', .9, .6, 1, 'vlinder'], cytisus: ['roede', 'op', .7, .6, .95, 'vlinder'], genista: ['stekel', 'uit', .8, .55, 1, 'vlinder'],
-  cistus: ['cistus', 'op', .6, .4, 1.25, 'open'], cistusr: ['cistusr', 'op', .4, .15, 1.3, 'open'], mastiek: ['mastiek', 'uit', .6, .2, 1.45], mirte: ['mirte', 'op', .8, .5, 1.2, 'open'], filaria: ['filaria', 'op', .5, .4, 1.35],
-  sneeuwbal: ['lauwer', 'uit', .4, .1, 1.5, 'open'], olijf: ['olijf', 'hang', .5, .3, 1.3], steeneik: ['eik', 'uit', .5, .2, 1.35], kurkeik: ['eik', 'uit', .3, .2, 1.35], eik: ['lob', 'uit', .4, .2, 1.35], kastanje: ['kastanje', 'hang', .8, .25, 1.4], oudkast: ['kastanje', 'hang', .8, .25, 1.4],
+  arbousier: ['lauwer', 'op', .6, .2, 1.5, 'klok'], boomheide: ['heide', 'op', 1, .6, .68, 'klok', .75], brem: ['roede', 'op', 1, .7, .75, 'vlinder', .6], cytisus: ['roede', 'op', .7, .6, .8, 'vlinder', .6], genista: ['stekel', 'uit', .8, .55, 1, 'vlinder'],
+  cistus: ['cistus', 'op', .6, .4, 1.05, 'open', .3], cistusr: ['cistusr', 'op', .4, .15, 1.15, 'open', .3], mastiek: ['mastiek', 'uit', .6, .2, 1.45], mirte: ['mirte', 'op', .8, .5, 1.2, 'open'], filaria: ['filaria', 'op', .5, .4, 1.35],
+  sneeuwbal: ['lauwer', 'uit', .4, .1, 1.4, 'open', .4], olijf: ['olijf', 'hang', .5, .3, 1.3], steeneik: ['eik', 'uit', .5, .2, 1.35], kurkeik: ['eik', 'uit', .3, .2, 1.35], eik: ['lob', 'uit', .4, .2, 1.35], kastanje: ['kastanje', 'hang', .8, .25, 1.4], oudkast: ['kastanje', 'hang', .8, .25, 1.4],
   els: ['els', 'uit', .3, .15, 1.35], ahorn: ['lob', 'hang', .5, .15, 1.4], vijg: ['hand', 'uit', .4, .1, 1.5], amandel: ['olijf', 'hang', .4, .3, 1, 'open'], tamarisk: ['heide', 'hang', .6, .45, 1.05, 'klok'], cipres: ['heide', 'op', 1, .5, .9], riet: ['draad', 'op', .9, .8, 1],
   taxus: ['taxus', 'hang', .45, .15, 1.3, 'bes'],
   laricio: ['naald', 'op', .6, .4, 1.1], zeeden: ['naald', 'op', .5, .4, 1.25], parasolden: ['naald', 'op', .7, .4, 1.05], jeneverbes: ['stekel', 'op', .6, .5, .9], vuur: ['els', 'hang', .5, .15, 1.4], vlam: ['mastiek', 'hang', .4, .15, 1.6],
-  lavendel: ['lavendel', 'op', .95, .8, 1.05, 'klok'], immortelle: ['draad', 'op', .8, .8, 1, 'klok'], varen: ['varen', 'uit', .9, .5, 1.6], braam: ['braam', 'hang', .5, .15, 1.45, 'open'], wolfsmelk: ['krans', 'op', .7, .3, 1.3, 'klok'],
+  lavendel: ['lavendel', 'op', .95, .8, 1.05, 'klok'], immortelle: ['draad', 'op', .8, .8, 1, 'klok'], varen: ['varen', 'uit', .9, .5, 1.6], braam: ['braam', 'hang', .5, .15, 1.2, 'open', .4], wolfsmelk: ['krans', 'op', .7, .3, .85, 'klok', .7],
   pkussen: ['mirte', 'op', .5, .4, .8, 'open'], pkussenb: ['draad', 'op', .8, .7, .9, 'klok'], pkussenc: ['krans', 'op', .5, .3, .8, 'klok'], kussen: ['lob', 'uit', .4, .15, 1.1], struik: ['filaria', 'op', .5, .3, 1], nieskruid: ['klok', 'uit', .5, .2, .45, 'open'],
   affodil: ['klok', 'uit', .7, .3, .3, 'open'], zeeajuin: ['klok', 'uit', .7, .3, .28, 'open'], vingerhoed: ['klok', 'hang', .8, .3, .3, 'klok'], toorts: ['klok', 'uit', .6, .3, .26, 'open'], distel: ['stekel', 'op', 1, .8, .32, 'stekel'] };
-export const bladVan = naam => { const b = BLAD[naam.replace(/\d.*$/, '')] || []; return { type: NAMEN.indexOf(b[0] || 'mirte'), stand: b[1] || 'uit', kracht: b[2] ?? .4, steil: b[3] ?? .2, maat: b[4] ?? 1, dicht: { varen: .5, naald: .8, hand: .7, braam: .8 }[b[0]] ?? .9, bloem: NAMEN.indexOf(b[5] || b[0] || 'klok') }; };
+export const bladVan = naam => { const b = BLAD[naam.replace(/\d.*$/, '')] || []; return { type: NAMEN.indexOf(b[0] || 'mirte'), stand: b[1] || 'uit', kracht: b[2] ?? .4, steil: b[3] ?? .2, maat: b[4] ?? 1, dicht: { varen: .5, naald: .8, hand: .7, braam: .8 }[b[0]] ?? .9, bloem: NAMEN.indexOf(b[5] || b[0] || 'klok'), bloemmaat: b[6] ?? .7 }; };
 export const vak = n => [n % KOL / KOL, 1 - (Math.floor(n / KOL) + 1) / RIJ];
 
 /* ---------- tekenen: eenheid = een kwart van het vakje breed is .5; x van -1 tot 1, y van 0 (onder) tot 2 (boven) ---------- */

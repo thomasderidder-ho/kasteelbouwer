@@ -54,6 +54,7 @@
 .wb-voet #begin{background:var(--blauw);color:#fff;border:0;font-weight:600;min-height:50px}.wb-voet #begin.eerst{background:var(--papier);color:var(--inkt)}
 [class^="wb-"][hidden]{display:none!important}.wb-keuze.groot{background:none;border:0;color:var(--inkt)}.bord #links,.bord #knoppen{z-index:3}
 @media(min-width:760px) and (min-height:481px){.bord #knoppen{display:grid;grid-template-columns:repeat(7,1fr);width:364px;right:12px;top:10px;gap:3px}.bord #knoppen button{width:auto;min-width:0;height:48px;min-height:0;padding:2px 0}}
+@media(min-width:760px) and (min-height:481px){.bord #knoppen span{font-size:12px}}
 .donker #kop{color:#f6f1e2;text-shadow:0 0 10px #1a1712cc,0 0 3px #1a1712}.donker #kop p,.donker #kop svg{color:inherit}
 @media(max-height:480px){.bord #knoppen{grid-template-columns:repeat(7,auto)}.bord #knoppen button{width:66px}}
 #bVol[hidden]{display:none!important}#bVol[aria-pressed=true]{background:var(--inkt);color:#fff}

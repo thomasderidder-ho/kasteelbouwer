@@ -1,7 +1,7 @@
 // Verbeteringen aan wat er al staat. Elke verbetering hoort bij één bouwwerk (op), heeft één duidelijk nut, en is een gewoon plan zonder eigen plek.
 // De regels die eruit volgen staan in jaar.js (zoek op de naam van de soort). Enkel inlezen via kamp.js.
 import { hoogte, toeval } from './land.js';
-import { KUIL, wereld, langs } from './kamp.js';
+import { KUIL, wereld, langs, inloop, kantel, verband } from './kamp.js';
 
 // een = zo heet het in de lijst. nut = wat het oplevert, in één zin. staat = wat een bewoner erover zegt als het klaar is.
 export const BETER = {
@@ -27,16 +27,16 @@ const TINT = { hout: .43, twijg: .54, riet: .74, steen: .64 };
 export function beterDelen(p, R) {
   const q = R.plannen.find(o => o.id === p.op), D = []; if (!q) return D; const v = q.vorm, r = toeval(p.id * 7919 + 13), wr = m => (r() - .5) * m, h0 = v.punten ? 0 : hoogte(v.x, v.z);
   const zet = (lx, y, lz, dr, sx, sy, sz, mat, laag, o = {}) => { const [x, z] = wereld(v, lx, lz); D.push({ x, y: (o.grond ? hoogte(x, z) : o.vast ?? h0) + y, z, ry: (v.hoek || 0) + dr, rx: 0, rz: 0, sx, sy, sz, t: (o.t ?? TINT[mat] ?? .4) + wr(.08), mat, laag, ...o }); };
-  if (p.soort === 'trap') { // vijf treden van de rand naar de put, tegenover de aarden wal, en een rand van stenen rond de planken
-    for (let i = 0; i < 5; i++) for (const k of [-1, 1]) { const d = KUIL.rand - .35 - i * .62, a = .12, b = k * .36, y = .06 - KUIL.diep * Math.min(1, (i + .6) / 4.4); zet(Math.cos(a) * d - Math.sin(a) * b, y, Math.sin(a) * d + Math.cos(a) * b, -a + wr(.1), .66, .2, .7, 'steen', i); }
-    for (let i = 0; i < 9; i++) { const a = .8 + i / 9 * 5.4; zet(Math.cos(a) * 1.5, .1 - KUIL.diep, Math.sin(a) * 1.5, -a, .5, .26, .62, 'steen', 5); } return D;
+  if (p.soort === 'trap') { const naar = inloop(v, R.vuur) - .12; // vijf treden van de rand naar de put, tegenover de aarden wal, en een rand van stenen rond de planken
+    for (let i = 0; i < 5; i++) for (const k of [-1, 1]) { const d = KUIL.rand - .35 - i * .62, a = naar + .12, b = k * .36, y = .06 - KUIL.diep * Math.min(1, (i + .6) / 4.4); zet(Math.cos(a) * d - Math.sin(a) * b, y, Math.sin(a) * d + Math.cos(a) * b, -a + wr(.1), .66, .2, .7, 'steen', i, { opGrond: .06 }); }
+    for (let i = 0; i < 9; i++) { const a = naar + .8 + i / 9 * 5.4; zet(Math.cos(a) * 1.5, .1 - KUIL.diep, Math.sin(a) * 1.5, -a, .5, .26, .62, 'steen', 5, { opGrond: .08 }); } return D;
   }
-  if (p.soort === 'dieper') { for (let i = 0; i < 12; i++) { const a = 2.2 + (i / 12 - .5) * 3; zet(Math.cos(a) * (KUIL.rand + .5), .5, Math.sin(a) * (KUIL.rand + .5), a, .8, .34, .6, null, 0, { grond: 1 }); } for (let l = 0; l < 4; l++) { const a = l * 1.5708; zet(Math.sin(a) * .8, 1.06 - KUIL.diep - .55, Math.cos(a) * .8, a, 1.75, .27, .16, 'hout', 1, { t: .5 }); } return D; }
+  if (p.soort === 'dieper') { for (let i = 0; i < 12; i++) { const a = 2.2 + (i / 12 - .5) * 3; zet(Math.cos(a) * (KUIL.rand + .5), .5, Math.sin(a) * (KUIL.rand + .5), a, .8, .34, .6, null, 0, { grond: 1, wal: 1 }); } for (let l = 0; l < 4; l++) { const a = l * 1.5708; zet(Math.sin(a) * .8, 1.06 - KUIL.diep - .55, Math.cos(a) * .8, a, 1.75, .27, .16, 'hout', 1, { t: .5 }); } return D; }
   if (p.soort === 'vast') { for (let i = 0; i < 7; i++) zet((i - 3) * .56, .2, -1.72, i, .5 + wr(.12), .38, .42, 'steen', 0, { grond: 1 }); for (const k of [-1, 1]) { zet(k * 2.5, .2, 1.9, k, .55, .4, .5, 'steen', 0, { grond: 1 }); zet(k * 2.05, .95, 1.6, k * .5, .05, 1.85, .05, 'twijg', 1, { rz: k * .5, grond: 1 }); } return D; }
   if (p.soort === 'mest') { const n = Math.max(2, Math.round(v.d / 1.4)); for (let j = 0; j < n; j++) for (let i = 0; i < 4; i++) zet(((i + .5) / 4 - .5) * v.b + wr(.5), .16, ((j + .5) / n - .5) * v.d + wr(.4), r() * 3, .55, .16, .45, null, 0, { grond: 1, t: .22 }); return D; }
   if (p.soort === 'net') { for (let i = 0; i < 3; i++) { const a = i * 1.047 + .3; for (const k of [-1, 1]) zet(Math.cos(a) * .82 * k, 1.75, -Math.sin(a) * .82 * k, a, .06, 2.1, .06, 'twijg', 0, { t: .3, rz: k * .62 }); } for (let i = 0; i < 6; i++) { const a = i * 1.047 + .3; zet(Math.cos(a) * 1.55, .62, -Math.sin(a) * 1.55, a, .36, .34, .34, 'steen', 1); } return D; }
   if (p.soort === 'muisvrij') { for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { zet(i * 1.6, .12, j * .5, wr(.4), .5, .24, .46, 'steen', 0, { grond: 1 }); zet(i * 1.6, .3, j * .5, wr(.4), .62, .1, .6, 'steen', 1, { t: .72 }); } return D; }
-  if (p.soort === 'hoger') { const pl = langs(v.punten, .9); for (let l = 3; l < 6; l++) for (const [x, z, a] of pl) D.push({ x: x + wr(.1), y: hoogte(x, z) + .15 + l * .28, z: z + wr(.1), ry: a + wr(.2), rx: 0, rz: 0, sx: .86 + wr(.22), sy: .3, sz: .42 - (l - 3) * .05 + wr(.08), t: .62 + wr(.18), mat: 'steen', laag: l - 3 }); return D; }
+  if (p.soort === 'hoger') { const pl = langs(v.punten, .9); for (let l = 3; l < 6; l++) for (const [x0, z0, a] of pl) { const [x, z] = verband(x0, z0, a, l); D.push({ x: x + wr(.1), y: hoogte(x, z) + .15 + l * .27, z: z + wr(.1), ry: a + wr(.2), rx: 0, rz: kantel(x, z, a), sx: 1 + wr(.22), sy: .3, sz: .42 - (l - 3) * .05 + wr(.08), t: .62 + wr(.18), mat: 'steen', laag: l - 3 }); } return D; }
   if (p.soort === 'stal') { // laag afdak in een hoek van de weide, open naar het midden
     const k = p.kant || 0, sx = k & 1 ? 1 : -1, sz = k & 2 ? 1 : -1, cx = sx * (v.b / 2 - 2), cz = sz * (v.d / 2 - 1.35), hs = [[-1.5, -.9], [1.5, -.9], [1.5, .9], [-1.5, .9]].map(([a, b]) => hoogte(...wereld(v, cx + a, cz + b))), vl = Math.max(...hs);
     for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) zet(cx + a * 1.5, b * sz > 0 ? .55 : .8, cz + b * .9, 0, .15, b * sz > 0 ? 1.9 : 2.4, .15, 'hout', 0, { vast: vl });

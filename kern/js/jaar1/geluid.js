@@ -5,6 +5,7 @@ import { maakGeluid as maak } from '../geluid.js';
 import { SLAGEN } from './onweer.js';   // zelfde lijst als het beeld: flits eerst, donder na afstand / 340 seconden
 import { golfslag } from '../kust/zee.js';
 import { K as KERN } from '../kern.js';
+import { winterVuren } from '../../../ronde/js/vuren.js';
 import { hoogte, STRAND, BRONNEN, X0, Z0, NX, NZ, STAP, zeeCel } from '../../../ronde/js/land.js';
 /* de hele kustlijn: droge punten van het raster met zee ernaast, om de 4 m */
 const KUST = []; for (let j = 2; j < NZ - 2; j += 2) for (let i = 2; i < NX - 2; i += 2) { const k = j * NX + i; if (!zeeCel(k) && (zeeCel(k + 2) || zeeCel(k - 2) || zeeCel(k + 2 * NX) || zeeCel(k - 2 * NX))) KUST.push([X0 + i * STAP, Z0 + j * STAP]); }
@@ -18,6 +19,7 @@ export function maakGeluid() {
     const vuur = R.fase !== 'aankomst' && R.fase !== 'dagmars' && R.fase !== 'kiezen' && R.vuur; G.bron('zee', { soort: 'zee', ...(film ? { x: K.x, y: 0, z: K.z } : p(STRAND.x, STRAND.z, 0)), v: film ? 1.6 : 1 });
     BRONNEN.forEach((b, i) => { if (i === 2) G.bron('beek', { soort: 'beek', ...p(b.x, b.z, .3), v: R.sz === 2 ? .35 : R.sz === 4 || R.sz === 5 ? 1 : .7, stroom: R.sz === 4 ? .9 : .45 }); });
     G.bron('vuur', vuur ? { soort: 'vuur', ...p(R.vuur.x, R.vuur.z, .5), v: R.hout > 0 ? .8 : .3 } : null);
+    { const L = vuur ? winterVuren(R).filter(q => q.brandt) : [], q = L.sort((a, b) => Math.hypot(a.x - K.x, a.z - K.z) - Math.hypot(b.x - K.x, b.z - K.z))[0]; G.bron('vuur2', q ? { soort: 'vuur', ...p(q.x, q.z, .3), v: .35 } : null); }
     const g = R.geiten?.[0], w = R.plannen.find(q => q.soort === 'weide' && q.klaar != null && !q.vernield)?.vorm; G.bron('wei', w || g ? { soort: 'wei', ...p((w || g).x, (w || g).z), v: .7, onrust: storm * .8 } : null);
     const z = R.plannen.find(q => q.soort === 'afdak' && q.klaar != null && !q.vernield)?.vorm; G.bron('zeil', z ? { soort: 'zeil', ...p(z.x, z.z, 1.5) } : null); G.bron('tent', z ? { soort: 'tent', ...p(z.x, z.z, 1.5) } : null);
   }

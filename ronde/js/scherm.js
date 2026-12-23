@@ -163,6 +163,7 @@ const WERK = {
   klaar(naam) { tijd.tel(naam); geluid.tik(5, true); Object.assign(beeld.vuil, { planten: 1, delen: 1 }); handenBij(); },
   eten(d, w) { R.eters = klem(R.eters + d, 0, 6); if (w) R.wijze = w; Q.verdeel(R); if (w) toonGroei(w); this.klaar(w || 'eten'); },
   hout(k, d) { Q.zetHaal(R, k, d); this.klaar('hout ' + k); },
+  meehelp(aan) { Q.zetMeehelp(R, aan); this.klaar('verkenners'); },
   ploeg(p, d) { Q.zetPloeg(R, p, d); this.klaar(d > 0 ? 'mens erbij' : 'mens weg'); },
   schrap(p) { Q.schrap(R, p.id); this.klaar('geschrapt'); },
   eerst(p) { R.eerst = p ? p.id : null; if (p && R.fase === 'uitvoeren') Q.voorrang(R, p.id); if (p && R.fase === 'plannen' && !p.ploeg && !Q.wachtOpBalken(R, p) && (Q.ploegVrij(R) >= 1 || Q.maakVrij(R))) p.ploeg = 1; this.klaar(p ? 'eerst dit' : 'vlag weg'); }, // wie de vlag krijgt, heeft minstens één mens
