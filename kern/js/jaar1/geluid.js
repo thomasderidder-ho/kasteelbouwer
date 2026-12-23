@@ -11,7 +11,7 @@ export function maakGeluid() {
   /* mensen die hakken of graven: af en toe een slag, op de plek waar je ze ziet */
   const slag = new Map(); function werk(R, t) { if (R.fase !== 'uitvoeren') return; for (const w of R.wie) { if (w.doet !== 'hakken') continue; const v = slag.get(w) ?? 0; if (t < v) continue; slag.set(w, t + 1.5 + Math.random() * .5); G.klank((w.haal || w.last) === 'twijg' ? 'twijg' : 'bijl', p(w.x, w.z)); } }
   function bronnen(R, storm, K, film) {
-    const vuur = R.fase !== 'aankomst' && R.fase !== 'dagmars' && R.fase !== 'kiezen' && R.vuur; G.bron('zee', { soort: 'zee', ...(film ? { x: K.x, y: 0, z: K.z } : p(STRAND.x, STRAND.z, 0)), v: film ? 2.5 : 1 });
+    const vuur = R.fase !== 'aankomst' && R.fase !== 'dagmars' && R.fase !== 'kiezen' && R.vuur; G.bron('zee', { soort: 'zee', ...(film ? { x: K.x, y: 0, z: K.z } : p(STRAND.x, STRAND.z, 0)), v: film ? 1.6 : 1 });
     BRONNEN.forEach((b, i) => { if (i === 2) G.bron('beek', { soort: 'beek', ...p(b.x, b.z, .3), v: R.sz === 2 ? .35 : R.sz === 4 || R.sz === 5 ? 1 : .7, stroom: R.sz === 4 ? .9 : .45 }); });
     G.bron('vuur', vuur ? { soort: 'vuur', ...p(R.vuur.x, R.vuur.z, .5), v: R.hout > 0 ? .8 : .3 } : null);
     const g = R.geiten?.[0], w = R.plannen.find(q => q.soort === 'weide' && q.klaar != null && !q.vernield)?.vorm; G.bron('wei', w || g ? { soort: 'wei', ...p((w || g).x, (w || g).z), v: .7, onrust: storm * .8 } : null);
