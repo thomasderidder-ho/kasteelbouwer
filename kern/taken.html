@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="nl"><head><meta charset="utf-8"><title>Wie doet wat, vier dummy's</title>
+<meta name="claude:search" content="Vier speelbare interface-dummy's voor een trage settler-game, in een 3D-kamp op een middeleeuws eiland: taken verdelen over twaalf bewoners via taakkaarten, via bordjes in de wereld, via de lijst van mensen of via een gesprek. Met voorraad, vaste taken, keuzetaken, verkenners en een kort proefseizoen. Ook: taakverdeling, UI-mockup, HUD.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="./taken.css">
+</head><body data-d="kaarten">
+<canvas id="cv" aria-label="Het kamp in de Zaaitijd"></canvas>
+<div id="wacht"><p>Het kamp wordt opgebouwd</p></div>
+<svg id="lijnen" aria-hidden="true"></svg><div id="inwereld"></div>
+<header id="kopstuk"><h1>Zaaitijd</h1><p id="stand"></p></header>
+<nav id="keuze" aria-label="Kies een dummy"></nav>
+<div id="feed" aria-live="polite"></div>
+<main id="paneel"></main>
+<script>window.__wild = window.__corsica = window.__hand = true</script>
+<script type="importmap">{"imports":{"./js/landdata.js":"./js/kamp/landdata-corsica.js","three":"https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js"}}</script>
+<script type="module" src="./js/taken/hoofd.js"></script>
+</body></html>

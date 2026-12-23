@@ -1,0 +1,12 @@
+/* Dummy 1. Taak eerst: een strook kaarten onderaan. Lege plaats = iemand erbij, gezicht = iemand weg, slepen mag ook. */
+import { TAKEN, MENSEN } from './model.js'; import { el, gezicht, beeld, voorraad, beginKnop, pakOp, netGesleept, EZEL, naam } from './delen.js';
+export const uitleg = 'Je kiest eerst het werk. Tik op een lege plaats, of sleep een gezicht naar een kaart.';
+const GROEP = [['vast', 'Elke dag nodig'], ['bouwen', 'Bouwen'], ['halen', 'Halen'], ['land', 'Land']];
+export function teken(host, M) {
+  if (M.fase === 'loopt') { const h = `<div class="mini">${TAKEN.filter(t => M.ploeg(t.k).length && t.soort !== 'vast').map(t => `<div>${beeld(t.k, 'speelt')}<u><i data-v="${t.k}"></i></u>${t.naam}</div>`).join('') || 'Enkel het dagelijkse werk'}</div>`; host.replaceChildren(el(h)); return; }
+  const kop = el('<div class="kop1"><div class="vrijen"></div></div>'), v = kop.firstChild, V = M.vrij(); v.append(el(`<span>${V.length ? 'Vrij' : 'Iedereen heeft werk'}</span>`)); for (const m of V) { const b = el(`<button title="${m.naam}" aria-label="${m.naam}, vrij">${gezicht(m.id)}</button>`); b.onpointerdown = e => pakOp(m.id, e, M); v.append(b); } kop.append(el(voorraad(M)), beginKnop(M));
+  const oud = host.querySelector('.strook')?.scrollLeft || 0, s = el('<div class="strook"></div>');
+  for (const [g, titel] of GROEP) { const G = el(`<section class="groep"><h2>${titel}</h2><div></div></section>`); for (const t of TAKEN.filter(t => t.soort === g)) { const P = M.ploeg(t.k), c = el(`<div class="taak ${P.length ? 'bezet' : ''} ${M.fout(t.k) ? 'fout' : ''}" data-taak="${t.k}" title="${t.zin}"><button class="kijk">${beeld(t.k)}<b>${t.naam}</b></button><div class="ploeg"></div><small>${M.zegt(t.k) || (t.nu ? 'Enkel nu' : '&nbsp;')}</small></div>`), pl = c.children[1];
+    c.firstChild.onclick = () => M.erbij(t.k); for (const m of P) { const b = el(`<button aria-label="Haal de ${m.naam.toLowerCase()} weg" title="${m.naam}">${gezicht(m.id)}</button>`, () => { if (!netGesleept()) M.weg(m.id); }); b.onpointerdown = e => pakOp(m.id, e, M); pl.append(b); } for (let i = P.length; i < t.max; i++) pl.append(el(`<button aria-label="Zet iemand bij ${t.naam}"><i class="plaats"></i></button>`, () => M.erbij(t.k))); if (t.ezel) pl.insertAdjacentHTML('beforeend', EZEL); G.lastChild.append(c); } s.append(G); }
+  host.replaceChildren(kop, s); s.scrollLeft = oud; }
+export const ruimte = () => [0, (document.getElementById('paneel').offsetHeight || 0) / 2];
