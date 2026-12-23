@@ -1,0 +1,6 @@
+/* Rekent één keer uit waar elke plant staat en bewaart dat in js/plantdata-licht.js en js/plantdata-vol.js. Draait de echte pagina in een browser (?groei), want de vormen
+   van de planten bepalen mee hoeveel plaats ze innemen. Opnieuw doen na elke wijziging aan land.js, paden, dorp of planten.js.
+   Gebruik: node kern/hulp/plant-bak.mjs <pad naar een module met open(b, h, vraag)> */
+import zlib from 'zlib'; import fs from 'fs'; import { pak } from '../js/plantdata.js';
+const { open } = await import(process.argv[2]); for (const [k, naam] of [['licht', 'licht'], ['midden', 'vol']]) { const { b, p } = await open(320, 180, 'groei&k=' + k); const r = await p.evaluate(() => ({ P: K.planten.P.filter(q => q.g < 3).map(({ s, x, z, d, sx, sy, l, g, m }) => ({ s, x, z, d, sx, sy, l, g, m })), teller: K.planten.stat.teller })); await b.close();
+  const t = zlib.deflateRawSync(Buffer.from(pak(r.P, r.teller)), { level: 9 }).toString('base64'); fs.writeFileSync(new URL(`../js/plantdata-${naam}.js`, import.meta.url), "/* Ingepakte plantenlijst, gemaakt met kern/hulp/plant-bak.mjs. */\nexport const DATA = '" + t + "';\n"); console.log(naam, r.P.length, 'planten', Math.round(t.length / 1024), 'kB'); }
