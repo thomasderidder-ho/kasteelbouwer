@@ -1,7 +1,7 @@
 // Het eerste jaar: aankomst → eerste verkenning (drie plekken) → plek kiezen → zes keer (plannen → seizoen uitvoeren → avond) → raad → einde.
 // Na de helft van de Droge tijd breekt de storm in. Pure regels, zonder beeld: draait ook in node (zie ../proef.mjs).
 import { toeval, hoogte, BRONNEN, BOMEN, DAGMARS, STRAND, KASTANJES, PLANTEN, X0, Z0, NX, NZ, STAP, klem, zacht, inBeek, landing, strandpunt, OEVER, DIEP as DIEPBOS, PUNT, zetPlek, vanKamp } from './land.js';
-import { nieuwNet, vergeet, route, lengte, loop, celVan, celX, celZ, snelheid } from './wegen.js';
+import { nieuwNet, vergeet, route, lengte, loop, celVan, celX, celZ, snelheid, KLIM } from './wegen.js';
 import { SOORTEN, plekFout, delenVan, LADING, EZELLAST, BRAND, ZETTIJD, bedden, werfpunt, midden, isLijn, erin, langs, lokaal, waterdiepte, overlap, buren, schaduwboom, vanBoom, wereld } from './kamp.js';
 import { aard } from './aard.js';
 import { VONDSTEN, LAND, vondst } from './vondsten.js';
@@ -39,8 +39,8 @@ export function nieuw(zaad = 1) {
 function bevolk(R) {
   for (let n = R.wie.length; n < 12; n++) R.wie.push({ ...landing(6 + (n % 4) * 1.4, -4 - (n >> 2) * 1.3), hoek: Math.PI, rol: 'bouw', gezin: Math.floor(n / 3), taak: null, dx: ((n * 37) % 10) / 10 - .5, dz: ((n * 53) % 10) / 10 - .5, m: .92 + ((n * 7) % 5) * .04 });
   for (let n = R.kinderen.length; n < 5; n++) R.kinderen.push({ kind: true, ...landing(8 + n, -2), hoek: 0, m: [.62, .67, .72, .58, .7][n], dx: 0, dz: 0, wacht: 3 + n * 9 });
-  for (let n = R.geiten.length; n < 5; n++) R.geiten.push({ ...landing(2 + n, -1.5), hoek: n, dx: 0, dz: 0, m: .8 + (n % 3) * .12, wacht: n });
-  for (let n = R.honden.length; n < 2; n++) R.honden.push({ ...landing(n, -1), hoek: 0, dx: .4, dz: .3 });
+  for (let n = R.geiten.length; n < 5; n++) R.geiten.push({ klim: KLIM.geit, ...landing(2 + n, -1.5), hoek: n, dx: 0, dz: 0, m: .8 + (n % 3) * .12, wacht: n });
+  for (let n = R.honden.length; n < 2; n++) R.honden.push({ klim: KLIM.hond, ...landing(n, -1), hoek: 0, dx: .4, dz: .3 });
 }
 export function onthul(R, x, z, straal) { // alleen wie ergens geweest is, kent het land
   let n = 0; for (let j = Math.max(0, Math.floor((z - straal - Z0) / STAP)); j <= Math.min(NZ - 1, (z + straal - Z0) / STAP); j++) for (let i = Math.max(0, Math.floor((x - straal - X0) / STAP)); i <= Math.min(NX - 1, (x + straal - X0) / STAP); i++) { const k = j * NX + i; if (!R.zicht[k] && Math.hypot(X0 + i * STAP - x, Z0 + j * STAP - z) < straal) { R.zicht[k] = 1; n++; } }
@@ -262,7 +262,14 @@ function kiesTaak(R, w) { // tijdens het plannen brengen ze alvast materiaal aan
 }
 const rust = (R, w, dt) => {
   w.zit = false; if (regent(R) > .4 && R.boom) { const i = R.wie.indexOf(w), a = i * .5236 + .2, d = 2.1 + (i % 2) * .5, x = R.vuur.x + Math.cos(a) * d, z = R.vuur.z + Math.sin(a) * d; w.rust = null; w.stil = loop(R.net, w, x, z, dt, false, 1.1); if (w.stil) { w.zit = true; w.hoek = Math.atan2(R.vuur.x - w.x, R.vuur.z - w.z); } return; } // bij regen kruipt iedereen die niets te doen heeft rond het vuur
-  if (!w.rust || (w.rust.s -= dt) < 0) { const a = R.r() * 6.28, d = 2 + R.r() * 5; w.rust = { x: R.vuur.x + Math.cos(a) * d, z: R.vuur.z + Math.sin(a) * d, s: 6 + R.r() * 12 }; if (R.bron?.id === 'kuil' && R.r() < .16 && !R.wie.some(q => q.rust?.put)) w.rust = { x: R.bron.x, z: R.bron.z, s: 16, put: true }; } w.stil = loop(R.net, w, w.rust.x, w.rust.z, dt, false, .4); };
+  if (!w.rust || (w.rust.s -= dt) < 0) { const zit = R.r() < .7, a = zit ? R.wie.indexOf(w) * .5236 + .2 : R.r() * 6.28, d = zit ? 2.2 + R.r() * .5 : 3 + R.r() * 2; w.rust = { x: R.vuur.x + Math.cos(a) * d, z: R.vuur.z + Math.sin(a) * d, s: 30 + R.r() * 40, zit }; if (R.bron?.id === 'kuil' && R.r() < .16 && !R.wie.some(q => q.rust?.put)) w.rust = { x: R.bron.x, z: R.bron.z, s: 16, put: true }; } w.stil = loop(R.net, w, w.rust.x, w.rust.z, dt, false, .5); if (w.stil && !w.rust.put) { w.hoek = Math.atan2(R.vuur.x - w.x, R.vuur.z - w.z); w.zit = !!w.rust.zit; } }; // wie even niets te doen heeft, zit of staat rond het vuur
+// wie op het strand wacht, zit in een kring van drie of vier bij elkaar; in elke kring staat er één recht
+const KRING = [[-6.5, 4.5, 4], [0, 6, 3], [6.5, 4.5, 5]];
+function wacht(R, w, i, dt) {
+  w.doet = null; w.last = null; w.zit = false; if (R.fase === 'aankomst' && R.st <= i * .45) { w.stil = true; return; }
+  let k = 0, n = i; while (n >= KRING[k][2]) n -= KRING[k++][2]; const c = landing(KRING[k][0], KRING[k][1]), a = (n + .3 * Math.sin(i * 5)) / KRING[k][2] * 6.283 + k, d = 1.15 + .2 * Math.sin(i * 3);
+  w.stil = loop(R.net, w, c.x + Math.sin(a) * d, c.z + Math.cos(a) * d, dt, false, .55); if (w.stil) { w.hoek = Math.atan2(c.x - w.x, c.z - w.z); w.zit = n > 0; }
+}
 function recht(w, x, z, dt) { const dx = x - w.x, dz = z - w.z, d = Math.hypot(dx, dz); if (d < .15) return true; const s = Math.min(d, 2.9 * dt); w.x += dx / d * s; w.z += dz / d * s; w.hoek = Math.atan2(dx, dz); return s === d; }
 function werk(R, w, dt) {
   w.zit = false; if (!w.taak && w.vraag > R.klok) return rust(R, w, dt); const T = w.taak || kiesTaak(R, w), modder = R.sz === 4; if (!T) { w.vraag = R.klok + .5; return rust(R, w, dt); } w.rust = null; w.stil = false; const p = T.p, flink = (R.eten <= 0 ? .7 : 1) * hitte(R);
@@ -403,7 +410,7 @@ export function stap(R, dt) {
   if (R.fase === 'dagmars') dagmars(R, dt);
   if (R.fase === 'storm') { stormStap(R, dt); dieren(R, dt); return; } if (R.tik < 0) { R.tik = .5; werkVondstenBij(R); hekBij(R); }
   if (R.fase === 'aankomst') { R.st += dt; if (R.st > 9) { R.fase = 'dagmars'; R.mars = { rust: 6 }; } }
-  if (VOORAF.has(R.fase)) R.wie.forEach((w, i) => { if (R.fase === 'dagmars' && i > 9) return; if (R.fase !== 'aankomst' && i < 6) return pendel(R, w, strandpunt(6 + i * .6, 1.6), landing(-5, 4), dt, 2 + i % 3, 3 + i % 2, i % 2 ? 'zeil' : 'eten', 'laden'); const a = i / 12 * 5; if (R.st > i * .45) w.stil = loop(R.net, w, STRAND.x + Math.cos(a) * (2.5 + i % 3), STRAND.z - 3 + Math.sin(a) * 2.4, dt, false, .7); else w.stil = true; });
+  if (VOORAF.has(R.fase)) R.wie.forEach((w, i) => { if (!(R.fase === 'dagmars' && i > 9)) wacht(R, w, i, dt); });
   else if (['avond', 'raad', 'einde'].includes(R.fase)) R.wie.forEach((w, i) => { const a = i / 12 * 6.28, d = R.fase === 'avond' ? 2.6 + (i % 2) * 1.1 : 4.6 + (i % 2) * .8; w.doet = null; w.draagt = false; w.stil = loop(R.net, w, R.vuur.x + Math.cos(a) * d, R.vuur.z + Math.sin(a) * d, dt, false, 1.6); if (w.stil) w.hoek = Math.atan2(R.vuur.x - w.x, R.vuur.z - w.z); });
   else R.wie.forEach((w, i) => w.rol === 'bouw' ? werk(R, w, dt) : R.fase === 'uitvoeren' ? plicht(R, w, i, dt) : w.rol === 'geit' ? plicht(R, w, i, dt) : rust(R, w, dt));
   speuren(R, dt); dieren(R, dt);

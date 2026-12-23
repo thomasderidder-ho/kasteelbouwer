@@ -98,8 +98,14 @@ export function maakDingen({ blok, rond, T, K, mens, geit, vuurIs }) {
   const kringPlek = (R, i, n) => { const a = K.yaw, u = (i - (n - 1) / 2) * 3, v = 3.1; return [R.vuur.x + Math.cos(a) * u + Math.sin(a) * v, R.vuur.z - Math.sin(a) * u + Math.cos(a) * v]; };
   function rest(R, t) {
       { // de voorraad hout: elke soort heeft een eigen stapel die je van ver herkent
-        T('hout'); const S = k => R.extra.find(q => q.id === 'stapel-' + k), rij = (h, n, br, dik, lang, g, max = 60) => { const y = hoogte(h.x, h.z); let i = 0; n = Math.min(max, n, br * (br + 1) / 2); /* meer past er niet op */ for (let l = 0; i < n; l++) for (let k = 0; k < br - l && i < n; k++, i++) blok(h.x, y + dik * (.6 + l), h.z + (k + l * .5 - (br - 1) / 2) * dik * 1.15, Math.PI / 2, dik, dik * .95, lang, g + (i * 7 % 5) * .012); };
-        let h = S('knot'); if (h?.rest > 0) rij(h, Math.ceil(h.rest / 2), 12, .2, 2.2, .46); h = S('balk'); if (h?.rest > 0) rij(h, h.rest, 8, .32, 4.2, .56);
+        T('hout'); const S = k => R.extra.find(q => q.id === 'stapel-' + k), stapel = (h, n, br, dik, lang, g) => { /* elke stam is anders: dikte, lengte, plaats en een lichte knik; het dikke eind ligt nu eens links, dan weer rechts */
+          const w = (i, k) => { const v = Math.sin(i * 12.9898 + k * 78.233 + h.x) * 43758.5453; return v - Math.floor(v); }; let i = 0;
+          for (let l = 0; i < n && l < br; l++) { let u = -(br - l) / 2 * dik * 1.12; for (let k = 0; k < br - l && i < n; k++, i++) {
+            const d = dik * (.72 + w(i, 1) * .56), m = lang * (.78 + w(i, 2) * .36), z = h.z + u + d / 2 + (w(i, 3) - .5) * dik * .3, x = h.x + (w(i, 4) - .5) * lang * .16, a = Math.PI / 2 + (w(i, 5) - .5) * .11, kn = (w(i, 6) - .5) * .15, om = w(i, 7) > .5 ? 1 : -1, t = g - .1 + w(i, 8) * .2, y = hoogte(x, z) + d / 2 + l * dik * .84, s = Math.sin(a), c = Math.cos(a); u += dik * 1.12;
+            for (const e of [-1, 1]) { const v = e * om, b = a + e * kn, q = m * .25; blok(x + e * q * s, y, z + e * q * c, b, d * (v > 0 ? 1 : .86), d * (v > 0 ? .96 : .82), m * .52, t); }
+            if (w(i, 9) > .55) blok(x + (w(i, 10) - .5) * m * .6 * s, y + d * .42, z + (w(i, 11) - .5) * dik * .3, a, d * .34, d * .3, d * .4, t - .16, .3);
+          } } };
+        let h = S('knot'); if (h?.rest > 0) stapel(h, Math.ceil(h.rest / 2), 10, .17, 2.3, .46); h = S('balk'); if (h?.rest > 0) stapel(h, h.rest, 8, .3, 4.1, .54);
         T('twijg'); h = S('twijg'); if (h?.rest > 0) { const y = hoogte(h.x, h.z), n = Math.min(14, Math.ceil(h.rest / 6)); for (let i = 0; i < n; i++) blok(h.x + (i % 4 - 1.5) * .55, y + .22 + (i >> 2) * .36, h.z + (i % 2) * .12, (i % 3 - 1) * .1, .46, .36, 2, .66 + (i % 3) * .03); }
         T('kloof'); h = S('brand'); const n = Math.max(0, R.hout - (R.plannen.some(p => p.soort === 'klieven' && p.klaar != null) ? 3 : 0)); if (h && n > 0) { const y = hoogte(h.x, h.z), N = Math.min(66, Math.ceil(n * 16)); for (let i = 0; i < N; i++) blok(h.x + ((i / 11 | 0) % 2 ? .45 : -.45), y + .14 + (i / 22 | 0) * .24, h.z + (i % 11 - 5) * .24, Math.PI / 2, .22, .22, .82, .38 + (i * 5 % 7) * .02); }
       }
