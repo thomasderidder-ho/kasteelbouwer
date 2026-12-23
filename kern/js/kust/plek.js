@@ -5,7 +5,7 @@ import { maakGrof } from '../wand.js';
 import { pasBaai, KEIEN, STRAND, SLOEP, strand } from './baai.js';
 import { maakKeien } from './rotsen.js';
 export { ZON } from '../kamp/kamp.js';
-export const KIJK = { overzicht: [98, 86, 74, 62, 15], kamp: [96, 91, 40, 52, 11], strand: [93, 93, 16, 20, 8], branding: [95.5, 91, 8.5, 335, 9], rotsen: [108, 107, 24, 20, 12], boven: [100, 86, 62, 200, 34], zee: [118, 80, 60, 236, 9], schip: [135, 67, 34, 40, 10], sloep: [100, 88, 11, 60, 14] };
+export const KIJK = { overzicht: [98, 86, 74, 62, 15], kamp: [96, 91, 40, 52, 11], strand: [93, 93, 16, 20, 8], branding: [95.5, 91, 8.5, 335, 9], rotsen: [116, 103, 19, 16, 11], boven: [100, 86, 62, 200, 34], zee: [118, 80, 60, 236, 9], schip: [135, 67, 34, 40, 10], sloep: [100, 88, 11, 60, 14] };
 export async function maakKamp(land, S) {
   Object.assign(land, maakLand(pasBaai({ H: land.H, vak: land.vak }))); land.raster = maakGrof(land, S.raster); const keien = maakKeien(land, S), groep = new THREE.Group(); groep.add(keien.mesh);
   const huizen = [...KEIEN.map(k => [k[0], k[1], k[2] * 1.25]), [...STRAND, 7]];
