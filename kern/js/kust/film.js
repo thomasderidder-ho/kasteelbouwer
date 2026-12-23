@@ -1,9 +1,9 @@
-/* Kust: de film van de aankomst in zeven fasen, zodat de kijker per fase kan doorspringen. Gewoon toont hij de hele landing (ruim acht minuten).
-   Met kort: true duurt hij 4:55: de eerste vaart volledig, van de tweede en derde vaart valt weg wat je al gezien hebt (heen en weer varen, wachten).
-   Tijden t zijn altijd die van landing.js. maakFilm(L, { kort }) geeft { fasen, stukken, duur, stap(t, dt), fase(t), volgende(t), dip(t), camera(t), tekst(t), naarFilm(t), naarT(f) }. */
+/* Kust: de film van de aankomst in zeven fasen, zodat de kijker per fase kan doorspringen. Hij duurt 4:55 (keuze van Thomas, 23 dec: vijf minuten volstaat):
+   de eerste vaart volledig, van de tweede en derde vaart valt weg wat je al gezien hebt (heen en weer varen, wachten). Met kort: false toont hij de hele landing, ruim acht minuten.
+   Tijden t zijn altijd die van landing.js. maakFilm(L, { kort }) geeft { fasen, stukken, duur, stap(t, dt), fase(t), volgende(t), dip(t), camera(t), knip(i), tekst(t), naarFilm(t), naarT(f) }. */
 import { RICHTING } from './baai.js';
 const mix = (a, b, t) => a + (b - a) * t, glad = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
-export function maakFilm(L, { kort = false } = {}) {
+export function maakFilm(L, { kort = true } = {}) {
   const { RIT, T, TIJD } = L, [A, B, C] = RIT;
   /* fasen: naam en de stukken [van, tot] die getoond worden */
   const heel = [['Het schip', [0, A.laad - 1]], ['De sloep laden', [A.laad - 1, A.weg]], ['Roeien', [A.weg, A.aan - 1]], ['Aan land', [A.aan - 1, A.los]], ['Kinderen en geiten', [A.los, B.bij]], ['De ezel', [B.bij, C.los]], ['Vertrek', [C.los, T]]];
@@ -21,6 +21,7 @@ export function maakFilm(L, { kort = false } = {}) {
     fase: t => stukken[nr(t)].fase, volgende: t => fasen[F.fase(t) + 1]?.van ?? eind,
     /* kort donker waar de tijd verspringt: 0..1 */
     dip(t) { const k = nr(t), s = stukken[k], n = stukken[k + 1], v = stukken[k - 1]; let d = 0; if (n && n.van - s.tot > 1) d = glad(s.tot - .5, s.tot - .05, t); if (v && s.van - v.tot > 1) d = Math.max(d, 1 - glad(s.van + .05, s.van + .6, t)); return d; },
-    camera(t) { let i = 0; CAM.forEach(([q], k) => { if (q <= t) i = k; }); return { nr: i, op: CAM[i][1](t) }; }, tekst: t => VERHAAL.filter(([q]) => q <= t).at(-1)[1],
+    /* standpunten die hard wisselen; de andere glijden in elkaar over */ knip: i => [2, 3, 4, 7, 8, 9, 11, 12, 13, 15, 16].includes(i), stuk: nr,
+    camera(t) { let i = 0; CAM.forEach(([q], k) => { if (q <= t) i = k; }); return { nr: i, op: CAM[i][1](t) }; }, /* een seconde vooruit, zodat een nieuwe fase meteen met haar eigen zin begint */ tekst: t => VERHAAL.filter(([q]) => q <= Math.min(t + 1, stukken[nr(t)].tot - .1)).at(-1)[1],
     naarFilm: t => { const s = stukken[nr(t)]; return s.f + Math.max(0, Math.min(t, s.tot) - s.van); }, naarT: f => { let s = stukken[0]; for (const q of stukken) if (q.f <= f) s = q; return Math.min(s.tot - .01, s.van + f - s.f); } };
   return F; }
