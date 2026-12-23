@@ -32,3 +32,8 @@ node spel/eco/run.mjs 1 10 1     # balansproef met automatische spelers
 4. **Blijf in je eigen map.** Heb je iets nodig in de map van de ander, vraag het aan die thread in plaats van het zelf te wijzigen. Wijzigingen aan de API tussen wereld en spel staan in `wereld/BRONNEN.md`.
 5. **Geen vaste paden** (`/mnt/...`, `/home/...`) in code die meegebouwd wordt: altijd relatief.
 6. **Nooit de geschiedenis herschrijven** op `main` (geen force push).
+
+## Dummy's voor taken en bewoners (23 dec)
+`kern/taken.html` + `kern/taken.css` + `kern/js/taken/`: vier manieren om werk te verdelen, op het echte kamp. `model.js` = mensen, taken, voorraad en vooruitblik zonder scherm (voorbeeldgetallen); `wereld.js` = de bewoners volgen het plan; `kaarten.js`, `borden.js`, `mensen.js`, `gesprek.js` = de vier dummy's; `hoofd.js` wisselt ertussen. Taakbeelden en gezichten in `kern/beeld/taken/` zijn schermafdrukken uit het kamp. In `kern/js/kamp/speel.js` is enkel `dagen` toegevoegd aan `window.SP`.
+
+`kern/werk.html` (ronde 2) wisselt tussen `werk-kamp.html` en `werk-dorp.html`. `kern/js/werk/bord.js` = het werkbord als los blok: bordjes in de wereld, kaart per werk, werklijst; het contract staat bovenaan het bestand en de stijl in het tweede deel van `kern/werk.css`. `kamp.js` en `dorp.js` zijn voorbeelden van een aansluiting, met voorbeeldgetallen.
