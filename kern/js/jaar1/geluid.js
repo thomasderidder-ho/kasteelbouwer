@@ -12,7 +12,7 @@ export function maakGeluid() {
   const G = maak({ map: './kern/geluid/' }); G.wereld({ hoogte, kust: KUST }); let uit = false, T0 = 0, golfT = null, bijT = 0, flits = 0, film = null, filmT = 0, oog = null, zwaarT = -9;
   const p = (x, z, h = 1) => ({ x, y: Math.max(0, hoogte(x, z)) + h, z }), bij = d => oog ? { x: oog.x + Math.sin(d * 7) * d * .8, y: oog.y, z: oog.z + Math.cos(d * 7) * d * .8 } : null;
   /* mensen die hakken of graven: af en toe een slag, op de plek waar je ze ziet */
-  const slag = new Map(); function werk(R, t) { if (R.fase !== 'uitvoeren') return; for (const w of R.wie) { if (w.doet !== 'hakken') continue; const v = slag.get(w) ?? 0; if (t < v) continue; slag.set(w, t + 1.5 + Math.random() * .5); G.klank((w.haal || w.last) === 'twijg' ? 'twijg' : 'bijl', p(w.x, w.z)); } }
+  const slag = new Map(); function werk(R, t) { if (R.fase !== 'uitvoeren') return; for (const [nr, w] of R.wie.entries()) { if (w.doet !== 'hakken') continue; const v = slag.get(w) ?? 0; if (t < v) continue; slag.set(w, t + 1.5 + Math.random() * .5); G.klank((w.haal || w.last) === 'twijg' ? 'twijg' : 'bijl', { ...p(w.x, w.z), wie: w.naam ?? nr }); } }
   function bronnen(R, storm, K, film) {
     const vuur = R.fase !== 'aankomst' && R.fase !== 'dagmars' && R.fase !== 'kiezen' && R.vuur; G.bron('zee', { soort: 'zee', ...(film ? { x: K.x, y: 0, z: K.z } : p(STRAND.x, STRAND.z, 0)), v: film ? 1.6 : 1 });
     BRONNEN.forEach((b, i) => { if (i === 2) G.bron('beek', { soort: 'beek', ...p(b.x, b.z, .3), v: R.sz === 2 ? .35 : R.sz === 4 || R.sz === 5 ? 1 : .7, stroom: R.sz === 4 ? .9 : .45 }); });
