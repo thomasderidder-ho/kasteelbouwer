@@ -47,7 +47,7 @@ export const REGEL = {
   bos: { naam: 'Bos planten', werk: 2, duurzaam: .7, groot: true, vrucht: 0, rijp: 20 },
   gaard: { naam: 'Kastanjes planten', werk: 3, duurzaam: .5, groot: false, vrucht: 4, rijp: Infinity },
   kurk: { naam: 'Kurkeiken planten', werk: 2, duurzaam: 0, groot: false, vrucht: 6, rijp: Infinity },
-  den: { naam: 'Dennen planten', werk: 2, duurzaam: .3, groot: true, vrucht: 0, rijp: 14 },   // voorstel. Laricio: lange, lichte dakbalken, houten dakleien en pek; eerder klaar dan eik, minder duurzaam buiten
+  den: { naam: 'Dennen planten', werk: 2, duurzaam: .3, groot: true, vrucht: 0, rijp: 14 },   // laricio: lange, lichte dakbalken, houten dakleien en pek; eerder klaar dan eik, minder duurzaam buiten
   /* boomgaard, geen bosaanplant: goedgekeurd, maar de boomgaarden worden later apart uitgewerkt. Daarom geen knop in de proef */
   olijf: { naam: 'Olijven planten', werk: 3, duurzaam: 0, groot: false, vrucht: 5, rijp: Infinity } };   // daarna om de twee jaar een grote oogst
 const EERST = 3.5, OM = 2;   // het oude bos van voor de regel: vanaf deze leeftijd bruikbaar, om de twee jaar een stuk. Nieuw bos om de vier jaar, zodat er altijd stukken volgroeid staan
