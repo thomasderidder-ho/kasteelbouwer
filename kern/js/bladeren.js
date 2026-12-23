@@ -26,8 +26,8 @@ export const BLAD = {
   taxus: ['taxus', 'hang', .45, .15, 1.3, 'bes'],
   laricio: ['naald', 'op', .6, .4, 1.1], zeeden: ['naald', 'op', .5, .4, 1.25], parasolden: ['naald', 'op', .7, .4, 1.05], jeneverbes: ['stekel', 'op', .6, .5, .9], vuur: ['els', 'hang', .5, .15, 1.4], vlam: ['mastiek', 'hang', .4, .15, 1.6],
   lavendel: ['lavendel', 'op', .95, .8, 1.05, 'klok'], immortelle: ['draad', 'op', .8, .8, 1, 'klok'], varen: ['varen', 'uit', .9, .5, 1.6], braam: ['braam', 'hang', .5, .15, 1.45, 'open'], wolfsmelk: ['krans', 'op', .7, .3, 1.3, 'klok'],
-  pkussen: ['mirte', 'op', .5, .4, .8, 'open'], pkussenb: ['draad', 'op', .8, .7, .9, 'klok'], pkussenc: ['krans', 'op', .5, .3, .8, 'klok'], kussen: ['lob', 'uit', .4, .15, 1.1], struik: ['filaria', 'op', .5, .3, 1], nieskruid: ['hand', 'uit', .7, .1, 1.35, 'open'],
-  affodil: [, , , , , 'open'], zeeajuin: [, , , , , 'klok'], vingerhoed: [, , , , , 'klok'], toorts: [, , , , , 'open'], distel: ['stekel', 'uit', 1, .8, 1, 'stekel'] };
+  pkussen: ['mirte', 'op', .5, .4, .8, 'open'], pkussenb: ['draad', 'op', .8, .7, .9, 'klok'], pkussenc: ['krans', 'op', .5, .3, .8, 'klok'], kussen: ['lob', 'uit', .4, .15, 1.1], struik: ['filaria', 'op', .5, .3, 1], nieskruid: ['klok', 'uit', .5, .2, .45, 'open'],
+  affodil: ['klok', 'uit', .7, .3, .3, 'open'], zeeajuin: ['klok', 'uit', .7, .3, .28, 'open'], vingerhoed: ['klok', 'hang', .8, .3, .3, 'klok'], toorts: ['klok', 'uit', .6, .3, .26, 'open'], distel: ['stekel', 'op', 1, .8, .32, 'stekel'] };
 export const bladVan = naam => { const b = BLAD[naam.replace(/\d.*$/, '')] || []; return { type: NAMEN.indexOf(b[0] || 'mirte'), stand: b[1] || 'uit', kracht: b[2] ?? .4, steil: b[3] ?? .2, maat: b[4] ?? 1, dicht: { varen: .5, naald: .8, hand: .7, braam: .8 }[b[0]] ?? .9, bloem: NAMEN.indexOf(b[5] || b[0] || 'klok') }; };
 export const vak = n => [n % KOL / KOL, 1 - (Math.floor(n / KOL) + 1) / RIJ];
 
