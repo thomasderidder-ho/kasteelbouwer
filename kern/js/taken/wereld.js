@@ -36,7 +36,7 @@ export function maakWereld(M) {
     if (eerst && P) { const p = plaats(i, P.wacht); a.x = p[0]; a.z = p[1]; } if (eerst) { a.S = []; a.doe(.01, 'staan'); }
     stuur(i, a => { if (sleutel === 'kind') return kind(i, a); if (!P) { const [x, z, w] = RUST[i]; a.naar(x, z).doe(EIND, w, { kijk: VUUR }); return; } const nr = M.ploeg(k).findIndex(m => m.id === i);
       if (!loopt) { const vast = TAAK[k].soort === 'vast', w = P.werk[0]; a.naar(...(k === 'brandhout' && !nr ? P.wacht : plaats(i, P.wacht, nr, k === 'vuur' ? .3 : 1.3))).doe(EIND, vast ? w[2] : 'staan', { kijk: P.kijk }); return; }
-      for (let r = 0, n = nr; r < 24; r++, n++) { const [x, z, w, d, o = {}] = P.werk[n % P.werk.length], p = plaats(i + r * 13, [x, z], 0, k === 'brandhout' || k === 'vuur' ? .15 : 1.1); a.naar(...p, { last: o.last }).doe(d * (.8 + .4 * h2(i, r)), w, { tool: o.tool, kijk: k === 'brandhout' ? HAKBLOK : ['geiten', 'vuur', 'hut', 'afdak'].includes(k) ? P.kijk : [p[0] + 1, p[1] + .4] }); } a.doe(EIND, 'staan'); }); }
+      for (let r = 0, n = nr; r < 24; r++, n++) { const [x, z, w, d, o = {}] = P.werk[n % P.werk.length], p = plaats(i + r * 13, [x, z], 0, k === 'brandhout' || k === 'vuur' ? .15 : 1.1); a.naar(...p, { last: o.last }).doe(d * (.8 + .4 * h2(i, r)), w, { tool: o.tool, kijk: k === 'brandhout' ? HAKBLOK : ['geiten', 'vuur', 'hut', 'afdak'].includes(k) || P.bouw ? P.kijk : [p[0] + 1, p[1] + .4] }); } a.doe(EIND, 'staan'); }); }
   const volg = () => MENSEN.forEach(m => indeling(m.id)); volg(); M.bij(volg);
 
   /* ---------- van wereld naar scherm ---------- */

@@ -71,5 +71,7 @@ export function maakHutten(plek, pot, g) {
     pot.deel?.('rest'); for (let k = 0; k < 22; k++) { const l = .7 + .8 * R(), h = .05 + .02 * k * R(); tak(nr(lijn(G(-.6 + R() * .8 - l * .3, -1.3 + (R() - .5) * .5, h), G(-.6 + R() * .8 + l, -1.5 + (R() - .5) * .5, h + .08), .07, 3)), .026, .01, { m: 4, stomp: 1 }); }
     /* de blokken: van de stam gehakt, naar hier gerold, en dan gekliefd; na het werk is er geen meer over */
     for (let k = 0; k < BLOKKEN; k++) { const p = G(1.0 + .62 * (k % 3), -.75 + .55 * (k / 3 | 0) - .3 * (k % 2), .22), h = .4 + k, r = .235 - .012 * k; pot.deel?.('blok'); if (pot.stuk) stuk('blok', { voet: p, top: p, hoek: h }, () => buis([-.28, 0, .28].map(q => [p[0] + Math.cos(h) * q, p[1], p[2] + Math.sin(h) * q]), [r, r * .98, r * .95], 10, pot.bast(2, .03), true, .12)); } };
-  return { herfst() { zadel(); rond(); tent(0); }, stam() { boom(); }, bouw() { tent(2); }, winter() { tent(1); lang(); } };
+  return { herfst() { zadel(); rond(); tent(0); }, stam() { boom(); }, bouw() { tent(2); }, winter() { tent(1); lang(); },
+    /* voor wie elders in het kamp iets wil bouwen (werk/bouwsels.js): elke hut apart, en de bouwstenen ervan */
+    los: { zadel, rond, lang, gang, riet, lat, nokrol, peil } };
 }
