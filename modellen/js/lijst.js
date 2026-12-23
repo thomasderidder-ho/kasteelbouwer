@@ -11,6 +11,8 @@ export const BRON = {
   geithek: ['Britse richtlijn geiten houden', 'https://assets.publishing.service.gov.uk/media/64a2d59545b6a2000c3d47bd/Code_of_recommendations_for_the_welfare_of_livestock_goats.pdf'],
   geitstal: ['NC State: stal voor geiten', 'https://content.ces.ncsu.edu/housing-and-facilities-for-meat-goats'],
   muis: ['Wikipedia: staddle stones', 'https://en.wikipedia.org/wiki/Staddle_stones'],
+  muur2: ['Conservation Handbooks: een droge muur opbouwen', 'https://conservationhandbooks.com/dry-stone-walling-introduction/rebuilding-a-free-standing-wall/building/'],
+  zeil: ['Vikings Online: tenten van zeildoek', 'https://wiki.vikingsonline.org.uk/Sail_tents'],
   muur: ['Conservation Handbooks: droge muren', 'https://conservationhandbooks.com/?p=569'],
   brand: ['Cornell: brandhout drogen', 'https://franklin.cce.cornell.edu/energy-and-environment/storing-and-drying-firewood'],
   vis: ['FAO: droogrekken voor vis', 'https://www.fao.org/fishery/docs/DOCUMENT/Burundi/lakeTanganyika.pdf'],
@@ -25,6 +27,22 @@ export const BRON = {
 const b = (id, o = {}) => ({ id, soort: id, ...o }), v = (id, op) => ({ id, soort: id, op }), d = (id, ding, o = {}) => ({ id, ding, ...o }), w = (id, o) => d(id, 'vondst', o);
 const HOUT = 'De houtstapels worden al aangepakt in de thread over het spel in het echte landschap.';
 export const LIJST = [
+  { groep: 'Nieuwe versie: jouw oordeel gevraagd', L: [
+    { m: b('hut'), naam: 'Hut', nieuw: 1, kort: 'Helemaal opnieuw gemodelleerd, op dezelfde plattegrond. In het spel verandert er niets aan werk of materiaal.', punten: [
+      ['Dak', 'Helling 47 graden in plaats van 37, want riet moet steil liggen. Negen rijen riet over elkaar, 27 cm dik, met een nok van omgeslagen riet onder gekruiste stokken. Boven de deur is de dakrand opgelicht, anders stoot je je hoofd.'],
+      ['Wand', 'Vlechtwerk met leem tussen de palen. De leem staat op een voet van veldstenen en blijft zo droog. Op een helling wordt die voet een muurtje.'],
+      ['Bewoning', 'Zodra de hut af is, staan er drie bedden met rieten matras, kruiken, manden, een blok als tafel en een mat. Kijk door de deur naar binnen.'],
+      ['Gevel', 'De top is dicht met staande rietbossen. Bovenaan blijft een gat voor de rook en de lucht.']], bron: ['eamta', 'cabane'], maat: 'Plattegrond 4,4 × 3,8 m, wand 1,55 m, nok ongeveer 3,9 m hoog. ' },
+    { m: b('afdak'), naam: 'Slaapzeil', nieuw: 1, kort: 'Eén doek dat echt over de nokbalk hangt. De val van het doek is berekend.', punten: [
+      ['Constructie', 'De balk ligt in twee gaffels. Achteraan zit het doek aan vier haringen, vooraan houden twee koorden de palen recht. Zonder die twee vallen de palen achterover.'],
+      ['Eronder', 'Drie rieten matrassen met wollen dekens en een kussen, een kruik, een mand, zakken en kleren aan de gaffel.']], bron: ['zeil'], maat: 'Doek 3,4 × 4,2 m, nokbalk op 1,8 m. ' },
+    { m: v('vast', 'afdak'), naam: 'Slaapzeil, vastgezet', nieuw: 1, kort: 'Hetzelfde zeil met verzwaring tegen de storm.', punten: [
+      ['Constructie', 'De stokken zijn koorden geworden. Ze lopen van de top van elke gaffel schuin naar buiten en naar voor, naar een haring met stenen erop. Zeven zware stenen liggen op de achterrand van het doek.']], maat: 'Doek 3,4 × 4,2 m, nokbalk op 1,8 m. ' },
+    { m: b('muur'), naam: 'Stenen muurtje', nieuw: 1, kort: 'Opnieuw gemaakt: hoekige breuksteen in verband, met dekstenen.', punten: [
+      ['Maat', 'Ruim 1 m hoog, ongeveer één laag hoger dan vroeger. Onderaan 62 cm dik en bovenaan 38 cm. Er is niet meer steen of werk voor nodig.'],
+      ['Verband', 'Zware stenen onderaan, geen twee voegen boven elkaar, hier en daar een steen over twee lagen, vulsteentjes in de voegen.'],
+      ['Materiaal ertegen', 'Staken, rietbossen, een mand, een schop en een hoop reservestenen, aan de kant van het vuur.']], bron: ['muur', 'muur2'], maat: 'Ongeveer 1,1 m hoog met de dekstenen. ' },
+  ] },
   { groep: 'Eerst bekijken', L: [
     { m: b('mijt'), naam: 'Rietdroger', advies: 'nieuw', kort: 'Zo droogt riet niet. Maak er twee beelden van: eerst rechtop drogen, daarna droog bewaren.', punten: [
       ['Constructie', 'Achttien bundels liggen plat en dicht op elkaar. In het hart komt geen lucht, de onderste rij ligt bijna op de vochtige grond en er ligt niets op tegen de regen. Op een helling hangt de stapel gedeeltelijk in de lucht.'],
@@ -42,17 +60,9 @@ export const LIJST = [
       bron: ['vlieger1', 'vlieger2', 'vlieger3'] },
   ] },
   { groep: 'Slapen en schuilen', L: [
-    { m: b('afdak'), naam: 'Slaapzeil', advies: 'bij', kort: 'Het idee klopt, maar niets houdt het zeil tegen.', punten: [['Constructie', 'Drie losse banen doek met kieren ertussen en geen spankoorden. De randstenen liggen naast het doek in plaats van erop.'], ['Terrein', 'Op een helling hangt de rand los van de grond.'], ['Voorstel', 'Eén doorlopend doek, vier koorden naar haringen, stenen op de rand.']] },
-    { m: v('vast', 'afdak'), naam: 'Slaapzeil, vastgezet', advies: 'bij', kort: 'De stenen zijn goed, de koorden niet.', punten: [['Constructie', 'De koorden zijn stijve stokken die nergens aan vastzitten. Ze moeten van de paaltop naar een haring lopen, strak en dun.']] },
     { m: b('schaduw'), naam: 'Schaduwzeil', advies: 'bij', kort: 'Te hoog, en zonder koorden valt het om.', punten: [['Maat', 'Het doek hangt op ongeveer 3,7 m. De schaduw valt dan een groot deel van de dag naast het zeil. Rond 2,5 m is beter.'], ['Constructie', 'De palen staan los in de grond zonder schoren of koorden. Een zeil van 6 op 6 m vangt veel wind.']] },
-    { m: b('hut'), naam: 'Hut', advies: 'nieuw', kort: 'De plattegrond is goed, het dak en de aansluitingen niet.', punten: [
-      ['Dak', 'De helling is ongeveer 37°. Riet doet het best vanaf 50°; hutten in de Camargue hebben 40 tot 45°. De laag is ongeveer 20 cm dik, een echt rietdak 28 tot 33 cm. Er lopen drie open naden door het dak.'],
-      ['Gevels', 'De driehoek boven de muur is aan beide kanten open. Tussen muur en dak zit een spleet. Boven de deuropening ligt geen balk.'],
-      ['Terrein', 'Op een helling zweven palen en muren.'], ['Maat', '4,4 op 3,8 m voor drie bedden is goed.'],
-      ['Voorstel', 'De hutten uit het kampmodel overnemen: daar ligt het riet al in lagen van onder naar boven. Die moet ik eerst nog op dezelfde manier nakijken.']], bron: ['eamta', 'cabane'] },
     { m: v('haard', 'hut'), naam: 'Haard in de hut', advies: 'nieuw', kort: 'Een stapel losse stenen van 3,5 m die tegen het riet komt, is brandgevaarlijk en kan niet blijven staan.', punten: [['Constructie', 'Bovenaan ligt één steen per laag, 74 cm breed, zonder mortel. Binnen is geen opening te zien.'], ['Voorstel', 'In jaar 1 een open vuurplaats op een stenen vloertje in het midden, met rook die door het riet wegtrekt. Een echte schouw past bij de huizen van het dorp. Dit komt uit algemene kennis.']] },
     { m: v('luifel', 'hut'), naam: 'Houtafdak aan de hut', advies: 'bij', kort: 'Het brandhout ziet eruit als kluiten aarde.', punten: [['Materiaal', 'Hier ontbreekt de juiste stof: het moeten gekloofde blokken zijn, met de kopse kant naar voren.'], ['Dak', 'Ongeveer 17° is te vlak voor riet. Maak het steiler of gebruik schors.']], bron: ['brand'] },
-    { m: b('muur'), naam: 'Stenen muurtje', advies: 'nieuw', kort: 'Dit zijn zuilen van zakken, geen muur.', punten: [['Verband', 'De voegen lopen van onder tot boven door. Elke steen moet over een voeg van de laag eronder liggen.'], ['Vorm', 'Onderaan breder dan bovenaan: de voet is ongeveer de helft van de hoogte, de top minstens 30 tot 35 cm. Bovenop een rij dekstenen.'], ['Terrein', 'De lagen liggen horizontaal en de voet volgt de helling in trapjes.']], bron: ['muur'] },
     { m: v('hoger', 'muur'), naam: 'Hogere muur', advies: 'nieuw', kort: 'Zelfde fout als het muurtje, en te smal voor zijn hoogte.', punten: [['Maat', 'Ongeveer 1,7 m hoog op een voet van 56 cm. Daar hoort ongeveer 85 cm bij.'], ['Bouw', 'Je kan een smal muurtje niet zomaar verhogen. Het lage muurtje moet dus meteen een brede voet krijgen, of er komt een tweede rij stenen tegen.']], bron: ['muur'] },
   ] },
   { groep: 'Water', L: [

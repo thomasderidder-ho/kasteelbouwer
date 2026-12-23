@@ -17,6 +17,7 @@ nav{display:flex;gap:8px;align-items:center;padding:10px 16px;border-bottom:1px 
 #keuze [aria-pressed=true]{color:var(--papier);background:var(--k);border-color:var(--k)}
 label[for=nota]{font-size:15px;color:var(--zacht)}textarea{display:block;width:100%;margin-top:4px;font:inherit;color:inherit;background:var(--veld);border:1px solid var(--lijn);border-radius:4px;padding:9px 10px;resize:vertical;min-height:66px}
 #bewaard{font-size:14px;color:var(--zacht);min-height:20px;margin-top:4px}
+#vorige{color:var(--zacht);margin-top:8px;overflow-wrap:anywhere}#vorige:empty{display:none}
 .goed{color:var(--goed);--k:var(--goed)}.bij{color:var(--bij);--k:var(--bij)}.nieuw{color:var(--nieuw);--k:var(--nieuw)}.voorstel{color:var(--stel);--k:var(--stel)}#keuze button:not([aria-pressed=true]){color:var(--inkt)}
 #kort{margin-top:4px}#gemeld,#open{color:var(--zacht);margin-top:8px}#gemeld:empty,#open:empty{display:none}
 dt{font-weight:600;margin-top:12px}#bronnen{margin-top:18px;font-size:15px}#bronnen a{display:block;color:var(--stel);padding:5px 0;overflow-wrap:anywhere}#bronnen b{font-weight:600}
