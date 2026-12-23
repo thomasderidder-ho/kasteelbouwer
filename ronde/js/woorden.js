@@ -2,7 +2,7 @@
 // Elke zin is kort genoeg voor een beginnende lezer.
 import { BRONNEN } from './land.js';
 import { groepVan, HULP } from './speuren.js';
-import { heeft, open, waterBron, kuilPeil, beekPeil, slaapplaats, kanSoort, SEIZOENEN, kiesTocht, regent, ligt, houtNodig, ezelLeider, brandt, doelen, belofte, droog, vraagtBalk } from './jaar.js';
+import { heeft, open, waterBron, kuilPeil, beekPeil, slaapplaats, kanSoort, SEIZOENEN, kiesTocht, regent, ligt, houtNodig, ezelLeider, brandt, doelen, belofte, droog, vraagtBalk, komtVanzelf } from './jaar.js';
 import { SOORTEN, HET, waterdiepte } from './kamp.js';
 import { VERZAMEL, verzamelNu } from './eten.js';
 import { VINDEN, vindplaats } from './vinden.js';
@@ -19,6 +19,7 @@ export function belofteZin(R, p) {
   const b = belofte(R, p), te = b.mensen ? `nog ${b.mensen} ${b.mensen > 1 ? 'mensen' : 'mens'} nodig` : b.balk ? `nog ${b.balk} ${b.balk > 1 ? 'balken' : 'balk'} nodig` : '';
   if (b.ok && !b.extra) return { soort: 'af', kort: 'Klaar dit seizoen', zin: 'Dit is klaar op het einde van het seizoen.' };
   if (b.extra) return { soort: 'extra', kort: 'Klaar als ze langer werken', zin: `Er is eigenlijk ${te}. ${['', 'We zijn moe, maar één keer lukt het nog.', 'Het lukt als we ’s avonds langer doorwerken.', 'Het lukt als we ’s avonds langer doorwerken. Dat doen we graag.'][R.moed]}` };
+  if (!b.ok && komtVanzelf(R, p)) return { soort: 'af', kort: 'Wie vrij is, begint hier zelf aan', zin: `Er ${b.mensen > 1 ? 'zijn' : 'is'} ${te}. Wie nog vrij is, begint er zelf aan. Dan is het klaar op het einde van het seizoen.` };
   if (b.mist.length) return { soort: 'niet', kort: `We hebben nog geen ${MAT[b.mist[0]] || b.mist[0]}`, zin: 'De verkenners moeten dat eerst vinden.' };
   if (b.nee) return { soort: 'niet', kort: te[0].toUpperCase() + te.slice(1), zin: `Nee, we werken niet meer langer door. We hebben rust nodig. Er is ${te}.` };
   return { soort: 'niet', kort: te[0].toUpperCase() + te.slice(1), zin: 'Zo begint dit werk nog niet.' };

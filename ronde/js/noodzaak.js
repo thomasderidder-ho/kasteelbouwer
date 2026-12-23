@@ -1,14 +1,14 @@
 // Wat dit seizoen echt nodig is, met wat er gebeurt als je het laat liggen. Al de rest is vrije keuze.
 // nodigNu(R) geeft hoogstens MAX punten, het dringendste eerst: { id, naam, gevolg, klaar, naar of soort, of }.
-//   klaar = er staan genoeg mensen op, of het is al in orde. naar = 'eten', 'h-brand', 'h-balk', 'p' + nummer van een plan. soort = nog te plaatsen.
+//   klaar = er staan genoeg mensen op, wie vrij is begint er zelf aan, of het is al in orde. naar = 'eten', 'h-brand', 'h-balk', 'p' + nummer van een plan. soort = nog te plaatsen.
 //   of    = het andere antwoord op dezelfde zorg (altijd minstens één).
 // Zuivere regels, geen scherm: het werkbord en de proefspelers lezen hetzelfde.
 import * as Q from './jaar.js';
 import { SOORTEN, stukkeZeilen } from './kamp.js';
 
 export const MAX = 4;
-const staat = (R, s) => R.plannen.filter(p => p.soort === s && !p.vernield), komt = (R, s) => staat(R, s).filter(p => p.klaar == null && Q.belofte(R, p).ok && p.ploeg > 0);
-const plan = (R, s) => { const p = staat(R, s).find(p => p.klaar == null && !(p.ploeg > 0 && Q.belofte(R, p).ok)); return p ? { naar: 'p' + p.id } : { soort: s }; };
+const staat = (R, s) => R.plannen.filter(p => p.soort === s && !p.vernield), komt = (R, s) => staat(R, s).filter(p => p.klaar == null && (Q.belofte(R, p).ok && p.ploeg > 0 || Q.komtVanzelf(R, p)));
+const plan = (R, s) => { const p = staat(R, s).find(p => p.klaar == null && !komt(R, s).includes(p)); return p ? { naar: 'p' + p.id } : { soort: s }; };
 
 export function etenStraks(R) { return R.eten + Q.opbrengst(R) - Q.eet(R); } // zoveel planken blijven er over op het einde van dit seizoen, zonder oogst en zonder wat de kinderen meebrengen
 export function houtStraks(R) { return R.hout + (R.haal.brand ? Q.houtSchatting(R, 'brand', R.haal.brand) : 0) - Q.brandt(R, R.sz); }

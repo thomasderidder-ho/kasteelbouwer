@@ -210,6 +210,7 @@ export function belofte(R, p) { // { ok, extra, nee, mensen, mist, balk }: ok = 
 export function zelfBezig(R) { // wie bij Begin nog vrij is, begint zelf aan het eerste werk dat nog mensen zoekt: [[plan, erbij]]
   let v = ploegVrij(R); const l = []; for (const p of open(R)) { if (p.later || v < 1) continue; const t = tekort(R, p); if (t.mensen && t.mensen <= v && !t.mist.length && !t.balk) { l.push([p, t.mensen]); v -= t.mensen; } } return l;
 }
+export const komtVanzelf = (R, p) => R.fase === 'plannen' && zelfBezig(R).some(q => q[0] === p); // de speler gaf dit geen mensen, maar wie vrij is begint er zelf aan
 function zelfHelpen(R) { // kleine dingen die iedereen ziet liggen, doen ze zelf als er iemand vrij is
   if (ploegVrij(R) > 0 && doelen(R, 'herstel').length) { const u = plan(R, 'herstel'); if (u.plan) voorrang(R, u.plan.id); }
   if (ploegVrij(R) > 0 && R.nu > 0 && !R.haal.balk && open(R).some(p => tekort(R, p).balk > 0)) { R.haal.balk = 1; verdeel(R); R.nieuws.push({ soort: 'zelfbalk' }); }
