@@ -1,0 +1,35 @@
+/* Jaar 1: zet het spel om naar het geluid van kern/js/geluid.js. Zelfde afspraken als ronde/js/geluid.js, dat dit bestand vervangt:
+   start(), aan(v), krak(zwaar), stap(K, t, regen, storm, R, beeld), tik(afstand, hout, plek), toon(lijst). Vervangbaar. */
+import { maakGeluid as maak } from '../geluid.js';
+import { golfslag } from '../kust/zee.js';
+import { K as KERN } from '../kern.js';
+import { hoogte, STRAND, BRONNEN } from '../../../ronde/js/land.js';
+const JAAR = ['groei', 'oogst', 'droog', 'zaai', 'regen', 'bloei'], FLITS = [8.4, 15.2, 19.7, 24.9, 30.6];
+export function maakGeluid() {
+  const G = maak({ map: './kern/geluid/' }); let uit = false, T0 = 0, golfT = null, bijT = 0, flits = 0, film = null, filmT = 0, oog = null, zwaarT = -9;
+  const p = (x, z, h = 1) => ({ x, y: Math.max(0, hoogte(x, z)) + h, z }), bij = d => oog ? { x: oog.x + Math.sin(d * 7) * d * .8, y: oog.y, z: oog.z + Math.cos(d * 7) * d * .8 } : null;
+  /* mensen die hakken of graven: af en toe een slag, op de plek waar je ze ziet */
+  const slag = new Map(); function werk(R, t) { if (R.fase !== 'uitvoeren') return; for (const w of R.wie) { if (w.doet !== 'hakken') continue; const v = slag.get(w) ?? 0; if (t < v) continue; slag.set(w, t + 1.5 + Math.random() * .5); G.klank((w.haal || w.last) === 'twijg' ? 'twijg' : 'bijl', p(w.x, w.z)); } }
+  function bronnen(R, storm, K, film) {
+    const vuur = R.fase !== 'aankomst' && R.fase !== 'dagmars' && R.fase !== 'kiezen' && R.vuur; G.bron('zee', { soort: 'zee', ...(film ? { x: K.x, y: 0, z: K.z } : p(STRAND.x, STRAND.z, 0)), v: film ? 1.6 : 1 });
+    BRONNEN.forEach((b, i) => { if (i === 2) G.bron('beek', { soort: 'beek', ...p(b.x, b.z, .3), v: R.sz === 2 ? .35 : R.sz === 4 || R.sz === 5 ? 1 : .7, stroom: R.sz === 4 ? .9 : .45 }); });
+    G.bron('vuur', vuur ? { soort: 'vuur', ...p(R.vuur.x, R.vuur.z, .5), v: R.hout > 0 ? .8 : .3 } : null);
+    const g = R.geiten?.[0], w = R.plannen.find(q => q.soort === 'weide' && q.klaar != null && !q.vernield)?.vorm; G.bron('wei', w || g ? { soort: 'wei', ...p((w || g).x, (w || g).z), v: .7, onrust: storm * .8 } : null);
+    const z = R.plannen.find(q => q.soort === 'afdak' && q.klaar != null && !q.vernield)?.vorm; G.bron('zeil', z ? { soort: 'zeil', ...p(z.x, z.z, 1.5) } : null); G.bron('tent', z ? { soort: 'tent', ...p(z.x, z.z, 1.5) } : null);
+  }
+  return {
+    start() { if (!uit) G.start(); }, aan(v) { uit = !v; if (v) G.start(); G.volume(v ? 1 : 0); },
+    krak(zwaar) { zwaarT = T0; G.klank('kraak', bij(14)); if (zwaar) G.klank('val', { ...bij(14), over: 1.6 }); },
+    tik(d, hout, q) { if (q) return void G.klank(q.mat === 'steen' ? 'stenen' : q.mat === 'riet' || q.mat === 'gras' ? 'riet' : q.mat === 'twijg' ? 'twijg' : q.mat === 'balk' || q.mat === 'knot' ? 'paal' : 'hout', { x: q.x, y: q.y, z: q.z, v: .8 }); G.klank('hout', { v: hout ? .22 : .34 }); },
+    toon(l = [392, 523, 659]) { const ac = G.context; if (!ac || uit || !G.speelt) return; l.forEach((f, i) => { const n = ac.currentTime + i * .13, o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = f; g.gain.setValueAtTime(0, n); g.gain.linearRampToValueAtTime(.05, n + .02); g.gain.exponentialRampToValueAtTime(.0001, n + 1.1); o.connect(g).connect(ac.destination); o.start(n); o.stop(n + 1.2); }); },
+    stap(K, t, regen, storm, R, beeld) {
+      T0 = t; if (!R || !G.speelt) return; const c = oog = beeld.cam.position, e = beeld.cam.matrixWorld.elements; G.oor(c.x, c.y, c.z, e[0], e[2]);
+      const zee = KERN.U?.uTijd?.value ?? t; if (golfT == null || zee - golfT > 2 || zee < golfT) golfT = zee; if (Math.hypot(c.x - STRAND.x, c.z - STRAND.z) < 130) for (const [, x, z, v] of golfslag(golfT, zee)) G.golf({ x, z, v }); golfT = zee;
+      if (R.fase === 'storm') { while (flits < FLITS.length && R.st > FLITS[flits]) G.donder([2600, 1700, 900, 320, 2100][flits++]); } else flits = 0;
+      /* de film van de aankomst heeft zijn eigen ogenblikken: riemen, kiel op het zand, plons */
+      const A = beeld.film, film_ = !!A; if (A) { if (film !== A.nr) { film = A.nr; filmT = A.t; } for (const [q, soort, x, z] of A.L.gebeurtenissen) if (q > filmT && q <= A.t) G.klank(soort, { x, y: .3, z }); filmT = A.t; }
+      werk(R, t); if (t - bijT < .3 && t > bijT) return; bijT = t; const w = beeld.weer ?? {}; bronnen(R, storm, film_ ? KERN.C : K, film_);
+      G.zet({ seizoen: JAAR[R.sz], naar: JAAR[(R.sz + 1) % 6], t: Math.min(1, R.t || 0) * .5, uur: w.avond ? 20.3 : A ? 7 : 9 + 8 * ((R.t * 8) % 1), wind: w.wind ?? storm, regen: w.regen ?? (regen ? .5 : 0), sneeuw: w.sneeuw ?? 0, bos: .5 });
+    },
+  };
+}

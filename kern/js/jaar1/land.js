@@ -1,0 +1,42 @@
+/* Jaar 1: het echte land, in de vorm die de speelregels verwachten (zelfde namen als ronde/js/land.js, dat hierdoor vervangen wordt in de importmap van jaar1.html).
+   x = oost, z = zuid, maten in meter. Zuivere data: draait ook in node, zodat proefspelers op hetzelfde land lopen als de speler. */
+import { maakLand, pakUit, langs, RIVIER, HALF, klem } from '../land.js';
+import { PLEKKEN, BUREN as BU, BRONPLEK, BRON1, PUNTEN, STRAND as S0, DOMEIN, TEKST } from './plekken.js';
+import { pakPlanten } from '../plantdata.js';
+export { klem };
+const land = globalThis.K?.land ?? maakLand(await pakUit((await import('./landdata.js')).LAND));
+export const STAP = 2, X0 = DOMEIN[0], Z0 = DOMEIN[1], NX = (DOMEIN[2] - X0) / STAP + 1, NZ = (DOMEIN[3] - Z0) / STAP + 1;
+export const DAGMARS = 172;   // zover als de verste plek ligt, plus een omweg
+export const BOMEN = PLEKKEN.map(p => ({ id: p.id, naam: p.naam, x: p.x, z: p.z, m: 1.1, soort: p.soort })), BUREN = BU, STRAND = { ...S0 }, DORP = { x: 34, z: 4 };
+export function toeval(zaad) { let a = zaad >>> 0; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+export const zacht = (a, b, v) => { const t = klem((v - a) / (b - a)); return t * t * (3 - 2 * t); };
+export const hoogte = (x, z) => land.op(x, z);
+export function helling(x, z, r = 2) { const gx = (hoogte(x + r, z) - hoogte(x - r, z)) / (2 * r), gz = (hoogte(x, z + r) - hoogte(x, z - r)) / (2 * r); return { gx, gz, s: Math.hypot(gx, gz) }; }
+export const rasterHoogte = Float32Array.from({ length: NX * NZ }, (_, k) => hoogte(X0 + (k % NX) * STAP, Z0 + ((k / NX) | 0) * STAP));
+/* rivier: afstand tot de oever en hoogte van het water, één keer per cel opgezocht */
+const oever = (x, z) => { const q = langs(RIVIER, x, z); let u = [q.d - q.v[1], q.v[0]]; for (const [a, b] of BRON1) { const d = Math.max(-.7, Math.hypot(x - a, z - b) - 1.3); if (d < 32 && d < u[0]) u = [d, hoogte(a, b) - .2]; } return u; }, RD = new Float32Array(NX * NZ), RY = new Float32Array(NX * NZ); for (let k = 0; k < NX * NZ; k++) [RD[k], RY[k]] = oever(X0 + (k % NX) * STAP, Z0 + ((k / NX) | 0) * STAP);
+const lees = (F, x, z) => { const a = klem((x - X0) / STAP, 0, NX - 1.001), b = klem((z - Z0) / STAP, 0, NZ - 1.001), i = a | 0, j = b | 0, u = a - i, v = b - j, k = j * NX + i; return (F[k] * (1 - u) + F[k + 1] * u) * (1 - v) + (F[k + NX] * (1 - u) + F[k + NX + 1] * u) * v; };
+export const totBeek = (x, z) => Math.max(0, lees(RD, x, z)), bovenWater = (x, z) => Math.max(0, hoogte(x, z) - lees(RY, x, z) + .3);
+export const zeeCel = k => rasterHoogte[k] < .3 && !(RD[k] < 0 && rasterHoogte[k] > -.25), beekCel = k => RD[k] < 0 ? 7 : 0;
+export const inZee = (x, z) => hoogte(x, z) < .35, inBeek = (x, z) => lees(RD, x, z) < .5;
+export const binnen = (x, z) => x > X0 + 8 && x < X0 + (NX - 5) * STAP && z > Z0 + 8 && z < Z0 + (NZ - 5) * STAP;
+/* kust: de waterlijn van de baai als reeks punten; langs = meter langs het water vanaf het strand (naar het oosten positief), op = meter landinwaarts */
+const LIJN = PUNTEN.kust, L0 = LIJN.findIndex(p => p[2] === 0), opLijn = s => { let i = 0; while (i < LIJN.length - 2 && LIJN[i + 1][2] < s) i++; const a = LIJN[i], b = LIJN[i + 1], t = klem((s - a[2]) / (b[2] - a[2]), 0, 1), dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1; return [a[0] + dx * t, a[1] + dz * t, -dz / l, dx / l]; };
+const zijde = (() => { const [x, z, nx, nz] = opLijn(0); return hoogte(x + nx * 6, z + nz * 6) > hoogte(x - nx * 6, z - nz * 6) ? 1 : -1; })();
+export const strandpunt = (s, op) => { const [x, z, nx, nz] = opLijn(s); return { x: x + nx * op * zijde, z: z + nz * op * zijde }; };
+export const landing = (s, op) => { const b = strandpunt(s, op); const o = strandpunt(0, 0); return { x: STRAND.x + b.x - o.x, z: STRAND.z + b.z - o.z }; };
+export const langsKust = (x, z) => LIJN.reduce((b, p) => { const d = Math.hypot(p[0] - x, p[1] - z); return d < b[0] ? [d, p[2]] : b; }, [1e9, 0])[1], afstandZee = (x, z) => LIJN.reduce((b, p) => Math.min(b, Math.hypot(p[0] - x, p[1] - z)), 1e9);
+/* bronnen: elke kampplek heeft haar eigen steen, hout, water, riet en leem in de buurt; vóór de keuze gelden die van de eerste plek */
+export const BRONNEN = ['steen', 'hout', 'beek', 'riet', 'leem'].map(id => ({ id, mat: id === 'beek' ? 'water' : id, x: 0, z: 0, naam: { steen: 'de rotsen', hout: 'het bos', beek: 'de beek', riet: 'het riet aan de beek', leem: 'de leem aan de beek' }[id] }));
+export const DIEP = {}, KASTANJES = {}, OEVER = [], PUNT = { ...PUNTEN }; export const RUINE = { x: PUNTEN.ruine[0], z: PUNTEN.ruine[1] }, WEIDE = { x: PUNTEN.weide[0], z: PUNTEN.weide[1] };
+/* de kleine vondsten liggen rond het gekozen kamp, elk op een plek die erbij past; twee mogelijkheden per vondst */
+const VOND = { schelp: q => q.s > .3 && q.s < .7, wilgeit: q => q.s > .2 && q.s < .5, raapsteen: q => q.s < .3, kraanvogels: q => q.s < .15 && q.d > 30, bron: q => q.s > .08 && q.s < .3, sporen: q => q.s < .3, olijf: q => q.s < .35, schildpad: q => q.s < .15, vuurvlieg: q => q.rd > 1 && q.rd < 14 };
+function strooi(id, zaad) { const P = PLEKKEN.find(p => p.id === id) || PLEKKEN[0], r = toeval(zaad * 131 + id.charCodeAt(0)), al = []; for (const k in VOND) { PUNT[k] = []; for (let n = 0; n < 900 && PUNT[k].length < 2; n++) { const d = 20 + r() * (n > 400 ? 70 : 38), a = r() * 6.283, x = P.x + Math.sin(a) * d, z = P.z + Math.cos(a) * d; if (!binnen(x, z) || hoogte(x, z) < 1 || inBeek(x, z)) continue; const q = { d, s: helling(x, z).s, rd: totBeek(x, z) }; if ((n < 800 ? !VOND[k](q) : q.s > .6) || al.some(([X, Z]) => Math.hypot(X - x, Z - z) < 9)) continue; const p = [+x.toFixed(1), +z.toFixed(1)]; PUNT[k].push(p); al.push(p); } if (!PUNT[k].length) PUNT[k].push([P.x + 20, P.z]); }
+  let b = [1e9]; for (let k = 0; k < NX * NZ; k++) if (RD[k] < -.8 && rasterHoogte[k] > .2) { const x = X0 + (k % NX) * STAP, z = Z0 + ((k / NX) | 0) * STAP, d = Math.hypot(x - P.x, z - P.z); if (d < b[0]) b = [d, x, z]; } PUNT.molensteen = [b[1], b[2]]; }
+export const vanKamp = (x, z) => klem(langsKust(x, z), -14, 60); export { TEKST };
+export function zetPlek(id, zaad = 1) { const B = BRONPLEK[id] || BRONPLEK[PLEKKEN[0].id]; for (const b of BRONNEN) [b.x, b.z] = B[b.id]; BRONNEN[2].naam = BRON1.some(([x, z]) => Math.hypot(x - BRONNEN[2].x, z - BRONNEN[2].z) < 4) ? 'de bron' : 'de beek'; [DIEP.x, DIEP.z] = B.balk; [KASTANJES.x, KASTANJES.z] = B.kastanjes; OEVER.length = 0; for (const [x, z] of B.wilgen) OEVER.push({ x, z }); strooi(id, zaad); return true; }
+zetPlek(PLEKKEN[0].id);
+export const KIJK = PUNTEN.kijk;
+/* bomen die de regels kennen (kappen, honing, paddenstoelen); struiken verbergt het beeld zelf. nr = plaats in de plantenlijst van planten.js */
+const SOORT = { 23: 1, 24: 1, 25: 1, 26: 1, 27: 1, 28: 1, 29: 1, 30: 1, 31: 1, 32: 1, 33: 1, 34: 1, 14: 1, 15: 1 }, lijst = globalThis.K?.planten?.P ?? (await pakPlanten(true))?.P ?? [];
+export const PLANTEN = lijst.map((p, nr) => ({ x: p.x, z: p.z, soort: 0, m: p.m, hoek: p.d, nr, s: p.s, g: p.g })).filter(p => p.g === 0 && SOORT[p.s] && p.nr > 11 && binnen(p.x, p.z));

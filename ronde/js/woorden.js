@@ -1,0 +1,97 @@
+// Wat de bewoners zeggen: de zorg van het seizoen, waarschuwingen, tips ("wat stel je voor?"), verslag en raad.
+// Elke zin is kort genoeg voor een beginnende lezer.
+import { BRONNEN } from './land.js';
+import { groepVan, HULP } from './speuren.js';
+import { heeft, open, waterBron, kuilPeil, beekPeil, slaapplaats, kanSoort, SEIZOENEN, kiesTocht, regent, ligt, houtNodig, ezelLeider, brandt, doelen } from './jaar.js';
+import { SOORTEN, HET, waterdiepte } from './kamp.js';
+import { VERZAMEL, verzamelNu } from './eten.js';
+import { VINDEN, vindplaats } from './vinden.js';
+
+const hutten = R => R.plannen.filter(p => p.soort === 'hut' && p.klaar != null).length;
+const beek = () => BRONNEN.find(b => b.id === 'beek').naam;   // op een hoge kampplek is dat een bron
+const gepland = (R, s) => R.plannen.some(p => p.soort === s && !p.vernield);
+const windstreek = (R, x, z) => { const a = Math.atan2(x - R.kamp.x, -(z - R.kamp.z)); return ['het noorden', 'het noordoosten', 'het oosten', 'het zuidoosten', 'het zuiden', 'het zuidwesten', 'het westen', 'het noordwesten'][Math.round(a / (Math.PI / 4) + 8) % 8]; };
+
+// Eén zorg per seizoen, uitgesproken bij het begin van het plannen.
+export function zorg(R) {
+  return [
+    ['Een visser', `Er is eten van het schip, genoeg voor drie seizoenen. Water moeten we elke dag in ${beek()} halen.`],
+    ['Een herder', R.eten < 3 ? 'Er is al veel eten op. Zet je iemand aan het vissen?' : 'Er is nu veel eten te vinden. Laten we een voorraad aanleggen.'],
+    ['Een zoeker', `Het is heet en het regent niet. Er staat elke dag minder water in ${beek()}.`],
+    ['Een bouwer', 'De storm heeft de zeilen weggeblazen. Straks begint de regen. We hebben hutten nodig.'],
+    ['Een herder', hutten(R) >= 4 ? 'Iedereen heeft een hut. We slapen allemaal droog.' : `We hebben ${['nog geen hutten', 'nog maar één hut', 'twee hutten', 'drie hutten'][hutten(R)]}. Er zijn er vier nodig, anders worden we nat.`],
+    ['De oudste', 'Op het einde van dit seizoen komt het schip terug. Dan moeten we kiezen: hier blijven of verhuizen.'],
+  ][R.nu];
+}
+// Eerste zin als je op de volgende dag bij het vuur komt: wat de verkenners meebrachten.
+export function verslag(R) {
+  if (R.nu === 0) return null; const l = (R.gemeld || []).map(vindplaats); if (!l.length) return { titel: 'De verkenners zijn terug', zinnen: ['We hebben niets nieuws gevonden.'], ids: [] };
+  return { titel: R.gemeld.includes('leem') ? 'De herder en de verkenners zijn terug' : 'De verkenners zijn terug', zinnen: l.map(v => v.zin), ids: l.map(v => v.id) };
+}
+// Hoogstens één waarschuwing tegelijk, één keer per drempel.
+export function waarschuwing(R) {
+  const l = []; const b = waterBron(R);
+  if (R.eten < 1) l.push(['eten1', 'Een visser', 'Ons eten is bijna op! Laat volgend seizoen meer mensen eten zoeken.', 1]); else if (R.eten < 2) l.push(['eten2', 'Een visser', 'We hebben eten voor minder dan twee seizoenen.', 0]);
+  if (R.sz === 2 && !R.stormGeweest) { if (heeft(R, 'kuil') && b.id === 'beek') l.push(['kuil', 'Een zoeker', `De waterkuil is leeg. We halen weer water in ${beek()}.`, 1]); else if (heeft(R, 'kuil') && kuilPeil(R) < .4) l.push(['kuilhalf', 'Een zoeker', 'Er staat nog maar weinig water in de kuil.', 0]); if (beekPeil(R) < .3) l.push(['beek', 'Een zoeker', `${beek() === 'de bron' ? 'De bron' : 'De beek'} is bijna droog.`, 0]); }
+  if (R.sz === 4 && heeft(R, 'kuil') && kuilPeil(R) > .75) l.push(['kuilvol', 'Een zoeker', 'De waterkuil loopt vol. Het water komt uit de grond.', 0]);
+  if (R.hout <= 0) l.push(['hout', 'Een bouwer', 'We hebben geen brandhout meer. Nu moet er elke dag iemand hout zoeken.', 1]); else if (R.t > .6 && R.hout < brandt(R, R.sz) + brandt(R, R.sz + 1) && R.sz > 1) l.push(['hout1', 'Een bouwer', 'Er is niet genoeg brandhout voor het volgende seizoen.', 0]);
+  if (R.t > .3 && houtNodig(R).balk && !ligt(R, 'balk') && !R.haal.balk) l.push(['balk', 'Een bouwer', 'We kunnen niet verder bouwen. Er zijn geen balken.', 1]);
+  const n = l.filter(q => !R.gezegd['s' + R.nu + q[0]]).sort((a, c) => c[3] - a[3])[0]; return n ? { id: 's' + R.nu + n[0], wie: n[1], zin: n[2], dringend: !!n[3] } : null;
+}
+// "Wat stel je voor?": wat, waar en waarom. gezin = wie je het vraagt, dus elk gezin kan iets anders aanraden.
+export function tips(R) {
+  const l = [], doe = (soort, gezin, zin, wat, stappen) => { if (!wat || !SOORTEN[wat] || (kanSoort(R, wat) && !gepland(R, wat))) l.push({ soort, gezin, zin, wat, stappen }); }, teWeinigHutten = hutten(R) + open(R).filter(p => p.soort === 'hut').length < 4;
+  if (R.eten < 2) l.push({ soort: 'nood', gezin: 0, zin: 'Laat meer mensen eten zoeken.', wat: 'eten', stappen: ['Kies Eten zoeken.', 'Tik op + tot er genoeg eten bij komt.', R.sz === 3 && R.bekend('kastanjes') ? 'Kies kastanjes. Die geven nu het meeste eten.' : 'Vergelijk: niet alles geeft evenveel eten.'] });
+  doe('nood', 1, 'Maak eerst een geitenweide.', 'weide', ['Nu moet iemand de geiten de hele dag vasthouden.', 'Zet de weide naast een van de kleinere bomen. Daar hebben de geiten schaduw.', 'Een kleine weide is sneller klaar.']);
+  if (R.nu < 2 && !gepland(R, 'kuil')) { const n = R.handen.posten.find(p => p.rol === 'water')?.n; l.push({ soort: 'voorbereiding', gezin: 3, zin: 'Graaf een waterkuil dicht bij het kamp.', wat: 'kuil', stappen: [...(n ? [`Nu ${n > 1 ? `zijn ${n} mensen` : 'is één mens'} de hele dag bezig met water halen.`] : []), 'Kies een lage plek. Daar zit het water niet diep.'] }); }
+  if (R.nu < 2 && slaapplaats(R) < 12 && R.plannen.filter(p => p.soort === 'afdak').length < 4) l.push({ soort: 'voorbereiding', gezin: 2, zin: 'Maak slaapplaatsen onder de oude boom.', wat: 'afdak', stappen: ['Onder één zeil slapen drie mensen.', 'Voor twaalf mensen heb je vier zeilen nodig.'] });
+  { const n = houtNodig(R), w = brandt(R, R.sz) + brandt(R, R.sz + 1), hout = (soort, zin, stappen) => l.push({ soort, gezin: 2, zin, wat: 'hout', stappen });
+    if (R.nu >= 2 && !R.haal.balk && ligt(R, 'balk') < Math.max(n.balk, teWeinigHutten ? 13 : 0)) hout(n.balk ? 'nood' : 'voorbereiding', 'Laat balken halen.', ['Voor één hut heb je 13 balken nodig.', 'De balken komen van diep in het bos. De ezel sleept ze.', 'Haal ze een seizoen vooraf. Dan kan je meteen bouwen.']);
+    if (R.hout + (R.haal.brand ? 1 : 0) < w && !(R.nu === 3 && kanSoort(R, 'klieven'))) hout('voorbereiding', 'Laat brandhout halen.', [`Het vuur brandt nog ${R.hout < .4 ? 'maar even' : R.hout < .9 ? 'een half seizoen' : R.hout < 1.5 ? 'een seizoen' : 'twee seizoenen'}.`, 'In de winter hebben we dubbel zoveel hout nodig.']); }
+  if (R.nu === 0) doe('kans', 3, 'We hebben zaad bij. Zaai een klein veld.', 'moes', ['Kies gierst of kikkererwten.', 'In augustus kunnen we oogsten.']);
+  { const V = Object.entries(VERZAMEL).filter(([k, v]) => k !== 'vissen' && v.q[R.sz] && verzamelNu(R).includes(k)).sort((a, b) => b[1].q[R.sz] - a[1].q[R.sz])[0]; if (R.wijze === 'vissen' && V) l.push({ soort: 'kans', gezin: 0, zin: `Zoek nu ${V[1].naam.toLowerCase()}. Dat geeft meer eten dan vissen.`, wat: 'eten', stappen: [V[1].zin, `Kies Eten zoeken, en dan ${V[1].naam}.`] }); }
+  if (R.nu === 1) doe('voorbereiding', 0, 'Maak een voorraadrek.', 'rek', ['Nu ligt ons eten op de grond. Een deel bederft.', 'Op een rek blijft het langer goed.']);
+  if (R.nu === 1) doe('voorbereiding', 1, 'Maak hooi voor de geiten.', 'hooi', ['Het gras is nu lang. We maaien het en laten het drogen.', 'Met hooi geven de geiten ook in de winter melk.']);
+  if (R.nu === 1 || R.nu === 2) doe('voorbereiding', 2, 'Hang een groot zeil op voor schaduw.', 'schaduw', ['In augustus en september wordt het heel warm.', 'Het zeil mag boven de slaapzeilen hangen.']);
+  if (R.nu === 1 || R.nu === 2) doe('voorbereiding', 1, 'Bouw een stenen muurtje.', 'muur', ['Hier kan het hard waaien.', 'Een muurtje beschermt de slaapzeilen.']);
+  if (R.nu === 1) { doe('kans', 1, 'Strooi mest op het zomerveld.', 'mest', ['De geiten maken elke dag mest.', 'Daarmee groeit alles beter. In augustus oogsten we meer.']); doe('kans', 3, 'Maak een trap in de waterkuil.', 'trap', ['Nu glijden we uit op de natte rand.', 'Met een trap moet er één mens minder water halen.']); }
+  if (R.nu === 2) { if (heeft(R, 'kuil')) doe('voorbereiding', 3, 'Maak de waterkuil dieper.', 'dieper', ['In de zomer zakt het water in de grond.', 'In een diepe kuil blijft er water staan.']); doe('voorbereiding', 2, 'Zet de slaapzeilen vast met stenen.', 'vast', ['Een zeil dat los hangt, waait weg als het stormt.', 'Je kan een zeil per keer vastzetten.']); doe('voorbereiding', 1, 'Leg touwen over het hooi.', 'net', ['Aan de touwen hangen stenen.', 'Zo blaast de wind het hooi niet weg.']); doe('voorbereiding', 0, 'Maak een droogrek.', 'droogrek', ['Gedroogd eten kan je langer bewaren.', 'Zo houden we meer over van wat we zoeken.']); doe('voorbereiding', 2, 'Laat nu al riet drogen.', 'mijt', ['In de herfst hebben we riet nodig voor de daken.', 'Leg het dicht bij het kamp.']); }
+  if (R.nu === 3) { doe('voorbereiding', 2, 'Hak de omgevallen boom in stukken.', 'klieven', ['Zo hebben we brandhout voor de hele winter.', 'Anders moeten twee mensen elke dag hout zoeken.']); if (teWeinigHutten) l.push({ soort: 'voorbereiding', gezin: 1, zin: 'Bouw eerst hutten.', wat: 'hut', stappen: ['In een hut slapen drie mensen. We hebben er vier nodig.', 'Bouw er nu twee, en in de winter nog twee.'] }); doe('voorbereiding', 3, 'Zaai nu graan of bonen.', 'akker', ['Je kan pas volgend jaar oogsten.', 'Het zaad dat overblijft, eten we op.']); }
+  if (R.nu >= 4) { if (teWeinigHutten) l.push({ soort: R.nu === 4 ? 'nood' : 'voorbereiding', gezin: 1, zin: 'Bouw nog een hut.', wat: 'hut', stappen: ['Wie geen hut heeft, wordt nat.', 'Dan is er elke dag iemand bezig met kleren drogen.'] }); doe(R.nu === 4 ? 'voorbereiding' : 'rust', 2, 'Graaf een geul boven de hutten.', 'geul', ['Dan loopt het regenwater niet in de hutten.', 'Teken een lijn hoger op de helling dan de hutten.']); doe('kans', 0, 'Hang een rek boven het vuur.', 'rookrek', ['In de rook drogen de kastanjes.', 'Zo sparen we een halve plank eten.']); }
+  if (R.nu >= 3) { doe('voorbereiding', 1, 'Zet een stal in de geitenweide.', 'stal', ['Geiten houden niet van regen.', 'Als ze droog staan, geven ze meer melk.']); if (hutten(R)) { doe('voorbereiding', 2, 'Bouw een haard in een hut.', 'haard', ['Bij een haard kunnen twee mensen extra slapen.', 'Een haard is minder werk dan een hut, maar hij heeft brandhout nodig.']); doe('voorbereiding', 3, 'Maak een afdak voor het brandhout.', 'luifel', ['Nat hout brandt slecht.', 'Droog hout brandt langer.']); } doe('kans', 0, 'Leg een dak op het droogrek.', 'droogdak', ['In de regen droogt er niets.', 'Onder een dak blijft het werken.']); }
+  if (R.nu >= 2) doe('kans', 0, 'Leg platte stenen op de poten van het voorraadrek.', 'muisvrij', ['Muizen klimmen op het rek en eten mee.', 'Langs een platte steen raken ze niet.']);
+  if (R.nu === 5) doe('voorbereiding', 1, 'Maak zitplaatsen rond het vuur.', 'kring', ['Op het einde van dit seizoen beslissen we samen waar het dorp komt.', 'Dan moet iedereen kunnen zitten.']);
+  if (R.nu < 5 || VINDEN.some(v => v.dorp && !R.bekend(v.id))) { const q = VINDEN.filter(v => !v.geit && !R.bekend(v.id)); if (q.length) { const k = kiesTocht(R); l.push({ soort: 'kans', gezin: 3, zin: `Stuur de verkenners naar ${windstreek(R, k.x, k.z)}.`, wat: 'verkenners', stappen: ['Daar zijn we nog niet geweest.', 'Kies Verkenners en tik op die kant van de kaart.'] }); } }
+  l.push({ soort: 'rust', gezin: -1, zin: 'We hebben alles wat we nu nodig hebben.', wat: null, stappen: ['Je kan het seizoen beginnen.'] }); return l;
+}
+export function tipVan(R, gezin) { const l = tips(R); return l.find(t => t.soort === 'nood') || l.find(t => t.gezin === gezin) || l[0]; }
+
+export function bezigheid(R, w) {
+  if (w.kind) { if (R.fase !== 'uitvoeren' || !R.speur) return 'Wij spelen.'; const n = groepVan(R, w), g = R.speur[n]; return regent(R) > .4 && g.fase === 'thuis' ? 'Het regent! We schuilen even.' : g.fase === 'hulp' ? HULP[R.nu].vraag : w.bij || (g.fase === 'kijk' && g.doel) ? 'Kijk eens wat we gevonden hebben! Tik erop.' : R.zoek ? 'We blijven in het kamp tot de geiten terug zijn.' : n === 0 ? 'Waar gaan we kijken? Tik op het land.' : g.doel ? 'We gaan iets bekijken. Kom je mee?' : 'Wij spelen.'; } const T = w.taak;
+  if (R.fase === 'storm') return R.st < 22 ? 'Ga weg van de bomen!' : 'De boom is omgevallen. Niemand is gewond.'; if (['avond', 'raad', 'einde'].includes(R.fase)) return 'We rusten uit bij het vuur.';
+  if (R.fase === 'plannen' && w.rol !== 'geit') return ['Wat gaan we dit seizoen doen?', 'Wat moet er eerst gebeuren?', 'Zeg maar wat ik kan doen.'][(w.gezin + R.nu) % 3];
+  if (T) return T.wat === 'haal' ? `Ik haal ${{ knot: 'dunne palen', twijg: 'twijgen', balk: 'balken', riet: 'riet', leem: 'leem', steen: 'stenen', zeil: 'een zeil', stam: 'een stuk van de boom', gras: 'gemaaid gras' }[T.mat]} voor ${HET[T.p.soort]}.` : `Ik werk aan ${HET[T.p.soort]}.`;
+  return { verken: R.tocht?.fase === 'terug' ? 'We gaan terug naar het kamp.' : R.tocht?.fase === 'kijk' ? 'Wacht, hier is iets.' : 'We zoeken nieuwe plekken.', eten: VERZAMEL[R.wijze].zegt, water: 'Ik haal water voor het kamp.', nat: 'Onze kleren zijn nat. Ik hang ze te drogen.', sprokkel: 'Ik zoek hout voor het vuur.', haal: w !== ezelLeider(R) ? { brand: 'Ik haal brandhout.', twijg: 'Ik snij twijgen. Daar kan je mee vlechten.', knot: 'Ik haal dunne palen.', balk: 'Deze balk is zwaar!' }[w.haal] : R.ezel.last ? R.ezel.op > .12 ? 'Kom, ezel! Nog een klein stukje omhoog.' : R.ezel.sleept ? 'De ezel sleept de balken naar het kamp.' : 'De ezel draagt het hout. Ik wijs hem de weg.' : 'Ik ga met de ezel hout halen.', geit: R.zoek ? 'De honden ruiken de geiten. Ik loop achter hen aan.' : 'Ik hou de geiten vast. Er is nog geen weide.' }[w.rol] || (w.zit ? 'Bij het vuur is het warm. Ik wacht tot de regen stopt.' : w.rust?.put ? 'Ik haal water op. De steen aan de stok helpt me.' : 'Ik heb geen werk.');
+}
+
+// Wat een bewoner zegt als je op een bouwwerk tikt: hoe het ermee staat, wat eraan verbeterd is, of wat er nog beter kan.
+export function overBouw(R, p, basis) {
+  const er = Object.entries(SOORTEN).filter(([k, S]) => S.op === p.soort && R.plannen.some(q => q.soort === k && q.op === p.id && q.klaar != null && !q.vernield)).map(([, S]) => S.staat), kan = Object.keys(SOORTEN).find(k => SOORTEN[k].op === p.soort && doelen(R, k).some(q => q.id === p.id));
+  const zin = basis || { hut: 'In deze hut slapen drie mensen.', afdak: 'Onder dit zeil slapen drie mensen.', weide: R.geitenThuis ? 'Hier staan onze vijf geiten.' : 'De geiten zijn weg.', droogrek: 'Hier drogen vis en vruchten.', muur: 'De muur houdt de wind tegen.', geul: 'De geul leidt het regenwater weg van de hutten.', akker: 'Hier hebben we gezaaid.', moes: 'In augustus kunnen we hier oogsten.', hooi: 'Dit hooi is voor de winter.', mijt: 'Hier droogt het riet voor de daken.', kring: 'Hier zitten we straks samen.', bank: 'Van hier zie je de zee.', rookrek: 'In de rook drogen de kastanjes.', klieven: 'Dit is ons brandhout.', schaduw: 'Onder het grote zeil is het koel.' }[p.soort] || '';
+  return [zin, ...er, !er.length && kan && R.fase === 'plannen' ? 'Dit kan nog beter.' : ''].filter(Boolean).join(' ');
+}
+// ---- de raad: elk gezin heeft één wens. zin = de wens, kort = hoe ze in de lijst staat, belofte = wat je kan beloven ----
+export const ZORG = {
+  water: { zin: 'We willen water dichtbij.', kort: 'water dichtbij', belofte: 'We graven eerst een put.' }, wind: { zin: 'We willen een plek uit de wind.', kort: 'een plek uit de wind', belofte: 'We bouwen eerst een muur tegen de wind.' },
+  grond: { zin: 'We willen goede grond.', kort: 'goede grond om te zaaien', belofte: 'We maken eerst de grond beter.' }, koelte: { zin: 'We willen schaduw.', kort: 'schaduw in de zomer', belofte: 'We planten eerst bomen.' },
+  plaats: { zin: 'We willen plaats voor veel huizen.', kort: 'plaats voor veel huizen', belofte: '' }, zee: { zin: 'We willen dicht bij de zee wonen.', kort: 'dicht bij de zee', belofte: 'We maken eerst een pad naar het strand.' }, droog: { zin: 'We willen in de winter droog slapen.', kort: 'droge grond in de winter', belofte: 'We graven eerst een diepe geul.' },
+};
+export const OORDEEL = ['Slecht', 'Gaat', 'Goed']; // zo goed past een plek bij een wens
+export const PLEKZIN = {
+  kamp: { water: ['In de zomer is er bijna geen water.', 'Er is water, maar in de zomer is het weinig.', 'Er is genoeg water.'], wind: ['Het waait hier hard.', 'Er is wind, maar het valt mee.', 'We staan hier goed uit de wind.'], grond: ['De grond is zand. Er groeit weinig.', 'De grond is niet slecht en niet goed.', 'De grond is goed. Alles groeit hier.'], koelte: ['', 'Er is maar één grote boom.'], plaats: ['', 'Er is plaats, maar niet voor heel veel huizen.'], zee: ['De zee is ver.', 'De zee is niet dichtbij, maar ook niet ver.', 'De zee is vlakbij.'], droog: ['Het kamp wordt nat in de winter.', 'Het blijft redelijk droog.', 'Het blijft droog.'] },
+  dal: { water: ['', '', 'De beek loopt door het dal.'], wind: ['', 'De heuvel houdt een deel van de wind tegen.'], grond: ['', '', 'De grond is heel goed.'], koelte: ['', '', 'In het dal blijft het koel.'], plaats: ['', '', 'Er is plaats voor veel huizen.'], zee: ['De zee is ver.'], droog: ['In de winter overstroomt de beek.'] },
+  rug: { water: ['Er is geen water.'], wind: ['', '', 'De oude muren houden de wind tegen.'], grond: ['Er is veel rots. Er groeit weinig.'], koelte: ['', 'Er is geen schaduw, maar wel wind.'], plaats: ['', 'Er is plaats voor ongeveer tien huizen.'], zee: ['Je ziet de zee, maar je kan er niet naartoe.'], droog: ['', '', 'Het regenwater loopt vanzelf weg.'] },
+};
+// Hoeveelheden in gewone woorden: seizoenen brandhout, planken eten.
+export const seizoenen = n => n <= 0 ? 'niets meer' : n < .75 ? 'een half seizoen' : n < 1.25 ? 'een seizoen' : n < 1.75 ? 'anderhalf seizoen' : `${Math.round(n)} seizoenen`;
+export const planken = n => n < .13 ? 'bijna niets' : n < .38 ? 'een kwart plank' : n < .63 ? 'een halve plank' : n < .88 ? 'driekwart plank' : n < 1.13 ? 'een volle plank' : n < 1.4 ? 'ruim een plank' : n < 1.75 ? 'anderhalve plank' : 'bijna twee planken';

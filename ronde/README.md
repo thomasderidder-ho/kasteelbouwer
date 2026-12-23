@@ -1,0 +1,51 @@
+# Het eerste jaar in grijs
+
+Speelbare proef van het eerste jaar, van de landing tot de raad. Alles is bewust een grijze maquette: plezier en tempo worden hier getoetst, niet het beeld. Bij het plaatsen is groen een plek waar het kan en rood een plek waar het niet kan; blauw is een plan dat vastligt.
+
+- `js/jaar.js`: regels van het jaar (seizoenen, handen, eten, water, storm, raad). Zonder beeld of scherm, dus te draaien in node.
+- `js/eten.js`: gewassen en wat er per seizoen te verzamelen is, met de groeiplaatsen.
+- `js/kamp.js`: wat je kan bouwen en uit welke delen het bestaat. `js/vinden.js` en `js/vondsten.js`: wat verkenners en spelers ontdekken.
+- `js/beter.js`: verbeteringen aan bouwwerken die er al staan. `js/aard.js`: wat elke kampplek goed en minder goed doet.
+- `js/taken.js` en `beeld/`: de taakkaarten, met per taak een strook van acht momenten uit het kampmodel. `js/feed.js`: de ene plek voor keuzes, waarschuwingen en nieuws. `js/speuren.js`: kinderen en honden op stap.
+- `js/woorden.js`: wat bewoners zeggen (zorg, verslag, waarschuwing, tips).
+- `js/tijd.js`: meet de speeltijd per stap en bewaart die.
+- `js/beeld.js`, `js/scherm.js`, `js/geluid.js`: maquette, knoppen, klank. `js/land.js`, `js/wegen.js`: terrein en looproutes.
+
+## Verloop
+
+Aankomst, eerste verkenning (twee verkenners, hoogstens een dagmars ver: `DAGMARS` in `land.js`), kiezen uit drie vaste plekken (dal, strand, kaap), zes seizoenen plannen en kijken, raad. In de storm valt altijd de boom waar de geitenweide langs loopt: `valboom` en `val` in `jaar.js`. De oude boom blijft staan.
+
+## Bewaren en meten
+
+Het spel bewaart elke 5 seconden in de browser en elke 20 seconden in de databank van het artifact: `tijd/<id>` (seconden per stap, stiltes, onderbrekingen, notities) en `spel/<id>` (de stand, om verder te spelen). Een stand van een oudere versie (`versie`) wordt niet meer geladen; de speeltijden en notities ervan blijven bewaard. Enkel tijd waarop de pagina in beeld is, telt mee.
+
+## Draaien
+
+Lokale server op deze map, dan `/` openen. Met `?nieuw` begin je zonder bewaard spel, met `?zaad=3` ligt het toeval vast, met `?test` staat de klok stil en wordt niets bewaard of gemeten.
+
+`node proef.mjs <zaad> <eik|den|kurk>` laat drie soorten automatische spelers het jaar uitspelen.
+
+## Water en regen
+
+- `BUIEN` in `js/jaar.js` legt per seizoen vast wanneer het regent (deel van het seizoen, van 0 tot 1). Beeld, geluid en gedrag lezen dezelfde functie `regent(R)`.
+- Bij regen schuilen de kinderen in een hut, onder een zeil of bij de oude boom. Wie niets te doen heeft, zit rond het vuur. Wie werkt, draagt een cape en een hoed van riet. Vanaf de eerste bui staat er een klein afdak naast elk werk. Dat kost geen taak en geen tijd.
+- De waterkuil is een echte put in de grond (`putBij` in `js/beeld.js`, maten in `KUIL` in `js/kamp.js`). De schuine rand wordt smaller als er iets naast staat.
+
+## Werk, hout en mankracht
+
+- `ZWAAR` in `js/kamp.js` maakt al het werk samen zwaarder of lichter. `WERK` zegt hoeveel seconden elk stuk kost. Bij 1,35 krijgt een speler die alles wil, ook alle verbeteringen, 40 tot 57 % af. Wie enkel het nodige bouwt, haalt 68 tot 84 % (automatische speler, drie plekken).
+- Hout komt niet vanzelf. Er zijn vier soorten (`HOUT` in `js/jaar.js`): brandhout, twijgen, dunne palen en balken. `R.haal` zegt hoeveel mensen elke soort halen.
+- Twijgen en dunne palen halen de bouwers zelf als er geen liggen. Balken moeten er vooraf liggen: een hut vraagt er 13. De ezel gaat mee met de zwaarste last (`EZELLAST`).
+- Het vuur brandt per seizoen brandhout op (`BRAND.seizoen`). Is het op, dan moet er elke dag iemand zoeken.
+- De zomerstorm blaast een derde van het hooi weg en kost de helft van wat nog op het veld staat.
+
+## Beter maken
+
+- Elke verbetering in `js/beter.js` is een gewone soort met `op`: het bouwwerk waar ze bij hoort. Vervalt dat bouwwerk, dan vervalt de verbetering mee (`wees` in `js/jaar.js`). Importeer `beter.js` enkel via `kamp.js`.
+- De speler kiest ze op de kaart "Beter maken" of door op een afgewerkt bouwwerk te tikken.
+
+## Drie plekken
+
+- `AARD` in `js/aard.js`: per plek een factor voor vis, wind, geul en armere grond, de teksten, en het vertrekpunt voor de raad.
+- `BRONPLEK` in `js/land.js` legt per plek vast waar steen, hout, balken, riet en leem liggen; `zetPlek(id)` zet ze goed.
+- De regels lezen het land enkel via `land.js`. Zo kan een ander land (`kern/js/jaar1/land.js`) in de plaats komen.

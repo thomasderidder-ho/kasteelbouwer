@@ -1,0 +1,186 @@
+// Wat je in het eerste jaar kan neerzetten: vorm (uit een gebaar), regels voor de plek, en de losse delen in bouwvolgorde.
+// Een deel = één stuk dat één bewoner op zijn plaats zet. mat = waar het van gemaakt is; zonder mat is het graaf- of bindwerk.
+import { hoogte, helling, inZee, inBeek, binnen, klem, toeval, totBeek, bovenWater, BUREN } from './land.js';
+import { GEWASSEN, STRUIK } from './eten.js';
+import { BETER, HETBETER, WERKBETER, beterDelen } from './beter.js';
+
+export const SOORTEN = {
+  weide: { naam: 'Geitenweide', van: 0, max: 1, gebaar: 'vlak', uitleg: 'Een omheining, zodat de geiten niet weglopen. Zet ze naast een van de kleinere bomen. Geiten hebben schaduw nodig.' },
+  afdak: { naam: 'Slaapzeil', van: 0, tot: 2, max: 4, gebaar: 'gebouw', b: 3.4, l: 3.6, bedden: 3, uitleg: 'Een zeil op twee palen. Er kunnen drie mensen droog onder slapen.' },
+  kuil: { naam: 'Waterkuil', van: 0, max: 1, gebaar: 'punt', uitleg: 'Een put waar water in komt te staan. Zet hem laag en dicht bij de beek. Daar moet je het minst diep graven.' },
+  rek: { naam: 'Voorraadrek', van: 1, max: 1, gebaar: 'gebouw', b: 1.6, l: 3.4, uitleg: 'Zes planken om eten op te bewaren. Op de grond bederft een deel van het eten.' },
+  schaduw: { naam: 'Schaduwzeil', van: 1, tot: 2, max: 1, gebaar: 'gebouw', b: 6, l: 6, uitleg: 'Een groot zeil op hoge palen. In augustus is het heel warm.' },
+  droogrek: { naam: 'Droogrek', van: 2, max: 1, gebaar: 'gebouw', b: 1.6, l: 4, uitleg: 'Hier drogen we vis en vruchten. Gedroogd eten kan je langer bewaren.' },
+  hooi: { naam: 'Hooi maken', van: 1, tot: 1, max: 1, gebaar: 'gebouw', b: 3, l: 3, uitleg: 'Gras maaien en laten drogen. In de winter eten de geiten het op. Dan geven ze ook in de winter melk.' },
+  mijt: { naam: 'Riet drogen', van: 1, max: 1, gebaar: 'gebouw', b: 2.2, l: 3.6, kent: 'riet', uitleg: 'Voor een dak heb je droog riet nodig. Hier ligt het te drogen, dicht bij het kamp.' },
+  klieven: { naam: 'Boom in stukken', van: 3, max: 1, gebaar: 'direct', uitleg: 'De omgevallen boom wordt brandhout. Dat is genoeg voor de hele winter.' },
+  hut: { naam: 'Hut', van: 3, max: 4, gebaar: 'gebouw', b: 3.8, l: 4.4, bedden: 3, uitleg: 'Een hut met dichte muren en een dak van riet. Er kunnen drie mensen slapen, ook als het regent.' },
+  akker: { naam: 'Akker', van: 3, tot: 3, max: 1, gebaar: 'vlak', uitleg: 'Zaai nu, en oogst volgend jaar. Het zaad dat overblijft, eten we op.' },
+  moes: { naam: 'Zomerveld', van: 0, tot: 0, max: 1, gebaar: 'vlak', uitleg: 'Een klein veld. Zaai nu, en oogst in augustus.' },
+  oogst: { naam: 'Oogsten', van: 9, max: 1, gebaar: 'vlak', uitleg: '' },
+  geul: { naam: 'Geul', van: 4, max: 3, gebaar: 'lijn', uitleg: 'Een smalle gracht. Teken een lijn hoger op de helling dan de hutten. Zo loopt het regenwater errond.' },
+  rookrek: { naam: 'Rek boven het vuur', van: 4, tot: 4, max: 1, gebaar: 'direct', uitleg: 'In de rook drogen de kastanjes. Dan kan je ze tot de lente bewaren.' },
+  palen: { naam: 'Bouwpalen', van: 9, max: 2, gebaar: 'gebouw', b: 2.4, l: 4.6, uitleg: 'Straks bouwen we een dorp. Daar hebben we lange palen voor nodig. In de winter kan je bomen het best omhakken. We nemen de palen mee naar het dorp.' },
+  kring: { naam: 'Zitplaatsen', van: 5, max: 1, gebaar: 'direct', uitleg: 'Rond het vuur komen twaalf zitplaatsen. Daar beslissen jullie straks samen.' },
+  muur: { naam: 'Stenen muurtje', van: 1, max: 3, gebaar: 'lijn', uitleg: 'Een muurtje houdt de wind tegen. Teken een lijn naast de slaapzeilen.' },
+  bank: { naam: 'Zitbank', van: 1, max: 4, gebaar: 'punt', kent: 'uitzicht', uitleg: 'Een boomstam om op te zitten.' },
+  ...BETER,
+};
+export const HET = { weide: 'de omheining', afdak: 'het slaapzeil', kuil: 'de waterkuil', rek: 'het voorraadrek', schaduw: 'het schaduwzeil', droogrek: 'het droogrek', klieven: 'het brandhout', mijt: 'het riet dat droogt', hooi: 'het hooi', hut: 'de hut', akker: 'de akker', moes: 'het zomerveld', oogst: 'de oogst', geul: 'de geul', rookrek: 'het rek boven het vuur', muur: 'het stenen muurtje', kring: 'de zitplaatsen', palen: 'de bouwpalen', bank: 'de zitbank', ...HETBETER };
+
+export const wereld = (v, lx, lz) => { const c = Math.cos(v.hoek || 0), s = Math.sin(v.hoek || 0); return [v.x + lx * c + lz * s, v.z - lx * s + lz * c]; };
+export const lokaal = (v, x, z) => { const c = Math.cos(v.hoek || 0), s = Math.sin(v.hoek || 0), dx = x - v.x, dz = z - v.z; return [dx * c - dz * s, dx * s + dz * c]; };
+export const isLijn = p => !!p.vorm.punten;
+export const midden = p => { if (!isLijn(p)) return [p.vorm.x, p.vorm.z]; const q = p.vorm.punten; return q[q.length >> 1]; };
+// De waterkuil: een brede kuil met een schuine rand, en onderin een steile put met planken.
+export const KUIL = { rand: 4.4, smal: 2.3, put: 1.05, diep: 1.15 };
+export function maat(p) { const S = SOORTEN[p.soort], v = p.vorm; return p.soort === 'kuil' ? [4.6, 4.6] : S.l ? [S.l, S.b] : v.b ? [v.b, v.d] : [1.8, 1.8]; }
+function hoeken(p, extra = 0) { const [a, b] = maat(p); return [[1, 1], [1, -1], [-1, -1], [-1, 1]].map(([i, j]) => wereld(p.vorm, i * (a / 2 + extra), j * (b / 2 + extra))); }
+export function overlap(p, q, speling = .3) { // twee gedraaide rechthoeken
+  const A = hoeken(p, speling / 2), B = hoeken(q, speling / 2);
+  for (const P of [A, B]) for (let i = 0; i < 2; i++) {
+    const nx = P[i + 1][1] - P[i][1], nz = P[i][0] - P[i + 1][0], a = A.map(k => k[0] * nx + k[1] * nz), b = B.map(k => k[0] * nx + k[1] * nz);
+    if (Math.max(...a) <= Math.min(...b) || Math.max(...b) <= Math.min(...a)) return false;
+  }
+  return true;
+}
+export const erin = (p, x, z, m = 0) => { const [a, b] = maat(p), [lx, lz] = lokaal(p.vorm, x, z); return Math.abs(lx) < a / 2 + m && Math.abs(lz) < b / 2 + m; };
+export function langs(punten, stap) { // gelijke stappen langs een lijn: [x, z, richting]
+  const uit = []; let rest = 0;
+  for (let i = 1; i < punten.length; i++) {
+    const [ax, az] = punten[i - 1], [bx, bz] = punten[i], d = Math.hypot(bx - ax, bz - az); let t = rest;
+    while (t < d) { uit.push([ax + (bx - ax) * t / d, az + (bz - az) * t / d, Math.atan2(-(bz - az), bx - ax)]); t += stap; }
+    rest = t - d;
+  }
+  return uit;
+}
+export function vanBoom(vorm, x, z) { // afstand van een punt tot de rand van een vlak
+  const [lx, lz] = lokaal(vorm, x, z); return Math.hypot(Math.max(0, Math.abs(lx) - vorm.b / 2), Math.max(0, Math.abs(lz) - vorm.d / 2));
+}
+export const buren = R => BUREN.filter(b => b.bij === R.boom);
+export function schaduwboom(R, vorm) { return buren(R).map(b => ({ ...b, d: vanBoom(vorm, b.x, b.z) })).sort((a, b) => a.d - b.d)[0]; } // de boom waar de omheining langs loopt
+const telt = R => R.plannen.filter(p => !p.vernield);
+export const waterdiepte = (x, z) => klem(bovenWater(x, z) / 5.2, 0, 1) * klem(totBeek(x, z) / 26, .35, 1); // 0 = water vlak onder de grond, 1 = te diep
+
+// Geeft een korte reden terug als het niet kan, anders ''.
+export function plekFout(soort, vorm, R, stil) { // stil: enkel zoeken naar een vrije plek, ook ver van het kamp
+  const p = { soort, vorm }, S = SOORTEN[soort], K = R.kamp;
+  if (!stil && telt(R).filter(q => q.soort === soort).length >= S.max) return soort === 'afdak' ? 'We hebben maar vier zeilen.' : soort === 'hut' ? 'Met vier hutten heeft iedereen een plaats.' : S.max === 1 ? 'Dat is er al.' : 'Meer hebben we er niet nodig.';
+  if (S.gebaar === 'direct') return ''; if (S.gebaar === 'lijn' && !vorm.punten) return 'Teken een lijn.';
+  const pt = isLijn(p) ? langs(vorm.punten, 1.4) : [...hoeken(p), [vorm.x, vorm.z]];
+  if (isLijn(p)) { if (pt.length < 3) return 'De lijn is te kort.'; if (pt.length > 26) return 'De lijn is te lang.'; }
+  for (const [x, z] of pt) {
+    if (!binnen(x, z) || inZee(x, z) || hoogte(x, z) < .5) return 'Te dicht bij de zee.';
+    if (inBeek(x, z)) return 'Hier loopt de beek.';
+    if (!R.gezien(x, z)) return 'Hier zijn we nog niet geweest.';
+  }
+  for (const b of R.extra) if (b.stapel && (stil ? Math.hypot(vorm.x - b.x, vorm.z - b.z) < 5 : (b.rest > 0 || b.mat === 'brand' && R.hout > 0) && !isLijn(p) && erin(p, b.x, b.z, 1.6))) return 'Hier ligt hout.';
+  const [mx, mz] = midden(p), ver = Math.hypot(mx - K.x, mz - K.z);
+  if (soort === 'weide') {
+    if (Math.min(vorm.b, vorm.d) < 6 || vorm.b * vorm.d < 55) return 'Te klein. Hier passen geen vijf geiten in.';
+    if (vanBoom(vorm, K.x, K.z) < 1.8) return 'Te dicht bij de oude boom. Daar slapen wij.'; const d = schaduwboom(R, vorm).d; if (d < .9) return 'Er staat een boom in de weg.'; if (d > 3.2) return 'Te ver van een boom. De geiten hebben schaduw nodig.';
+  } else if (ver > 34 && soort !== 'bank' && soort !== 'kuil') return 'Te ver van het kamp.';
+  if (soort === 'kuil') { if (ver > 60) return 'Te ver van het kamp.'; if (waterdiepte(vorm.x, vorm.z) > .93) return 'Te hoog. Hier zit het water te diep in de grond.'; }
+  if ((soort === 'akker' || soort === 'moes') && (Math.min(vorm.b, vorm.d) < 3 || vorm.b * vorm.d < 12)) return 'Te klein. Maak het veld groter.';
+  for (const k in STRUIK) { const q = R.oogst?.[k]; if (q && soort !== 'schaduw' && (isLijn(p) ? pt.some(([x, z]) => Math.hypot(x - q.x, z - q.z) < 1) : erin(p, q.x, q.z, 1.2))) return `Hier groeit ${STRUIK[k]}. Die hebben we nodig.`; }
+  if (!isLijn(p)) {
+    const h = pt.map(q => hoogte(...q)), val = Math.max(...h) - Math.min(...h), [a, b] = maat(p);
+    if (S.gebaar === 'gebouw' && val > 1.7) return 'Te steil.'; if (S.gebaar === 'vlak' && val > Math.max(a, b) * .24) return 'Te steil.';
+    if (soort !== 'schaduw' && Math.hypot(vorm.x - K.x, vorm.z - K.z) < 1.4 + Math.min(a, b) / 2) return 'Hier staat de oude boom.';
+    if (soort !== 'weide' && buren(R).some(q => (q.id !== R.valboom?.id || !R.omgevallen) && Math.hypot(vorm.x - q.x, vorm.z - q.z) < 2.4 + Math.min(a, b) / 2)) return 'Te dicht bij een boom. Er kan een tak op vallen.'; if (R.stapel && Math.hypot(vorm.x - R.stapel.x, vorm.z - R.stapel.z) < 2 + Math.min(a, b) / 2) return 'Hier komt het brandhout.';
+    if (soort !== 'schaduw' && Math.hypot(vorm.x - R.vuur.x, vorm.z - R.vuur.z) < 1.6 + Math.min(a, b) / 2) return 'Te dicht bij het vuur.';
+  }
+  for (const q of telt(R)) {
+    if (SOORTEN[q.soort].op && soort !== 'schaduw' && q.op !== p.op && q.delen.some(d => isLijn(p) ? pt.some(([x, z]) => Math.hypot(x - d.x, z - d.z) < .6) : erin(p, d.x, d.z, .2)) && q.soort !== 'mest') return 'Hier staat al iets.';
+    if (SOORTEN[q.soort].gebaar === 'direct' || (q.soort === 'schaduw') !== (soort === 'schaduw')) continue;
+    if (isLijn(q) || isLijn(p)) { const l = isLijn(p) ? p : q, v = l === p ? q : p; if (!isLijn(v) && langs(l.vorm.punten, 1).some(([x, z]) => erin(v, x, z, -.2))) return 'Hier staat al iets.'; continue; }
+    if (overlap(p, q)) return 'Hier staat al iets.';
+  }
+  return '';
+}
+
+const deel = (x, y, z, ry, sx, sy, sz, t, o) => ({ x, y, z, ry, rx: 0, rz: 0, sx, sy, sz, t, laag: 0, ...o });
+const TINT = { hout: .43, riet: .74, leem: .66, steen: .64, zeil: .93 };
+
+// Welk hout een bouwwerk vraagt. Dunne palen en twijgen halen de bouwers zelf, balken moeten er al liggen: die zijn zwaar en komen van diep in het bos.
+const HOUTSOORT = { hut: 'balk', palen: 'balk', kring: 'balk' };
+export function delenVan(p, R) { const D = delenRuw(p, R); for (const d of D) if (d.mat === 'hout') d.mat = HOUTSOORT[p.soort] || 'knot'; return D; }
+function delenRuw(p, R) {
+  if (SOORTEN[p.soort].op) return beterDelen(p, R);
+  const v = p.vorm, S = SOORTEN[p.soort], r = toeval(p.id * 7919 + 13), D = [], wr = q => (r() - .5) * q;
+  // zet een deel in de eigen assen van het plan; y vanaf de grond ter plaatse of vanaf een vaste hoogte
+  const zet = (lx, y, lz, dr, sx, sy, sz, mat, laag, o = {}) => { const [x, z] = wereld(v, lx, lz); D.push(deel(x, (o.vast ?? hoogte(x, z)) + y, z, (v.hoek || 0) + dr, sx, sy, sz, (o.t ?? TINT[mat] ?? .4) + wr(.08), { mat, laag, ...o })); };
+  if (p.soort === 'weide') {
+    const { b, d } = v, rand = [], n = [Math.round(b / 2.3), Math.round(d / 2.3)], tak = p.riet ? 'riet' : 'twijg';
+    for (let i = 0; i < n[0]; i++) rand.push([(i + .5) / n[0] * b - b / 2, d / 2, 0, b / n[0]]); for (let i = n[1] - 1; i >= 0; i--) rand.push([b / 2, (i + .5) / n[1] * d - d / 2, 1.5708, d / n[1]]);
+    for (let i = n[0] - 1; i >= 0; i--) rand.push([(i + .5) / n[0] * b - b / 2, -d / 2, 0, b / n[0]]); for (let i = 0; i < n[1]; i++) rand.push([-b / 2, (i + .5) / n[1] * d - d / 2, 1.5708, d / n[1]]);
+    rand.forEach(([x, z, a, l], k) => { // per stuk: paal, dwarslat, bundel
+      const ax = a ? 0 : l / 2, az = a ? l / 2 : 0; zet(x - ax, .62, z - az, 0, .16, 1.5, .16, 'hout', 0, { rx: wr(.1), stuk: k }); zet(x, .95, z, a, l, .1, .1, 'hout', 0, { stuk: k, rz: wr(.06) });
+      zet(x, .55, z, a, l * .94, p.riet ? 1.15 : 1, .14, tak, 0, { stuk: k, rz: wr(.1), t: p.riet ? .74 : .52 });
+    });
+    return D;
+  }
+  if (p.soort === 'afdak') {
+    const [L, B] = [S.l, S.b], h0 = hoogte(v.x, v.z), nok = 1.75, a = Math.atan(nok / (B - .5));
+    for (const k of [-1, 1]) zet(k * (L / 2 - .2), nok / 2, B / 2 - .4, 0, .14, nok + .2, .14, 'hout', 0, { rz: k * .06 }); zet(0, nok + .05, B / 2 - .4, 0, L + .3, .13, .13, 'hout', 1, { vast: h0 });
+    for (let i = 0; i < 3; i++) zet((i - 1) * L / 3, nok / 2 + .1, .15, 0, L / 3 + .02, .06, (B - .2) / Math.cos(a) * .98, 'zeil', 2, { rx: -a, vast: h0, zeil: 1 });
+    for (let i = 0; i < 4; i++) zet((i - 1.5) * L / 4, .15, -B / 2 + .1, i, .42, .3, .36, null, 3, { t: .6 });
+    return D;
+  }
+  if (p.soort === 'schaduw') {
+    const h0 = hoogte(v.x, v.z); for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) zet(i * 2.7, 1.9, j * 2.7, 0, .15, 4, .15, 'hout', 0, { rx: j * .05, rz: -i * .05 });
+    for (let i = 0; i < 4; i++) zet((i - 1.5) * 1.4, 3.72 - (i % 3 ? .22 : 0), 0, 0, 1.42, .05, 5.5, 'zeil', 1, { vast: h0, rz: [-.2, -.05, .05, .2][i], zeil: 1 }); return D;
+  }
+  if (p.soort === 'kuil') {
+    const n = 6 + Math.round(waterdiepte(v.x, v.z) * 12); for (let i = 0; i < n; i++) { const a = 2.2 + (i / n - .5) * 2.3, q = KUIL.rand + .1 + (i % 3) * .4; zet(Math.cos(a) * q, .1 + (i % 2) * .08, Math.sin(a) * q, a * 3, 1.05, .3, .85, null, 0, { t: .42 }); } // de uitgegraven aarde ligt op een wal aan één kant
+    for (let l = 0; l < 3; l++) for (const [x, z, a] of [[0, .8, 0], [.8, 0, 1.5708], [0, -.8, 0], [-.8, 0, 1.5708]]) zet(x, .16 + l * .3 - KUIL.diep - .55, z, a, 1.75, .27, .16, 'hout', 1 + l, { vast: hoogte(v.x, v.z), t: .5 }); zet(-1.9, .75, 0, 0, .2, 2.7, .2, 'hout', 5, { vast: hoogte(v.x, v.z), t: .4 }); return D;
+  }
+  if (p.soort === 'rek') {
+    const h0 = hoogte(v.x, v.z); for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) zet(i * 1.6, 1.6, j * .5, 0, .14, 3.5, .14, 'hout', 0);
+    for (let l = 0; l < 6; l++) for (const j of [-.28, .28]) zet(0, .45 + l * .52, j, 0, 3.4, .09, .42, 'hout', 1 + l, { vast: h0, t: .5 });
+    for (let i = 0; i < 4; i++) zet((i - 1.5) * .9, 3.45, 0, 0, .95, .14, 1.9, 'hout', 8, { vast: h0, rx: .12, t: .56 }); return D;
+  }
+  if (p.soort === 'mijt') { for (const k of [-1.2, 1.2]) zet(k, .12, 0, 0, .2, .24, 2, 'hout', 0); for (let l = 0; l < 4; l++) for (let i = 0; i < 6 - l; i++) zet(0, .42 + l * .38, (i - (5 - l) / 2) * .38, 0, 3.3, .36, .36, 'riet', 1 + l); return D; }
+  if (p.soort === 'palen') { for (const k of [-1.5, 1.5]) zet(k, .12, 0, 0, .2, .24, 2.2, 'hout', 0); for (let l = 0; l < 4; l++) for (let i = 0; i < 7 - l; i++) zet(wr(.3), .36 + l * .24, (i - (6 - l) / 2) * .28, 0, 4.2, .25, .26, 'hout', 1 + l, { t: .6 }); return D; }
+  if (p.soort === 'hooi') { for (const k of [-.8, 0, .8]) zet(k, .1, 0, 0, .14, .18, 2.6, 'hout', 0); for (let l = 0; l < 6; l++) for (let i = 0; i < 6 - l; i++) { const a = i / Math.max(1, 6 - l) * 6.283 + l, q = (1.15 - l * .22) * (l === 5 ? 0 : 1); zet(Math.cos(a) * q, .42 + l * .4, Math.sin(a) * q, -a, 1.25 - l * .08, .5, 1.1 - l * .06, 'gras', 1 + l, { rz: wr(.2), t: .76 }); } return D; } // een ronde hoop, naar boven toe smaller
+  if (p.soort === 'droogrek') {
+    const h0 = hoogte(v.x, v.z); for (const k of [-1, 0, 1]) for (const j of [-1, 1]) zet(k * 1.8, .95, j * .4, 0, .11, 2.2, .11, 'hout', 0, { rx: -j * .38 }); for (const y of [1.85, 1.2]) zet(0, y, y > 1.5 ? 0 : .3, 0, 4.2, .09, .09, 'hout', 1, { vast: h0 }); return D;
+  }
+  if (p.soort === 'rookrek') { const q = R.vuur, h0 = hoogte(q.x, q.z), z = (x, y, k, a, b, c, l) => D.push(deel(q.x + x, h0 + y, q.z + k, 0, a, b, c, .42 + wr(.06), { mat: 'hout', laag: l })); for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) z(i * 1.15, 1.2, j * .9, .13, 2.5, .13, 0); for (let i = 0; i < 6; i++) z((i - 2.5) * .44, 2.4, 0, .1, .1, 2.2, 1); return D; }
+  if (p.soort === 'kring') { for (let i = 0; i < 12; i++) { const a = (i + .5) / 12 * 6.283, x = R.vuur.x + Math.cos(a) * 6.3, z = R.vuur.z + Math.sin(a) * 6.3; D.push(deel(x, hoogte(x, z) + .22, z, -a, .55, .5, 1.5, .5 + wr(.1), { mat: i % 3 ? 'hout' : 'steen' })); } return D; }
+  if (p.soort === 'klieven') { const bx = R.stapel.x, bz = R.stapel.z; for (let l = 0; l < 5; l++) for (let i = 0; i < 8 - l % 2; i++) { const u = (i + (l % 2) * .5 - 3.5) * .5, x = bx + Math.sin(R.val) * u, z = bz + Math.cos(R.val) * u; D.push(deel(x, hoogte(bx, bz) + .2 + l * .36, z, R.val + Math.PI / 2 + wr(.05), .95 + wr(.15), .33, .44, .5 + wr(.18), { mat: 'stam', laag: l })); } return D; }
+  if (p.soort === 'bank') { const h = hoogte(v.x, v.z); zet(-.7, .18, 0, 0, .35, .4, .5, 'hout', 0); zet(.7, .18, 0, 0, .35, .4, .5, 'hout', 0); zet(0, .5, 0, 0, 2.2, .24, .42, 'hout', 1, { vast: h }); return D; }
+  if (p.soort === 'akker' || p.soort === 'moes' || p.soort === 'oogst') {
+    const st = p.soort === 'oogst';
+    const n = Math.max(1, Math.floor(v.d / 1.4)), m = Math.max(1, Math.round(v.b / 2.4)); for (let j = 0; j < n; j++) for (let k = 0; k < m; k++) { const i = j % 2 ? m - 1 - k : k, [x, z] = wereld(v, (i + .5) / m * v.b - v.b / 2, (j + .5) / n * v.d - v.d / 2), g = helling(x, z), c = Math.cos(v.hoek), s = Math.sin(v.hoek); D.push(deel(x, hoogte(x, z) + (st ? .1 : .05), z, v.hoek, v.b / m + .02, .24, st ? .6 : 1.02, (st ? .78 : .4) + wr(.06), { mat: null, gewas: 1, rz: Math.atan(g.gx * c - g.gz * s), rx: -Math.atan(g.gx * s + g.gz * c) })); } return D;
+  }
+  if (p.soort === 'geul') { for (const [x, z, a] of langs(v.punten, 1.2)) { D.push(deel(x, hoogte(x, z) + .04, z, a, 1.28, .1, .6, .3 + wr(.04), { mat: null })); D.push(deel(x + Math.sin(a) * .55, hoogte(x, z) + .14, z + Math.cos(a) * .55, a, 1.2, .26, .4, .46 + wr(.06), { mat: null })); } return D; }
+  if (p.soort === 'muur') { const pl = langs(v.punten, .9); for (let i = 0; i < pl.length; i += 5) for (let l = 0; l < 3; l++) for (const [x, z, a] of pl.slice(i, i + 5)) D.push(deel(x + wr(.12), hoogte(x, z) + .15 + l * .28, z + wr(.12), a + wr(.2), .88 + wr(.24), .3, .56 - l * .08 + wr(.12), .62 + wr(.18), { mat: 'steen', laag: 0 })); return D; }
+
+  // gesloten hut: palen, vlechtwerk, leem, spanten, riet
+  const [L, B] = [S.l, S.b], vl = Math.max(...hoeken(p).map(q => hoogte(...q))) - .1, wand = 1.55, st = 1.45, hk = Math.atan(st / (B / 2)), sch = (B / 2 + .5) / Math.cos(hk), H = (lx, y, lz, dr, sx, sy, sz, mat, laag, o) => zet(lx, y, lz, dr, sx, sy, sz, mat, laag, { vast: vl, ...o });
+  const rand = []; for (let i = 0; i < 4; i++) rand.push([(i + .5) * L / 4 - L / 2, B / 2, 0, L / 4]); for (let i = 0; i < 3; i++) rand.push([L / 2, B / 2 - (i + .5) * B / 3, 1.5708, B / 3]); for (let i = 3; i >= 0; i--) rand.push([(i + .5) * L / 4 - L / 2, -B / 2, 0, L / 4]); for (let i = 0; i < 3; i++) rand.push([-L / 2, B / 2 - (i + .5) * B / 3, 1.5708, B / 3]);
+  for (const [i, j] of [[-1, 1], [0, 1], [1, 1], [1, -1], [0, -1], [-1, -1]]) H(i * L / 2, wand / 2 - .2, j * B / 2, 0, .17, wand + .7, .17, 'hout', 0);
+  rand.forEach(([x, z, a, l], i) => { if (i === 2) return; H(x, wand / 2 - .1, z, a, l * .97, wand + .2, .1, 'twijg', 1, { t: .56, rz: wr(.03) }); });
+  rand.forEach(([x, z, a, l], i) => { if (i === 2) return; H(x, wand * .48, z, a, l, wand * 1.02, .2, 'leem', 2); });
+  for (const x of [-L / 2, 0, L / 2]) for (const k of [-1, 1]) H(x, wand + st / 2 - .05, k * B / 4, 0, .13, .13, sch, 'hout', 4, { rx: k * hk }); H(0, wand + st, 0, 0, L + .4, .14, .14, 'hout', 5);
+  for (let l = 0; l < 3; l++) for (let i = 0; i < 3; i++) for (const k of [-1, 1]) { const u = (l + .5) / 3; H((i + .5) * (L + .5) / 3 - (L + .5) / 2, wand + st * u + .12 - .15, k * (B / 2 + .3) * (1 - u), 0, (L + .5) / 3 * .98, .2, sch / 3 + .16, 'riet', 6 + l, { rx: k * (hk - .08), rz: wr(.03) }); }
+  H(0, wand + st + .1, 0, 0, L + .6, .22, .5, 'riet', 9, { t: .66 });
+  return D;
+}
+
+export const LADING = { steen: 7, knot: 13, twijg: 16, balk: 2, riet: 16, leem: 13, zeil: 6, stam: 5, gras: 2 };
+export const EZELLAST = { knot: 30, twijg: 40, balk: 10 }; // zoveel stukken brengt de ezel per keer
+export const BRAND = { mens: .12, ezel: .4, seizoen: [.5, .5, .5, 1, 2, 1] }; // brandhout, geteld in seizoenen: wat één keer dragen oplevert, en wat het vuur per seizoen opbrandt
+// Seconden werk per deel. Dit is de knop voor het evenwicht tussen werk en mensen: meet met automatische spelers (proef.mjs) voor je eraan draait.
+export const WERK = { oogst: 4.5, kuil: 2.4, mijt: 3.5, hooi: 6, klieven: 1.8, geul: 2.4, weide: 1.1, afdak: 1.6, hut: .8, rek: 4.5, schaduw: 9, droogrek: 6, kring: 9, palen: 9, veld: 1.25, rest: 2.2, ...WERKBETER };
+export const ZWAAR = 1.35; // alles samen zwaarder of lichter. Bij 1,35 krijgt wie alles wil ongeveer driekwart af, en wie enkel het nodige bouwt bijna alles.
+export const ZETTIJD = p => ZWAAR * (p.soort !== 'oogst' && p.gewas ? GEWASSEN[p.gewas].werk * WERK.veld : WERK[p.soort] || WERK.rest);
+export const bedden = p => p.klaar != null && !p.vernield ? SOORTEN[p.soort].bedden || 0 : 0;
+export function werfpunt(p, R) { // waar het materiaal komt te liggen: aan de kant van het vuur
+  if (SOORTEN[p.soort].gebaar === 'direct') { const d = p.delen[0]; return [d.x + 1.3, d.z + 1.3]; }
+  const [x, z] = midden(p); if (isLijn(p)) return p.vorm.punten[0].slice();
+  const [a, b] = maat(p); let best = null;
+  for (const [lx, lz] of [[0, b / 2 + 1.5], [0, -b / 2 - 1.5], [a / 2 + 1.5, 0], [-a / 2 - 1.5, 0]]) { const [wx, wz] = wereld(p.vorm, lx, lz), d = Math.hypot(wx - R.vuur.x, wz - R.vuur.z) + (hoogte(wx, wz) < .5 ? 99 : 0) + Math.abs(hoogte(wx, wz) - hoogte(x, z)) * 2; if (!best || d < best[0]) best = [d, wx, wz]; }
+  return [best[1], best[2]];
+}

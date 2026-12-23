@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="nl"><head><meta charset="utf-8">
+<title>Het eerste jaar op het eiland</title>
+<meta name="claude:search" content="Speelbaar eerste jaar van een trage bouwgame op een Corsicaans eiland. Twee verkenners zoeken een plek voor het kamp, je kiest er een, bouwt slaapzeilen en een omheining, haalt hout en water, doorstaat een zomerstorm en beslist op de raad waar het dorp komt. Ook: settler, kamp, overleven, seizoenen, jaar 1.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="./ronde/stijl.css">
+<link rel="stylesheet" href="./kern/jaar1.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js","./kern/js/landdata.js":"./kern/js/jaar1/landdata.js","./ronde/js/land.js":"./kern/js/jaar1/land.js","./ronde/js/beeld.js":"./kern/js/jaar1/beeld.js","./ronde/js/werken.js":"./kern/js/jaar1/werken.js","./ronde/js/geluid.js":"./kern/js/jaar1/geluid.js"}}</script>
+</head><body>
+<canvas id="doek" aria-label="Het eiland met het kamp"></canvas>
+<div id="laden"><p>Het land wordt opgebouwd</p></div>
+
+<div id="labels"></div>
+<header id="kop">
+  <svg id="ring" viewBox="-50 -50 100 100" aria-hidden="true"></svg>
+  <div><h1 id="seizoen"></h1><p id="maand"></p></div>
+</header>
+<div id="links"><div id="feed" aria-live="polite"></div><ul id="werven"></ul></div>
+
+<nav id="knoppen">
+  <button id="bKamp"><svg viewBox="0 0 24 24"><path d="M12 21v-7M12 14c-5 0-7-2.500-7-5s3-5 7-5 7 2.500 7 5-2 5-7 5zM8 21h8"/></svg><span>Kamp</span></button>
+  <button id="bKaart"><svg viewBox="0 0 24 24"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/></svg><span>Kaart</span></button>
+  <button id="bBoek"><svg viewBox="0 0 24 24"><path d="M5 4h12a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2zM5 17a2 2 0 0 1 2-1h12M9 8h6M9 11h4"/></svg><span>Schetsen</span></button>
+  <button id="bNota"><svg viewBox="0 0 24 24"><path d="M5 19l1-4L16 5l3 3L9 18zM14 7l3 3"/></svg><span>Notitie</span></button>
+  <button id="bGeluid" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6M18.500 6.500a8 8 0 0 1 0 11"/></svg><span>Geluid</span></button>
+  <button id="bVol" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span>Groot</span></button>
+  <button id="bHulp"><svg viewBox="0 0 24 24"><path d="M9 9a3 3 0 1 1 4.500 2.600c-1 .600-1.500 1.200-1.500 2.400M12 17.500v.100M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0"/></svg><span>Uitleg</span></button>
+</nav>
+<button id="volg" hidden>Verder volgen</button>
+<button id="verderop" class="groot" hidden>Verder</button>
+<div id="zegt" hidden><p id="zegtT"></p><button id="vraag" hidden>Wat stel je voor?</button></div>
+
+<section id="brief" hidden></section>
+<section id="raad" hidden></section>
+<section id="eten" hidden><div class="keuzes" id="etenK"></div><p id="etenZ" class="klein"></p><div id="etenRij"><button id="etenMin" aria-label="Eén minder">−</button><b id="etenN"></b><button id="etenPlus" aria-label="Eén meer">+</button></div><p id="etenT"></p><div class="rij"><button id="etenKlaar" class="groot">Goed</button></div></section>
+<section id="hout" hidden><div id="houtR"></div><p id="houtT" class="klein"></p><div class="rij"><button id="houtKlaar" class="groot">Goed</button></div></section>
+<section id="beter" hidden><div id="beterR"></div><p id="beterT" class="klein"></p><div class="rij"><button id="beterKlaar" class="groot">Goed</button></div></section>
+<section id="plan" hidden>
+  <div id="tiprij"><p id="tip"></p><button id="terug">Terug</button></div>
+  <div id="soorten"></div>
+  <div id="voet"><div id="handen"><div id="pegs"></div><p id="handtekst"></p></div><button id="begin" class="groot"></button></div>
+</section>
+<button id="handvat" hidden aria-label="Sleep om te draaien" title="Sleep om te draaien (of toets R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12a7 7 0 1 1-2.300-5.200M17 3v4h-4"/></svg></button>
+<div id="keur" hidden><p id="keurtekst"></p><div id="gewas" hidden></div><div><button id="neen">Annuleer</button><button id="draai">Draai</button><button id="ja" class="groot">Zet hier</button></div></div>
+<label id="tempo" hidden><span>rustig</span><input id="tempoS" type="range" min="0" max="6" step="1" value="2" aria-label="Tempo van het seizoen"><span>vlug</span><b id="tempoT"></b></label>
+
+<section id="schets" hidden><img id="schetsB" alt=""><div><h2 id="schetsT"></h2><p id="schetsZ"></p><p id="schetsG"></p></div><button id="schetsX" aria-label="Sluiten">Verder</button></section>
+<section id="blad" hidden><div id="bladin"></div></section>
+<section id="voor" hidden><div id="voorin"></div></section>
+<template id="makers"><h3>Met dank aan</h3><p class="klein">Gang van de mensen: opnames van de CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu, met steun van NSF EIA-0196217). Lichaam, huid en haar: MakeHuman. Geluid via Wikimedia Commons: <a href="https://commons.wikimedia.org/wiki/File:Oceanwavescrushing.ogg" target="_blank" rel="noopener">golven op kiezel</a> (Luftrum, CC BY 3.0), <a href="https://commons.wikimedia.org/wiki/File:Campfire_sound_ambience.ogg" target="_blank" rel="noopener">kampvuur</a> (Glaneur de sons, CC BY 3.0), <a href="https://commons.wikimedia.org/wiki/File:Cicada_orni.ogg" target="_blank" rel="noopener">cicaden aan de Hérault</a> (DavidDelon, publiek domein), <a href="https://commons.wikimedia.org/wiki/File:Herd_of_goats_bleating.ogg" target="_blank" rel="noopener">kudde geiten</a> (stephan (PDSounds), publiek domein), <a href="https://commons.wikimedia.org/wiki/File:Turdus_merula_(06_02_16).ogg" target="_blank" rel="noopener">merel</a> (Tak, CC BY 2.5), <a href="https://commons.wikimedia.org/wiki/File:XC707075_-_European_Herring_Gull_-_Larus_argentatus.mp3" target="_blank" rel="noopener">zilvermeeuw, Normandië</a> (Sonothèque ADVL, CC0), <a href="https://commons.wikimedia.org/wiki/File:Tonitrus.ogg" target="_blank" rel="noopener">donder in de verte, Finland</a> (Mysid, publiek domein). De opnames zijn ingekort en bewerkt.</p></template>
+<script>window.__corsica = window.__kust = window.__jaar1 = window.__spel = window.__hand = window.__kruid = true; window.__sleutel = 'eerste-jaar-1'</script>
+<script type="module">await import('./kern/js/kern.js'); await import('./ronde/js/scherm.js');</script>
+</body></html>

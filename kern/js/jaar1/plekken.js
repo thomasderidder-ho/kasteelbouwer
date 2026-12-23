@@ -1,0 +1,45 @@
+/* Jaar 1: de drie plekken waar het kamp kan komen, met hun oude boom, buurbomen en bronnen. Zuivere data, gebruikt door het land, de planten en de speelregels.
+   De plekken zijn gezocht op het echte land: natuurlijke vlakke stukken van minstens 22 m breed. Enkel de oneffenheden zijn afgevlakt. */
+export const PLEKKEN = [
+  { id: 'eik', soort: 'kurkeik', naam: 'De oude kurkeik', x: -22, z: -20 },     // vallei: water en bos vlakbij, ver van zee
+  { id: 'den', soort: 'den', naam: 'De oude den', x: 66, z: 120 },              // zuidheuvel: arme zandgrond, dicht bij het strand
+  { id: 'kurk', soort: 'steeneik', naam: 'De oude steeneik', x: 98, z: 8 },     // kaap: boven zee, wind en vis
+];
+/* op de heuvel en de kaap komt grondwater boven waar de helling vlak wordt: een kleine bron bij het kamp */
+export const BRON1 = [[48, 114], [80, -6]];
+const R1 = 12, R2 = 24;
+/* vlakt een plek af: binnen 12 m bijna vlak met een lichte helling, naar 24 m toe over in het land zoals het was */
+export function vlakPlek(h, x, z, vlak) { PLEKKEN.forEach((p, i) => { const d = Math.hypot(x - p.x, z - p.z); if (d > R2) return; const t = Math.min(1, Math.max(0, (d - R1) / (R2 - R1))), w = .95 * (1 - t * t * (3 - 2 * t)), v = vlak[i]; h += (v[0] + v[1] * (x - p.x) + v[2] * (z - p.z) - h) * w; }); return h; }
+/* het vlak dat het best bij het bestaande land past, met hoogstens 1 op 33 helling zodat iedereen vlak slaapt */
+export function pasVlak(f) { return PLEKKEN.map(p => { let n = 0, m = 0, a = 0, b = 0, q = 0; const L = []; for (let j = -14; j <= 14; j += 2) for (let i = -14; i <= 14; i += 2) if (i * i + j * j < 200) { const h = f(p.x + i, p.z + j); L.push([i, j, h]); m += h; n++; } m /= n; for (const [i, j, h] of L) { a += i * (h - m); b += j * (h - m); q += i * i; } a /= q; b /= q; const s = Math.hypot(a, b), k = s > .03 ? .03 / s : 1; return [m, a * k, b * k]; }); }
+/* de lagere bomen naast de oude boom: langs één ervan loopt de geitenweide, en die valt in de zomerstorm */
+const BIJ = { eik: [[10, 5.5], [-10.5, 4.5], [-4, -11.5]], den: [[4, -11.5], [-10.5, -5.5], [-9, 8]], kurk: [[-10.5, -5], [-3, 11.5], [6, -11]] };
+export const BUREN = PLEKKEN.flatMap(p => BIJ[p.id].map(([x, z], i) => ({ id: p.id + i, bij: p.id, soort: p.id, x: p.x + x, z: p.z + z, m: .7 + i * .02 })));
+/* rond de oude boom ligt een grazige open plek met een grillige rand, zoals onder oude bomen waar lang wild gegraasd heeft: hoge bomen pas voorbij 25 tot 37 m, hier en daar een struik. ho = hoogte, r = straal van de plant */
+const h2 = (a, b) => { const q = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return q - Math.floor(q); };
+export function nietOpen(x, z, ho, r) { for (const p of PLEKKEN) { const dx = x - p.x, dz = z - p.z, d = Math.hypot(dx, dz) - r * .6; if (d > 38) continue; const a = Math.atan2(dx, dz), rand = 31 + 3.5 * Math.sin(a * 3 + p.x) + 2.5 * Math.sin(a * 5 + p.z), los = h2(Math.floor(x / 3.5) + 91, Math.floor(z / 3.5) + 17); if (ho > 3 ? d < rand : d < 13 || (d < rand - 5 && los > .16)) return true; } return false; }
+/* zoals de planten ze tekenen: [soort, x, z, maat], altijd vooraan in de lijst */
+const VORM = { eik: ['kurkeik1', 1.75, 'kurkeik2', 1.05], den: ['zeeden1', 1.35, 'zeeden1', .85], kurk: ['steeneik1', 1.8, 'steeneik1', 1.1] };
+export const VASTE = [...PLEKKEN.map(p => [VORM[p.id][0], p.x, p.z, VORM[p.id][1]]), ...BUREN.map((b, i) => [VORM[b.bij][2], b.x, b.z, VORM[b.bij][3] * (1 + (i % 3 - 1) * .06)])];
+/* het stuk land waar de regels mee rekenen: x van, z van, x tot, z tot */
+export const DOMEIN = [-150, -112, 134, 170];
+export const STRAND = { x: 86.5, z: 95.5 };   // verzamelpunt op droog zand, zelfde punt als in kust/baai.js
+/* waterlijn van de baai van zuid naar noord, elk met de afstand langs het water vanaf het strand */
+const K = [[111.3, 109], [104.3, 103], [99.3, 100], [96.3, 97], [93.8, 94], [93.2, 91], [92.7, 88], [92.2, 83.7], [91.2, 79.7], [90.8, 75.5], [89, 71], [85, 66.5], [83.3, 61], [88.8, 58], [91.3, 55], [96.8, 52], [101.3, 49], [106, 45.4], [112, 43], [119, 41]]; const NUL = 4;
+{ let s = 0; K[NUL][2] = 0; for (let i = NUL - 1; i >= 0; i--) { s -= Math.hypot(K[i][0] - K[i + 1][0], K[i][1] - K[i + 1][1]); K[i][2] = s; } s = 0; for (let i = NUL + 1; i < K.length; i++) { s += Math.hypot(K[i][0] - K[i - 1][0], K[i][1] - K[i - 1][1]); K[i][2] = s; } }
+export const PUNTEN = {
+  kust: K, ruine: [122, -36], weide: [44, 60], dal: [-46, 44], rug: [112, -30], grot: [-34, -64], verder: [20, -20], dolfijn: [128, 84],
+  inham: [101, 47], visser: [100, 48.5], uitzicht: [72, 100, -2.2],
+  kijk: { keuze: [52, 48, 235, 205, -.55], kaart: [28, 20, 300, -.55], aankomst: [6, -2, 62, -.9], begin: [8, -4, 74] },
+};
+/* bronnen per kampplek, gezocht op het echte land (plantenlijst, puin en oevers). balk = zware bomen, wilgen = twijgen aan het water */
+export const BRONPLEK = {
+  eik: { steen: [-36, -62], hout: [0, -20], beek: [-29, 9], riet: [-25, 10], leem: [-24, 4], balk: [-26, -57], kastanjes: [-27, -48], wilgen: [[-24, 9], [-21, 12]] },
+  den: { steen: [44, 84], hout: [30, 138], beek: [49.6, 114.6], riet: [30, 58], leem: [71, 80], balk: [38, 146], kastanjes: [27, 126], wilgen: [[60, 72], [57, 72], [63, 69]] },
+  kurk: { steen: [66, 22], hout: [93, -12], beek: [81.6, -5], riet: [40, 42], leem: [79, 52], balk: [97, -15], kastanjes: [-9, -48], wilgen: [[66, 45], [63, 45]] },
+};
+/* andere woorden waar het land anders ligt dan in de grijze proef */
+export const TEKST = {
+  riet: { zin: 'Aan de beek groeit veel riet. Daar maken we daken van.', waar: 'aan de beek' }, steen: { waar: 'onder de rotsen' }, inham: { waar: 'aan de noordkant van de baai, onder de klif' },
+  dal: { waar: 'in het westen, over de beek' }, rug: { waar: 'in het noordoosten, boven op de kaap' }, grot: { waar: 'in het noordwesten, aan de voet van de berg' }, kastanjes: { waar: 'in het koele bos' },
+};
