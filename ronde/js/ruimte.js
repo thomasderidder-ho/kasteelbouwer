@@ -20,6 +20,7 @@ const uitstap = (m, x, z, vx, vz) => { // het punt op de rand dat bij (x, z) hoo
   if (du > 0 && dv > 0) { if (du < dv) u = Math.sign(u || 1) * m.a; else v = Math.sign(v || 1) * m.b; } else { u = Math.max(-m.a, Math.min(m.a, u)); v = Math.max(-m.b, Math.min(m.b, v)); }
   return [m.x + u * m.c + v * m.s, m.z - u * m.s + v * m.c]; };
 
+export const inIets = (R, q) => R.net.muren.some(m => binnen(m, q.x, q.z) > .02);
 // een doel dat in iets dichts ligt, wordt een plek ernaast
 export function ernaast(muren, w, x, z, mag) { for (const m of muren) if (!mag?.includes(m.id) && binnen(m, x, z) > .02) return uitstap(m, x, z, w.x, w.z); return [x, z]; }
 
