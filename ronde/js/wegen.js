@@ -28,7 +28,7 @@ function maakVeld(net, doel) { // vanuit het doel naar buiten rekenen: elke cel 
       const s = Math.abs(h - H[c]) / (d * STAP);
       let w = d * STAP * (1 + s * 3.5 + (s > .55 ? 14 : 0));
       w *= net.pad[n] ? .62 : net.slijt[n] > .5 ? .85 : 1;
-      if (net.blok[n]) w *= 6;
+      if (net.blok[n]) w *= 9; // binnen de omheining: enkel wie er moet zijn
       w += nat[n];
       if (k + w < kost[n]) { kost[n] = k + w; volg[n] = c; op([k + w, n]); }
     }

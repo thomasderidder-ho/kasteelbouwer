@@ -7,13 +7,14 @@ import { maakTijd, maakKluis } from './tijd.js';
 import { SOORTEN, HET, plekFout, buren, isLijn, erin, midden, langs, lokaal } from './kamp.js';
 import { hoogte, helling, klem, BOMEN, STRAND, DAGMARS, KIJK } from './land.js';
 import { VERZAMEL, GEWASSEN, verzamelNu, gewassenVan, armeGrond } from './eten.js';
+import { AARD } from './aard.js';
 import { VONDSTEN, vondst } from './vondsten.js';
 import { VINDEN, vindplaats } from './vinden.js';
 import { maakFeed, KEUZE, DRINGEND, NIEUWS, KAN } from './feed.js';
 import { tekenTaken } from './taken.js';
 import { stuurKinderen, groepVan, plekVan, raap, HULP } from './speuren.js';
 
-const $ = id => document.getElementById(id), url = new URLSearchParams(location.search), SLEUTEL = 'eerste-jaar-grijs-2', VORIG = 'eerste-jaar-grijs-1', VERSIE = 2, test = url.has('test');
+const $ = id => document.getElementById(id), url = new URLSearchParams(location.search), SLEUTEL = 'eerste-jaar-grijs-3', VORIG = 'eerste-jaar-grijs-1', VERSIE = 2, test = url.has('test');
 const TEMPI = [.5, .7, 1, 1.4, 2, 3, 4], doek = $('doek'), gsm = matchMedia('(pointer:coarse)').matches;
 const lees = () => { try { return JSON.parse(localStorage.getItem(SLEUTEL)); } catch { return null; } }, schrijf = v => { try { localStorage.setItem(SLEUTEL, JSON.stringify(v)); } catch { /* geen opslag: het spel loopt gewoon door */ } };
 let R, beeld, tijd, S = { schetsen: {}, film: [], tempo: 2 }; const geluid = maakGeluid(), kluis = maakKluis();
@@ -100,20 +101,16 @@ function toonSchets(id) { const v = vondst(id); $('schetsB').src = S.schetsen[id
 const nut = v => v.gevolg ? `Nut: ${v.gevolg[0].toLowerCase()}${v.gevolg.slice(1)}` : 'Gewoon mooi om te zien.', sluitSchets = () => { $('schets').hidden = true; margeBij(); const mee = ontdek.mee; ontdek.mee = null; if (mee && R.fase === 'uitvoeren') return volgen(mee); if (beeld.K.dafst < 12) { beeld.K.dafst = 20; beeld.K.traag = true; } }; $('schetsX').onclick = sluitSchets;
 
 // ---- de eerste verkenning, en dan de plek kiezen ----
-const PLEK = {
-  den: { vond: 'Een oude den! De beek is vlakbij en er is veel gras voor de geiten. Maar de grond is zand.', zeg: '“Water en zee zijn vlakbij. Maar de grond is zand, daar groeit weinig.”' },
-  eik: { vond: 'Een oude eik! De grond is goed en er liggen stenen in de buurt. Maar de zee is ver.', zeg: '“De grond is goed en het bos is vlakbij. Maar de zee is ver.”' },
-  kurk: { vond: 'Een oude kurkeik! We staan hier uit de wind en het bos is dichtbij. Maar de beek is ver.', zeg: '“We staan hier uit de wind en het bos is dichtbij. Maar de beek is ver.”' },
-};
 function toonMars() {
   klaarzetten('dagmars'); kop(); margeBij(); $('volg').textContent = 'Verkenners volgen'; tijd.stap(...stapNaam()); beeld.K.dafst = 48; volgen(R.wie[11]);
-  if (!R.ontdekt.length) { const uit = () => stem('Een verkenner', 'Tik op het land. Dan gaan we daar kijken. We zoeken drie plekken.'); brief({ boven: 'Een verkenner', titel: 'Wijs jij ons de weg?', zinnen: ['We zoeken een plek voor ons kamp: met water, gras voor de geiten en een grote oude boom.', 'Tik op het land. Dan gaan we daar kijken. Er zijn drie goede plekken. Als we ze alle drie gevonden hebben, mag jij kiezen.', 'Doe je niets, dan zoeken we zelf.'], knoppen: [knop('Goed', sluitBrief, 'groot')], weg: uit }); } bewaar(true);
+  if (!R.ontdekt.length) { const uit = () => stem('Een verkenner', 'Tik op het land. Dan gaan we daar kijken. We zoeken drie plekken.'); brief({ boven: 'Een verkenner', titel: 'Wijs jij ons de weg?', zinnen: ['We zoeken een plek voor ons kamp: met water, gras voor de geiten en een grote oude boom.', 'Tik op het land. Dan gaan we daar kijken. Er zijn drie goede plekken, ver uit elkaar. Als we ze alle drie gevonden hebben, mag jij kiezen.', 'Doe je niets, dan zoeken we zelf.'], knoppen: [knop('Goed', sluitBrief, 'groot')], weg: uit }); } bewaar(true);
 }
-function plekGevonden(b) { tijd.tel(b.id + ' gevonden', Math.round(tijd.T.stappen.at(-1)?.s || 0)); geluid.toon(); stem('Een verkenner', `${PLEK[b.id].vond} ${['', 'Nu nog twee plekken.', 'Nu nog één plek.', 'We hebben ze alle drie gevonden.'][R.ontdekt.length]}`); volgen(R.wie[11]); }
+function plekGevonden(b) { tijd.tel(b.id + ' gevonden', Math.round(tijd.T.stappen.at(-1)?.s || 0)); geluid.toon(); stem('Een verkenner', `${AARD[b.id].vond} ${['', 'Nu nog twee plekken.', 'Nu nog één plek.', 'We hebben ze alle drie gevonden.'][R.ontdekt.length]}`); volgen(R.wie[11]); }
+const klein = t => t[0].toLowerCase() + t.slice(1);
 function plekkeuze() { klaarzetten('kiezen'); kop(); const r = el('div', '', 'keuzes'); for (const b of BOMEN) r.append(knop(b.naam, () => toonPlek(b.id))); beeld.naar(KIJK.keuze[0], KIJK.keuze[1], innerWidth < innerHeight ? KIJK.keuze[2] : KIJK.keuze[3], KIJK.keuze[4]); brief({ boven: 'Een bewoner', titel: 'Waar maken we ons kamp?', zinnen: ['We hebben drie goede plekken gevonden. Elke plek heeft een oude boom. Daar slapen we onder.', 'Tik op een plek om ze te bekijken.'], extra: r }); bewaar(true); }
 function toonPlek(id) {
   const b = BOMEN.find(q => q.id === id), f = Q.plekFeiten(R, id); beeld.naar(b.x, b.z, 38); tijd.tel(id);
-  brief({ boven: b.naam, titel: PLEK[id].zeg, zinnen: [`Zo ver is het lopen: water ${f.water} m, hout ${f.hout} m, strand ${f.strand} m.`], knoppen: [knop('Andere plek', plekkeuze), knop('Hier komt het kamp', () => { Q.kiesKamp(R, id); geluid.toon([330, 440]); sluitBrief(); naarPlannen(); }, 'groot')] });
+  brief({ boven: 'Een verkenner', titel: b.naam, zinnen: [`Goed: ${klein(AARD[id].goed)}`, `Minder goed: ${klein(AARD[id].slecht)}`, `Zo ver is het lopen: water ${f.water} m, balken ${f.hout} m, strand ${f.strand} m.`], knoppen: [knop('Andere plek', plekkeuze), knop('Hier komt het kamp', () => { Q.kiesKamp(R, id); geluid.toon([330, 440]); sluitBrief(); naarPlannen(); }, 'groot')] });
 }
 
 // ---- plannen ----

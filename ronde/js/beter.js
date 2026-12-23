@@ -19,7 +19,7 @@ export const BETER = {
 };
 for (const [k, S] of Object.entries(BETER)) Object.assign(S, { max: { haard: 2, vast: 4 }[k] || 1, gebaar: 'direct', uitleg: S.nut });
 export const HETBETER = { trap: 'de stenen trap', dieper: 'de diepere kuil', vast: 'de stenen op het zeil', mest: 'de mest op het veld', net: 'de touwen over het hooi', muisvrij: 'de stenen tegen muizen', hoger: 'de hogere muur', stal: 'de geitenstal', droogdak: 'het dak op het droogrek', haard: 'de haard', luifel: 'het houtafdak' };
-export const WERKBETER = { trap: 6, dieper: 6, vast: 4, mest: 4, net: 4, muisvrij: 6, hoger: 2.6, stal: 5, droogdak: 5, haard: 4.5, luifel: 4.5 };
+export const WERKBETER = { trap: 6, dieper: 6, vast: 4, mest: 4, net: 4, muisvrij: 5, hoger: 2.6, stal: 4.5, droogdak: 5, haard: 4, luifel: 4.5 };
 
 const TINT = { hout: .43, twijg: .54, riet: .74, steen: .64 };
 // De losse delen, in de assen van het bouwwerk zelf. p.kant kiest de vrije zijde (hut) of hoek (weide).

@@ -1,7 +1,7 @@
 // De grijze maquette: tekent wat jaar.js zegt en weet zelf niets van de regels.
 import * as THREE from 'three';
 import { HULP } from './speuren.js';
-import { X0, Z0, NX, NZ, STAP, rasterHoogte as H, hoogte, helling, beekX, kust, PLANTEN, BOMEN, BUREN, DAGMARS, RUINE, STRAND, BRONNEN, KASTANJES, klem, zacht, toeval } from './land.js';
+import { X0, Z0, NX, NZ, STAP, rasterHoogte as H, hoogte, helling, beekX, kust, PLANTEN, BOMEN, BUREN, DAGMARS, RUINE, STRAND, BRONPLEK, KASTANJES, klem, zacht, toeval } from './land.js';
 import { weggehaald, beekPeil, kuilPeil, voorraadplek, regent, natWerk, aanDeKuil, STORM } from './jaar.js';
 import { SOORTEN, isLijn, maat, wereld, erin, langs, KUIL } from './kamp.js';
 import { VINDEN } from './vinden.js';
@@ -109,7 +109,7 @@ export function maakBeeld(canvas, licht) {
     vast.count = n; af(vast);
   }
   const ruine = []; { const r = toeval(5); const { x, z } = RUINE, y = hoogte(x, z) - .3; for (let l = 0; l < 13; l++) for (let i = 0; i < 14; i++) { const a = i / 14 * 6.283, top = 5 + 6 * Math.max(0, Math.cos(a - 3.6)) + r() * 1.4; if (l > top || (i === 3 && l < 4)) continue; ruine.push([x + Math.cos(a) * 3.2, y + .35 + l * .66, z + Math.sin(a) * 3.2, -a, .9, .65, 1.42, .6 + r() * .12]); } for (let i = 0; i < 26; i++) { const a = r() * 6.28, d = 4 + r() * 5, px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d; ruine.push([px, hoogte(px, pz) + .15, pz, r() * 6, .5 + r() * .7, .4 + r() * .3, .5 + r() * .4, .58 + r() * .12, r() * .5]); } for (let i = 0; i < 9; i++) for (let l = 0; l < 3 - (i > 4 ? 1 : 0) - (i > 7 ? 1 : 0); l++) { const px = x + 5 + i * 1.25, pz = z - 6 + i * .3; ruine.push([px, hoogte(px, pz) + .2 + l * .5, pz, -.25, 1.2, .5, .8, .6 + r() * .1]); }
-    for (let i = 0; i < 34; i++) { const b = BRONNEN[0], a = r() * 6.28, d = 1.5 + r() * 5, px = b.x + Math.cos(a) * d, pz = b.z - 2 + Math.sin(a) * d * .7, m = .5 + r(); ruine.push([px, hoogte(px, pz) + .1, pz, r() * 6, m, m * .7, m * .9, .62 + r() * .12, r() * .6]); } }
+    for (const [bx, bz] of Object.values(BRONPLEK).map(l => l.steen)) for (let i = 0; i < 26; i++) { const b = { x: bx, z: bz }, a = r() * 6.28, d = 1.5 + r() * 5, px = b.x + Math.cos(a) * d, pz = b.z - 2 + Math.sin(a) * d * .7, m = .5 + r(); ruine.push([px, hoogte(px, pz) + .1, pz, r() * 6, m, m * .7, m * .9, .62 + r() * .12, r() * .6]); } }
 
   function gewasBij(R) { // de halmen: hoogte en grijswaarde verschillen per gewas
     let n = 0; const oogst = R.plannen.find(q => q.soort === 'oogst'), u = R.sz + R.t, S = { gierst: [.35, .95, 1.25, .5], gerst: [3.6, .3, .62, .66], tarwe: [3.6, .3, .7, .42] }; for (const p of R.plannen) { const G = S[p.gewas]; if (!G || p.soort === 'oogst' || p.klaar == null || p.vernield) continue; const h = klem((u - G[0]) * G[1], 0, G[2]) * (p.gewas === 'tarwe' && R.boom === 'den' ? .55 : 1);
