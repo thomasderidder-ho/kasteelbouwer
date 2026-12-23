@@ -7,6 +7,7 @@ const STIJL = `.wijs{position:fixed;left:0;top:0;width:44px;height:44px;margin:-
 @keyframes wijs{50%{transform:scale(.72)}}@media (prefers-reduced-motion:reduce){.wijs i{animation:none}}
 #wijszin{position:fixed;left:50%;top:max(14px,env(safe-area-inset-top));transform:translateX(-50%);z-index:6;display:flex;gap:12px;align-items:center;max-width:calc(100vw - 150px);padding:8px 8px 8px 16px;background:#fffdf6;color:#2f2a22;border-radius:8px;box-shadow:0 2px 10px rgba(40,34,24,.28);font-size:16px;line-height:1.3}
 #wijszin[hidden]{display:none}#wijszin b{font-variant-numeric:tabular-nums}#wijszin button{flex:none;min-height:40px;padding:0 12px;border:1px solid #b9b09c;border-radius:6px;background:none;color:inherit;font:inherit;cursor:pointer}
+@media (max-width:1240px){#wijszin{top:calc(66px + env(safe-area-inset-top))}}
 @media (max-width:600px){#wijszin{top:auto;bottom:96px;width:calc(100vw - 32px);max-width:none;box-sizing:border-box;justify-content:space-between}}`;
 
 export function maakWijs({ beeld, stop }) {
