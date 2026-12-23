@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="nl"><head><meta charset="utf-8"><title>Werk kiezen, ronde 2</title>
+<meta name="claude:search" content="Speelbare interface-proef voor een trage settler-game op een middeleeuws eiland in 3D: werk kiezen op bordjes in de wereld, met min en plus voor het aantal mensen, en een inklapbare werklijst. Twee situaties: een kamp met acht werkers en een groot dorp met achtenveertig werkers en vijf buurten. Ook: taakverdeling, UI-mockup, HUD.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600&display=swap">
+<style>html,body{height:100%;margin:0;overflow:hidden;background:#2b2c25}iframe{position:fixed;inset:0;width:100%;height:100%;border:0}nav{position:fixed;left:50%;top:10px;transform:translateX(-50%);display:flex;gap:2px;padding:3px;background:#26241fd9;border-radius:8px}button{font:500 16px/1 "Barlow Semi Condensed","Arial Narrow",sans-serif;color:#fff;background:none;border:0;border-radius:6px;min-height:40px;padding:0 14px;cursor:pointer;white-space:nowrap}[aria-pressed=true]{background:#f6f4ee;color:#26241f}button:focus-visible{outline:3px solid #fff;outline-offset:1px}@media(max-width:760px){nav{left:auto;right:8px;top:8px;transform:none}button{padding:0 10px;font-size:15px}}@media(max-height:480px){nav{top:4px}button{min-height:36px}}</style>
+</head><body>
+<iframe id="wereld" title="De wereld" allow="fullscreen"></iframe>
+<nav aria-label="Kies een situatie"><button data-d="kamp">Kamp, jaar 1</button><button data-d="dorp">Groot dorp</button></nav>
+<script>{ const f = document.getElementById('wereld'), K = [...document.querySelectorAll('nav button')]; let nu = null;
+  const toon = d => { if (d === nu) return; nu = d; f.src = d === 'dorp' ? './werk-dorp.html' : './werk-kamp.html'; K.forEach(b => b.setAttribute('aria-pressed', b.dataset.d === d)); };
+  const lees = () => toon(location.hash === '#dorp' ? 'dorp' : 'kamp'); K.forEach(b => b.addEventListener('click', () => { toon(b.dataset.d); location.hash = b.dataset.d; })); addEventListener('hashchange', lees); lees(); }</script>
+</body></html>

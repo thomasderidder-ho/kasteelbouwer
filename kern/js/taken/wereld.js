@@ -41,7 +41,7 @@ export function maakWereld(M) {
 
   /* ---------- van wereld naar scherm ---------- */
   const v = new THREE.Vector3(), scherm = (x, y, z) => { v.set(x, y, z).project(K.cam); return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight, voor: v.z < 1, ver: K.cam.position.distanceTo(v.set(x, y, z)) }; };
-  const W = { G, stuur, nu, waar: i => { const s = G.A[i].op(nu()); return [s.x, s.z]; }, kop: i => { const [x, z] = W.waar(i), f = G.A[i].f; return scherm(x, g(x, z) + f.lengte + .3, z); }, lijf: i => { const [x, z] = W.waar(i); return scherm(x, g(x, z) + .9, z); }, bord: k => { const [x, z, h] = PLEK[k].bord; return scherm(x, g(x, z) + h, z); },
+  const W = { G, stuur, nu, waar: i => { const s = G.A[i].op(nu()); return [s.x, s.z]; }, kop: i => { const [x, z] = W.waar(i), f = G.A[i].f; return scherm(x, g(x, z) + f.lengte + .3, z); }, lijf: i => { const [x, z] = W.waar(i); return scherm(x, g(x, z) + .9, z); }, punt: (x, z, h) => scherm(x, g(x, z) + h, z), bord: k => { const [x, z, h] = PLEK[k].bord; return scherm(x, g(x, z) + h, z); },
     /* wie staat er onder de vinger? */
     raak: (x, y, max = 34) => { let b = null; for (const m of MENSEN) { const p = W.lijf(m.id), d = Math.hypot(p.x - x, p.y - y); if (p.voor && d < max && (!b || d < b.d)) b = { id: m.id, d }; } return b?.id ?? null; },
     /* het beeld schuift op zodat het kamp vrij blijft van wat onderaan of links staat */
