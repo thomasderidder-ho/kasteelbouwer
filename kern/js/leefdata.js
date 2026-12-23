@@ -1,8 +1,9 @@
 /* Bodem, vocht en gebruik van het eiland: vooraf uitgerekend (hulp/plant-bak.mjs) of, met ?groei in het adres, ter plekke. */
 import { HALF, RIVIER, KLOOF, DORP, langs, mix, klem } from './land.js';
 import { kleurGrond } from './zaaien.js';
-/* waar water is: afstand tot de oever en hoogte van het water. De ronde over water vervangt enkel deze functie */
-export const water = (x, z) => { let b = [1e9, 0]; for (const L of [RIVIER, KLOOF]) { const q = langs(L, x, z), d = Math.max(0, q.d - q.v[1]); if (d < b[0]) b = [d, q.v[0]]; } return b; };
+import { BRONNEN } from './kuilen.js';
+/* waar water is: afstand tot de oever en hoogte van het water. De beek in de kloof valt een deel van het jaar droog en telt dus als water dat 5 m verder ligt; een bron loopt het hele jaar en houdt enkel haar omgeving nat */
+export const water = (x, z) => { let b = [1e9, 0]; for (const L of [RIVIER, KLOOF]) { const q = langs(L, x, z), d = Math.max(0, q.d - q.v[1]) + (L === KLOOF ? 5 * Math.min(1, Math.max(0, q.d - q.v[1]) / 3) : 0); if (d < b[0]) b = [d, q.v[0]]; } for (const [a, c] of BRONNEN) { const d = Math.max(0, Math.hypot(x - a, z - c) - 1.5) * 1.6; if (d < b[0]) b = [d, null]; } return b; };
 /* wie het land gebruikt: geiten en houthalers vertrekken vanuit het dorp en langs de paden */
 export const mens = land => ({ vanaf: DORP.as, ver: 150, nabij: 20, pad: land.padAf, kracht: .85 });
 const M = 106, P = 4;   // de twee velden die de grond en het gras nodig hebben, op een raster van 4 m
