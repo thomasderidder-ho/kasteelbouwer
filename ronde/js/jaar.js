@@ -458,7 +458,7 @@ export function uitpakken(o) {
   const R = nieuw(o.zaad); for (const k of VELD) if (o[k] !== undefined) R[k] = o[k]; if (R.boom && zetPlek(R.boom, R.zaad)) herzienVinden(); R.tocht = o.tocht; R.zicht.fill(0); let k = 0, v = 0; for (const n of o.zicht) { R.zicht.fill(v, k, k + n); k += n; v ^= 1; } R.zichtV++;
   for (let i = 0; i < o.slijt.length; i += 2) R.net.slijt[o.slijt[i]] = o.slijt[i + 1]; [R.wie, R.kinderen, R.geiten, R.honden].forEach((l, i) => l.forEach((w, j) => { if (o.waar[i][j]) [w.x, w.z] = o.waar[i][j]; })); [R.ezel.x, R.ezel.z] = o.ezel;
   for (const q of o.plannen) { const p = { ...q, onderweg: {}, wacht: new Set() }; R.plannen.push(p); if (SOORTEN[p.soort].op && p.soort !== 'herstel' && p.op == null) p.op = o.plannen.find(k => k.soort === SOORTEN[p.soort].op)?.id; }
-  for (const p of R.plannen) { p.delen = delenVan(p, R); p.werf = werfpunt(p, R); p.gezet = [...p.gezet].map(c => c === '1'); } // pas als alles er is: een verbetering volgt het bouwwerk waar ze bij hoort
+  for (const p of [...R.plannen].sort((a, b) => (a.soort === 'herstel') - (b.soort === 'herstel'))) { p.delen = delenVan(p, R); p.werf = werfpunt(p, R); p.gezet = [...p.gezet].map(c => c === '1'); } // pas als alles er is: een verbetering volgt het bouwwerk waar ze bij hoort
   if (!o.haal) oudHout(R); vergeet(R.net); if (R.boom) { verdeel(R); if (R.fase === 'plannen' && open(R).some(p => p.ploeg == null)) ploegen(R); } return R;
 }
 

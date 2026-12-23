@@ -180,7 +180,7 @@ export const ZWAAR = 1.35; // alles samen zwaarder of lichter. Bij 1,35 krijgt w
 export const ZETTIJD = p => ZWAAR * (p.soort !== 'oogst' && p.gewas ? GEWASSEN[p.gewas].werk * WERK.veld : WERK[p.soort] || WERK.rest);
 export const bedden = p => p.klaar != null && !p.vernield ? SOORTEN[p.soort].bedden || 0 : 0;
 export function werfpunt(p, R) { // waar het materiaal komt te liggen: aan de kant van het vuur
-  if (SOORTEN[p.soort].gebaar === 'direct') { const d = p.delen[0]; return [d.x + 1.3, d.z + 1.3]; }
+  if (SOORTEN[p.soort].gebaar === 'direct') { const d = p.delen[0] || p.vorm; return [d.x + 1.3, d.z + 1.3]; }
   const [x, z] = midden(p); if (isLijn(p)) return p.vorm.punten[0].slice();
   const [a, b] = maat(p); let best = null;
   for (const [lx, lz] of [[0, b / 2 + 1.5], [0, -b / 2 - 1.5], [a / 2 + 1.5, 0], [-a / 2 - 1.5, 0]]) { const [wx, wz] = wereld(p.vorm, lx, lz), d = Math.hypot(wx - R.vuur.x, wz - R.vuur.z) + (hoogte(wx, wz) < .5 ? 99 : 0) + Math.abs(hoogte(wx, wz) - hoogte(x, z)) * 2; if (!best || d < best[0]) best = [d, wx, wz]; }
