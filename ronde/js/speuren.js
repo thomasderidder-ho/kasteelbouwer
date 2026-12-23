@@ -15,12 +15,12 @@ const KLEIN = [
 const NOOT = { schelpen: 'schelpen', blad: 'wilde groenten', honing: 'honing', vijgen: 'vijgen', bramen: 'bramen', kastanjes: 'kastanjes', aardbeiboom: 'boomaardbeien', mirte: 'bessen', asperges: 'asperges' };
 // Eén klein karwei per seizoen: vijf dingen oprapen. De winst is klein.
 export const HULP = [
-  { wat: 'takken', vraag: 'We rapen takken voor de bouwers. Help je mee?', klaar: 'Klaar! De bouwers hebben nu meer hout.', hout: 8 },
-  { wat: 'schelpen', vraag: 'Onze mand is omgevallen. Help je de schelpen oprapen?', klaar: 'Alles zit weer in de mand. Vanavond eten we schelpen.', eten: 'schelpen' },
-  { wat: 'vijgen', vraag: 'Er zijn vijgen gevallen. Help je ze oprapen?', klaar: 'De mand is vol. Dat is extra eten.', eten: 'vijgen' },
-  { wat: 'kastanjes', vraag: 'Hier liggen kastanjes. Help je ze oprapen?', klaar: 'De mand is vol. Dat is extra eten.', eten: 'kastanjes' },
-  { wat: 'takken', vraag: 'We zoeken droge takken voor het vuur. Help je mee?', klaar: 'Klaar! Nu hebben we meer brandhout.', vuur: .12 },
-  { wat: 'asperges', vraag: 'Hier groeien asperges. Help je ze plukken?', klaar: 'De mand is vol. Dat is extra eten.', eten: 'asperges' },
+  { wat: 'takken', knop: 'Help ons takken rapen', doe: 'Tik op de takken op de grond.', vraag: 'De bouwers hebben takken nodig. Tik ze aan, dan rapen wij ze op.', klaar: 'Klaar! De bouwers hebben nu meer hout.', hout: 8 },
+  { wat: 'schelpen', knop: 'Help ons schelpen oprapen', doe: 'Tik op de schelpen op de grond.', vraag: 'Onze mand is omgevallen. Tik de schelpen aan, dan rapen wij ze op.', klaar: 'Alles zit weer in de mand. Vanavond eten we schelpen.', eten: 'schelpen' },
+  { wat: 'vijgen', knop: 'Help ons vijgen oprapen', doe: 'Tik op de vijgen op de grond.', vraag: 'Er zijn vijgen gevallen. Tik ze aan, dan rapen wij ze op.', klaar: 'De mand is vol. Dat is extra eten.', eten: 'vijgen' },
+  { wat: 'kastanjes', knop: 'Help ons kastanjes oprapen', doe: 'Tik op de kastanjes op de grond.', vraag: 'Hier liggen kastanjes. Tik ze aan, dan rapen wij ze op.', klaar: 'De mand is vol. Dat is extra eten.', eten: 'kastanjes' },
+  { wat: 'takken', knop: 'Help ons droge takken zoeken', doe: 'Tik op de takken op de grond.', vraag: 'We hebben droge takken nodig voor het vuur. Tik ze aan, dan rapen wij ze op.', klaar: 'Klaar! Nu hebben we meer brandhout.', vuur: .12 },
+  { wat: 'asperges', knop: 'Help ons asperges plukken', doe: 'Tik op de asperges.', vraag: 'Hier groeien wilde asperges. Tik ze aan, dan plukken wij ze.', klaar: 'De mand is vol. Dat is extra eten.', eten: 'asperges' },
 ];
 
 const nieuwGroepje = i => ({ fase: 'thuis', doel: null, punt: null, s: 0, wacht: i ? 14 : 4 });
