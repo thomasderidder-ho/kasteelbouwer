@@ -32,7 +32,7 @@ export function zorg(R) {
     ['Een visser', `Er is eten van het schip, genoeg voor drie seizoenen. Water moeten we elke dag in ${beek()} halen.`],
     ['Een herder', R.eten < 3 ? 'Er is al veel eten op. Zet je iemand aan het vissen?' : 'Er is nu veel eten te vinden. Laten we een voorraad aanleggen.'],
     ['Een zoeker', `Het is heet en het regent niet. Er staat elke dag minder water in ${beek()}.`],
-    ['Een bouwer', R.plannen.some(p => p.soort === 'afdak' && p.vernield) ? 'De storm heeft zeilen losgerukt. Hang ze weer op, of bouw een hut. In de winter regent het veel.' : 'De zeilen hebben de storm doorstaan. In de winter regent het veel. Een hut is dan droger.'],
+    ['Een bouwer', R.plannen.some(p => p.soort === 'afdak' && p.vernield) ? 'De storm heeft zeilen losgerukt. Hang ze weer op, of bouw een hut. In de winter regent het veel.' : R.plannen.every(p => p.soort !== 'afdak') ? 'In de winter regent het veel. We hebben slaapplaatsen nodig: een zeil of een hut.' : 'De zeilen hebben de storm doorstaan. In de winter regent het veel. Een hut is dan droger.'],
     ['Een herder', droog(R) >= 10 ? 'Het regent veel, maar we slapen droog.' : slaapplaats(R) < 12 ? `Het regent veel. ${12 - slaapplaats(R)} mensen hebben nog geen slaapplaats.` : 'Het regent veel. Onder een los zeil worden we nat. Zet een zeil vast met stenen, of bouw een hut.'],
     ['De oudste', 'Op het einde van dit seizoen komt het schip terug. Dan moeten we kiezen: hier blijven of verhuizen.'],
   ][R.nu];
@@ -48,7 +48,7 @@ export function waarschuwing(R) {
   if (R.eten < 1) l.push(['eten1', 'Een visser', 'Ons eten is bijna op! Laat volgend seizoen meer mensen eten zoeken.', 1]); else if (R.eten < 2) l.push(['eten2', 'Een visser', 'We hebben eten voor minder dan twee seizoenen.', 0]);
   if (R.sz === 2 && !R.stormGeweest) { if (heeft(R, 'kuil') && b.id === 'beek') l.push(['kuil', 'Een zoeker', `De waterkuil is leeg. We halen weer water in ${beek()}.`, 1]); else if (heeft(R, 'kuil') && kuilPeil(R) < .4) l.push(['kuilhalf', 'Een zoeker', 'Er staat nog maar weinig water in de kuil.', 0]); if (beekPeil(R) < .3) l.push(['beek', 'Een zoeker', `${beek() === 'de bron' ? 'De bron' : 'De beek'} is bijna droog.`, 0]); }
   if (R.sz === 4 && heeft(R, 'kuil') && kuilPeil(R) > .75) l.push(['kuilvol', 'Een zoeker', 'De waterkuil loopt vol. Het water komt uit de grond.', 0]);
-  if (R.hout <= 0) l.push(['hout', 'Een bouwer', 'We hebben geen brandhout meer. Nu moet er elke dag iemand hout zoeken.', 1]); else if (R.t > .6 && R.hout < brandt(R, R.sz) + brandt(R, R.sz + 1) && R.sz > 1) l.push(['hout1', 'Een bouwer', 'Er is niet genoeg brandhout voor het volgende seizoen.', 0]);
+  if (R.hout <= 0) l.push(['hout', 'Een bouwer', 'We hebben geen brandhout meer. Nu zoekt er elke dag iemand hout.', 1]); else if (R.t > .6 && R.hout < brandt(R, R.sz) + brandt(R, R.sz + 1) && R.sz > 1) l.push(['hout1', 'Een bouwer', 'Er is niet genoeg brandhout voor het volgende seizoen.', 0]);
   if (R.t > .3 && open(R).some(p => p.belofte === R.nu && p.delen.some((d, i) => d.mat === 'balk' && !p.gezet[i])) && !ligt(R, 'balk') && !R.haal.balk) l.push(['balk', 'Een bouwer', 'We kunnen niet verder bouwen. Er zijn geen balken.', 1]);
   const n = l.filter(q => !R.gezegd['s' + R.nu + q[0]]).sort((a, c) => c[3] - a[3])[0]; return n ? { id: 's' + R.nu + n[0], wie: n[1], zin: n[2], dringend: !!n[3] } : null;
 }

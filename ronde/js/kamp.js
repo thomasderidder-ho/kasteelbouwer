@@ -107,7 +107,7 @@ const HOUTSOORT = { hut: 'balk', palen: 'balk', kring: 'balk' };
 export function delenVan(p, R) { const D = delenRuw(p, R); for (const d of D) if (d.mat === 'hout') d.mat = HOUTSOORT[p.soort] || 'knot'; return D; }
 export const stukkeZeilen = R => R.plannen.filter(q => q.soort === 'afdak' && q.vernield); // na de storm: de palen staan er nog, het doek ligt in de buurt
 function delenRuw(p, R) {
-  if (p.soort === 'herstel') return p.klaar != null ? [] : stukkeZeilen(R).flatMap(q => q.delen.filter(d => d.mat === 'zeil' || d.laag === 1).map(d => ({ ...d }))).sort((a, b) => a.laag - b.laag);
+  if (p.soort === 'herstel') return p.klaar != null ? [] : stukkeZeilen(R).flatMap(q => q.delen.filter(d => d.mat === 'zeil' || d.laag === 1).map(d => ({ ...d, mat: d.laag === 1 ? null : d.mat }))).sort((a, b) => a.laag - b.laag);
   if (SOORTEN[p.soort].op) return beterDelen(p, R);
   const v = p.vorm, S = SOORTEN[p.soort], r = toeval(p.id * 7919 + 13), D = [], wr = q => (r() - .5) * q;
   // zet een deel in de eigen assen van het plan; y vanaf de grond ter plaatse of vanaf een vaste hoogte

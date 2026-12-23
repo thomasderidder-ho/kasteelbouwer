@@ -1,12 +1,13 @@
 // Rondsnuisteren: de kinderen trekken er in twee groepjes op uit. Groep 0 (drie kinderen en een hond) zoekt de kleine details,
 // en gaat waar de speler hen heen stuurt. Groep 1 (twee kinderen) zoekt ook, en vraagt één keer per seizoen hulp bij iets kleins.
 // Alles is extra: wie niet meedoet, verliest niets.
-import { hoogte, STRAND, klem, inBeek } from './land.js';
+import { hoogte, klem, inBeek } from './land.js';
 import { loop } from './wegen.js';
 import { erin, isLijn } from './kamp.js';
 import { VERZAMEL } from './eten.js';
 import { schat, nieuweSchat, legSchat } from './schatten.js';
 import { bij, regent, schuilplek } from './jaar.js';
+import { speel, spelUit, staOp } from './samen.js';
 
 export const GROEPEN = [[0, 1, 2], [3, 4]], KINDVER = 95; // zo ver van het kamp mogen de kinderen (m)
 const KLEIN = [ // wat ze zien maar niet meenemen
@@ -44,9 +45,9 @@ function groepje(R, g, i, dt, buiten) {
   if (g.doel && (R.gevonden[g.doel] != null || !R.actief.has(g.doel))) naarHuis(g, 2.5);
   const nat = buiten && regent(R) > .4; if (nat && g.fase === 'heen' && !g.punt) naarHuis(g, 2); // regen: eerst schuilen, behalve als jij hen ergens heen stuurde
   if (g.schat && (g.fase === 'thuis' && Math.hypot(kids[0].x - R.vuur.x, kids[0].z - R.vuur.z) < 13 || R.fase === 'avond')) { legSchat(R, g.schat); g.schat = null; R.nieuws.push({ soort: 'schat' }); } // op de plank bij het vuur
-  if (g.fase === 'thuis') {
-    if (nat) { kids.forEach(k => { const n = R.kinderen.indexOf(k), q = schuilplek(R, n); k.doel = null; k.bij = false; k.stil = loop(R.net, k, q.x, q.z, dt, false, 1.3); if (k.stil) k.hoek = q.hoek; }); if (hond) { hond.snuffel = false; volg(R, hond, kids[0], dt); } g.wacht = Math.max(g.wacht, 1.5 + i); return; }
-    kids.forEach(k => { k.doel = null; k.bij = false; speel(R, k, dt); }); if (hond) { hond.snuffel = false; volg(R, hond, kids[0], dt); } if (!buiten || (g.wacht -= dt) > 0) return;
+  if (g.fase !== 'thuis' || nat) spelUit(R, i); if (!nat) for (const k of kids) k.schuil = false; if (g.fase !== 'thuis') { let op = false; for (const k of kids) if (staOp(k, dt)) op = true; if (op) return; } if (g.fase === 'thuis') {
+    if (nat) { kids.forEach(k => { const n = R.kinderen.indexOf(k), q = schuilplek(R, n); k.doel = null; k.bij = false; if (!k.zit || !k.schuil) { if (staOp(k, dt)) return; k.stil = loop(R.net, k, q.x, q.z, dt, false, 1.3); } if (k.stil) { k.hoek = q.hoek; k.zit = k.schuil = true; k.houding = n % 3 ? 0 : 6; } }); if (hond) { hond.snuffel = false; volg(R, hond, kids[0], dt); } g.wacht = Math.max(g.wacht, 1.5 + i); return; }
+    kids.forEach(k => { k.doel = null; k.bij = false; }); speel(R, kids, i === 0 && !R.zoek && R.fase !== 'dagmars' && !R.honden[1].baas ? R.honden[1] : null, i, dt); if (!buiten || (g.wacht -= dt) > 0) return;
     if (i === 1 && R.hulp && !R.hulp.klaar) { g.fase = 'hulp'; return; } let l = vrij(R, R.speur[1 - i]); if (l.length > 1) l = l.filter(id => id !== g.vorig); if (!l.length || R.t > .93) { g.wacht = 6; return; } g.doel = g.vorig = l[Math.floor(R.r() * l.length)]; g.fase = 'heen'; g.s = 0;
   }
   if (g.fase === 'hulp') { const H = R.hulp; if (!H || H.klaar) return naarHuis(g, 8); kids.forEach((k, n) => { k.stil = loop(R.net, k, H.x + (n ? 1.6 : -1.6), H.z + 2.2, dt, false, 1.05); k.bij = k.stil; if (k.stil) k.hoek = Math.atan2(H.x - k.x, H.z - k.z); }); H.wacht = kids[0].stil; if (H.wacht && (H.s = (H.s || 0) + echt) > 50) H.klaar = 'zelf'; return; }
@@ -63,7 +64,6 @@ function groepje(R, g, i, dt, buiten) {
   if (g.s > 10) { g.klein = 0; naarHuis(g, 4); }
 }
 function volg(R, h, k, dt) { h.stil = Math.hypot(h.x - k.x, h.z - k.z) < 3 || loop(R.net, h, k.x + 1.2, k.z + .8, dt, false, 1.1); }
-function speel(R, k, dt) { const C = R.boom ? R.vuur : STRAND; if (!k.speel || (k.speel.s -= dt) < 0) { const a = R.r() * 6.28, d = 2 + R.r() * 9; k.speel = { x: C.x + Math.cos(a) * d, z: C.z - (R.boom ? 0 : 4) + Math.sin(a) * d * (R.boom ? 1 : .4), s: 3 + R.r() * 5 }; } k.stil = loop(R.net, k, k.speel.x, k.speel.z, dt, false, .9); }
 
 // ---- het kleine karwei ----
 function hulpStap(R) {
