@@ -33,7 +33,7 @@ export const BLIKVANGER = { zaai: ['vlam', 'vuur', 'varen'], regen: ['arbousier'
 export const BLOEI_RIJK = {
   taxus: { zaai: .8, regen: .3 },
   arbousier: { zaai: .3, regen: .5 }, boomheide: { bloei: .95, groei: .12 }, brem: { bloei: .2, groei: 1 }, cytisus: { bloei: .12, groei: .55 }, cistus: { groei: .24, oogst: .04 }, cistusr: { groei: .5, oogst: .06 },
-  lavendel: { groei: .3, oogst: .08 }, immortelle: { groei: .06, oogst: .85, droog: .22 }, genista: { groei: .35, oogst: .15 }, sneeuwbal: { regen: .12, bloei: .3 }, wolfsmelk: { bloei: .75, groei: .4 },
+  lavendel: { bloei: .15, groei: .6, oogst: .1 }, immortelle: { groei: .06, oogst: .85, droog: .22 }, genista: { groei: .35, oogst: .15 }, sneeuwbal: { regen: .12, bloei: .3 }, wolfsmelk: { bloei: .75, groei: .4 },
   mirte: { oogst: .2 }, braam: { oogst: .22 }, affodil: { bloei: .75, groei: .3 }, nieskruid: { regen: .25, bloei: .8, groei: .3 }, vingerhoed: { groei: .2, oogst: .9 }, zeeajuin: { droog: 1 }, rus: {}, polgras: {}, filaria: {}, toorts: { groei: .15, oogst: .8, droog: .1 }, distel: { groei: .1, oogst: .75 },
   pkussen: { groei: .12 }, pkussenb: { groei: .12 }, kussen: {}, jeneverbes: {} };
 /* eigen kleurverloop, boven op de klasse: in de herfst grijs en groen in plaats van geel, zodat roest en rood van enkele soorten eruit springen */
@@ -89,9 +89,9 @@ export function verrijk({ HEESTER, KRUID, BLOEI, KLASSE }) { if (!KRUIDRIJK) ret
     affodil1: S(.55, .5, { v: [.12, .22, .6, .8], b: [.18, .32, 9, 9], l: OPEN, g: [.5, .78, 2, 2] }),   // enkel waar te veel geiten lopen, dus als aanwijzing te lezen
     nieskruid1: S(1.1, 0, { v: [.36, .48, .9, 1.1], b: [.15, .3, 9, 9], h: [7, 15, 95, 120], l: [-1, -1, .7, 1.05], g: [-1, -1, .9, 1.5] }),
     zeeajuin1: S(.09, 1, { v: [-1, 0, .36, .5], b: [-1, .05, .7, 1.1], h: [-9, 0, 30, 45], l: OPEN, g: [-1, 0, 2, 2] }),
-    vingerhoed1: S(.45, 0, { v: [.32, .44, .85, 1], b: [.12, .25, 9, 9], h: [38, 54, 112, 128], l: [.25, .5, 2, 2], k: ZUUR, g: [-1, -1, 1, 1.6] }),
+    vingerhoed1: S(1.8, 0, { v: [.32, .44, .85, 1], b: [.12, .25, 9, 9], h: [38, 54, 112, 128], l: [.25, .5, 2, 2], k: ZUUR, g: [-1, -1, 1, 1.6] }),
     toorts1: S(.6, .3, { v: [.08, .2, .52, .68], b: [.08, .2, 9, 9], h: [-9, 0, 90, 115], l: OPEN, g: [.2, .4, 2, 2] }), distel1: S(.6, .6, { v: [.04, .14, .46, .62], b: [.1, .22, 9, 9], h: [-9, 0, 70, 95], l: OPEN, g: [.36, .6, 2, 2] }),   // op omgewoelde of begraasde grond; geiten laten ze staan
-    rus1: S(3, .5, { v: [.7, .84, 3, 3], h: [-1, 0, 70, 100], l: [.3, .55, 2, 2], g: [-1, -1, 1, 1.8] }),
+    rus1: S(7, .5, { v: [.7, .84, 3, 3], h: [-1, 0, 70, 100], l: [.3, .55, 2, 2], g: [-1, -1, 1, 1.8] }),
     polgras1: S(1, .5, { v: [.2, .32, .74, .92], b: [.14, .3, 9, 9], h: [-9, 0, 72, 95], l: [.3, .55, 2, 2], g: [-1, -1, .4, .75] }) });
   KRUID.cistus2.w = .8; KRUID.lavendel1.w = 1.3; KRUID.immortelle1.w = 1.1; KRUID.pkussen.w = .8; Object.assign(BLOEI, BLOEI_RIJK); Object.assign(KLASSE, KLASSE_K); }
 
@@ -115,7 +115,7 @@ export const TAPIJT = {
 
 /* ---------- 4. gras: hoogte in meter bij het begin van elk seizoen ---------- */
 export const HOOG = { hooi: { zaai: .12, regen: .12, bloei: .24, groei: .8, oogst: .07, droog: .08 }, ruig: { zaai: .5, regen: .32, bloei: .42, groei: .75, oogst: .95, droog: .78 } };
-export const MAAI = [.55, .95], TOP = 1.02;   // wanneer in de Grastijd het maaien loopt, en hoe hoog het gras dan staat
+export const MAAI = [.35, .95], TOP = 1.02;   // wanneer in de Grastijd het maaien loopt, en hoe hoog het gras dan staat
 const GRASKL = { zaai: ['#8a8650', '#a8986a'], regen: ['#8b8058', '#a5946c'], bloei: ['#74864a', '#98985a'], groei: ['#7c9a4c', '#b0a56c'], oogst: ['#a89a58', '#c6ac6c'], droog: ['#b89c5e', '#cdb074'] };   // halm en aar
 /* hooiland blijft tot het maaien vrij van geiten; ruig gras staat op randen, oevers en bosranden waar weinig gegraasd wordt */
 export const UK = { tWei: { value: null }, tTap: { value: null }, uHooi: { value: new THREE.Vector4(.1, .4, 0, 0) }, uWild: { value: new THREE.Vector2(1, 0) }, uLeg: { value: new THREE.Vector3() }, uPlan: { value: new THREE.Vector4(2.2, 46, 1, .12) }, uGrA: { value: new THREE.Color() }, uGrB: { value: new THREE.Color() }, uBl0: { value: Array.from({ length: 4 }, () => new THREE.Vector4()) }, uBl1: { value: Array.from({ length: 4 }, () => new THREE.Vector4()) }, uBm0: { value: Array.from({ length: 4 }, () => new THREE.Color()) }, uBm1: { value: Array.from({ length: 4 }, () => new THREE.Color()) } };
