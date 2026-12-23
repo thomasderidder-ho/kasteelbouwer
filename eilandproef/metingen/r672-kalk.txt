@@ -1,3 +1,0 @@
-kalk 672 jong leefbaar 30/30 ruim 30 ha 23.7 bron 5.2 ms 302.0 mis {} {"kalksteen+gewelf+kalkwit+terras":30,"1:raapsteen+plat":25,"1:kleisteen+plat":5}
-kalk 672 rijp leefbaar 30/30 ruim 30 ha 23.1 bron 4.6 ms 414.8 mis {} {"kalksteen+gewelf+kalkwit+terras":30,"1:raapsteen+plat":27,"1:kleisteen+plat":3}
-kalk 672 oud leefbaar 28/30 ruim 28 ha 21.3 bron 2.9 ms 1062.5 mis {"zaai":2} {"kalksteen+gewelf+kalkwit+terras":28,"1:kleisteen+plat":14,"1:raapsteen+plat":14}

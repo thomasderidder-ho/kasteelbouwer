@@ -1,3 +1,0 @@
-kalk 840 jong leefbaar 10/10 ruim 10 ha 35.8 bron 8.7 ms 605.2 mis {} {"kalksteen+gewelf+kalkwit+terras":10,"1:raapsteen+plat":9,"1:kleisteen+plat":1}
-kalk 840 rijp leefbaar 10/10 ruim 10 ha 35.0 bron 8.3 ms 681.3 mis {} {"kalksteen+gewelf+kalkwit+terras":10,"1:raapsteen+plat":9,"1:kleisteen+plat":1}
-kalk 840 oud leefbaar 10/10 ruim 10 ha 32.7 bron 4.4 ms 1428.6 mis {} {"kalksteen+gewelf+kalkwit+terras":10,"1:raapsteen+plat":8,"1:kleisteen+plat":2}

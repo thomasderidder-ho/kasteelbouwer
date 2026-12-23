@@ -1,3 +1,0 @@
-vulkaan 840 jong leefbaar 7/10 ruim 7 ha 35.5 bron 23.0 ms 528.8 mis {"zaai":3} {"tufblok+kleigewelf+naakt+terras":4,"1:tufblok+kleigewelf":4,"raapsteen+plat+naakt+rij":1,"1:raapsteen+plat":1,"raapsteen+riet+naakt+vrij":2,"1:raapsteen+riet":2}
-vulkaan 840 rijp leefbaar 9/10 ruim 9 ha 34.4 bron 17.8 ms 610.3 mis {"zaai":1} {"tufblok+kleigewelf+naakt+terras":2,"1:tufblok+kleigewelf":2,"kleisteen+pannen+naakt+rij":2,"1:kleisteen+plat":1,"kleisteen+kleigewelf+naakt+terras":5,"1:kleisteen+kleigewelf":5,"1:kleisteen+riet":1}
-vulkaan 840 oud leefbaar 10/10 ruim 10 ha 31.2 bron 4.4 ms 1514.5 mis {} {"kleisteen+pannen+naakt+rij":8,"1:kleisteen+riet":4,"1:kleisteen+kleigewelf":6,"kleisteen+kleigewelf+naakt+terras":2}

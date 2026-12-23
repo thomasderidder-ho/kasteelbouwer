@@ -1,3 +1,0 @@
-leisteen 840 jong leefbaar 10/10 ruim 10 ha 35.3 bron 9.1 ms 641.8 mis {} {"kleisteen+leien+naakt+rij":10,"1:kleisteen+leiplaten":10}
-leisteen 840 rijp leefbaar 9/10 ruim 9 ha 33.3 bron 8.7 ms 797.5 mis {"weide":1} {"kleisteen+leien+naakt+rij":9,"1:kleisteen+leiplaten":9}
-leisteen 840 oud leefbaar 9/10 ruim 9 ha 28.0 bron 2.8 ms 1663.4 mis {"kamp":1} {"kleisteen+leien+naakt+rij":9,"1:kleisteen+leiplaten":9}

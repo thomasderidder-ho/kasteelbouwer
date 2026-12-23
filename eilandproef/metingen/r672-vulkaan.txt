@@ -1,3 +1,0 @@
-vulkaan 672 jong leefbaar 12/30 ruim 12 ha 23.1 bron 10.4 ms 281.4 mis {"zaai":18,"weide":1} {"tufblok+kleigewelf+naakt+terras":10,"1:tufblok+kleigewelf":10,"raapsteen+plat+naakt+rij":2,"1:raapsteen+plat":2}
-vulkaan 672 rijp leefbaar 21/30 ruim 21 ha 22.3 bron 10.7 ms 455.8 mis {"zaai":9} {"kleisteen+kleigewelf+naakt+terras":8,"1:kleisteen+kleigewelf":8,"tufblok+kleigewelf+naakt+terras":4,"1:tufblok+kleigewelf":4,"kleisteen+pannen+naakt+rij":4,"1:kleisteen+plat":9,"kleisteen+plat+naakt+terras":5}
-vulkaan 672 oud leefbaar 30/30 ruim 30 ha 19.9 bron 1.4 ms 1003.8 mis {} {"kleisteen+pannen+naakt+rij":16,"1:kleisteen+kleigewelf":30,"kleisteen+kleigewelf+naakt+terras":11,"kleisteen+kleigewelf+naakt+rij":3}
