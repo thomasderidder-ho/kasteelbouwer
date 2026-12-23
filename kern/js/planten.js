@@ -111,9 +111,9 @@ function groei(land, dorp, S, dicht, voor) { if (CORSICA) muren(land); const ix 
   // Corsica: per meter grond ook het bladtapijt onder kastanjes (groen) en het puin (blauw)
   const Q = new Uint8Array(N * N * 4), M = puin(land), dr = land.leef && drukkaart(land); for (let k = 0; k < N * N; k++) { Q[k * 4] = K[k]; Q[k * 4 + 2] = M[k] * 255; Q[k * 4 + 3] = dr ? dr(k % N, k / N | 0) : 0; } for (const p of P) { const naam = S[p.s].naam; if (!/kast|ahorn/.test(naam)) continue; const r = S[p.s].r * p.sx * 1.55, e = Math.ceil(r); for (let j = -e; j <= e; j++) for (let i = -e; i <= e; i++) { const X = Math.round(p.x + i + HALF), Z = Math.round(p.z + j + HALF); if (X >= 0 && Z >= 0 && X < N && Z < N) { const k = (Z * N + X) * 4 + 1; Q[k] = Math.max(Q[k], 255 * klem(1.3 * (1 - Math.hypot(i, j) / r))); } } } return { P, K: Q, klaar }; }
 
-export function maakPlanten({ ren, land, dorp, S: Q, voor }) {
+export function maakPlanten({ ren, land, dorp, S: Q, voor, ruim }) {
   if (BLADRIJK && Q.schil < 10) Object.assign(Q, { dicht: 10.5, schil: 9.5 });   // zuinig: vroeger was een struik tussen 6 en 13 keer zijn straal kaal; nu volgt op het echte blad meteen het verre beeld, waar het blad in staat
-  FIJN = CORSICA && !PROEF ? Q.blad : 1; VELM = Q.dicht < 15 ? 192 : 256; const S = vormen(), t0 = performance.now(), { P, K, klaar } = groei(land, dorp, S, Q.dichtePlanten !== false, voor); const NP = P.length;
+  FIJN = CORSICA && !PROEF ? Q.blad : 1; VELM = Q.dicht < 15 ? 192 : 256; const S = vormen(), t0 = performance.now(), { P, K, klaar } = groei(land, dorp, S, Q.dichtePlanten !== false, voor); ruim?.(P); const NP = P.length;
   // tegels: één tekenopdracht per groot vak
   const V = 4, vakVan = p => Math.min(V - 1, Math.floor((p.x + HALF) / (2 * HALF) * V)) + V * Math.min(V - 1, Math.floor((p.z + HALF) / (2 * HALF) * V)), TG = 20, teg = new Map(); P.forEach((p, i) => { p.R = S[p.s].R * Math.max(p.sx, p.sy); const t = Math.floor((p.x + HALF) / TG) + 100 * Math.floor((p.z + HALF) / TG); if (!teg.has(t)) teg.set(t, { k: [], x: (Math.floor((p.x + HALF) / TG) + .5) * TG - HALF, z: (Math.floor((p.z + HALF) / TG) + .5) * TG - HALF, y: 0, R: 0 }); const g = teg.get(t); g.k.push(i); g.y += p.y; g.R = Math.max(g.R, p.R); }); for (const g of teg.values()) g.y /= g.k.length;
   /* atlas: elke vorm vanuit twee hoogtes, kleur en normaal */
