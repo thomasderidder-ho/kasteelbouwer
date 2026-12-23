@@ -72,7 +72,7 @@ export function kiesKamp(R, id) {
   for (let a = 0; a < 6.28; a += .26) { const x = b.x + Math.sin(a) * 5.4, z = b.z + Math.cos(a) * 5.4, q = Math.abs(hoogte(x, z) - hoogte(b.x, b.z)) + Math.hypot(x - STRAND.x, z - STRAND.z) * .01 + buren(R).reduce((s, n) => s + Math.max(0, 7.5 - ver(n, x, z)) * .3, 0); if (!best || q < best[0]) best = [q, x, z]; }
   R.vuur = { x: best[1], z: best[2] }; onthul(R, b.x, b.z, 44);
   for (const q of [BRONNEN[1], BRONNEN[2], STRAND]) for (const [x, z] of route(R.net, b.x, b.z, q.x, q.z)) onthul(R, x, z, 13); onthul(R, BRONNEN[1].x, BRONNEN[1].z, 18);
-  for (const v of VONDSTEN.slice(0, LAND)) R.plek[v.id] = v.plek(R, R.r); R.oogst = groeiplaatsen(R); R.fase = 'plannen'; verdeel(R);
+  for (const v of VONDSTEN.slice(0, LAND)) R.plek[v.id] = v.plek(R, R.r); R.oogst = groeiplaatsen(R); R.fase = 'plannen'; R.eters = 0; verdeel(R);
 }
 
 // ---- regen: vaste buien per seizoen, zodat je ze ziet komen en gaan ----
@@ -236,8 +236,7 @@ export function verder(R) { // van avond naar het volgende planmoment, of naar d
   for (let i = 0; i < R.net.slijt.length; i++) R.net.slijt[i] *= .85; vergeet(R.net); for (const p of R.plannen) p.later = false;
   R.eters = klem(R.eters, 0, 6); if (!verzamelNu(R).includes(R.wijze)) R.wijze = 'vissen'; { const h = R.plannen.find(p => p.soort === 'hooi' && p.klaar == null), deel = h ? h.gezet.filter(Boolean).length / h.gezet.length : 0; if (h && deel >= .5) { h.klaar = R.nu; R.hooi = +deel.toFixed(2); } else if (h) R.plannen.splice(R.plannen.indexOf(h), 1); } // na de Oogsttijd is het gras dor: wat er ligt, telt
   if (R.sz === 2) oogstPlan(R); if (R.sz === 3) for (const p of R.plannen) if (['moes', 'oogst'].includes(p.soort)) p.vernield = true; wees(R); R.plannen = R.plannen.filter(p => !(SOORTEN[p.soort].op && p.klaar == null && !p.vernield && R.nu > (SOORTEN[p.soort].tot ?? 9) && (p.begonnen == null || p.soort === 'mest'))); // te laat om er nog aan te beginnen
-  if (R.haal.balk && ligt(R, 'balk') >= 13 * Math.max(1, 4 - R.plannen.filter(p => p.soort === 'hut' && p.klaar != null).length)) R.haal.balk = 0; if (R.haal.brand && R.hout >= 2) R.haal.brand = 0; // er ligt genoeg: die mensen zijn weer vrij
-  for (const k in R.haal) while (R.haal[k] && handen(R).posten.reduce((s, p) => s + p.n, 0) > 9) R.haal[k]--; verdeel(R); ploegen(R, true); // is er meer vast werk, dan komen er houthakkers terug
+  R.eters = 0; for (const k in R.haal) R.haal[k] = 0; verdeel(R); for (const p of open(R)) p.ploeg = p.soort === 'oogst' ? null : 0; ploegen(R); // elk seizoen verdeelt de speler het werk opnieuw; enkel water, geiten, natte kleren, het vuur en de oogst gaan vanzelf door
 }
 function oogstPlan(R) { // wat in de Grastijd gezaaid is, is rijp: de bewoners halen het zelf binnen, voor al de rest
   const m = af(R, 'moes'); if (!m) return; const p = maakPlan(R, 'oogst', { ...m.vorm }, m.gewas); R.volgnr++; p.winst = GEWASSEN[m.gewas].op * Math.min(1, m.vorm.b * m.vorm.d / 42) * (armeGrond(R) ? GEWASSEN[m.gewas].arm : 1) * (heeft(R, 'mest') ? 1.35 : 1) / p.delen.length; R.plannen.unshift(p);
@@ -265,7 +264,7 @@ const rust = (R, w, dt) => {
   w.zit = false; if (regent(R) > .4 && R.boom) { const i = R.wie.indexOf(w), a = i * .5236 + .2, d = 2.1 + (i % 2) * .5, x = R.vuur.x + Math.cos(a) * d, z = R.vuur.z + Math.sin(a) * d; w.rust = null; w.stil = loop(R.net, w, x, z, dt, false, 1.1); if (w.stil) { w.zit = true; w.hoek = Math.atan2(R.vuur.x - w.x, R.vuur.z - w.z); } return; } // bij regen kruipt iedereen die niets te doen heeft rond het vuur
   if (!w.rust || (w.rust.s -= dt) < 0) { const zit = R.r() < .7, a = zit ? R.wie.indexOf(w) * .5236 + .2 : R.r() * 6.28, d = zit ? 2.2 + R.r() * .5 : 3 + R.r() * 2; w.rust = { x: R.vuur.x + Math.cos(a) * d, z: R.vuur.z + Math.sin(a) * d, s: 30 + R.r() * 40, zit }; if (R.bron?.id === 'kuil' && R.r() < .16 && !R.wie.some(q => q.rust?.put)) w.rust = { x: R.bron.x, z: R.bron.z, s: 16, put: true }; } w.stil = loop(R.net, w, w.rust.x, w.rust.z, dt, false, .5); if (w.stil && !w.rust.put) { w.hoek = Math.atan2(R.vuur.x - w.x, R.vuur.z - w.z); w.zit = !!w.rust.zit; } }; // wie even niets te doen heeft, zit of staat rond het vuur
 // wie op het strand wacht, zit in een kring van drie of vier bij elkaar; in elke kring staat er één recht
-const KRING = [[-6.5, 4.5, 4], [0, 6, 3], [6.5, 4.5, 5]];
+const KRING = [[-6.5, .2, 4], [0, 1.2, 3], [6.5, .2, 5]];
 function wacht(R, w, i, dt) {
   w.doet = null; w.last = null; w.zit = false; if (R.fase === 'aankomst' && R.st <= i * .45) { w.stil = true; return; }
   let k = 0, n = i; while (n >= KRING[k][2]) n -= KRING[k++][2]; const c = landing(KRING[k][0], KRING[k][1]), a = (n + .3 * Math.sin(i * 5)) / KRING[k][2] * 6.283 + k, d = 1.15 + .2 * Math.sin(i * 3);
