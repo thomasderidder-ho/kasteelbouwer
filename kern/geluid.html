@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="nl"><head><meta charset="utf-8"><title>Geluid van jaar 1</title>
-<meta name="claude:search" content="Luisterpagina voor het geluid van een nederzettingsspel. Vier taferelen met beeld (aankomst op het strand, avond in het kamp, zomerstorm, winter) spelen hun geluid af. Lagen zoals wind, zee, regen en muziek kunnen apart uit, en met schuiven maak je zelf een weer en een uur. Een soundscape-mixer.">
+<meta name="claude:search" content="Luisterpagina voor het geluid van een nederzettingsspel. Per geluid staan twee of drie varianten naast elkaar om te kiezen. Vier taferelen met beeld (aankomst op het strand, avond in het kamp, zomerstorm, winter) spelen hun geluid af. Lagen zoals wind, zee, regen en muziek kunnen apart uit, en met schuiven maak je zelf een weer en een uur. Een soundscape-mixer.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700&display=swap">
 <style>
@@ -25,26 +25,38 @@ main{padding:20px max(4vw,16px) 48px;max-width:1240px;margin:auto}
 h2{font-size:21px;line-height:1.2;margin:34px 0 10px}p{max-width:42em;margin:0 0 12px;color:var(--stil)}
 .duo{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:0 48px}
 label{display:grid;grid-template-columns:6.5em 1fr 5em;gap:12px;align-items:center;min-height:44px}label input{width:100%;accent-color:var(--doek);height:32px}output{text-align:right;color:var(--stil)}
+#keus,#keus2,#keus3{display:grid;gap:2px}.k{display:grid;grid-template-columns:minmax(12em,1fr) auto;gap:6px 24px;align-items:center;padding:12px 0;border-top:1px solid #4b5138}
+.k h3{margin:0;font-size:19px;line-height:1.25}.k p{margin:0;font-size:16px;line-height:1.35}.k .rij{display:flex;flex-wrap:wrap;gap:8px}
+.v{display:flex;gap:2px}.v button:first-child{border-radius:4px 0 0 4px;min-width:64px}.v button:last-child{border-radius:0 4px 4px 0;width:86px;padding:8px 4px}.v button:only-child{border-radius:4px;width:auto;padding:8px 16px}.v .speelt{background:#6b5a2b}
+.taf{background:none;text-decoration:underline;text-underline-offset:3px;padding:4px 0;min-height:32px;color:var(--doek)}.taf:hover{background:none;color:#f7e6b8}
+#stand{position:sticky;bottom:0;background:#25281cf2;padding:10px 0;margin:0;max-width:none;color:var(--ink);z-index:2}
 summary{cursor:pointer;min-height:44px;padding:10px 0;font-weight:700}a{color:var(--doek)}li{margin-bottom:6px;color:var(--stil)}
-@media(max-width:560px){#taf{grid-template-columns:1fr 1fr}#toneel{aspect-ratio:auto;height:56vh}}
+@media(max-width:1000px){.k{grid-template-columns:1fr}}@media(max-width:560px){#taf{grid-template-columns:1fr 1fr}#toneel{aspect-ratio:auto;height:56vh}}
 @media(prefers-reduced-motion:reduce){#toneel img{transition:none}}
 </style></head><body>
 <section id="toneel"><img id="b-aankomst" class="aan" src="geluid/beeld/aankomst.jpg" alt="Zee-inham tussen rotsen"><img id="b-avond" src="geluid/beeld/avond.jpg" alt="Kamp met zeilen en een vuur in avondlicht"><img id="b-storm" src="geluid/beeld/storm.jpg" alt="Regen en wind over het kamp en de geitenwei"><img id="b-winter" src="geluid/beeld/winter.jpg" alt="Het kamp onder de sneeuw">
 <div id="op"><h1>Geluid van jaar 1</h1><div><p id="zin" style="color:var(--ink)" aria-live="polite"></p><div id="rij"><button id="start">Luister</button><input id="tijd" type="range" min="0" max="1" step=".001" value="0" aria-label="Plaats in het tafereel"></div></div></div></section>
 <main>
 <div id="taf"></div>
-<div class="duo"><section><h2>Lagen aan of uit</h2><div class="knoppen" id="lagen"></div><h2>Seizoen</h2><div class="knoppen" id="seiz"></div></section>
+<h2>Kies per geluid</h2><p>A, B en C komen van Magnific; Vorige is mijn eerste versie. Je keuze klinkt meteen in de taferelen hierboven en wordt bewaard. Is niets goed, kies dan Geen.</p>
+<div id="keus"></div>
+<h2>Muziek vanuit Corsica</h2><p>De huidige muziek blijft. Deze drie stukken kunnen erbij komen; meer dan één kiezen mag. Een gekozen stuk speelt ook in de taferelen.</p><div id="keusm"></div>
+<h2>Ook vervangen</h2><p>Deze maakte ik eerst op dezelfde manier als de bijl. Kies enkel als je een voorkeur hebt; anders blijft wat nu in het tafereel speelt.</p><div id="keus2"></div>
+<h2>Deze waren al goed</h2><p>Zolang je niets kiest, blijft Vorige. Hier hoor je of Magnific ook voor deze beter is.</p><div id="keus3"></div>
+<p id="stand" role="status"></p>
+<details><summary>Zelf een weer maken en lagen uitzetten</summary><div class="duo"><section><h2>Lagen aan of uit</h2><div class="knoppen" id="lagen"></div><h2>Seizoen</h2><div class="knoppen" id="seiz"></div></section>
 <section><h2>Zelf een weer maken</h2><p id="uitleg">Verschuif iets en het tafereel stopt; jij bepaalt dan het weer en het uur.</p>
 <label for="s-uur">Uur<input id="s-uur" type="range" min="0" max="23.75" step=".25"><output id="o-uur"></output></label>
 <label for="s-wind">Wind<input id="s-wind" type="range" min="0" max="1" step=".01"><output id="o-wind"></output></label>
 <label for="s-regen">Regen<input id="s-regen" type="range" min="0" max="1" step=".01"><output id="o-regen"></output></label>
 <label for="s-ver">Afstand<input id="s-ver" type="range" min="4" max="260" step="1"><output id="o-ver"></output></label>
 <label for="s-vol">Volume<input id="s-vol" type="range" min="0" max="1.5" step=".01" value="1"><output id="o-vol"></output></label></section></div>
-<h2>Losse geluiden</h2><p>In het spel klinken deze op het ogenblik dat je de handeling ziet.</p><div class="knoppen" id="los"></div>
+</details>
 <details><summary>Waar de opnames vandaan komen</summary><ul id="bron"></ul></details>
 </main>
 <script type="module">
-import { maakGeluid, LAGEN } from './js/geluid.js';
+import { maakGeluid, LAGEN, KEUZE } from './js/geluid.js';
+import { VAR } from './js/geluidkeuze.js';
 import { OPNAMES } from './js/geluidbron.js';
 const $ = i => document.getElementById(i), G = maakGeluid({ map: './geluid/' }), klem = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), glad = (a, b, x) => { const t = klem((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 const zet = (el, v) => { if (el.textContent !== v) el.textContent = v; };
@@ -70,9 +82,7 @@ const uurtekst = u => String(Math.floor(u)).padStart(2, '0') + ':' + String(Math
 const SEIZ = { zaai: 'Zaaitijd', regen: 'Wintertijd', bloei: 'Bloeitijd', groei: 'Grastijd', oogst: 'Oogsttijd', droog: 'Droge tijd' };
 $('taf').innerHTML = Object.entries(TAF).map(([n, q]) => `<button data-t="${n}">${q.titel}</button>`).join(''); $('seiz').innerHTML = Object.entries(SEIZ).map(([n, q]) => `<button data-z="${n}">${q}</button>`).join('');
 $('lagen').innerHTML = LAGEN.filter(n => n !== 'beek').map(n => `<button data-l="${n}" aria-pressed="true">${n[0].toUpperCase() + n.slice(1)}</button>`).join('');
-const LOS = [['bijl', 'Bijl'], ['klief', 'Hout klieven'], ['hout', 'Hout neerleggen'], ['paal', 'Paal inslaan'], ['twijg', 'Twijg vlechten'], ['riet', 'Riet snijden'], ['spade', 'Spade'], ['stenen', 'Stenen'], ['kraak', 'Boom kraakt'], ['val', 'Boom valt'], ['zeillos', 'Zeil schiet los'], ['riem', 'Roeien'], ['kiel', 'Kiel op kiezel'], ['golf', 'Golf breekt'], ['geit', 'Geit'], ['meeuw', 'Meeuw'], ['bel', 'Bel'], ['dicht', 'Donder dichtbij'], ['ver', 'Donder ver weg']];
-$('los').innerHTML = LOS.map(([n, q]) => `<button data-k="${n}">${q}</button>`).join('');
-for (const o of OPNAMES) { const li = document.createElement('li'), a = document.createElement('a'); a.href = o.url; a.textContent = o.wat; li.append(a, ` door ${o.maker}, ${o.licentie}`); $('bron').append(li); }
+for (const o of OPNAMES) { const li = document.createElement('li'), a = document.createElement('a'); a.href = o.url; a.textContent = o.wat; li.append(a, o.maker ? ` door ${o.maker}, ${o.licentie}` : ` ${o.licentie}`); $('bron').append(li); }
 const oorOp = () => G.oor(-T.ver * .35, T.ver * .45, T.ver * .85, 1, 0);
 function kies(naam, t = 0) { const q = TAF[naam]; if (naam !== T.naam || !T.klaar) { for (const n of ['vuur', 'wei', 'zeil', 'tent', 'zee']) G.bron(n, q.bronnen[n] ?? null); } Object.assign(T, { naam, t, vrij: false, i: 0, klaar: true }); T.ver = 8; G.zet({ ...q.wat }); q.doe.sort((a, b) => a[0] - b[0]); while (T.i < q.doe.length && q.doe[T.i][0] < t) T.i++; if (!t && q.cue) G.gebeurtenis(q.cue, { sterkte: 1 }); for (const n in TAF) $('b-' + n).classList.toggle('aan', n === naam); oorOp(); beeld(); }
 function pas() { const q = TAF[T.naam], w = q.wind(T.t); G.zet({ uur: q.uur(T.t), wind: klem(w), regen: q.regen?.(T.t) ?? 0 }); if (q.bronnen.wei) G.bron('wei', { onrust: klem(w * 1.2 - .3) }); if (q.bronnen.vuur) G.bron('vuur', { v: 1 - glad(.1, .8, G.S.regen) }); }
@@ -88,6 +98,29 @@ $('lagen').onclick = e => { const n = e.target.dataset.l; if (!n) return; const 
 for (const n of ['uur', 'wind', 'regen']) $('s-' + n).oninput = async e => { T.vrij = true; G.zet({ [n]: +e.target.value }); if (n !== 'uur') { G.bron('vuur', TAF[T.naam].bronnen.vuur ? { v: 1 - glad(.1, .8, G.S.regen) } : null); G.bron('wei', TAF[T.naam].bronnen.wei ? { onrust: klem(G.S.wind * 1.2 - .3) } : null); } beeld(); };
 $('s-ver').oninput = e => { T.ver = +e.target.value; oorOp(); beeld(); }; $('s-vol').oninput = e => { G.volume(+e.target.value); beeld(); };
 $('seiz').onclick = e => { const n = e.target.dataset.z; if (!n) return; T.vrij = true; G.zet({ seizoen: n, sneeuw: n === 'regen' ? 1 : 0 }); beeld(); };
-$('los').onclick = async e => { const n = e.target.dataset.k; if (!n) return; if (!G.speelt) { T.vrij = true; await speel(); await G.geladen; } const o = { x: 4 - T.ver * .35, y: 0, z: 0 }; if (n === 'golf') G.golf({ ...o, v: .7 }); else if (n === 'dicht') G.donder(500, { meteen: true }); else if (n === 'ver') G.donder(3500, { meteen: true }); else G.klank(n, o); };
+/* ---------- kiezen ---------- */
+const RIJ = { donder: ['Donder dichtbij', 'De klop is weg.', 'storm', 19], hardregen: ['Harde regen', '', 'storm', 27], regen: ['Zachte regen', '', 'storm', 14.5], golf: ['Golf die breekt op kiezel', 'De zwiep is weg.', 'aankomst', 2], bijl: ['Bijl', 'Lichte arbeid: brandhout hakken.', 'avond', 2], winter: ['Wind in de winter', 'Klinkt in het tafereel veel zachter dan hier.', 'winter', 1], wind: ['Wind in de bomen', 'In het spel nooit luider dan de helft van vroeger.', 'storm', 5],
+  klief: ['Hout klieven', '', 'winter', 15], hout: ['Hout neerleggen', '', 'avond', 19.5], paal: ['Paal inslaan', ''], stenen: ['Stenen stapelen', '', 'aankomst', 47], spade: ['Spade', ''], riet: ['Riet snijden', ''], twijg: ['Twijgen vlechten', ''], boomval: ['Boom kraakt en valt', '', 'storm', 36], zeil: ['Zeil klappert', '', 'storm', 9], riem: ['Roeien', '', 'aankomst', 0], plons: ['Door het water stappen', '', 'aankomst', 26.5], beek: ['Beek', ''], ezel: ['Ezel', ''],
+  geiten: ['Geiten', '', 'storm', 42.5], donderver: ['Donder ver weg', '', 'storm', 44.5], meeuw: ['Meeuw', '', 'aankomst', 1], kiel: ['Kiel op kiezel', '', 'aankomst', 22], zee: ['Zee, doorlopend', '', 'aankomst', 1], vuur: ['Kampvuur', '', 'avond', 45], cicade: ['Cicaden overdag', '', 'avond', 1], krekel: ['Krekels in de nacht', '', 'avond', 50], uil: ['Dwergooruil', '', 'avond', 62], merel: ['Merel', ''], bel: ['Bel in de wei', '', 'avond', 45],
+  muziek: ['', ''] }, GOED = ['geiten', 'donderver', 'meeuw', 'kiel', 'zee', 'vuur', 'cicade', 'krekel', 'uil', 'merel', 'bel'], EERST = ['donder', 'hardregen', 'regen', 'golf', 'bijl', 'winter', 'wind'], WAT = { oud: 'Huidige muziek', a: 'Snaar alleen', b: 'Hoornfluit en snaar', c: 'Strijker en neuriënde mannen' };
+/* bij deze is de vorige versie een opname van Wikimedia, dus een eigen bestand */
+const HEEL = ['zee', 'vuur', 'cicade', 'geiten', 'merel', 'meeuw', 'donderver'], gekozen = {}, proef = new Audio(); let proefId = '', db = null; proef.onended = () => { proefId = ''; toon(); };
+const knop = (tekst, d, klas) => { const b = document.createElement('button'); b.textContent = tekst; Object.assign(b.dataset, d); if (klas) b.className = klas; return b; };
+function rij(n) { const [titel, uitleg, taf, t] = RIJ[n], d = document.createElement('div'); d.className = 'k'; const links = document.createElement('div'), h = document.createElement('h3'); h.textContent = titel; links.append(h); if (uitleg) { const p = document.createElement('p'); p.textContent = uitleg; links.append(p); } if (taf) links.append(knop('Hoor het in ' + TAF[taf].titel.toLowerCase(), { naar: taf, tijd: t }, 'taf')); const rechts = document.createElement('div'); rechts.className = 'rij';
+  for (const v of n === 'ezel' ? VAR[n] : ['oud', ...VAR[n]]) { const s = document.createElement('div'); s.className = 'v'; const a = knop('▶ ' + (n === 'muziek' ? WAT[v] : v === 'oud' ? 'Vorige' : v.toUpperCase()), { proef: n + '-' + v }); a.setAttribute('aria-label', (titel || 'Muziek') + ' ' + v.toUpperCase() + ' beluisteren'); const k = knop('Kies', { kies: n, v }); k.setAttribute('aria-label', (titel || WAT[v]) + ': kies ' + v.toUpperCase()); s.append(a); if (n !== 'muziek' || v !== 'oud') s.append(k); rechts.append(s); } if (n !== 'muziek') rechts.append(knop('Geen', { kies: n, v: 'geen' })); d.append(links, rechts); if (n === 'muziek') links.remove(); return d; }
+$('keus').append(...EERST.map(rij)); $('keus2').append(...Object.keys(RIJ).filter(n => !EERST.includes(n) && !GOED.includes(n) && n !== 'muziek').map(rij)); $('keus3').append(...GOED.map(rij)); $('keusm').append(rij('muziek'));
+const isKeus = (n, v) => n === 'muziek' ? (gekozen.muziek ?? []).includes(v) : gekozen[n] === v;
+function toon() { document.querySelectorAll('[data-proef]').forEach(b => { const aan = b.dataset.proef === proefId; b.classList.toggle('speelt', aan); b.textContent = (aan ? '■ ' : '▶ ') + b.textContent.slice(2); }); document.querySelectorAll('[data-kies]').forEach(b => { const { kies: n, v } = b.dataset, ja = isKeus(n, v); b.setAttribute('aria-pressed', ja); if (v !== 'geen') b.textContent = ja ? 'Gekozen' : n !== 'muziek' && !gekozen[n] && KEUZE[n] === v ? 'Nu' : 'Kies'; });
+  const m = EERST.filter(n => gekozen[n]).length; $('stand').textContent = `${m} van de ${EERST.length} belangrijkste gekozen. ` + bewaard; }
+let bewaard = 'Keuzes worden nog niet bewaard.';
+const pasToe = n => { const v = n === 'muziek' ? gekozen.muziek?.at(-1) ?? 'oud' : gekozen[n] ?? KEUZE[n]; return G.kies(n, v); };
+const rijen = {}; function bewaar(n) { if (!db) return; const v = gekozen[n] ?? null; rijen[n] = (rijen[n] ?? Promise.resolve()).then(() => db.doc('keuzes/' + n).set({ v })).then(() => { bewaard = 'Bewaard.'; toon(); }, () => { bewaard = 'Bewaren lukte niet; probeer nog eens of zeg je keuze in de chat.'; toon(); }); }
+const raak = new Set(); document.querySelector('main').addEventListener('click', async e => { const b = e.target.closest('button'), d = b?.dataset; if (!d) return;
+  if (d.proef) { if (proefId === d.proef) { proef.pause(); proefId = ''; return toon(); } if (G.speelt) { await G.stop(); beeld(); } proefId = d.proef; proef.src = './geluid/' + (proefId.endsWith('-oud') && HEEL.includes(proefId.slice(0, -4)) ? proefId.slice(0, -4) : 'var/' + proefId) + '.mp3'; proef.volume = .6; toon(); try { await proef.play(); } catch (f) { if (f.name !== 'AbortError') { proefId = ''; toon(); } } }
+  else if (d.kies) { const n = d.kies; raak.add(n); if (n === 'muziek') { const L = gekozen.muziek ?? []; gekozen.muziek = L.includes(d.v) ? L.filter(x => x !== d.v) : [...L, d.v]; } else gekozen[n] = gekozen[n] === d.v ? undefined : d.v; pasToe(n); toon(); bewaar(n); }
+  else if (d.naar) { stilProef(); await speel(); await G.geladen; kies(d.naar, +d.tijd || .01); scrollTo({ top: 0, behavior: 'smooth' }); } });
+const stilProef = () => { proef.pause(); proefId = ''; toon(); };
+$('toneel').addEventListener('click', stilProef); $('taf').addEventListener('click', stilProef); toon();
+(async () => { try { db = await window.claude?.use?.('db') ?? null; if (!db) return; const q = await db.collection('keuzes').get(); for (const s of q.docs) { const n = s.id, v = s.data().v; if (RIJ[n] && !raak.has(n) && v) { gekozen[n] = v; pasToe(n); } } bewaard = 'Keuzes worden vanzelf bewaard.'; for (const n of raak) bewaar(n); } catch { db = null; } toon(); })();
 G.S.wind = .24; kies('aankomst'); pas(); beeld(); window.__proef = { G, T, TAF };
 </script></body></html>
