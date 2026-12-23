@@ -5,6 +5,7 @@ Speelbare proef van het eerste jaar, van de landing tot de raad. Alles is bewust
 - `js/jaar.js`: regels van het jaar (seizoenen, handen, eten, water, storm, raad). Zonder beeld of scherm, dus te draaien in node.
 - `js/eten.js`: gewassen en wat er per seizoen te verzamelen is, met de groeiplaatsen.
 - `js/kamp.js`: wat je kan bouwen en uit welke delen het bestaat. `js/vinden.js` en `js/vondsten.js`: wat verkenners en spelers ontdekken.
+- `js/beter.js`: verbeteringen aan bouwwerken die er al staan. `js/aard.js`: wat elke kampplek goed en minder goed doet.
 - `js/taken.js` en `beeld/`: de taakkaarten, met per taak een strook van acht momenten uit het kampmodel. `js/feed.js`: de ene plek voor keuzes, waarschuwingen en nieuws. `js/speuren.js`: kinderen en honden op stap.
 - `js/woorden.js`: wat bewoners zeggen (zorg, verslag, waarschuwing, tips).
 - `js/tijd.js`: meet de speeltijd per stap en bewaart die.
@@ -12,7 +13,7 @@ Speelbare proef van het eerste jaar, van de landing tot de raad. Alles is bewust
 
 ## Verloop
 
-Aankomst, eerste verkenning (twee verkenners, hoogstens een dagmars ver: `DAGMARS` in `land.js`), kiezen uit drie vaste plekken, zes seizoenen plannen en kijken, raad. In de storm valt altijd de boom waar de geitenweide langs loopt: `valboom` en `val` in `jaar.js`. De oude boom blijft staan.
+Aankomst, eerste verkenning (twee verkenners, hoogstens een dagmars ver: `DAGMARS` in `land.js`), kiezen uit drie vaste plekken (dal, strand, kaap), zes seizoenen plannen en kijken, raad. In de storm valt altijd de boom waar de geitenweide langs loopt: `valboom` en `val` in `jaar.js`. De oude boom blijft staan.
 
 ## Bewaren en meten
 
@@ -32,8 +33,19 @@ Lokale server op deze map, dan `/` openen. Met `?nieuw` begin je zonder bewaard 
 
 ## Werk, hout en mankracht
 
-- `ZWAAR` in `js/kamp.js` maakt al het werk samen zwaarder of lichter. `WERK` zegt hoeveel seconden elk stuk kost. Bij 1,35 krijgt een speler die alles wil 70 tot 78 % van de bouwwerken af (automatische speler, drie plekken).
+- `ZWAAR` in `js/kamp.js` maakt al het werk samen zwaarder of lichter. `WERK` zegt hoeveel seconden elk stuk kost. Bij 1,35 krijgt een speler die alles wil, ook alle verbeteringen, 40 tot 57 % af. Wie enkel het nodige bouwt, haalt 68 tot 84 % (automatische speler, drie plekken).
 - Hout komt niet vanzelf. Er zijn vier soorten (`HOUT` in `js/jaar.js`): brandhout, twijgen, dunne palen en balken. `R.haal` zegt hoeveel mensen elke soort halen.
 - Twijgen en dunne palen halen de bouwers zelf als er geen liggen. Balken moeten er vooraf liggen: een hut vraagt er 13. De ezel gaat mee met de zwaarste last (`EZELLAST`).
 - Het vuur brandt per seizoen brandhout op (`BRAND.seizoen`). Is het op, dan moet er elke dag iemand zoeken.
 - De zomerstorm blaast een derde van het hooi weg en kost de helft van wat nog op het veld staat.
+
+## Beter maken
+
+- Elke verbetering in `js/beter.js` is een gewone soort met `op`: het bouwwerk waar ze bij hoort. Vervalt dat bouwwerk, dan vervalt de verbetering mee (`wees` in `js/jaar.js`). Importeer `beter.js` enkel via `kamp.js`.
+- De speler kiest ze op de kaart "Beter maken" of door op een afgewerkt bouwwerk te tikken.
+
+## Drie plekken
+
+- `AARD` in `js/aard.js`: per plek een factor voor vis, wind, geul en armere grond, de teksten, en het vertrekpunt voor de raad.
+- `BRONPLEK` in `js/land.js` legt per plek vast waar steen, hout, balken, riet en leem liggen; `zetPlek(id)` zet ze goed.
+- De regels lezen het land enkel via `land.js`. Zo kan een ander land (`kern/js/jaar1/land.js`) in de plaats komen.

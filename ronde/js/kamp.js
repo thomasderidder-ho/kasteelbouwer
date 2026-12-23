@@ -2,6 +2,7 @@
 // Een deel = één stuk dat één bewoner op zijn plaats zet. mat = waar het van gemaakt is; zonder mat is het graaf- of bindwerk.
 import { hoogte, helling, inZee, inBeek, binnen, klem, toeval, totBeek, bovenWater, BUREN } from './land.js';
 import { GEWASSEN, STRUIK } from './eten.js';
+import { BETER, HETBETER, WERKBETER, beterDelen } from './beter.js';
 
 export const SOORTEN = {
   weide: { naam: 'Geitenweide', van: 0, max: 1, gebaar: 'vlak', uitleg: 'Een omheining, zodat de geiten niet weglopen. Zet ze naast een van de kleinere bomen. Geiten hebben schaduw nodig.' },
@@ -10,7 +11,6 @@ export const SOORTEN = {
   rek: { naam: 'Voorraadrek', van: 1, max: 1, gebaar: 'gebouw', b: 1.6, l: 3.4, uitleg: 'Zes planken om eten op te bewaren. Op de grond bederft een deel van het eten.' },
   schaduw: { naam: 'Schaduwzeil', van: 1, tot: 2, max: 1, gebaar: 'gebouw', b: 6, l: 6, uitleg: 'Een groot zeil op hoge palen. In augustus is het heel warm.' },
   droogrek: { naam: 'Droogrek', van: 2, max: 1, gebaar: 'gebouw', b: 1.6, l: 4, uitleg: 'Hier drogen we vis en vruchten. Gedroogd eten kan je langer bewaren.' },
-  dieper: { naam: 'Kuil dieper', van: 2, tot: 2, max: 1, gebaar: 'direct', uitleg: 'We graven een meter dieper. Dan blijft er ook in de zomer water in staan.' },
   hooi: { naam: 'Hooi maken', van: 1, tot: 1, max: 1, gebaar: 'gebouw', b: 3, l: 3, uitleg: 'Gras maaien en laten drogen. In de winter eten de geiten het op. Dan geven ze ook in de winter melk.' },
   mijt: { naam: 'Riet drogen', van: 1, max: 1, gebaar: 'gebouw', b: 2.2, l: 3.6, kent: 'riet', uitleg: 'Voor een dak heb je droog riet nodig. Hier ligt het te drogen, dicht bij het kamp.' },
   klieven: { naam: 'Boom in stukken', van: 3, max: 1, gebaar: 'direct', uitleg: 'De omgevallen boom wordt brandhout. Dat is genoeg voor de hele winter.' },
@@ -24,8 +24,9 @@ export const SOORTEN = {
   kring: { naam: 'Zitplaatsen', van: 5, max: 1, gebaar: 'direct', uitleg: 'Rond het vuur komen twaalf zitplaatsen. Daar beslissen jullie straks samen.' },
   muur: { naam: 'Stenen muurtje', van: 1, max: 3, gebaar: 'lijn', uitleg: 'Een muurtje houdt de wind tegen. Teken een lijn naast de slaapzeilen.' },
   bank: { naam: 'Zitbank', van: 1, max: 4, gebaar: 'punt', kent: 'uitzicht', uitleg: 'Een boomstam om op te zitten.' },
+  ...BETER,
 };
-export const HET = { weide: 'de omheining', afdak: 'het slaapzeil', kuil: 'de waterkuil', rek: 'het voorraadrek', schaduw: 'het schaduwzeil', droogrek: 'het droogrek', dieper: 'de diepere kuil', klieven: 'het brandhout', mijt: 'het riet dat droogt', hooi: 'het hooi', hut: 'de hut', akker: 'de akker', moes: 'het zomerveld', oogst: 'de oogst', geul: 'de geul', rookrek: 'het rek boven het vuur', muur: 'het stenen muurtje', kring: 'de zitplaatsen', palen: 'de bouwpalen', bank: 'de zitbank' };
+export const HET = { weide: 'de omheining', afdak: 'het slaapzeil', kuil: 'de waterkuil', rek: 'het voorraadrek', schaduw: 'het schaduwzeil', droogrek: 'het droogrek', klieven: 'het brandhout', mijt: 'het riet dat droogt', hooi: 'het hooi', hut: 'de hut', akker: 'de akker', moes: 'het zomerveld', oogst: 'de oogst', geul: 'de geul', rookrek: 'het rek boven het vuur', muur: 'het stenen muurtje', kring: 'de zitplaatsen', palen: 'de bouwpalen', bank: 'de zitbank', ...HETBETER };
 
 export const wereld = (v, lx, lz) => { const c = Math.cos(v.hoek || 0), s = Math.sin(v.hoek || 0); return [v.x + lx * c + lz * s, v.z - lx * s + lz * c]; };
 export const lokaal = (v, x, z) => { const c = Math.cos(v.hoek || 0), s = Math.sin(v.hoek || 0), dx = x - v.x, dz = z - v.z; return [dx * c - dz * s, dx * s + dz * c]; };
@@ -90,6 +91,7 @@ export function plekFout(soort, vorm, R, stil) { // stil: enkel zoeken naar een 
     if (soort !== 'schaduw' && Math.hypot(vorm.x - R.vuur.x, vorm.z - R.vuur.z) < 1.6 + Math.min(a, b) / 2) return 'Te dicht bij het vuur.';
   }
   for (const q of telt(R)) {
+    if (SOORTEN[q.soort].op && soort !== 'schaduw' && q.op !== p.op && q.delen.some(d => isLijn(p) ? pt.some(([x, z]) => Math.hypot(x - d.x, z - d.z) < .6) : erin(p, d.x, d.z, .2)) && q.soort !== 'mest') return 'Hier staat al iets.';
     if (SOORTEN[q.soort].gebaar === 'direct' || (q.soort === 'schaduw') !== (soort === 'schaduw')) continue;
     if (isLijn(q) || isLijn(p)) { const l = isLijn(p) ? p : q, v = l === p ? q : p; if (!isLijn(v) && langs(l.vorm.punten, 1).some(([x, z]) => erin(v, x, z, -.2))) return 'Hier staat al iets.'; continue; }
     if (overlap(p, q)) return 'Hier staat al iets.';
@@ -104,6 +106,7 @@ const TINT = { hout: .43, riet: .74, leem: .66, steen: .64, zeil: .93 };
 const HOUTSOORT = { hut: 'balk', palen: 'balk', kring: 'balk' };
 export function delenVan(p, R) { const D = delenRuw(p, R); for (const d of D) if (d.mat === 'hout') d.mat = HOUTSOORT[p.soort] || 'knot'; return D; }
 function delenRuw(p, R) {
+  if (SOORTEN[p.soort].op) return beterDelen(p, R);
   const v = p.vorm, S = SOORTEN[p.soort], r = toeval(p.id * 7919 + 13), D = [], wr = q => (r() - .5) * q;
   // zet een deel in de eigen assen van het plan; y vanaf de grond ter plaatse of vanaf een vaste hoogte
   const zet = (lx, y, lz, dr, sx, sy, sz, mat, laag, o = {}) => { const [x, z] = wereld(v, lx, lz); D.push(deel(x, (o.vast ?? hoogte(x, z)) + y, z, (v.hoek || 0) + dr, sx, sy, sz, (o.t ?? TINT[mat] ?? .4) + wr(.08), { mat, laag, ...o })); };
@@ -132,7 +135,6 @@ function delenRuw(p, R) {
     const n = 6 + Math.round(waterdiepte(v.x, v.z) * 12); for (let i = 0; i < n; i++) { const a = 2.2 + (i / n - .5) * 2.3, q = KUIL.rand + .1 + (i % 3) * .4; zet(Math.cos(a) * q, .1 + (i % 2) * .08, Math.sin(a) * q, a * 3, 1.05, .3, .85, null, 0, { t: .42 }); } // de uitgegraven aarde ligt op een wal aan één kant
     for (let l = 0; l < 3; l++) for (const [x, z, a] of [[0, .8, 0], [.8, 0, 1.5708], [0, -.8, 0], [-.8, 0, 1.5708]]) zet(x, .16 + l * .3 - KUIL.diep - .55, z, a, 1.75, .27, .16, 'hout', 1 + l, { vast: hoogte(v.x, v.z), t: .5 }); zet(-1.9, .75, 0, 0, .2, 2.7, .2, 'hout', 5, { vast: hoogte(v.x, v.z), t: .4 }); return D;
   }
-  if (p.soort === 'dieper') { const k = R.plannen.find(q => q.soort === 'kuil').vorm; for (let i = 0; i < 12; i++) { const a = 2.2 + (i / 12 - .5) * 3, x = k.x + Math.cos(a) * (KUIL.rand + .5), z = k.z + Math.sin(a) * (KUIL.rand + .5); D.push(deel(x, hoogte(x, z) + .5, z, a, .8, .34, .6, .4 + wr(.06), { mat: null })); } for (let l = 0; l < 4; l++) { const a = l * 1.5708; D.push(deel(k.x + Math.sin(a) * .8, hoogte(k.x, k.z) + 1.06 - KUIL.diep - .55, k.z + Math.cos(a) * .8, a, 1.75, .27, .16, .5, { mat: 'hout', laag: 1 })); } return D; }
   if (p.soort === 'rek') {
     const h0 = hoogte(v.x, v.z); for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) zet(i * 1.6, 1.6, j * .5, 0, .14, 3.5, .14, 'hout', 0);
     for (let l = 0; l < 6; l++) for (const j of [-.28, .28]) zet(0, .45 + l * .52, j, 0, 3.4, .09, .42, 'hout', 1 + l, { vast: h0, t: .5 });
@@ -171,7 +173,7 @@ export const LADING = { steen: 7, knot: 13, twijg: 16, balk: 2, riet: 16, leem: 
 export const EZELLAST = { knot: 30, twijg: 40, balk: 10 }; // zoveel stukken brengt de ezel per keer
 export const BRAND = { mens: .12, ezel: .4, seizoen: [.5, .5, .5, 1, 2, 1] }; // brandhout, geteld in seizoenen: wat één keer dragen oplevert, en wat het vuur per seizoen opbrandt
 // Seconden werk per deel. Dit is de knop voor het evenwicht tussen werk en mensen: meet met automatische spelers (proef.mjs) voor je eraan draait.
-export const WERK = { oogst: 4.5, kuil: 2.4, dieper: 6, mijt: 3.5, hooi: 6, klieven: 1.8, geul: 2.4, weide: 1.1, afdak: 1.6, hut: .95, rek: 4.5, schaduw: 9, droogrek: 6, kring: 9, palen: 9, veld: 1.25, rest: 2.2 };
+export const WERK = { oogst: 4.5, kuil: 2.4, mijt: 3.5, hooi: 6, klieven: 1.8, geul: 2.4, weide: 1.1, afdak: 1.6, hut: .8, rek: 4.5, schaduw: 9, droogrek: 6, kring: 9, palen: 9, veld: 1.25, rest: 2.2, ...WERKBETER };
 export const ZWAAR = 1.35; // alles samen zwaarder of lichter. Bij 1,35 krijgt wie alles wil ongeveer driekwart af, en wie enkel het nodige bouwt bijna alles.
 export const ZETTIJD = p => ZWAAR * (p.soort !== 'oogst' && p.gewas ? GEWASSEN[p.gewas].werk * WERK.veld : WERK[p.soort] || WERK.rest);
 export const bedden = p => p.klaar != null && !p.vernield ? SOORTEN[p.soort].bedden || 0 : 0;

@@ -1,9 +1,9 @@
 // De grijze maquette: tekent wat jaar.js zegt en weet zelf niets van de regels.
 import * as THREE from 'three';
 import { HULP } from './speuren.js';
-import { X0, Z0, NX, NZ, STAP, rasterHoogte as H, hoogte, helling, beekX, kust, PLANTEN, BOMEN, BUREN, DAGMARS, RUINE, STRAND, BRONNEN, KASTANJES, klem, zacht, toeval } from './land.js';
+import { X0, Z0, NX, NZ, STAP, rasterHoogte as H, hoogte, helling, beekX, kust, PLANTEN, BOMEN, BUREN, DAGMARS, RUINE, STRAND, BRONPLEK, KASTANJES, klem, zacht, toeval } from './land.js';
 import { weggehaald, beekPeil, kuilPeil, voorraadplek, regent, natWerk, aanDeKuil, STORM } from './jaar.js';
-import { isLijn, maat, wereld, erin, langs, KUIL } from './kamp.js';
+import { SOORTEN, isLijn, maat, wereld, erin, langs, KUIL } from './kamp.js';
 import { VINDEN } from './vinden.js';
 import { VERZAMEL } from './eten.js';
 import { vondst } from './vondsten.js';
@@ -41,7 +41,7 @@ export function maakBeeld(canvas, licht) {
   function putBij(R, vers) {
     const p = R.plannen.find(q => q.soort === 'kuil' && !q.vernield && q.gezet.some(Boolean)); let n = null;
     if (p) { const v = p.vorm, aarde = p.delen.map((d, i) => d.mat ? null : !!p.gezet[i]).filter(q => q != null), f = p.klaar != null ? 1 : aarde.filter(Boolean).length / aarde.length; let r = KUIL.rand;
-      for (const q of R.plannen) if (q !== p && !q.vernield && !['dieper', 'schaduw', 'kring', 'rookrek'].includes(q.soort)) for (let e = r; e > KUIL.smal; e -= .2) { let raakt = false; if (isLijn(q)) raakt = langs(q.vorm.punten, 1).some(([x, z]) => Math.hypot(x - v.x, z - v.z) < e + .4); else for (let a = 0; a < 6.28 && !raakt; a += .4) raakt = erin(q, v.x + Math.cos(a) * e, v.z + Math.sin(a) * e, .3); if (!raakt) break; r = e - .2; }
+      for (const q of R.plannen) if (q !== p && !q.vernield && !SOORTEN[q.soort].op && !['schaduw', 'kring', 'rookrek'].includes(q.soort)) for (let e = r; e > KUIL.smal; e -= .2) { let raakt = false; if (isLijn(q)) raakt = langs(q.vorm.punten, 1).some(([x, z]) => Math.hypot(x - v.x, z - v.z) < e + .4); else for (let a = 0; a < 6.28 && !raakt; a += .4) raakt = erin(q, v.x + Math.cos(a) * e, v.z + Math.sin(a) * e, .3); if (!raakt) break; r = e - .2; }
       for (const b of [...BOMEN, ...BUREN, R.vuur]) r = Math.min(r, Math.max(KUIL.smal, Math.hypot(b.x - v.x, b.z - v.z) - 1.8)); if (f) n = { x: v.x, z: v.z, r, d: KUIL.diep * f }; }
     const s = n ? [n.x, n.z, n.r, n.d, Math.round((R.sz + R.t) * 20)].map(q => q.toFixed(2)).join() : ''; if (s === putOud && !vers) return; putOud = s; put = n; putM.visible = !!n; zeeGat.value.set(n ? n.x : 0, n ? n.z : 0, n ? n.r + 1 : 0);
     for (let k = 0; k < NX * NZ; k++) { const x = X0 + (k % NX) * STAP, z = Z0 + ((k / NX) | 0) * STAP; pos[k * 3 + 1] = H[k] - (n && Math.hypot(x - n.x, z - n.z) < n.r ? n.d + 1.4 : 0); } geo.attributes.position.needsUpdate = true;
@@ -109,7 +109,7 @@ export function maakBeeld(canvas, licht) {
     vast.count = n; af(vast);
   }
   const ruine = []; { const r = toeval(5); const { x, z } = RUINE, y = hoogte(x, z) - .3; for (let l = 0; l < 13; l++) for (let i = 0; i < 14; i++) { const a = i / 14 * 6.283, top = 5 + 6 * Math.max(0, Math.cos(a - 3.6)) + r() * 1.4; if (l > top || (i === 3 && l < 4)) continue; ruine.push([x + Math.cos(a) * 3.2, y + .35 + l * .66, z + Math.sin(a) * 3.2, -a, .9, .65, 1.42, .6 + r() * .12]); } for (let i = 0; i < 26; i++) { const a = r() * 6.28, d = 4 + r() * 5, px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d; ruine.push([px, hoogte(px, pz) + .15, pz, r() * 6, .5 + r() * .7, .4 + r() * .3, .5 + r() * .4, .58 + r() * .12, r() * .5]); } for (let i = 0; i < 9; i++) for (let l = 0; l < 3 - (i > 4 ? 1 : 0) - (i > 7 ? 1 : 0); l++) { const px = x + 5 + i * 1.25, pz = z - 6 + i * .3; ruine.push([px, hoogte(px, pz) + .2 + l * .5, pz, -.25, 1.2, .5, .8, .6 + r() * .1]); }
-    for (let i = 0; i < 34; i++) { const b = BRONNEN[0], a = r() * 6.28, d = 1.5 + r() * 5, px = b.x + Math.cos(a) * d, pz = b.z - 2 + Math.sin(a) * d * .7, m = .5 + r(); ruine.push([px, hoogte(px, pz) + .1, pz, r() * 6, m, m * .7, m * .9, .62 + r() * .12, r() * .6]); } }
+    for (const [bx, bz] of Object.values(BRONPLEK).map(l => l.steen)) for (let i = 0; i < 26; i++) { const b = { x: bx, z: bz }, a = r() * 6.28, d = 1.5 + r() * 5, px = b.x + Math.cos(a) * d, pz = b.z - 2 + Math.sin(a) * d * .7, m = .5 + r(); ruine.push([px, hoogte(px, pz) + .1, pz, r() * 6, m, m * .7, m * .9, .62 + r() * .12, r() * .6]); } }
 
   function gewasBij(R) { // de halmen: hoogte en grijswaarde verschillen per gewas
     let n = 0; const oogst = R.plannen.find(q => q.soort === 'oogst'), u = R.sz + R.t, S = { gierst: [.35, .95, 1.25, .5], gerst: [3.6, .3, .62, .66], tarwe: [3.6, .3, .7, .42] }; for (const p of R.plannen) { const G = S[p.gewas]; if (!G || p.soort === 'oogst' || p.klaar == null || p.vernield) continue; const h = klem((u - G[0]) * G[1], 0, G[2]) * (p.gewas === 'tarwe' && R.boom === 'den' ? .55 : 1);
@@ -198,11 +198,12 @@ export function maakBeeld(canvas, licht) {
   const basis = a => meng(.2, .82, zacht(5, 95, a));
   function camera(dt, t) {
     if (K.volg) { K.dx = K.volg.x; K.dz = K.volg.z; }
-    K.dafst = klem(K.dafst, 4.5, 170); K.dx = klem(K.dx, X0 + 10, X0 + (NX - 6) * STAP); K.dz = klem(K.dz, Z0 + 14, 92); K.dkantel = klem(K.dkantel, -.45, .7);
+    K.dafst = klem(K.dafst, 4.5, K.ver || 170); K.dx = klem(K.dx, X0 + 10, X0 + (NX - 6) * STAP); K.dz = klem(K.dz, Z0 + 14, 92); K.dkantel = klem(K.dkantel, -.45, .7);
     const e = 1 - Math.exp(-dt * (K.volg ? 4 : K.traag ? 3.4 : 11)); for (const k of ['x', 'z', 'afst', 'kantel', 'yaw', 'hoog']) K[k] += (K['d' + k] - K[k]) * e; if (K.traag && Math.abs(K.dafst - K.afst) + Math.hypot(K.dx - K.x, K.dz - K.z) < .5) K.traag = false;
     const h = klem(basis(K.afst) + K.kantel, .07, 1.45), ty = Math.max(.2, hoogte(K.x, K.z)) + meng(1.1, 0, zacht(6, 50, K.afst)) + K.hoog, cx = K.x + Math.sin(K.yaw) * Math.cos(h) * K.afst, cz = K.z + Math.cos(K.yaw) * Math.cos(h) * K.afst; let cy = ty + Math.sin(h) * K.afst;
     for (const q of [1, .8, .6]) { const px = meng(K.x, cx, q), pz = meng(K.z, cz, q), n = Math.max(.3, hoogte(px, pz)) + 1.1; if (meng(ty, cy, q) < n) cy = ty + (n - ty) / q; }
-    cam.position.set(cx, cy, cz); cam.lookAt(K.x, ty, K.z); cam.updateMatrixWorld();
+    cam.position.set(cx, cy, cz); const na = klem(K.afst * .22, .3, 12); if (Math.abs(cam.near - na) > na * .1) { cam.near = na; cam.updateProjectionMatrix(); } // wat vlak voor de camera hangt, valt weg
+    cam.lookAt(K.x, ty, K.z); cam.updateMatrixWorld();
   }
   function licht_(R, t) {
     const st = R.fase === 'storm' ? R.st : null, s = st != null ? meng(.55, .16, zacht(34, 44, st)) : R.fase === 'aankomst' ? .16 : R.fase === 'dagmars' ? .22 + .4 * (R.ontdekt.length / 3) : R.fase === 'kiezen' ? .66 : R.fase === 'plannen' ? .3 : R.zoek && R.t < .6 ? .2 : meng(.1, 1, R.t), av = R.fase === 'avond' ? 1 : R.fase === 'raad' ? .7 : R.fase === 'einde' ? .45 : zacht(.82, 1, s), oc = 1 - zacht(.1, .3, s), HG = [1, 1.12, 1.05, .8, .55, .75][R.sz], a = meng(-1.25, 1.35, s), el = Math.max(.16, Math.sin(meng(.42, 2.92, s)) * 1.02 * HG);
@@ -224,7 +225,7 @@ export function maakBeeld(canvas, licht) {
     if (om) { blok(b.x, y0 + .22, b.z, .3, .95 * s, .5, .9 * s, .4); if (weg < 1) for (let i = 0; i < 9; i++) { const a = i * .7, [x, y, z] = L(Math.cos(a) * 1.1, -.2, Math.sin(a) * 1.1); blok(x, y, z, a, .2, .2, .9 * s, .32, a, .5); } }
     const lang = KRUIN[vm][0][1] - .6, dik = s < 1 ? .72 : 1.12; for (let i = 0; i < 6; i++) { if (om && 1 - i / 6 <= weg) continue; const [x, y, z] = L(Math.sin(i) * .14, (i + .5) / 6 * lang, 0), d = (1.05 - i * .1) * dik; blok(x, y, z, ri, d, (lang / 6 + .15) * s, d, .38 + (i % 2) * .03, kn); }
     if (s === 1) for (let i = 0; i < 6; i++) { const a = i * 1.05 + b.x, d = .75; blok(b.x + Math.cos(a) * d, y0 + .14, b.z + Math.sin(a) * d, -a, 1.1, .34, .36, .36, 0, -.32); } // zware wortels: deze boom is oud
-    const m = b.m * (s < 1 ? 1.25 * s / .7 : 1); if (weg < .12) for (const [a, h, z, q0] of KRUIN[vm]) { const q1 = q0 * (s < 1 ? s : 1) * (s < 1 ? 1.02 : m), [x, y, q] = L(a, h, z); rond(x, om ? Math.max(hoogte(x, q) + q1 * .45, y) : y, q, q1, (R.sz === 5 ? .44 : s < 1 ? .41 : .33) + Math.abs(a) * .02, q1 * (om ? .6 : PLAT[vm])); } else if (weg < 1) for (let i = 0; i < 9; i++) { const [x, , q] = L(Math.sin(i * 3) * 2, 5 + i * .3, Math.cos(i * 2) * 2); blok(x, hoogte(x, q) + .15, q, i, .1, .1, 1.6, .35); }
+    const m = b.m * (s < 1 ? 1.25 * s / .7 : 1); if (weg < .12) for (const [a, h, z, q0] of KRUIN[vm]) { const q1 = q0 * (s < 1 ? s : 1) * (s < 1 ? 1.02 : m), [x, y, q] = L(a, h, z); if (!om && Math.hypot(cam.position.x - x, cam.position.y - y, cam.position.z - q) < Math.min(q1 + 2.5, K.afst * .7)) continue; rond(x, om ? Math.max(hoogte(x, q) + q1 * .45, y) : y, q, q1, (R.sz === 5 ? .44 : s < 1 ? .41 : .33) + Math.abs(a) * .02, q1 * (om ? .6 : PLAT[vm])); } else if (weg < 1) for (let i = 0; i < 9; i++) { const [x, , q] = L(Math.sin(i * 3) * 2, 5 + i * .3, Math.cos(i * 2) * 2); blok(x, hoogte(x, q) + .15, q, i, .1, .1, 1.6, .35); }
   }
   // ---- wat er groeit om te plukken: elke soort heeft een eigen vorm, en raakt leeg als je er mensen heen stuurt ----
   const rijp = (R, k) => { const q = VERZAMEL[k].q[R.sz]; if (!q) return 0; const t = R.fase === 'plannen' ? 0 : R.t; return R.wijze === k && R.eters ? 1 - .85 * zacht(.1, .9, t) : 1; };
@@ -272,6 +273,7 @@ export function maakBeeld(canvas, licht) {
       h -= onder; if (q > .03) blok(v.x, h + .08 + q * (top - .16), v.z, 0, 1.46, .05, 1.46, .58 + Math.sin(t * 2) * .03); if (R.sz === 4 && R.fase === 'uitvoeren' && q < .97) for (let i = 0; i < 5; i++) { const e = (t * .5 + i / 5) % 1, m = .06 + e * .3; for (let a = 0; a < 6; a++) blok(v.x + Math.sin(i * 2.1) * .35 + Math.cos(a * 1.05) * m, h + .12 + q * (top - .16), v.z + Math.cos(i * 1.7) * .35 + Math.sin(a * 1.05) * m, -a * 1.05, .04, .02, .16, .98 - e * .16); } }
     const dr = R.plannen.find(p => p.soort === 'droogrek' && p.klaar != null); if (dr) for (let i = 0; i < 9; i++) { const [x, z] = wereld(dr.vorm, -1.7 + i * .42, i % 2 ? 0 : .3); blok(x, hoogte(dr.vorm.x, dr.vorm.z) + (i % 2 ? 1.6 : .95), z, dr.vorm.hoek, .1, .44, .2, i % 3 ? .88 : .5, Math.sin(t * 2 + i) * .1); }
     if (R.plannen.some(p => p.soort === 'rookrek' && p.klaar != null)) for (let i = 0; i < 16; i++) rond(V0.x - .9 + (i % 6) * .36, y + 2.55, V0.z - .6 + (i / 6 | 0) * .5, .12, .3);
+    if (R.sz > 2) for (const p of R.plannen) if (p.soort === 'haard' && p.klaar != null) for (let i = 0; i < 6; i++) { const d = p.delen.at(-1), e = (t * .16 + i / 6) % 1; rond(d.x + e * e * 1.6 + Math.sin(t + i) * .08, d.y + .35 + e * 2.6, d.z + e * .5, .1 + e * .2 * (1 - e * .6), .84 + e * .1); } // rook uit de haard
     // wat de verkenners bij het vuur neerlegden
     if (R.fase === 'plannen') (R.gemeld || []).forEach((id, i) => { const v = VINDEN.find(q => q.id === id), [g, a, b, d] = DING[v.teken], x = V0.x + 1.7 + i * 1.1, z = V0.z + 1.6; blok(x, y + .05, z, .2, 1, .05, 1, .96); for (let k = 0; k < 3; k++) blok(x - .22 + k * .22, y + .14 + (k % 2) * .06, z, .2 + k * .3, a, b, d, g + k * .04); });
   }
@@ -299,7 +301,7 @@ export function maakBeeld(canvas, licht) {
     raak(px, py) { // punt op de grond onder de vinger
       T3.set(px / canvas.clientWidth * 2 - 1, 1 - py / canvas.clientHeight * 2, .5).unproject(cam).sub(cam.position).normalize(); const p = cam.position; let v = 0; for (let s = .5; s < 520; s += Math.max(.25, s * .012)) { const x = p.x + T3.x * s, y = p.y + T3.y * s, z = p.z + T3.z * s; if (y <= Math.max(0, hoogte(x, z))) { let a = v, b = s; for (let i = 0; i < 8; i++) { const m = (a + b) / 2; if (p.y + T3.y * m <= Math.max(0, hoogte(p.x + T3.x * m, p.z + T3.z * m))) b = m; else a = m; } return { x: p.x + T3.x * b, z: p.z + T3.z * b }; } v = s; } return null;
     },
-    naar(x, z, afst, yaw, hoog = 0) { K.volg = null; K.dhoog = hoog; K.dx = x; K.dz = z; if (afst) K.dafst = afst; if (yaw != null) { let d = yaw - K.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); K.dyaw = K.yaw + d; } K.dkantel = 0; K.traag = true; },
+    naar(x, z, afst, yaw, hoog = 0) { K.volg = null; K.dhoog = hoog; K.dx = x; K.dz = z; K.ver = Math.max(170, afst || 0); if (afst) K.dafst = afst; if (yaw != null) { let d = yaw - K.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); K.dyaw = K.yaw + d; } K.dkantel = 0; K.traag = true; },
     vrijeHoek(R, x, z, afst, yaw) { // draai tot er geen boom of huis tussen camera en detail staat
       const weg = weggehaald(R), h = R.plannen.filter(p => p.soort === 'hut' && Math.hypot(p.vorm.x - x, p.vorm.z - z) < afst + 9), last = y => { let n = Math.abs(y - yaw) * .3; const dx = Math.sin(y), dz = Math.cos(y); for (const p of PLT) { if (p.soort || weg.has(p.i)) continue; const a = (p.x - x) * dx + (p.z - z) * dz; if (a > 2 && a < afst + 2 && Math.abs((p.x - x) * dz - (p.z - z) * dx) < (afst > 18 ? 3.6 : 2.6)) n += 2; } for (const p of [...BOMEN, ...BUREN]) { if (p.id === R.valboom?.id) continue; const a = (p.x - x) * dx + (p.z - z) * dz; if (a > -2 && a < afst + 4 && Math.abs((p.x - x) * dz - (p.z - z) * dx) < 5) n += 3; } for (const p of h) for (let a = 2.4; a < afst + 1; a += 1.2) if (erin(p, x + dx * a, z + dz * a, .6)) { n += 3; break; } return n; };
       let best = yaw, m = 1e9; for (let i = 0; i < 12; i++) { const y = yaw + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * .52, n = last(y); if (n < m) { m = n; best = y; } } return best;

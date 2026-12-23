@@ -1,5 +1,6 @@
 // Wat je kan verzamelen en telen in het eerste jaar. Pure data: beeld.js tekent het, jaar.js rekent ermee.
 // Een plank is één seizoen eten voor iedereen.
+import { aard } from './aard.js';
 import { BOMEN, BUREN, BRONNEN, PLANTEN, KASTANJES, hoogte, helling, inBeek, binnen, strandpunt, langsKust } from './land.js';
 
 // q = planken per persoon per seizoen, in de volgorde Grastijd..Bloeitijd (0 = dan niet te vinden). vol = zoveel mensen vinden genoeg; wie er meer stuurt, haalt weinig extra.
@@ -27,7 +28,7 @@ export const GEWASSEN = {
   tuinboon: { naam: 'Tuinbonen', het: 'de tuinbonen', veld: 'akker', op: .8, werk: 3, arm: .8, zin: 'Je oogst ze al in april, vroeger dan graan.' },
 };
 export const gewassenVan = soort => Object.keys(GEWASSEN).filter(k => GEWASSEN[k].veld === soort);
-export const armeGrond = R => R.boom === 'den';
+export const armeGrond = R => !!aard(R).arm;
 
 // Vaste groeiplaatsen rond het kamp, één keer bepaald als de plek gekozen is.
 const VRIJ = ['blad', 'vijgen', 'bramen', 'aardbeiboom', 'mirte', 'asperges'];

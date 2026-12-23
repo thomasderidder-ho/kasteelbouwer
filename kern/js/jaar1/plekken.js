@@ -32,9 +32,9 @@ export const PUNTEN = {
 };
 /* bronnen per kampplek, gezocht op het echte land (plantenlijst, puin en oevers). balk = zware bomen, wilgen = twijgen aan het water */
 export const BRONPLEK = {
-  eik: { steen: [-36, -62], hout: [0, -20], beek: [-29, 9], riet: [-25, 10], leem: [-20, 15], balk: [-9, -51], kastanjes: [-27, -48], wilgen: [[-24, 9], [-21, 12]] },
-  den: { steen: [44, 84], hout: [30, 138], beek: [71, 71], riet: [30, 58], leem: [58, 70], balk: [12, 129], kastanjes: [27, 126], wilgen: [[60, 72], [57, 72], [63, 69]] },
-  kurk: { steen: [66, 22], hout: [93, -12], beek: [75, 57], riet: [40, 42], leem: [64, 48], balk: [20, -13], kastanjes: [-9, -48], wilgen: [[66, 45], [63, 45]] },
+  eik: { steen: [-36, -62], hout: [0, -20], beek: [-29, 9], riet: [-25, 10], leem: [-24, 4], balk: [-26, -57], kastanjes: [-27, -48], wilgen: [[-24, 9], [-21, 12]] },
+  den: { steen: [44, 84], hout: [30, 138], beek: [71, 71], riet: [30, 58], leem: [71, 80], balk: [38, 146], kastanjes: [27, 126], wilgen: [[60, 72], [57, 72], [63, 69]] },
+  kurk: { steen: [66, 22], hout: [93, -12], beek: [75, 57], riet: [40, 42], leem: [79, 52], balk: [97, -15], kastanjes: [-9, -48], wilgen: [[66, 45], [63, 45]] },
 };
 /* andere woorden waar het land anders ligt dan in de grijze proef */
 export const TEKST = {
