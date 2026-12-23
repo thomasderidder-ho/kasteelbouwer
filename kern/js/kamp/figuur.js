@@ -15,6 +15,8 @@
               groet: 0..1 (zwaaien en knikken), kijk: hoek waarheen het hoofd draait }
    F.figuurVan(index) → de beschrijving van de figuur die als index-de getekend werd (voor aanklikken: F.romp is de klikbare mesh). */
 import * as THREE from 'three';
+import { maakMensen, HEUP, SCH as SCHOUDER, ARM1 as BOVENARM, ARM2 as ONDERARM, NEK, ZH, ZS, BEEN, BOT } from './mens.js';
+import { knik, bot as botM } from './viervoeter.js';
 let nevelPatch = m => m; export const zetNevel = f => { nevelPatch = f; };   // render.js geeft de mist door; het Dorpsmodel gebruikt de figuren zonder
 
 /* ---------- vormen: kleine geometrieën met hun draaipunt in de oorsprong; vertexkleur = schaduw/accent, instancekleur = stof ---------- */
@@ -22,7 +24,7 @@ const C = c => new THREE.Color(c);
 function bouw(delen) {
   const P = [], N = [], K = [];
   for (const [g0, kleur] of delen) {
-    const g = g0.index ? g0.toNonIndexed() : g0; g.computeVertexNormals();
+    g0.computeVertexNormals(); const g = g0.index ? g0.toNonIndexed() : g0;
     const p = g.attributes.position.array, n = g.attributes.normal.array;
     for (let i = 0; i < p.length; i += 3) {
       P.push(p[i], p[i + 1], p[i + 2]); N.push(n[i], n[i + 1], n[i + 2]);
@@ -33,21 +35,13 @@ function bouw(delen) {
   out.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); out.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); out.setAttribute('color', new THREE.Float32BufferAttribute(K, 3));
   return out;
 }
-const lathe = (prof, seg = 7, start = 0, len = Math.PI * 2) => new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r, y)), seg, start, len);
+const lathe = (prof, seg = 7, start = 0, len = Math.PI * 2) => new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r, y)), seg + 7, start, len);
 const doos = (sx, sy, sz, x = 0, y = 0, z = 0) => new THREE.BoxGeometry(sx, sy, sz).translate(x, y, z);
-const cyl = (rt, rb, h, seg, x = 0, y = 0, z = 0) => new THREE.CylinderGeometry(rt, rb, h, seg).translate(x, y, z);
-const bol = (r, det, sx = 1, sy = 1, sz = 1, x = 0, y = 0, z = 0) => new THREE.IcosahedronGeometry(r, det).scale(sx, sy, sz).translate(x, y, z);
+const cyl = (rt, rb, h, seg, x = 0, y = 0, z = 0) => new THREE.CylinderGeometry(rt, rb, h, seg + 4).translate(x, y, z);
+const bol = (r, det, sx = 1, sy = 1, sz = 1, x = 0, y = 0, z = 0) => new THREE.SphereGeometry(r, det ? 16 : 9, det ? 11 : 6).scale(sx, sy, sz).translate(x, y, z);
 
 // maten van een volwassene van 1,70 m; het bekken ligt op 0,88 m. Vooruit = +x, opzij = z, omhoog = y.
-const HEUP = .88, DIJ = .44, SCHEEN = .44, BOVENARM = .29, ONDERARM = .31, SCHOUDER = .5;
 const VORM = {
-  romp: () => bouw([[lathe([[.15, -.02], [.165, .08], [.175, .26], [.19, .4], [.17, .5], [.07, .56], [0, .57]], 7), (x, y) => y < .02 ? .85 : 1]]),
-  rok: () => bouw([[lathe([[.2, 0], [.235, -.5], [.27, -1], [0, -1]], 8), (x, y) => y < -.9 ? .78 : 1]]),    // y-schaal = lengte (knie of enkel)
-  dij: () => bouw([[cyl(.075, .06, DIJ, 5, 0, -DIJ / 2, 0), 1]]),
-  scheen: () => bouw([[cyl(.058, .045, SCHEEN - .05, 5, 0, -(SCHEEN - .05) / 2, 0), 1], [doos(.21, .06, .09, .05, -SCHEEN + .03, 0), .72]]),   // voet: blootsvoets iets donkerder dan het been, met kousen een schoen
-  bovenarm: () => bouw([[cyl(.055, .045, BOVENARM, 5, 0, -BOVENARM / 2, 0), 1]]),
-  onderarm: () => bouw([[cyl(.042, .036, ONDERARM - .06, 5, 0, -(ONDERARM - .06) / 2, 0), 1], [bol(.045, 0, 1, 1.2, .8, 0, -ONDERARM + .03, 0), .92]]),
-  hoofd: () => bouw([[bol(.105, 1, .95, 1.12, .9, 0, .13, 0), 1], [bol(.022, 0, 1, 1, 1, .1, .13, 0), .9], [cyl(.045, .05, .07, 5, 0, .02, 0), .9]]),
   haar: () => bouw([[bol(.112, 1, .95, 1.05, .95, -.015, .155, 0), 1]]),                 // kort haar: kap over het achterhoofd
   haarLang: () => bouw([[bol(.112, 1, .95, 1.05, .95, -.015, .155, 0), 1], [doos(.07, .22, .16, -.08, .02, 0), .95]]),
   baard: () => bouw([[bol(.062, 0, .75, 1, 1.2, .045, .045, 0), 1]]),
@@ -55,9 +49,9 @@ const VORM = {
   muts: () => bouw([[cyl(.1, .115, .08, 7, -.005, .25, 0), 1], [cyl(.117, .117, .025, 7, -.005, .215, 0), .8]]),
   hoed: () => bouw([[cyl(.24, .24, .02, 10, 0, .23, 0), .9], [cyl(.09, .115, .1, 8, 0, .28, 0), 1]]),
   strohoed: () => bouw([[cyl(.12, .3, .07, 10, 0, .24, 0), 1], [cyl(.04, .1, .07, 8, 0, .3, 0), .92]]),
-  kap: () => bouw([[bol(.13, 1, 1, 1.1, 1, -.02, .16, 0), 1], [lathe([[.13, .1], [.17, -.02], [.2, -.08], [0, -.08]], 7, Math.PI * .75, Math.PI * 1.5).translate(-.02, 0, 0), .9]]),
+  kap: () => bouw([[lathe([[0, .275], [.05, .27], [.09, .245], [.112, .2], [.118, .14], [.112, .07], [.12, .02], [.15, -.03], [.2, -.075], [.195, -.08]], 9, Math.PI * .72, Math.PI * 1.56).scale(1.04, 1, .98).translate(-.012, 0, 0), (x, y) => y < 0 ? .88 : 1]]),
   tulband: () => bouw([[new THREE.TorusGeometry(.105, .045, 5, 9).rotateX(Math.PI / 2).translate(-.005, .22, 0), 1], [bol(.1, 1, 1, .7, 1, -.005, .25, 0), .9]]),
-  gordel: () => bouw([[cyl(.172, .172, .05, 7, 0, .07, 0), 1]]),
+  gordel: () => bouw([[cyl(.15, .153, .042, 18, -.002, .1, 0).scale(1, 1, 1.2), 1]]),
   mantel: () => bouw([[lathe([[.08, .6], [.2, .55], [.23, .3], [.26, -.1], [.3, -.6]], 8, Math.PI * 1.12, Math.PI * .76), (x, y) => y < -.52 ? .8 : 1]]),   // open cape over de rug
   schort: () => bouw([[doos(.02, .78, .3, .2, -.12, 0), 1], [doos(.02, .04, .34, .2, .26, 0), .8]]),
   tas: () => bouw([[doos(.08, .17, .2, 0, -.03, .2), 1], [doos(.02, .62, .035, 0, .26, 0).rotateX(.62), .85]]),
@@ -72,7 +66,7 @@ const VORM = {
   zaadzak: () => bouw([[bol(.12, 0, 1, 1.2, .9, .05, -.1, 0), 1]]),
   // lasten
   kruik: () => bouw([[lathe([[.03, .26], [.04, .22], [.11, .14], [.12, .07], [.08, 0], [0, 0]], 8), 1]]),
-  bundel: () => bouw([[cyl(.09, .09, 1.15, 6).rotateZ(Math.PI / 2), 1], [cyl(.095, .095, .04, 6).rotateZ(Math.PI / 2).translate(.3, 0, 0), .7], [cyl(.095, .095, .04, 6).rotateZ(Math.PI / 2).translate(-.3, 0, 0), .7]]),
+  bundel: () => bouw([[cyl(.07, .075, 1.15, 6).rotateZ(Math.PI / 2), 1], [cyl(.078, .078, .03, 6).rotateZ(Math.PI / 2).translate(.3, 0, 0), .7], [cyl(.078, .078, .03, 6).rotateZ(Math.PI / 2).translate(-.3, 0, 0), .7]]),
   steen: () => bouw([[bol(.15, 0, 1.15, .8, 1.05, 0, 0, 0), 1]]),
   zak: () => bouw([[bol(.17, 1, .7, 1.2, .95, 0, 0, 0), 1], [cyl(.04, .07, .08, 5, 0, .21, 0), .85]]),
   mand: () => bouw([[cyl(.15, .12, .2, 8, 0, 0, 0), 1], [cyl(.155, .155, .02, 8, 0, .1, 0), .8]]),
@@ -210,7 +204,7 @@ export function figuur(wie = {}, id = 0) {
 
 /* ---------- houdingen: hoeken per gewricht ---------- */
 // h = { heupL, heupR, knieL, knieR, schL, schR, elL, elR, spreidL, spreidR, buig, zij, hoofdK, hoofdD, zak (bekken omlaag), rokZwaai, tool, last }
-const VAST = { slaan: 'stok', maaien: 'sikkel', graven: 'spade', hameren: 'hamer' }, NIET = new Set(['zagen', 'schuilen', 'staan', 'trekken', 'tillen', 'wachten', 'zitten', 'praten', 'dragen', 'spelen', 'kneden', 'vlechten', 'rapen', 'zaaien', 'wijzen', 'meten', 'hoeden']);
+const VAST = { slaan: 'stok', maaien: 'sikkel', graven: 'spade', hameren: 'hamer' }, NIET = new Set(['zagen', 'schuilen', 'staan', 'trekken', 'tillen', 'wachten', 'zitten', 'praten', 'dragen', 'spelen', 'kneden', 'vlechten', 'rapen', 'zaaien', 'wijzen', 'meten', 'hoeden', 'uitrusten']);
 const OPBINDEN = new Set(['hakken', 'graven', 'rapen', 'zaaien', 'maaien', 'kneden', 'stapelen']);
 const RUST = () => ({ heupL: 0, heupR: 0, knieL: 0, knieR: 0, schL: .05, schR: .05, elL: .15, elR: .15, spreidL: .08, spreidR: .08, buig: 0, zij: 0, hoofdK: 0, hoofdD: 0, zak: 0, toolRot: 0 });
 const cyc = (t, f, o = 0) => { const u = t * f + o; return u - Math.floor(u); };
@@ -256,6 +250,8 @@ function werkHouding(h, soort, t, f, s, p = {}) {
     case 'dragen': { h.schL = h.schR = .9; h.elL = h.elR = 1.0; h.buig = .08; break; }
     case 'schuilen': { h.zak = .06; h.knieL = h.knieR = .3; h.heupL = h.heupR = .2; h.buig = .3 + Math.sin(t * 1.7 + o * 9) * .03; h.schL = .75; h.schR = .7; h.elL = 2.0; h.elR = 1.9; h.spreidL = h.spreidR = -.25; h.hoofdK = .2; h.hoofdD = Math.sin(t * .5 + o * 20) * .5; break; }   // armen rond het lijf, schouders op
     case 'staan': break;
+    case 'uitrusten': { const u = Math.sin(t * 2.1 + o * 9);   // even op adem komen onder een zware last: handen op de dijen, de rug beweegt mee
+      h.buig = .6 + u * .035; h.schL = h.schR = .78; h.elL = h.elR = .12; h.spreidL = h.spreidR = .1; h.zak = .05; h.hoofdK = -.15 + u * .03; h.stand = .06; break; }
     case 'zagen': { const u = Math.sin(t * 2.6 * tp + o * 6);   // trekzaag met twee: voorovergebogen, beide handen aan het handvat, duwen en trekken
       h.buig = .5 + u * .08; h.knieL = .35; h.knieR = .2; h.heupL = .45; h.heupR = .1; h.zak = .1; h.schL = h.schR = .95 + u * .35; h.elL = h.elR = .55 - u * .35; h.spreidL = h.spreidR = .05; h.hoofdK = .25; break; }
     case 'trekken': { const u = cyc(t, .9 * tp, o), ruk = u < .25 ? glad(u / .25) : 1 - glad((u - .25) / .75);   // een struik uittrekken: gehurkt, armen laag naar voren, met rukken achterover
@@ -268,10 +264,17 @@ function werkHouding(h, soort, t, f, s, p = {}) {
 
 /* ---------- het systeem: alle delen als instanced meshes ---------- */
 /* Kamp: alle delen van alle mensen en dieren zitten in één BatchedMesh, dus één tekenopdracht voor het hele kamp. extra = vormen van dieren en losse stukken. */
-export function maakFiguren({ max = 700, mat, extra = {} } = {}) {
+/* de gang van een mens (gang.js): een hele cyclus is twee passen. Paslengte 0,79 m bij 5 km/u (Sensors 2023, 23, 609); met een last korter en langer op twee voeten;
+   bergop iets langere, bij steil klimmen en bergaf kortere passen (Leroux e.a. 2002). Een voet staat ongeveer 62 % van de tijd (algemene kennis). */
+export function gangMens(f) { const L = f.lengte / 1.7, uit = { L: 1, b: .62, hoog: .06, o: [0, .5] }, oud = f.gang === 'oud', z = ZH * L * (oud ? 1.25 : 1); return { poten: [{ x: .012 * L, z: -z }, { x: .012 * L, z }], draai: 5.5, tol: .06 * L, lang: .35, v0: .7, hoog: .07 * L, zwaai: .3, sta: (s, i) => { const w = BREED[s.werk]; return w ? [(i ? -w[0] : w[0]) * L, (i ? w[1] : -w[1]) * L] : null; },
+  regel(v, h, s) { const st = Math.min(.6, Math.abs(h)), last = s.last ? 1 : 0, r = v / 1.39 / Math.sqrt(L); uit.L = 1.56 * L * Math.max(.35, r ** .55) * (oud ? .82 : f.gang === 'huppel' ? .92 : 1) * (1 - .07 * last) * (h > 0 ? 1 + Math.min(.03, h * .3) - Math.max(0, h - .15) * .9 : 1 - st * .8) * (s.ren ? 1.12 : 1); uit.b = s.ren ? .38 : Math.min(.76, .62 + .05 * last + .06 * st + (oud ? .05 : 0) + .05 * Math.max(0, 1 - r)); uit.hoog = L * (.05 + (s.ren ? .09 : 0) + Math.max(0, h) * .22 + (f.gang === 'huppel' ? .02 : 0)); return uit; } }; }
+/* hoe breed staan de voeten bij het werk: [voor en achter, extra opzij] */
+const BREED = { hakken: [.17, .05], slaan: [.17, .05], graven: [.18, .03], hameren: [.1, .03], maaien: [.16, .08], zagen: [.22, .04], trekken: [.12, .06], tillen: [.05, .06], stapelen: [.08, .05], metselen: [.08, .05], kneden: [0, .07], rapen: [.07, .03], uitrusten: [.04, .06], hoeden: [.05, .03], vlechten: [.03, .02] }, ZIT = { zitten: 1, wachten: 1, rijden: 1 };
+const BEEN_L = [Math.hypot(BEEN.P[0] - BEEN.K[0], BEEN.P[1] - BEEN.K[1]), Math.hypot(BEEN.K[0] - BEEN.A[0], BEEN.K[1] - BEEN.A[1])], mix = (a, b, t) => a + (b - a) * t, tmpK = new THREE.Color(), I4 = new THREE.Matrix4(), LX = new THREE.Matrix4(), LY = new THREE.Matrix4(), LZ = new THREE.Matrix4(), kl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), gl = (a, b, v) => glad(kl((v - a) / (b - a)));
+export function maakFiguren({ max = 700, mens = 14, mat, extra = {} } = {}) {
   mat = mat || new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
   const M = {}, vorm = Object.entries({ ...VORM, ...extra }).map(([k, f]) => [k, f()]), nv = vorm.reduce((s, [, g]) => s + g.attributes.position.count, 0), B = new THREE.BatchedMesh(max, nv, 0, mat), group = new THREE.Group();
-  for (const [k, g] of vorm) M[k] = { id: B.addGeometry(g) }; B.sortObjects = B.perObjectFrustumCulled = B.frustumCulled = false; B.castShadow = B.receiveShadow = true; group.add(B);
+  for (const [k, g] of vorm) M[k] = { id: B.addGeometry(g) }; B.sortObjects = B.perObjectFrustumCulled = B.frustumCulled = false; B.castShadow = B.receiveShadow = true; group.add(B); const lijf = maakMensen(mens); group.add(lijf.mesh);
   for (let i = 0; i < max; i++) { B.addInstance(0); B.setColorAt(i, C('#fff')); B.setVisibleAt(i, false); }
   let n = 0, was = 0;
   const a = new THREE.Matrix4(), b = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), s3 = new THREE.Vector3();
@@ -282,84 +285,69 @@ export function maakFiguren({ max = 700, mat, extra = {} } = {}) {
     e.set(rx, ry, rz, 'YXZ'); q.setFromEuler(e); b.compose(v.set(x, y, z), q, s3.set(sx, sy, sz)); return uit.multiplyMatrices(ouder, b);
   };
   const LASTK = Object.fromEntries(Object.entries(LAST).map(([k, c]) => [k, C(c)])), HOUT = C('#7a5e44'), WIT = C('#ffffff'), ZAK = C('#bfa77a'), MAND = C('#b49a6a'), LAT = C('#a08460'), GEREED = C('#ffffff').lerp(C('#7a5e44'), .3);
-  function begin() { n = 0; }
+  function begin() { n = 0; lijf.begin(); }
   function teken(f, p) {
     const s = f.stijl, t = p.t || 0, h = RUST();
-    // lopen: de fase volgt uit de afgelegde weg, dus de voeten glijden niet
-    const loopt = p.dist != null && !p.werk;
-    const dr = p.last && (!p.werk || p.werk === 'dragen') ? kiesDraag(f, p.last) : null;
-    let fase = 0, veer = 0;
-    if (loopt) {
-      const hl = Math.max(-.8, Math.min(.8, p.helling || 0)), steil = Math.abs(hl);
-      const pas = s.pas * (dr ? dr.wijze === 'hoofd' ? .8 : dr.wijze === 'rug' ? .74 : .88 : 1) * (1 - Math.min(.45, steil * .7));   // met een last en op een helling: kortere passen
-      fase = (p.dist / (pas * (p.ren ? 3.1 : 2))) * Math.PI * 2 + f.id;
-      const A = p.ren ? .85 : f.gang === 'oud' ? .32 : f.gang === 'huppel' ? .55 : .44, sn = Math.sin(fase), cs = Math.cos(fase);
-      h.heupL = A * sn; h.heupR = -A * sn * (1 - s.mank);
-      h.knieL = Math.max(0, cs) * .75 + .06; h.knieR = Math.max(0, -cs) * .75 * (1 - s.mank) + .06;
-      h.schL = -sn * s.zwaai + .05; h.schR = sn * s.zwaai + .05; h.elL = .25 + Math.max(0, -sn) * .35; h.elR = .25 + Math.max(0, sn) * .35;
-      veer = Math.abs(Math.cos(fase)) * s.veer * (f.gang === 'huppel' ? 2.2 : 1); h.zij = Math.sin(fase) * s.wieg; h.rokZwaai = sn * .12;
-      h.buig = s.voorover + .04 + (p.ren ? .22 : 0); if (p.ren) { h.schL *= 2.2; h.schR *= 2.2; h.elL = h.elR = 1.3; h.knieL *= 1.5; h.knieR *= 1.5; veer *= 2; }
-      // de helling: bergop voorover, knieën hoog, armen zwaaien mee; bergaf achterover, door de knieën, armen iets opzij voor evenwicht
-      if (hl > .05) { h.buig += Math.min(.55, hl * .75); h.knieL += Math.max(0, cs) * hl * .9; h.knieR += Math.max(0, -cs) * hl * .9; h.heupL += Math.max(0, sn) * hl * .5; h.heupR += Math.max(0, -sn) * hl * .5; h.schL *= 1 + hl; h.schR *= 1 + hl; h.hoofdK -= hl * .3; }
-      else if (hl < -.05) { h.buig += hl * .35; h.knieL += steil * .45; h.knieR += steil * .45; h.zak = steil * .1; h.spreidL += steil * .3; h.spreidR += steil * .3; veer *= .5; }
-      if (f.gang === 'huppel' && (f.id & 3) === 0) veer += Math.max(0, Math.sin(fase * 2)) * .05;   // sommige kinderen huppelen echt
-      if (f.nieuw) h.hoofdD = Math.sin(t * .55 + f.id) * .65;   // nieuwkomers kijken rond: alles is nog vreemd
+    /* p.gang = de stand uit gang.js: waar staan de voeten, hoe ver in de cyclus, welke helling */
+    const G = p.gang, ga = G.ga, loopt = p.dist != null && !p.werk;
+    const dr = p.last && (!p.werk || p.werk === 'dragen' || p.werk === 'uitrusten') ? kiesDraag(f, p.last) : null, neer = p.werk === 'uitrusten' && dr?.wijze === 'schouder' ? p.meng ?? 1 : 0;
+    const C = G.fi * Math.PI * 2, sn = Math.cos(C - .35), hl = kl(G.h, -.8, .8) * ga, steil = Math.abs(hl), op = Math.max(0, hl), af = Math.max(0, -hl); let veer = 0;
+    if (loopt || ga > .02) { const zw = s.zwaai * ga;
+      h.schL = -sn * zw + .05; h.schR = sn * zw + .05; h.elL = .22 + (.1 + Math.max(0, -sn) * .35) * ga; h.elR = .22 + (.1 + Math.max(0, sn) * .35) * ga; h.draai = .085 * sn * ga; h.zij = Math.sin(C - .35) * (s.wieg + .02) * ga; h.dx = 0; h.zijd = -Math.sin(C - .3) * .018 * ga;
+      h.buig = s.voorover * (.6 + .4 * ga) + .05 * ga + (p.ren ? .2 * ga : 0); if (p.ren) { h.schL *= 2.2; h.schR *= 2.2; h.elL = h.elR = .2 + 1.15 * ga; h.zak = .04 * ga; }
+      /* bergop buigt de romp voorover, bergaf iets achterover met zachte knieën en de armen wat opzij */
+      h.buig += Math.min(.5, op * 1.05) - af * .32; h.zak += .012 * ga + steil * .055 + af * .06; h.hoofdK -= op * .45 - af * .2; h.schL *= 1 + op; h.schR *= 1 + op; h.spreidL += af * .4; h.spreidR += af * .4;
+      if (f.gang === 'huppel' && (f.id & 3) === 0 && !p.last) veer = Math.max(0, Math.sin(C * 2)) * .035 * ga;
+      h.hoofdD = kl(G.bocht, -.6, .6) * -.6; if (f.nieuw) h.hoofdD = Math.sin(t * .55 + f.id) * .65;
     } else if (f.rol === 'begeleider' && !p.werk) { h.schL = h.schR = -.55; h.elL = h.elR = 1.3; h.spreidL = h.spreidR = .15; h.hoofdD = Math.sin(t * .15 + f.id) * .5; h.hoofdK = Math.sin(t * .4) > .8 ? .15 : 0;   // stilstaan, handen op de rug, kijken
-    } else { h.buig = s.voorover * .6; h.zij = 0; const adem = Math.sin(t * 1.4 + f.id) * .012; h.schL += adem; h.schR += adem; h.hoofdD = Math.sin(t * .2 + f.id) * .25; }
+    }
+    if (!loopt && !p.werk && !(f.rol === 'begeleider')) { const adem = Math.sin(t * 1.4 + f.id) * .012; h.schL += adem; h.schR += adem; h.hoofdD += Math.sin(t * .2 + f.id) * .25 * (1 - ga); }
     // de stok van een oudere of herder: rechterhand voor zich, de stok tikt mee met de linkervoet
     const stok = f.mee.includes('stok') && !p.werk && (loopt || f.rol !== 'begeleider');
-    if (stok) { h.schR = .45 + (loopt ? Math.max(0, Math.sin(fase)) * .25 : 0); h.elR = .75; h.spreidR = .12; }
+    if (stok) { h.schR = .45 + (loopt ? Math.max(0, sn) * .25 * ga : 0); h.elR = .75; h.spreidR = .12; }
     // dragen: de draagwijze volgt uit de last en de drager
     if (dr) {
       const kant = f.stijl.rechts ? 'R' : 'L', ander = kant === 'R' ? 'L' : 'R';
       if (dr.wijze === 'hoofd') { h.buig = Math.min(h.buig, .02); h.hoofdD = 0; h.hoofdK = 0; if (f.id % 3) { h['sch' + kant] = 2.85; h['el' + kant] = .55; h['spreid' + kant] = .25; } else { h.schL *= .5; h.schR *= .5; } }   // hoofd recht, de rest beweegt eronder; soms een hand aan de last
-      else if (dr.wijze === 'schouder') { h['sch' + kant] = 2.3; h['el' + kant] = 2.35; h['spreid' + kant] = .1; h.buig += .08; h.zij += .05; }
-      else if (dr.wijze === 'rug') { h.buig += .38; h.hoofdK = -.25; h.schL = h.schL * .4 + .25; h.schR = h.schR * .4 + .25; h.elL = h.elR = .5; }   // band over het voorhoofd: voorover, ogen op de grond, armen los
+      else if (dr.wijze === 'schouder') { h['sch' + kant] = mix(2.3, .75, neer); h['el' + kant] = mix(2.35, .75, neer); h['spreid' + kant] = mix(.1, .3, neer); h.buig += .1 * (1 - neer); h.zij += .06 * (kant === 'R' ? 1 : -1) * (1 - neer); }
+      else if (dr.wijze === 'rug') { h.buig += .38; h.hoofdK = -.25; h.schL = h.schL * .4 + .25; h.schR = h.schR * .4 + .25; h.elL = h.elR = .5; h.zak += .02; }   // band over het voorhoofd: voorover, ogen op de grond, armen los
       else if (dr.wijze === 'buik') { h.schL = h.schR = .7; h.elL = h.elR = 1.35; h.spreidL = h.spreidR = .02; h.buig -= .08; }
     }
     // de stemming van het dorp (0..1) in de houding: tevreden = rechtop, ruim zwaaiende armen, hoofd omhoog;
     // zorgen = iets gebogen, kleine bewegingen, ogen naar de grond. Kinderen merken het minder.
     { const d = ((p.stemming ?? .6) - .6) * (f.kind ? .5 : 1);
       if (d) { h.buig -= d * .3; h.hoofdK += d * .45; if (loopt) { h.schL *= 1 + d * .9; h.schR *= 1 + d * .9; } else { h.schL += Math.min(0, d) * -.1; h.schR += Math.min(0, d) * -.1; } } }
-    if (p.werk) werkHouding(h, p.werk === 'dragen' && p.last ? 'dragen-last' : p.werk, t, f, s, p);
+    const mw = p.meng ?? 1; if (p.werk) { const w = { ...RUST(), hoofdD: h.hoofdD, buig: s.voorover * .6 }; if (neer) Object.assign(w, h, { buig: .16 + Math.sin(t * 2.1) * .025 }); else if (dr?.wijze === 'hoofd') Object.assign(w, h); else werkHouding(w, p.werk === 'dragen' && p.last ? 'dragen-last' : p.werk, t, f, s, p); for (const k in w) h[k] = mix(h[k] ?? 0, w[k], mw); if (h.toolRot !== undefined) h.toolRot = w.toolRot; }
     if (p.werk === 'spelen') { /* kinderen: handen omhoog bij het rennen */ h.schL += .4; h.schR += .4; }
     if (p.groet) { const g = Math.min(1, p.groet); h.schL = h.schL * (1 - g) + 2.5 * g; h.elL = .5; h.spreidL = .3 + Math.sin(t * 9) * .25 * g; h.hoofdK = Math.max(0, Math.sin(t * 5)) * .15 * g; }
     if (p.kijk != null) h.hoofdD = p.kijk;
-    // matrices
-    const L = f.lengte / 1.7, br = f.breed;
-    e.set(0, -p.ang, 0, 'YXZ'); q.setFromEuler(e); root.compose(v.set(p.x, p.y, p.z), q, s3.set(L, L, L));
-    lid(bekken, root, 0, HEUP - h.zak * (HEUP / .88) + veer / L, 0, 0, h.zij);
-    lid(romp, bekken, 0, 0, 0, -h.buig, h.zij * -.5);
-    zet('romp', tmp.multiplyMatrices(romp, a.makeScale(br, 1, br)), f.kleur.romp);
-    lid(tmp, bekken, 0, .02, 0, -(h.rokZwaai || 0) - Math.max(0, h.buig - .5) * .3, 0, 0, br * (1 + (h.heupL + h.heupR > 1.5 ? .25 : 0)), f.rokLang > .6 && OPBINDEN.has(p.werk) ? .5 : f.rokLang, br); zet('rok', tmp, f.kleur.rok);   // bij werk op het veld of in de modder: rok in de gordel
-    if (p.ver) {   // veraf: romp, rok, hoofd en hoofddeksel volstaan; benen als één blok onder de rok
-      lid(tmp2, bekken, 0, 0, 0, 0, 0, 0, 1.7, 1, 1.7); zet('dij', tmp2, f.kleur.dij || f.kleur.been); lid(tmp, tmp2, 0, -DIJ, 0, 0); zet('scheen', tmp, f.kleur.been);
-      lid(hoofdM, romp, 0, .555, 0, 0, 0, 0, f.hoofdS, f.hoofdS, f.hoofdS); zet('hoofd', hoofdM, f.kleur.huid); if (f.hoofd !== 'haar') zet(f.hoofd, hoofdM, f.kleur.hoofd); else zet('haar', hoofdM, f.kleur.haar);
-      if (p.last && LASTK[p.last]) zet('zak', lid(tmp, romp, -.22, .32, 0, 0), LASTK[p.last]);
-      return;
-    }
+    // matrices; het bekken zakt zover als de benen het vragen: wie een grote pas zet, zakt vanzelf wat door
+    const L = f.lengte / 1.7, br = f.breed, dik = (br - 1) * .035, zit = p.werk && ZIT[p.werk] ? mw : 0, ca = Math.cos(G.a), sa = Math.sin(G.a), grond = Math.atan(G.h), LM = BEEN_L[0] + BEEN_L[1] - .004;
+    const voeten = G.voet.map((v, k) => { const dx = (v.x - G.x) / L, dy = (v.y - G.y) / L, dz = (v.z - G.z) / L, x = dx * ca + dz * sa, z = -dx * sa + dz * ca, u = v.u, hiel = .34 * ga * (1 - Math.min(1, op * 3)) * (p.ren ? .3 : 1), teen = .8 * ga; const ps = u >= 0 ? -teen * (1 - gl(0, .5, u)) - .25 * ga * Math.sin(Math.PI * u) + hiel * gl(.55, 1, u) : hiel * (1 - gl(0, .16, v.q)) - teen * gl(.58, 1, v.q), gs = grond * (u >= 0 ? .7 : 1), px = ps > 0 ? -.05 : .1, ax = BEEN.A[0] - px, ay = BEEN.A[1], c = Math.cos(ps), s1 = Math.sin(ps), qx = px + ax * c - ay * s1, qy = ax * s1 + ay * c, cg = Math.cos(gs), sg = Math.sin(gs); return { x: x + qx * cg - qy * sg, y: dy + qx * sg + qy * cg, z, ps: ps + gs, w: u < 0 ? 1 : Math.max(gl(.55, 1, u), 1 - gl(0, .3, u)), draai: Math.atan2(Math.sin(v.a - G.a), Math.cos(v.a - G.a)) }; });
+    let zak = h.zak * (HEUP / .88) - veer / L; for (const [k, v] of voeten.entries()) { const z = ZH * (k ? 1 : -1), r = LM * LM - v.x * v.x - (v.z - z) ** 2, nodig = HEUP - (v.y + Math.sqrt(Math.max(.05, r))); if (nodig > zak) zak += (nodig - zak) * v.w * (1 - zit); } zak = Math.min(zak, .56);
+    e.set(0, -G.a, 0, 'YXZ'); q.setFromEuler(e); root.compose(v.set(G.x, G.y, G.z), q, s3.set(L, L, L));
+    lid(bekken, root, 0, HEUP - zak, h.zijd || 0, -h.buig * .12, h.zij, -(h.draai || 0)); lid(LY, bekken, 0, 0, 0, -h.buig * .42, h.zij * -.4, (h.draai || 0));
+    lid(romp, bekken, 0, 0, 0, -h.buig * .88, h.zij * -.6, (h.draai || 0) * 1.9);
+    const li = lijf.nieuw(), rk = f.rokLang > .6 && OPBINDEN.has(p.werk) ? mix(f.rokLang, .5, mw) : f.rokLang; { const K = f.kleur, k = (i, c) => lijf.kleur(li, i, c.r, c.g, c.b); k(0, K.huid); k(1, K.romp); k(2, K.rok); k(3, K.bovenarm); k(4, K.onderarm); k(5, K.dij || K.been); k(6, K.been); k(7, tmpK.copy(K.been).multiplyScalar(.74)); lijf.kleur(li, 8, (f.id * .37) % 1, dik, rk + .1); }
+    a.makeScale(br, 1, br).multiply(LZ.makeTranslation(0, -HEUP, 0)); lijf.bot(li, BOT.bekken, tmp.multiplyMatrices(bekken, a)); lijf.bot(li, BOT.buik, tmp.multiplyMatrices(LY, a)); lijf.bot(li, BOT.borst, tmp.multiplyMatrices(romp, a));
     if (f.gordel) zet('gordel', tmp.multiplyMatrices(romp, a.makeScale(br * 1.02, 1, br * 1.02)), f.gordel);
     if (f.schort) zet('schort', tmp.multiplyMatrices(romp, a.makeScale(br, 1, br)), f.schort);
     if (f.mantel) zet('mantel', lid(tmp, romp, 0, 0, 0, loopt ? -.06 : 0, 0, 0, br, 1, br), f.mantel);
     if (f.rol === 'begeleider') zet('stok', lid(tmp, romp, -.2, .45, 0, 0, .35, 0, 1, .85, 1), LAT);   // de meetlat schuin op de rug
     if (f.mee.includes('tas')) zet('tas', tmp.multiplyMatrices(romp, a.makeScale(br, 1, br)), f.kleur.tas || f.kleur.rok);
-    // benen
-    for (const [kant, z] of [['L', -1], ['R', 1]]) {
-      lid(tmp2, bekken, 0, 0, z * .085 * br, h['heup' + kant], -z * (.02 + (h.beenSpreid || 0))); zet('dij', tmp2, f.kleur.dij || f.kleur.been);
-      lid(tmp, tmp2, 0, -DIJ, 0, -h['knie' + kant]); zet('scheen', tmp, f.kleur.been);
-    }
+    // benen: van heup naar enkel, de knie buigt zoveel als nodig
+    lid(LX, I4, 0, HEUP - zak, h.zijd || 0, -h.buig * .12, h.zij, -(h.draai || 0)); const lx = LX.elements;
+    for (const [k, kant, z] of [[0, 'L', -1], [1, 'R', 1]]) { const v1 = voeten[k], zb = z * ZH, zr = zb * br, P = [lx[8] * zr + lx[12], lx[9] * zr + lx[13], lx[10] * zr + lx[14]], A = [v1.x, v1.y, v1.z]; let ps = v1.ps; if (zit) { const hp = h['heup' + kant], kn = hp - h['knie' + kant]; A[0] = mix(A[0], P[0] + Math.sin(hp) * BEEN_L[0] + Math.sin(kn) * BEEN_L[1], zit); A[1] = mix(A[1], P[1] - Math.cos(hp) * BEEN_L[0] - Math.cos(kn) * BEEN_L[1], zit); A[2] = mix(A[2], zr * 1.3, zit); ps = mix(ps, Math.max(0, kn) * .8, zit); }
+      const d = Math.hypot(A[0] - P[0], A[1] - P[1]); if (d > LM) { const r = LM / d; A[0] = P[0] + (A[0] - P[0]) * r; A[1] = P[1] + (A[1] - P[1]) * r; } const K = knik(P[0], P[1], A[0], A[1], BEEN_L[0], BEEN_L[1], 1), Kz = [K[0], K[1], mix(P[2], A[2], kl((P[1] - K[1]) / (P[1] - A[1] || 1))) + z * .012]; const nr = k * 3;
+      lijf.bot(li, BOT.beenL1 + nr, tmp.multiplyMatrices(root, botM(tmp2, ...BEEN.P, ...BEEN.K, zb, P, Kz))); lijf.bot(li, BOT.beenL2 + nr, tmp.multiplyMatrices(root, botM(tmp2, ...BEEN.K, ...BEEN.A, zb, Kz, A))); lid(tmp2, root, A[0], A[1], A[2], ps, 0, -v1.draai - z * .1); lijf.bot(li, BOT.voetL + nr, tmp2.multiply(LZ.makeTranslation(-BEEN.A[0], -BEEN.A[1], -zb))); }
     // armen: schouders op de romp
-    for (const [k, kant, z] of [[0, 'L', -1], [1, 'R', 1]]) {
-      lid(tmp2, romp, 0, SCHOUDER, z * .2 * br, h['sch' + kant], -z * (h['spreid' + kant] ?? .08)); zet('bovenarm', tmp2, f.kleur.bovenarm);
-      lid(hand[k], tmp2, 0, -BOVENARM, 0, h['el' + kant]); zet('onderarm', hand[k], f.kleur.onderarm);
-      hand[k].multiply(a.makeTranslation(0, -ONDERARM + .04, 0));
-    }
+    for (const [k, kant, z] of [[0, 'L', -1], [1, 'R', 1]]) { lid(tmp2, romp, 0, SCHOUDER, z * ZS * br, h['sch' + kant], -z * (h['spreid' + kant] ?? .08)); lijf.bot(li, BOT.armL1 + k * 2, tmp.multiplyMatrices(tmp2, LZ.makeTranslation(0, -HEUP - SCHOUDER, -z * ZS)));
+      lid(hand[k], tmp2, 0, -BOVENARM, 0, h['el' + kant]); lijf.bot(li, BOT.armL2 + k * 2, tmp.multiplyMatrices(hand[k], LZ.makeTranslation(0, -HEUP - SCHOUDER + BOVENARM, -z * ZS))); hand[k].multiply(a.makeTranslation(0, -ONDERARM + .04, 0)); lijf.bot(li, BOT.handL + k, tmp.multiplyMatrices(hand[k], LZ.makeTranslation(0, -HEUP - SCHOUDER + BOVENARM + ONDERARM - .04, -z * ZS))); }
     // hoofd en wat erop staat
-    lid(hoofdM, romp, 0, .555, 0, -h.hoofdK + Math.min(.4, h.buig * .5), 0, h.hoofdD, f.hoofdS, f.hoofdS, f.hoofdS);
-    zet('hoofd', hoofdM, f.kleur.huid);
+    lid(hoofdM, romp, 0, NEK, 0, -h.hoofdK + Math.min(.5, h.buig * .62), 0, h.hoofdD - (h.draai || 0) * .9, f.hoofdS, f.hoofdS, f.hoofdS); lijf.bot(li, BOT.kop, tmp.multiplyMatrices(hoofdM, LZ.makeTranslation(0, -HEUP - NEK, 0)));
     if (f.hoofd === 'haar' || f.haarOnder) zet('haar', hoofdM, f.kleur.haar);
     if (f.baard) zet('baard', hoofdM, f.kleur.haar);
-    if (f.hoofd !== 'haar') zet(f.hoofd, hoofdM, f.kleur.hoofd);
+    if (f.hoofd !== 'haar') zet(dr?.wijze === 'hoofd' && f.hoofd === 'strohoed' ? 'hoofddoek' : f.hoofd, hoofdM, f.kleur.hoofd);   // op een strohoed draag je geen kruik
     // gereedschap in de hand (bij werk) of de stok
     const werkTool = p.tool || (p.werk === 'hakken' ? (f.tool === 'bijl' ? 'bijl' : 'houweel') : VAST[p.werk]) || (p.werk && f.tool && !NIET.has(p.werk) && f.tool !== 'stok' ? f.tool : null);
     const th = hand[f.stijl.rechts ? 1 : 0];
@@ -367,20 +355,20 @@ export function maakFiguren({ max = 700, mat, extra = {} } = {}) {
       const naar = werkTool === 'stok' ? 0 : werkTool === 'troffel' || werkTool === 'hamer' || werkTool === 'sikkel' ? Math.PI / 2 : h.toolRot ?? 1.2;
       zet(werkTool, lid(tmp, th, 0, 0, 0, naar), werkTool === 'stok' ? HOUT : GEREED);
     } else if (p.werk === 'zaaien') zet('zaadzak', hand[f.stijl.rechts ? 0 : 1], ZAK);
-    if (stok || (p.werk === 'hoeden' && f.mee.includes('stok'))) zet('stok', lid(tmp, hand[1], .02, .05, 0, -h.schR - h.elR + h.buig + .08), HOUT);
+    if ((stok && !(dr && dr.wijze !== 'hoofd' && dr.wijze !== 'rug')) || (p.werk === 'hoeden' && f.mee.includes('stok'))) zet('stok', lid(tmp, hand[1], .02, .05, 0, -h.schR - h.elR + h.buig + .08), HOUT);
     if (p.tak) zet(p.tak, lid(tmp, hand[1], .02, .0, -.1, -h.schR - h.elR + h.buig + (p.takhoek ?? 1.57), 0, 0, 1, p.taklang ?? 1, 1), HOUT);   // een stuk in de hand
     // de last
     if (dr) {
       const lk = LASTK[p.last] || WIT, v2 = dr.vorm;
       if (dr.wijze === 'hoofd') { zet('kruik' === v2 ? 'kruik' : v2, lid(tmp, hoofdM, -.01, v2 === 'kruik' ? .245 : v2 === 'bundel' ? .3 : v2 === 'zak' ? .4 : v2 === 'baal' ? .38 : v2 === 'kist' ? .36 : .32, 0, 0, 0, v2 === 'bundel' ? .2 : 0, v2 === 'bundel' ? .8 : .85, .8, .85), lk); }
       else if (dr.wijze === 'schouder' && v2 === 'geen') { /* niets: gedeelde last */ }
-      else if (dr.wijze === 'schouder') { const z2 = (f.stijl.rechts ? 1 : -1) * .17 * br; if (v2 === 'kruik') zet('kruik', lid(tmp, romp, -.04, .58, z2, 0, .5 * Math.sign(z2)), lk); else if (v2 === 'steen') zet('steen', lid(tmp, romp, -.02, .66, z2 * .8, 0), lk); else zet('bundel', lid(tmp, romp, -.05, .62, z2, 0, 0, .25), lk); }
+      else if (dr.wijze === 'schouder') { const z2 = (f.stijl.rechts ? 1 : -1) * .17 * br; if (v2 === 'kruik') zet('kruik', lid(tmp, romp, -.04, .58, z2, 0, .5 * Math.sign(z2)), lk); else if (v2 === 'steen') zet('steen', lid(tmp, romp, -.02, .66, z2 * .8, 0), lk); else if (neer > .5) zet('bundel', lid(tmp, root, .2, .6, z2 * 2.1, 1.5), lk); else zet('bundel', lid(tmp, romp, -.05, .6, z2 * .85, .1, 0, .12), lk); }
       else if (dr.wijze === 'rug') zet(v2 === 'mand' || v2 === 'baal' || v2 === 'kist' ? v2 : 'zak', lid(tmp, romp, -.27, .34, 0, .2, 0, 0, 1.15, 1.05, 1.1), lk);
       else if (dr.wijze === 'buik') { if (v2 === 'steen') { zet('steen', lid(tmp, romp, .22, .22, -.06, 0, 0, 0, .5, .5, .5), lk); zet('steen', lid(tmp, romp, .22, .3, .06, 0, 0, 0, .45, .45, .45), lk); } else zet(v2, lid(tmp, romp, .22, .26, 0, 0, 0, 0, .55, .55, .55), lk); }
     } else if (f.mee.includes('mand') && !p.werk && !p.last) zet('mand', lid(tmp, romp, .05, .02, -.28 * br, 0), MAND);
   }
-  function eind() { for (let i = n; i < was; i++) B.setVisibleAt(i, false); was = n; }
-  return { group, mesh: B, begin, teken, eind, zet, lid, get aantal() { return n; } };
+  function eind() { for (let i = n; i < was; i++) B.setVisibleAt(i, false); was = n; lijf.eind(); }
+  return { group, lijf, mesh: B, begin, teken, eind, zet, lid, get aantal() { return n; } };
 }
 export { ROL, LAST as LASTKLEUR };
 
