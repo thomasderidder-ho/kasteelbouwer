@@ -67,11 +67,11 @@ export const inBeek = (x, z) => z < kust(x) - 1 && Math.abs(x - beekX(z)) < 1.6;
 export const binnen = (x, z) => x > X0 + 8 && x < X0 + (NX - 5) * STAP && z > Z0 + 14 && z < Z0 + (NZ - 5) * STAP;
 
 export const BRONNEN = [
-  { id: 'steen', mat: 'steen', x: 16, z: -34, naam: 'de puinhelling' },
-  { id: 'hout', mat: 'hout', x: -38, z: -14, naam: 'de bosrand' },
+  { id: 'steen', mat: 'steen', x: 16, z: -34, naam: 'de rotsen' },
+  { id: 'hout', mat: 'hout', x: -38, z: -14, naam: 'het bos' },
   { id: 'beek', mat: 'water', x: beekX(33) - 3, z: 33, naam: 'de beek' },
-  { id: 'riet', mat: 'riet', x: 43, z: 57, naam: 'de monding van de beek' },
-  { id: 'leem', mat: 'leem', x: beekX(6) - 5.5, z: 6, naam: 'de gele oever' },
+  { id: 'riet', mat: 'riet', x: 43, z: 57, naam: 'het riet aan de beek' },
+  { id: 'leem', mat: 'leem', x: beekX(6) - 5.5, z: 6, naam: 'de leem aan de beek' },
 ];
 export const KASTANJES = { x: 80, z: -36 };
 export const STRAND = { x: 6, z: 62 };

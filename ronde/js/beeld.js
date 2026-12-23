@@ -7,7 +7,7 @@ import { VINDEN } from './vinden.js';
 import { VERZAMEL } from './eten.js';
 import { vondst } from './vondsten.js';
 
-export const ROOD = 0xd2432c;
+export const ROOD = 0xd2432c, BLAUW = 0x2f6ea6, GROEN = 0x4f8f4a; // rood = kan niet, groen = kan, blauw = gepland
 const grijs = (c, g) => c.setRGB(g, g * .985, g * .955, THREE.SRGBColorSpace);
 const meng = (a, b, t) => a + (b - a) * t;
 
@@ -58,7 +58,7 @@ export function maakBeeld(canvas, licht) {
   const doos = new THREE.BoxGeometry(1, 1, 1), bolG = new THREE.IcosahedronGeometry(1, 1), wit = () => new THREE.MeshLambertMaterial({ color: 0xffffff });
   const veel = (g, n, m = wit(), s = true) => { const q = new THREE.InstancedMesh(g, m, n); q.count = 0; q.frustumCulled = false; q.castShadow = s; q.receiveShadow = s; q.setColorAt(0, new THREE.Color(1, 1, 1)); sc.add(q); return q; };
   const vast = veel(doos, 9000), los = veel(doos, 4200), bol = veel(bolG, 2000), stamM = veel(new THREE.CylinderGeometry(.13, .2, 1, 6).translate(0, .5, 0), 800), kroon = veel(bolG, 1900), gewas = veel(new THREE.ConeGeometry(.3, 1, 5).translate(0, .5, 0), 5000);
-  const spook = veel(doos, 1600, new THREE.MeshBasicMaterial({ color: ROOD, transparent: true, opacity: .3, depthWrite: false }), false);
+  const spook = veel(doos, 1600, new THREE.MeshBasicMaterial({ color: BLAUW, transparent: true, opacity: .32, depthWrite: false }), false), schim = veel(doos, 700, new THREE.MeshBasicMaterial({ color: GROEN, transparent: true, opacity: .45, depthWrite: false }), false);
   const o = new THREE.Object3D(), c = new THREE.Color(); o.rotation.order = 'YXZ';
   const zetIn = (m, i, x, y, z, ry, rx, rz, sx, sy, sz, g) => { o.position.set(x, y, z); o.rotation.set(rx, ry, rz); o.scale.set(sx, sy, sz); o.updateMatrix(); m.setMatrixAt(i, o.matrix); if (g != null) m.setColorAt(i, g > 1 ? c.setHex(g) : grijs(c, g)); };
   const af = m => { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; };
@@ -100,7 +100,7 @@ export function maakBeeld(canvas, licht) {
   }
   const KN = new Float32Array(NX * NZ); { for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) KN[j * NX + i] = helling(X0 + i * STAP, Z0 + j * STAP, 2).s; }
   function grondBij(R) {
-    const na = (R.sz + 1) % 6, T = zacht(.55, 1, R.t), GR = [.72, .76, .85, .75, .68, .7], SN = [99, 99, 99, 60, 21, 38], gr = meng(GR[R.sz], GR[na], T), sn = meng(SN[R.sz], SN[na], T);
+    const na = (R.sz + 1) % 6, T = zacht(.55, 1, R.t), GR = [.72, .76, .85, .75, .68, .7], SN = [99, 99, 99, 80, 36, 60], gr = meng(GR[R.sz], GR[na], T), sn = meng(SN[R.sz], SN[na], T);
     for (let k = 0; k < NX * NZ; k++) {
       const x = X0 + (k % NX) * STAP, z = Z0 + ((k / NX) | 0) * STAP, h = H[k], s = KN[k]; let g = gr + (((k * 7919) % 13) / 13 - .5) * .025;
       g = meng(g, .57, zacht(.55, 1.1, s)); if (z > 40) g = meng(g, .84, 1 - zacht(.7, 1.6, h)); if (h < .1) g = .66;
@@ -160,13 +160,13 @@ export function maakBeeld(canvas, licht) {
   };
 
   // ---- plannen tonen ----
-  const lijnMat = new THREE.LineBasicMaterial({ color: ROOD, transparent: true, opacity: .9 }), lijnen = new THREE.LineSegments(new THREE.BufferGeometry(), lijnMat); lijnen.frustumCulled = false; sc.add(lijnen);
+  const lijn = kleur => { const l = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: kleur, transparent: true, opacity: .9 })); l.frustumCulled = false; sc.add(l); return l; }, lijnen = lijn(BLAUW), rand = lijn(GROEN), vulLijn = (l, pts) => { l.geometry.dispose(); l.geometry = new THREE.BufferGeometry(); l.geometry.setAttribute('position', new THREE.Float32BufferAttribute(pts.length ? pts : [0, -9, 0, 0, -9, 0], 3)); };
   function omtrek(p, uit) { const q = isLijn(p) ? p.vorm.punten : (() => { const [a, b] = maat(p); return [[1, 1], [1, -1], [-1, -1], [-1, 1], [1, 1]].map(([i, j]) => wereld(p.vorm, i * a / 2, j * b / 2)); })(); for (let i = 1; i < q.length; i++) { const n = Math.max(1, Math.round(Math.hypot(q[i][0] - q[i - 1][0], q[i][1] - q[i - 1][1]) / 1.2)); for (let k = 0; k < n; k++) for (const u of [k / n, (k + 1) / n]) { const x = meng(q[i - 1][0], q[i][0], u), z = meng(q[i - 1][1], q[i][1], u); uit.push(x, hoogte(x, z) + .14, z); } } }
   let proef = null, proefFout = false;
   function plannenBij(R) {
-    let n = 0; const pts = [], doe = p => { omtrek(p, pts); if (R.fase === 'plannen' || p === proef) p.delen.forEach((d, i) => { if (p.gezet[i] || n > 1590) return; zetIn(spook, n++, d.x, d.y, d.z, d.ry, d.rx, d.rz, d.sx, d.sy, d.sz); }); };
-    for (const p of R.plannen) if (p.klaar == null && !p.vernield) doe(p); if (proef) doe(proef); spook.count = n; spook.instanceMatrix.needsUpdate = true; spook.material.opacity = proefFout ? .16 : .3;
-    lijnen.geometry.dispose(); lijnen.geometry = new THREE.BufferGeometry(); lijnen.geometry.setAttribute('position', new THREE.Float32BufferAttribute(pts.length ? pts : [0, -9, 0, 0, -9, 0], 3));
+    let n = 0; const pts = []; for (const p of R.plannen) if (p.klaar == null && !p.vernield) { omtrek(p, pts); if (R.fase === 'plannen') p.delen.forEach((d, i) => { if (p.gezet[i] || n > 1590) return; zetIn(spook, n++, d.x, d.y, d.z, d.ry, d.rx, d.rz, d.sx, d.sy, d.sz); }); }
+    spook.count = n; spook.instanceMatrix.needsUpdate = true; vulLijn(lijnen, pts);
+    let m = 0; const q = []; if (proef) { omtrek(proef, q); for (const d of proef.delen) if (m < 690) zetIn(schim, m++, d.x, d.y, d.z, d.ry, d.rx, d.rz, d.sx, d.sy, d.sz); } schim.count = m; schim.instanceMatrix.needsUpdate = true; for (const w of [schim, rand]) w.material.color.setHex(proefFout ? ROOD : GROEN); vulLijn(rand, q);
   }
   const regenG = new THREE.BufferGeometry(), RN = 900, rp = new Float32Array(RN * 6), rz = toeval(3), rs = Array.from({ length: RN }, () => [rz() * 50 - 25, rz() * 24, rz() * 50 - 25]); regenG.setAttribute('position', new THREE.BufferAttribute(rp, 3)); const regen = new THREE.LineSegments(regenG, new THREE.LineBasicMaterial({ color: 0xf2f2f0, transparent: true, opacity: .42 })); regen.frustumCulled = false; sc.add(regen);
 

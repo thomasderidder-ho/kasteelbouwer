@@ -4,26 +4,26 @@ import { hoogte, helling, inZee, inBeek, binnen, klem, toeval, beekX, BUREN } fr
 import { GEWASSEN, STRUIK } from './eten.js';
 
 export const SOORTEN = {
-  weide: { naam: 'Geitenweide', van: 0, max: 1, gebaar: 'vlak', uitleg: 'Sleep een vlak langs een van de bomen: geiten hebben schaduw nodig. Zolang de omheining niet dicht is, houdt iemand de geiten vast.' },
-  afdak: { naam: 'Slaapzeil', van: 0, tot: 2, max: 4, gebaar: 'gebouw', b: 3.4, l: 3.6, bedden: 3, uitleg: 'Twee palen, een tak en een zeil van het schip. Droog voor drie mensen.' },
-  kuil: { naam: 'Waterkuil', van: 0, max: 1, gebaar: 'punt', uitleg: 'Laag en dicht bij de beek zit het water het hoogst. Dan hoeft niemand ver te lopen.' },
-  rek: { naam: 'Voorraadrek', van: 1, max: 1, gebaar: 'gebouw', b: 1.6, l: 3.4, uitleg: 'Zes planken van gebonden takken. Eten op de grond bederft sneller.' },
-  schaduw: { naam: 'Schaduwzeil', van: 1, tot: 2, max: 1, gebaar: 'gebouw', b: 6, l: 6, uitleg: 'Vier hoge palen met een dun zeil. In de Droge tijd is de hitte het ergst.' },
-  droogrek: { naam: 'Droogrek', van: 2, max: 1, gebaar: 'gebouw', b: 1.6, l: 4, uitleg: 'Vis en kruiden drogen in de wind. Dan brengt wie zoekt een stuk meer op.' },
-  dieper: { naam: 'Kuil dieper', van: 2, tot: 2, max: 1, gebaar: 'direct', uitleg: 'Nog een meter graven, zodat er water blijft staan.' },
-  mijt: { naam: 'Riet drogen', van: 1, max: 1, gebaar: 'gebouw', b: 2.2, l: 3.6, kent: 'riet', uitleg: 'Riet snijden en hier laten drogen. Wie later een hut bouwt, heeft het dan bij de hand.' },
-  klieven: { naam: 'Boom klieven', van: 3, max: 1, gebaar: 'direct', uitleg: 'Van de omgevallen boom brandhout maken voor de hele winter.' },
-  hut: { naam: 'Gesloten hut', van: 3, max: 4, gebaar: 'gebouw', b: 3.8, l: 4.4, bedden: 3, uitleg: 'Palen, vlechtwerk, leem en riet. Plaats voor drie mensen, ook in de regen.' },
-  akker: { naam: 'Zaaiveld', van: 3, tot: 3, max: 1, gebaar: 'vlak', uitleg: 'Wat je nu zaait, oogst je hier volgend jaar. Wat je niet zaait, kan je opeten.' },
-  moes: { naam: 'Zomerveld', van: 0, tot: 0, max: 1, gebaar: 'vlak', uitleg: 'Sleep een klein veld. Wat je nu zaait, haal je in de Droge tijd binnen.' },
+  weide: { naam: 'Geitenweide', van: 0, max: 1, gebaar: 'vlak', uitleg: 'Een omheining, zodat de geiten niet weglopen. Zet ze naast een van de kleinere bomen. Geiten hebben schaduw nodig.' },
+  afdak: { naam: 'Slaapzeil', van: 0, tot: 2, max: 4, gebaar: 'gebouw', b: 3.4, l: 3.6, bedden: 3, uitleg: 'Een zeil op twee palen. Er kunnen drie mensen droog onder slapen.' },
+  kuil: { naam: 'Waterkuil', van: 0, max: 1, gebaar: 'punt', uitleg: 'Een put waar water in komt te staan. Zet hem laag en dicht bij de beek. Daar moet je het minst diep graven.' },
+  rek: { naam: 'Voorraadrek', van: 1, max: 1, gebaar: 'gebouw', b: 1.6, l: 3.4, uitleg: 'Zes planken om eten op te bewaren. Op de grond bederft een deel van het eten.' },
+  schaduw: { naam: 'Schaduwzeil', van: 1, tot: 2, max: 1, gebaar: 'gebouw', b: 6, l: 6, uitleg: 'Een groot zeil op hoge palen. In augustus is het heel warm.' },
+  droogrek: { naam: 'Droogrek', van: 2, max: 1, gebaar: 'gebouw', b: 1.6, l: 4, uitleg: 'Hier drogen we vis en vruchten. Gedroogd eten kan je langer bewaren.' },
+  dieper: { naam: 'Kuil dieper', van: 2, tot: 2, max: 1, gebaar: 'direct', uitleg: 'We graven een meter dieper. Dan blijft er ook in de zomer water in staan.' },
+  mijt: { naam: 'Riet drogen', van: 1, max: 1, gebaar: 'gebouw', b: 2.2, l: 3.6, kent: 'riet', uitleg: 'Voor een dak heb je droog riet nodig. Hier ligt het te drogen, dicht bij het kamp.' },
+  klieven: { naam: 'Boom in stukken', van: 3, max: 1, gebaar: 'direct', uitleg: 'De omgevallen boom wordt brandhout. Dat is genoeg voor de hele winter.' },
+  hut: { naam: 'Hut', van: 3, max: 4, gebaar: 'gebouw', b: 3.8, l: 4.4, bedden: 3, uitleg: 'Een hut met dichte muren en een dak van riet. Er kunnen drie mensen slapen, ook als het regent.' },
+  akker: { naam: 'Akker', van: 3, tot: 3, max: 1, gebaar: 'vlak', uitleg: 'Zaai nu, en oogst volgend jaar. Het zaad dat overblijft, eten we op.' },
+  moes: { naam: 'Zomerveld', van: 0, tot: 0, max: 1, gebaar: 'vlak', uitleg: 'Een klein veld. Zaai nu, en oogst in augustus.' },
   oogst: { naam: 'Oogsten', van: 9, max: 1, gebaar: 'vlak', uitleg: '' },
-  geul: { naam: 'Geul', van: 4, max: 3, gebaar: 'lijn', uitleg: 'Teken een lijn boven de hutten. Het regenwater loopt er dan langs.' },
-  rookrek: { naam: 'Rek boven het vuur', van: 4, tot: 4, max: 1, gebaar: 'direct', uitleg: 'Kastanjes drogen in de rook. Dan blijven ze goed tot de lente.' },
-  kring: { naam: 'Raadkring', van: 5, max: 1, gebaar: 'direct', uitleg: 'Zitplaatsen rond het vuur, voor de avond waarop jullie samen beslissen.' },
-  muur: { naam: 'Stapelmuurtje', van: 1, max: 3, gebaar: 'lijn', uitleg: 'Teken een lijn. Het breekt de wind, en het blijft liggen, ook als jullie vertrekken.' },
-  bank: { naam: 'Zitstam', van: 1, max: 4, gebaar: 'punt', kent: 'uitzicht', uitleg: 'Om te zitten kijken.' },
+  geul: { naam: 'Geul', van: 4, max: 3, gebaar: 'lijn', uitleg: 'Een smalle gracht. Teken een lijn hoger op de helling dan de hutten. Zo loopt het regenwater errond.' },
+  rookrek: { naam: 'Rek boven het vuur', van: 4, tot: 4, max: 1, gebaar: 'direct', uitleg: 'In de rook drogen de kastanjes. Dan kan je ze tot de lente bewaren.' },
+  kring: { naam: 'Zitplaatsen', van: 5, max: 1, gebaar: 'direct', uitleg: 'Rond het vuur komen twaalf zitplaatsen. Daar beslissen jullie straks samen.' },
+  muur: { naam: 'Stenen muurtje', van: 1, max: 3, gebaar: 'lijn', uitleg: 'Een muurtje houdt de wind tegen. Teken een lijn naast de slaapzeilen.' },
+  bank: { naam: 'Zitbank', van: 1, max: 4, gebaar: 'punt', kent: 'uitzicht', uitleg: 'Een boomstam om op te zitten.' },
 };
-export const HET = { weide: 'de omheining', afdak: 'het slaapzeil', kuil: 'de waterkuil', rek: 'het voorraadrek', schaduw: 'het schaduwzeil', droogrek: 'het droogrek', dieper: 'de diepere kuil', klieven: 'de omgevallen boom', mijt: 'het droge riet', hut: 'de hut', akker: 'het zaaiveld', moes: 'het zomerveld', oogst: 'de oogst', geul: 'de geul', rookrek: 'het rek boven het vuur', muur: 'het stapelmuurtje', kring: 'de raadkring', bank: 'de zitstam' };
+export const HET = { weide: 'de omheining', afdak: 'het slaapzeil', kuil: 'de waterkuil', rek: 'het voorraadrek', schaduw: 'het schaduwzeil', droogrek: 'het droogrek', dieper: 'de diepere kuil', klieven: 'het brandhout', mijt: 'het riet dat droogt', hut: 'de hut', akker: 'de akker', moes: 'het zomerveld', oogst: 'de oogst', geul: 'de geul', rookrek: 'het rek boven het vuur', muur: 'het stenen muurtje', kring: 'de zitplaatsen', bank: 'de zitbank' };
 
 export const wereld = (v, lx, lz) => { const c = Math.cos(v.hoek || 0), s = Math.sin(v.hoek || 0); return [v.x + lx * c + lz * s, v.z - lx * s + lz * c]; };
 export const lokaal = (v, x, z) => { const c = Math.cos(v.hoek || 0), s = Math.sin(v.hoek || 0), dx = x - v.x, dz = z - v.z; return [dx * c - dz * s, dx * s + dz * c]; };
@@ -60,29 +60,29 @@ export const waterdiepte = (x, z) => klem(hoogte(x, z) / 5.2, 0, 1) * klem(Math.
 // Geeft een korte reden terug als het niet kan, anders ''.
 export function plekFout(soort, vorm, R) {
   const p = { soort, vorm }, S = SOORTEN[soort], K = R.kamp;
-  if (telt(R).filter(q => q.soort === soort).length >= S.max) return soort === 'afdak' ? 'Er waren maar vier zeilen aan boord.' : soort === 'hut' ? 'Vier hutten: er is plaats voor iedereen.' : S.max === 1 ? 'Die is er al.' : 'Meer is dit jaar niet nodig.';
+  if (telt(R).filter(q => q.soort === soort).length >= S.max) return soort === 'afdak' ? 'We hebben maar vier zeilen.' : soort === 'hut' ? 'Met vier hutten heeft iedereen een plaats.' : S.max === 1 ? 'Dat is er al.' : 'Meer hebben we er niet nodig.';
   if (S.gebaar === 'direct') return ''; if (S.gebaar === 'lijn' && !vorm.punten) return 'Teken een lijn.';
   const pt = isLijn(p) ? langs(vorm.punten, 1.4) : [...hoeken(p), [vorm.x, vorm.z]];
-  if (isLijn(p)) { if (pt.length < 3) return 'Teken een langere lijn.'; if (pt.length > 26) return 'Dit is te lang voor één plan.'; }
+  if (isLijn(p)) { if (pt.length < 3) return 'De lijn is te kort.'; if (pt.length > 26) return 'De lijn is te lang.'; }
   for (const [x, z] of pt) {
     if (!binnen(x, z) || inZee(x, z) || hoogte(x, z) < .5) return 'Te dicht bij de zee.';
     if (inBeek(x, z)) return 'Hier loopt de beek.';
-    if (!R.gezien(x, z)) return 'Dit stuk land kennen we nog niet.';
+    if (!R.gezien(x, z)) return 'Hier zijn we nog niet geweest.';
   }
   const [mx, mz] = midden(p), ver = Math.hypot(mx - K.x, mz - K.z);
   if (soort === 'weide') {
-    if (Math.min(vorm.b, vorm.d) < 6 || vorm.b * vorm.d < 55) return 'Te klein voor vijf geiten.';
-    if (vanBoom(vorm, K.x, K.z) < 1.8) return 'Onder de oude boom slapen we zelf.'; const d = schaduwboom(R, vorm).d; if (d < .9) return 'Hier staat een boom in de weg.'; if (d > 3.2) return 'Laat de omheining langs een boom lopen. Zonder schaduw houden de geiten het niet uit.';
-  } else if (ver > 34 && soort !== 'bank' && soort !== 'kuil') return 'Te ver van de boom.';
-  if (soort === 'kuil') { if (ver > 60) return 'Dan kan je even goed naar de beek.'; if (waterdiepte(vorm.x, vorm.z) > .93) return 'Te hoog: hier zit het water te diep.'; }
-  if ((soort === 'akker' || soort === 'moes') && (Math.min(vorm.b, vorm.d) < 3 || vorm.b * vorm.d < 12)) return 'Maak het vlak wat groter.';
-  for (const k in STRUIK) { const q = R.oogst?.[k]; if (q && soort !== 'schaduw' && (isLijn(p) ? pt.some(([x, z]) => Math.hypot(x - q.x, z - q.z) < 1) : erin(p, q.x, q.z, 1.2))) return `Hier groeit ${STRUIK[k]}. Die laten we staan.`; }
+    if (Math.min(vorm.b, vorm.d) < 6 || vorm.b * vorm.d < 55) return 'Te klein. Hier passen geen vijf geiten in.';
+    if (vanBoom(vorm, K.x, K.z) < 1.8) return 'Te dicht bij de oude boom. Daar slapen wij.'; const d = schaduwboom(R, vorm).d; if (d < .9) return 'Er staat een boom in de weg.'; if (d > 3.2) return 'Te ver van een boom. De geiten hebben schaduw nodig.';
+  } else if (ver > 34 && soort !== 'bank' && soort !== 'kuil') return 'Te ver van het kamp.';
+  if (soort === 'kuil') { if (ver > 60) return 'Te ver van het kamp.'; if (waterdiepte(vorm.x, vorm.z) > .93) return 'Te hoog. Hier zit het water te diep in de grond.'; }
+  if ((soort === 'akker' || soort === 'moes') && (Math.min(vorm.b, vorm.d) < 3 || vorm.b * vorm.d < 12)) return 'Te klein. Maak het veld groter.';
+  for (const k in STRUIK) { const q = R.oogst?.[k]; if (q && soort !== 'schaduw' && (isLijn(p) ? pt.some(([x, z]) => Math.hypot(x - q.x, z - q.z) < 1) : erin(p, q.x, q.z, 1.2))) return `Hier groeit ${STRUIK[k]}. Die hebben we nodig.`; }
   if (!isLijn(p)) {
     const h = pt.map(q => hoogte(...q)), val = Math.max(...h) - Math.min(...h), [a, b] = maat(p);
     if (S.gebaar === 'gebouw' && val > 1.7) return 'Te steil.'; if (S.gebaar === 'vlak' && val > Math.max(a, b) * .24) return 'Te steil.';
-    if (soort !== 'schaduw' && Math.hypot(vorm.x - K.x, vorm.z - K.z) < 1.4 + Math.min(a, b) / 2) return 'Hier staat de stam.';
-    if (soort !== 'weide' && buren(R).some(q => (q.id !== R.valboom?.id || !R.omgevallen) && Math.hypot(vorm.x - q.x, vorm.z - q.z) < 2.4 + Math.min(a, b) / 2)) return 'Te dicht bij een boom. Takken breken af in de wind.'; if (R.stapel && Math.hypot(vorm.x - R.stapel.x, vorm.z - R.stapel.z) < 2 + Math.min(a, b) / 2) return 'Daar ligt het brandhout.';
-    if (soort !== 'schaduw' && Math.hypot(vorm.x - R.vuur.x, vorm.z - R.vuur.z) < 1.6 + Math.min(a, b) / 2) return 'Hou de plek rond het vuur vrij.';
+    if (soort !== 'schaduw' && Math.hypot(vorm.x - K.x, vorm.z - K.z) < 1.4 + Math.min(a, b) / 2) return 'Hier staat de oude boom.';
+    if (soort !== 'weide' && buren(R).some(q => (q.id !== R.valboom?.id || !R.omgevallen) && Math.hypot(vorm.x - q.x, vorm.z - q.z) < 2.4 + Math.min(a, b) / 2)) return 'Te dicht bij een boom. Er kan een tak op vallen.'; if (R.stapel && Math.hypot(vorm.x - R.stapel.x, vorm.z - R.stapel.z) < 2 + Math.min(a, b) / 2) return 'Hier komt het brandhout.';
+    if (soort !== 'schaduw' && Math.hypot(vorm.x - R.vuur.x, vorm.z - R.vuur.z) < 1.6 + Math.min(a, b) / 2) return 'Te dicht bij het vuur.';
   }
   for (const q of telt(R)) {
     if (SOORTEN[q.soort].gebaar === 'direct' || (q.soort === 'schaduw') !== (soort === 'schaduw')) continue;

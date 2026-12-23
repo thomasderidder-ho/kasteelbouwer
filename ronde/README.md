@@ -1,6 +1,6 @@
 # Het eerste jaar in grijs
 
-Speelbare proef van het eerste jaar, van de landing tot de raad. Alles is bewust een grijze maquette: plezier en tempo worden hier getoetst, niet het beeld. Rood is altijd een plan dat nog niet gebouwd is.
+Speelbare proef van het eerste jaar, van de landing tot de raad. Alles is bewust een grijze maquette: plezier en tempo worden hier getoetst, niet het beeld. Bij het plaatsen is groen een plek waar het kan en rood een plek waar het niet kan; blauw is een plan dat vastligt.
 
 - `js/jaar.js`: regels van het jaar (seizoenen, handen, eten, water, storm, raad). Zonder beeld of scherm, dus te draaien in node.
 - `js/eten.js`: gewassen en wat er per seizoen te verzamelen is, met de groeiplaatsen.
