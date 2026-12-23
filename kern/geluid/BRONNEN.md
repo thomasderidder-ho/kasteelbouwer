@@ -19,3 +19,5 @@ Opnames van Wikimedia opnieuw knippen: `python3 hulp/geluid-bak.py MAP_MET_OPNAM
 Alles met ruis (regen, wind, zee, golven, beek) komt nu van freesound-opnames, opgehaald uit vier open programma's die ze met maker en licentie vermelden: Blankie (codybrom/blankie, `sounds.json`), ambientsounds (Muges, `readme.md`), ambie (jenius-apps, `Data.json`) en noixer (abetusk, `README.md`). De licentie is daar nagekeken, niet op freesound zelf (niet bereikbaar vanuit de werkomgeving). Makers en links: `../js/geluidbron.js`. Enkel CC0 en CC BY; bij CC BY de maker vermelden in het spel.
 Opnieuw knippen: `python3 hulp/geluid-opnames.py MAP_MET_ORIGINELEN`. Muziekproeven d en e: Google Lyria 3 Pro, f: ElevenLabs Music v2, alle drie via Magnific.
 De oude luisterpagina met de vier sferen is `../geluid-sferen.html`; die gebruikt nog de keuzes van ronde 2.
+
+Spade, riet, twijgen, stenen, vallende boom en bel (d, e, f): rechtstreeks van freesound (de luisterversie in mp3), licentie per opname daar nagekeken op 23-12-2026. De zoekpagina van freesound is niet bedoeld voor automatische bezoekers (robots.txt); zoek daar dus zelf en haal enkel losse opnames op, traag.

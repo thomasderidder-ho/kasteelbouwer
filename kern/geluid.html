@@ -23,12 +23,13 @@ button:hover{background:#4b5138}button:focus-visible,summary:focus-visible,a:foc
 summary{cursor:pointer;min-height:44px;padding:10px 0;font-weight:700}a{color:var(--doek)}li{margin-bottom:6px;color:var(--stil)}
 </style></head><body><main>
 <h1>Geluid van jaar 1</h1>
-<p>Alles met ruis is nu een echte opname. Kies per geluid wat mag blijven; meer dan één mag, dan wisselen ze af in het spel. Je keuze wordt bewaard.</p>
+<p>Regen, wind, water en de geluiden die nog stil waren zijn nu echte opnames. Kies per geluid wat mag blijven; meer dan één mag, dan wisselen ze af in het spel. Je keuze wordt bewaard.</p>
 <h2>Regen, wind en water</h2><div id="ruis"></div>
+<h2>Werk en bos</h2><div id="werk"></div>
 <h2>Trage muziek</h2><p>De huidige muziek blijft tot je iets beters kiest. De drie proeven hebben geen ritme en geen liedvorm.</p><div id="muziek"></div>
 <h2>Afwisseling</h2><p>Donder A en B, de drie bijlen en al het hout liggen vast. Elke persoon houdt zijn eigen bijl; andere geluiden wisselen per slag.</p>
 <div class="rij"><button data-doe="bijl">Drie mensen hakken</button><button data-doe="hout">Hout neerleggen</button><button data-doe="paal">Palen inslaan</button><button data-doe="donder">Donder, vier keer</button></div>
-<h2>Nog stil</h2><p>Spade, riet, twijgen, stenen, vallende boom en bel zwijgen tot er een goede opname is. De vier sferen maak ik opnieuw zodra deze lagen gekozen zijn.</p>
+<h2>De vier sferen</h2><p>Die maak ik opnieuw zodra deze lagen gekozen zijn.</p>
 <details><summary>Waar de opnames vandaan komen</summary><ul id="bron"></ul></details>
 <p id="stand" role="status"></p>
 </main>
@@ -38,6 +39,7 @@ import { OPNAMES } from './js/geluidbron.js';
 const $ = i => document.getElementById(i), G = maakGeluid({ map: './geluid/' });
 const RUIS = { regen: ['Zachte regen', { d: 'Open veld', e: 'In het bos' }], hardregen: ['Harde regen', { d: 'Dicht en zwaar', e: 'Op het platteland' }], wind: ['Wind', { d: 'In dennen', e: 'Over een veld' }], winter: ['Wind in de winter', { d: 'Lange vlagen', e: 'Over een kaal veld' }],
   zee: ['Zee, doorlopend', { d: 'Kleine kiezel, hoge tonen getemperd', e: 'Grotere golven, dieper' }], golf: ['Eén golf die breekt', { d: 'Op kleine kiezel', e: 'Groot en traag', f: 'Kalm strand' }], beek: ['Beek', { d: 'Fijn gekabbel in het bos', e: 'Voller', f: 'Dicht bij het water' }] };
+const WERK = { spade: ['Spade', { d: 'In zandgrond', e: 'Rustig spitten' }], riet: ['Riet snijden', { d: 'Sikkel in droge halmen', e: 'Sikkel in gras' }], twijg: ['Twijgen vlechten', { d: 'Buigen en kraken', e: 'Twijgen breken' }], stenen: ['Stenen leggen', { d: 'Zware steen op steen', e: 'Stenen stapelen' }], boomval: ['Boom kraakt en valt', { d: 'Lang kraken, zware val', e: 'In het bos', f: 'Den, met veel takken' }], bel: ['Bel in de wei', { d: 'Eén heldere bel', e: 'Geitenbel' }] };
 const LIED = { oud: 'Huidige muziek', d: 'Ney: enkele lange tonen boven een lage snaar', e: 'Oud: losse, uitklinkende noten', f: 'Leegte: lage strijkers, ney en qanun, met lange stiltes' };
 const el = (soort, klas, tekst) => { const e = document.createElement(soort); if (klas) e.className = klas; if (tekst) e.textContent = tekst; return e; };
 const gekozen = {}, proef = new Audio(); proef.volume = .6; let speelt = '', db = null, bewaard = 'Keuzes worden hier nog niet bewaard.', beurt = 0;
@@ -46,9 +48,9 @@ function rij(n, titel, V) {
   for (const [v, wat] of Object.entries(V)) { const r = el('div', 'v'), h = el('button', 'hoor'), t = el('span', '', wat); h.append(el('i', '', '▶'), t, el('b')); h.dataset.hoor = n + '-' + v; h.setAttribute('aria-label', (titel ? titel + ', ' : '') + wat + ': beluisteren'); r.append(h); if (v !== 'oud') { const k = el('button', 'kies', 'Kies'); k.dataset.kies = n; k.dataset.v = v; k.setAttribute('aria-label', (titel ? titel + ', ' : '') + wat + ': kiezen'); r.append(k); } d.append(r); }
   const g = el('button', 'geen', n === 'muziek' ? 'Geen van deze drie' : 'Geen van deze'); g.dataset.kies = n; g.dataset.v = 'geen'; d.append(g); return d;
 }
-$('ruis').append(...Object.entries(RUIS).map(([n, [titel, V]]) => rij(n, titel, V))); $('muziek').append(rij('muziek', '', LIED));
+$('ruis').append(...Object.entries(RUIS).map(([n, [titel, V]]) => rij(n, titel, V))); $('werk').append(...Object.entries(WERK).map(([n, [titel, V]]) => rij(n, titel, V))); $('muziek').append(rij('muziek', '', LIED));
 for (const o of OPNAMES) { const li = el('li'), a = el('a', '', o.wat); a.href = o.url; li.append(a, o.maker ? ` door ${o.maker}, ${o.licentie}` : ` ${o.licentie}`); $('bron').append(li); }
-const alle = [...Object.keys(RUIS), 'muziek'];
+const alle = [...Object.keys(RUIS), ...Object.keys(WERK), 'muziek'];
 function toon() {
   for (const b of document.querySelectorAll('[data-hoor]')) { const aan = b.dataset.hoor === speelt; b.classList.toggle('speelt', aan); b.firstChild.textContent = aan ? '■' : '▶'; if (!aan) b.lastChild.style.width = 0; }
   for (const b of document.querySelectorAll('[data-kies]')) { const ja = (gekozen[b.dataset.kies] ?? []).includes(b.dataset.v); b.setAttribute('aria-pressed', ja); if (b.dataset.v !== 'geen') b.textContent = ja ? 'Gekozen' : 'Kies'; }
@@ -61,7 +63,7 @@ const wacht = s => new Promise(r => setTimeout(r, s * 1000)), raak = new Set();
 const DOE = { bijl: async mijn => { for (let i = 0; i < 12 && mijn(); i++) { G.klank('bijl', { x: [-6, 1, 7][i % 3], y: 0, z: -6, wie: i % 3 + 1 }); await wacht(.62 + .16 * Math.random()); } }, hout: async mijn => { for (let i = 0; i < 7 && mijn(); i++) { G.klank('hout', { x: 1, y: 0, z: -4 }); await wacht(1.1); } }, paal: async mijn => { for (let i = 0; i < 7 && mijn(); i++) { G.klank('paal', { x: -2, y: 0, z: -5 }); await wacht(1.2); } }, donder: async mijn => { for (let i = 0; i < 4 && mijn(); i++) { G.donder(500, { meteen: true }); await wacht(8); } } };
 document.querySelector('main').addEventListener('click', async e => {
   const d = e.target.closest('button')?.dataset; if (!d) return;
-  if (d.hoor) { const zelfde = d.hoor === speelt; await stil(); if (zelfde) return; speelt = d.hoor; proef.src = './geluid/var/' + speelt + '.mp3'; proef.loop = !/^(golf|muziek)/.test(speelt); toon(); try { await proef.play(); } catch (f) { if (f.name !== 'AbortError') await stil(); } }
+  if (d.hoor) { const zelfde = d.hoor === speelt; await stil(); if (zelfde) return; speelt = d.hoor; proef.src = './geluid/var/' + speelt + '.mp3'; proef.loop = !/^golf/.test(speelt) && speelt.split('-')[0] in RUIS; toon(); try { await proef.play(); } catch (f) { if (f.name !== 'AbortError') await stil(); } }
   else if (d.kies) { const n = d.kies, L = gekozen[n] ?? []; raak.add(n); gekozen[n] = L.includes(d.v) ? L.filter(v => v !== d.v) : d.v === 'geen' ? ['geen'] : [...L.filter(v => v !== 'geen'), d.v]; toon(); bewaar(n); }
   else if (d.doe) { await stil(); const ik = beurt; await G.start(); await G.geladen; G.zet({ wind: 0, regen: 0, uur: 12, seizoen: 'regen' }); G.laag('muziek', false); G.laag('wind', false); G.laag('vogels', false); const mijn = () => ik === beurt; if (mijn()) await DOE[d.doe](mijn); await wacht(2); if (mijn()) await G.stop(); }
 });

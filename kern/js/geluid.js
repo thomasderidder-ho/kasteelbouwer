@@ -31,9 +31,9 @@ import { VAR, VSTUK } from './geluidkeuze.js';
 
 /* De gekozen variant per geluid; 'a+b' = meerdere, die elkaar afwisselen (een doorlopend geluid vloeit van de ene opname in de andere over).
    a, b, c = gemaakt met Magnific; d, e, f = echte opnames (bij muziek: tragere proeven van Magnific); 'oud' = de eerste versie: een opname, of een klank die hier berekend werd; 'geen' = stil. Bij muziek is 'oud' de muziek die het spel zelf maakt.
-   Keuzes van Thomas, 23-12-2026. Wacht nog op zijn oordeel: wind, winter, regen, hardregen, zee, golf, beek (d). Stil tot er een goede opname is: spade, riet, twijg, stenen, boomval, bel. */
+   Keuzes van Thomas, 23-12-2026. Wacht nog op zijn oordeel: alles waar enkel 'd' staat, en twijg. */
 export const KEUZE = { donder: 'a+b', donderver: 'oud', bijl: 'a+b+c', klief: 'a+b', hout: 'a+b', paal: 'a+b', zeil: 'a', plons: 'a', riem: 'a', vuur: 'a', ezel: 'b', geiten: 'oud+a', meeuw: 'oud+b', merel: 'b+oud', uil: 'b', krekel: 'a', cicade: 'oud', kiel: 'b', zee: 'd', muziek: 'oud',
-  wind: 'd', winter: 'd', regen: 'd', hardregen: 'd', golf: 'd', beek: 'd', spade: 'geen', riet: 'geen', twijg: 'geen', stenen: 'geen', boomval: 'geen', bel: 'geen' };
+  wind: 'd', winter: 'd', regen: 'd', hardregen: 'd', golf: 'd', beek: 'd', spade: 'd', riet: 'd', twijg: 'e', stenen: 'd', boomval: 'd', bel: 'd' };
 const REKEN = ['krekel', 'kiel', 'bel', 'uil'];   // hun 'oud' wordt hier ter plaatse berekend
 /* geluiden die in hetzelfde bestand zitten als een ander */
 const IN = { kraak: 'boomval', val: 'boomval' }, STUK = { ...OPNAME, ...VSTUK };
