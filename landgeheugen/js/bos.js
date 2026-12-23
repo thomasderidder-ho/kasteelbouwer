@@ -32,7 +32,7 @@ export function stand(v, uit = {}) { uit.gaard = 0; if (v.plant === 'wild') { co
   else if (v.plant) { const z = v.zaad, g = v.plant !== 'bos'; uit.pionier = glad(-.4, .5, z) * (g ? 1 - .5 * glad(3, 8, z) : 1 - glad(2.5, 5.5, z)); uit.laag = g ? 0 : .5 * glad(.8, 2, z) * (1 - glad(3, 6, z)); uit.hoog = uit.stam = 0; uit.boom = glad(0, 11, z); uit.dicht = (g ? .2 : 1) * glad(4.5, 8, z); uit.gaard = g ? glad(2, 6, z) : 0; }
   else if (levend(v)) { const j = v.j, l = v.leven, dicht = glad(1.8, 3.8, j) * l; uit.pionier = glad(-.4, .5, j) * (1 - dicht); uit.laag = glad(.5, 1.7, j) * (1 - glad(2.6, 4.4, j) * l); uit.hoog = 0; uit.boom = 0; uit.stam = l; uit.dicht = dicht; }
   else { const z = v.zaad, dicht = glad(6, 10, z); uit.pionier = glad(-.4, .5, z) * (1 - glad(1.6, 4, z)); uit.laag = glad(.6, 1.8, z) * (1 - glad(4, 6.5, z)); uit.hoog = glad(2.5, 4.5, z) * (1 - .8 * glad(8, 12, z)); uit.boom = glad(v.soort === 'den' ? 1.8 : 3, 13, z); uit.stam = 0; uit.dicht = dicht; } return uit; }
-export const fase = v => { const t = leeftijd(v); if (v.plant && v.plant !== 'wild') return t < .5 ? 'kaal' : t < 4 ? 'aanplant' : v.plant === 'gaard' ? 'boomgaard' : v.plant === 'kurk' ? 'kurkbos' : t < 9 ? 'jong bos' : 'hoog bos'; if (v.plant) return t < .5 ? 'kaal' : t < 1.8 ? 'pioniers' : t < 4 ? 'struiken' : t < 9 ? 'maquis' : 'gemengd bos'; if (levend(v)) return t < .5 ? 'kaal' : t < 1.6 ? 'pioniers' : t < 3.2 ? 'struiken' : t < 9 ? 'hakhout' : 'oud hakhout'; return t < .5 ? 'kaal' : t < 1.8 ? 'pioniers' : t < 4 ? 'struiken' : t < 9 ? 'maquis' : 'bos uit zaad'; };
+export const fase = v => { const t = leeftijd(v); if (v.plant && v.plant !== 'wild') return t < .5 ? 'kaal' : t < 4 ? 'aanplant' : v.plant === 'gaard' ? 'boomgaard' : v.plant === 'kurk' ? 'kurkbos' : v.plant === 'olijf' ? 'olijfgaard' : t < 9 ? 'jong bos' : 'hoog bos'; if (v.plant) return t < .5 ? 'kaal' : t < 1.8 ? 'pioniers' : t < 4 ? 'struiken' : t < 9 ? 'maquis' : 'gemengd bos'; if (levend(v)) return t < .5 ? 'kaal' : t < 1.6 ? 'pioniers' : t < 3.2 ? 'struiken' : t < 9 ? 'hakhout' : 'oud hakhout'; return t < .5 ? 'kaal' : t < 1.8 ? 'pioniers' : t < 4 ? 'struiken' : t < 9 ? 'maquis' : 'bos uit zaad'; };
 /* opbrengst als je nu kapt, voor een vak van m2 vierkante meter */
 export function oogst(v, m2) { const S = SOORT[v.soort], uitStronk = levend(v), t = leeftijd(v), kast = uitStronk ? t : Math.max(0, t - 2) * .85, m3 = lijn(VOORRAAD, kast) * S.hout * m2 / 1e4 * (uitStronk ? v.leven : .9), dik = !uitStronk ? 1.35 : 1, recht = uitStronk ? S.recht : v.soort === 'den';
   const balk = recht ? lijn(BALK, kast * dik) : 0, dun = recht ? lijn(DUN, kast) : 1, twijg = dun * glad(3.2, 2, t), paal = recht ? Math.max(0, 1 - dun - balk) : 0; return { m3, bussels: Math.round(m3 * twijg / MAAT.bussel), palen: Math.round(m3 * paal / MAAT.paal), balken: Math.floor(m3 * balk / MAAT.balk), brand: Math.max(0, m3 * (1 - twijg - paal - balk)) }; }
@@ -40,13 +40,14 @@ export const kanKap = v => leeftijd(v) >= 1;
 /* alles kappen. Te jong gekapt hout put de stronk uit */
 export function kap(v, m2) { if (!kanKap(v)) return null; const o = oogst(v, m2); if (levend(v)) { if (v.j < RIJP) v.leven = Math.max(0, v.leven - .2); v.j = 0; } else { v.zaad = v.j = 0; } return o; }
 /* De dorpsregel: wat er komt na de kap. De raad kiest, het dorp doet het werk.
-   werk: hoeveel mensen het planten één Zaaitijd bezighoudt. vrucht: jaren tot de eerste oogst (kastanjes of kurk). duurzaam: aandeel van het hout dat balken en stijlen geeft die lang meegaan.
-   groot: ook lange balken voor bruggen en publieke gebouwen. rijp: jaren tot het dorp er opnieuw kapt; een kastanjegaard en een kurkbos blijven staan. Alle getallen zijn ontwerpkeuzes in speljaren. */
+   werk: hoeveel mensen het planten één Zaaitijd bezighoudt. vrucht: jaren tot de eerste oogst (kastanjes, kurk of olijven). duurzaam: aandeel van het hout dat balken en stijlen geeft die lang meegaan.
+   groot: ook lange balken voor bruggen en publieke gebouwen. rijp: jaren tot het dorp er opnieuw kapt; kastanjes, kurkeiken en olijven blijven staan. Alle getallen zijn ontwerpkeuzes in speljaren. */
 export const REGEL = {
   wild: { naam: 'Laten groeien', werk: 0, duurzaam: .1, groot: false, vrucht: 0, rijp: 20 },
   bos: { naam: 'Bos planten', werk: 2, duurzaam: .7, groot: true, vrucht: 0, rijp: 20 },
   gaard: { naam: 'Kastanjes planten', werk: 3, duurzaam: .5, groot: false, vrucht: 4, rijp: Infinity },
-  kurk: { naam: 'Kurkeiken planten', werk: 2, duurzaam: 0, groot: false, vrucht: 6, rijp: Infinity } };
+  kurk: { naam: 'Kurkeiken planten', werk: 2, duurzaam: 0, groot: false, vrucht: 6, rijp: Infinity },
+  olijf: { naam: 'Olijven planten', werk: 3, duurzaam: 0, groot: false, vrucht: 5, rijp: Infinity } };   // daarna om de twee jaar een grote oogst
 const EERST = 3.5, OM = 2;   // het oude bos van voor de regel: vanaf deze leeftijd bruikbaar, om de twee jaar een stuk. Nieuw bos om de vier jaar, zodat er altijd stukken volgroeid staan
 /* kurk: de eerste schil na 6 jaar, daarna wordt elk jaar een derde van de bomen geschild. deel (0 tot 1) hoort bij de boom. Geeft of de stam nu roestrood is */
 export const geschild = (v, deel) => v.plant === 'kurk' && v.zaad >= REGEL.kurk.vrucht && Math.floor(v.zaad + .01) % 3 === Math.floor(deel * 3) % 3;
