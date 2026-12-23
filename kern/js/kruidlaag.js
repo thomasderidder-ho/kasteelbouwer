@@ -36,6 +36,11 @@ export const TINT = {
   braam: { zaai: [1.25, .82, .62], regen: [1.12, .7, .62], bloei: [.95, .82, .66] }, wolfsmelk: { zaai: [.86, 1, .72], regen: [.92, 1.08, .74], bloei: [1.02, 1.12, .7], groei: [1.22, .96, .62], oogst: [1.5, .66, .46], droog: [1.2, .74, .56] },   // verliest in de zomer zijn blad: eerst roestrood
   polgras: { zaai: [1.16, 1, .8], regen: [1.02, .92, .76], bloei: [.92, .94, .7], groei: [.86, 1.06, .66], oogst: [1.28, 1.12, .8], droog: [1.5, 1.2, .82] }, rus: { zaai: [1.02, .94, .8], regen: [.95, .88, .78], groei: [.95, 1.1, .8], droog: [1.2, 1.04, .78] },
   affodil: { zaai: [.75, .9, .7], regen: [.8, 1, .8], bloei: [.9, 1.08, .85], groei: [1.05, 1.02, .75], oogst: [1.5, 1.15, .8], droog: [1.45, 1.05, .8] } };
+/* rust in de kruidlaag: lage planten schuiven op naar de kleur van gras en grond in dat seizoen, zodat enkel de blikvangers afsteken. Waarde = hoe ver (0 niet, 1 geheel) */
+const RUST = { pkussen: .78, pkussenb: .78, pkussenc: .75, kussen: .6, lavendel: .62, immortelle: .7, varen: .5, affodil: .6, nieskruid: .55, zeeajuin: .6, vingerhoed: .6, rus: .5, polgras: .6, genista: .55, cistus: .4, cistusr: .4, braam: .6, mastiek: .15 }, DROOGSTAAND = /pkussen|lavendel|immortelle|zeeajuin|genista|cistus/;
+const gem = L => { const c = new THREE.Color(), r = [0, 0, 0]; for (const h of L) { c.set(h); r[0] += c.r / L.length; r[1] += c.g / L.length; r[2] += c.b / L.length; } return r; };
+/* geeft [doelkleur, aandeel blad, aandeel bloem]; 285 = iets meer dan 255, want een plant heeft ook eigen schaduw */
+export function rust(naam, s) { const w = RUST[naam]; if (!w) return null; const top = BLIKVANGER[s.sleutel]?.includes(naam), g = gem(s.gras), d = gem(s.droog), q = DROOGSTAAND.test(naam) ? .4 : .1; return [g.map((v, a) => 285 * mix(v, d[a], q)), w * (top ? .6 : 1), top ? 0 : w * .8]; }
 export const KLASSE_K = { filaria: 'altijd', sneeuwbal: 'altijd', cytisus: 'struik', genista: 'struik', cistusr: 'struik', braam: 'struik', wolfsmelk: 'struik', affodil: 'struik', nieskruid: 'altijd', zeeajuin: 'struik', vingerhoed: 'struik', rus: 'struik', polgras: 'struik' };
 
 /* ---------- 2. waar groeit wat: v vocht, b bodem, h hoogte, z zon, l licht, k kalk, g begrazing en kap (zie leefwereld.js) ---------- */
