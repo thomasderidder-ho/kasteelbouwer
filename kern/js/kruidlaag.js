@@ -84,7 +84,7 @@ export function verrijk({ HEESTER, KRUID, BLOEI, KLASSE }) { if (!KRUIDRIJK) ret
     cistusr1: S(1, .6, { v: [.06, .16, .44, .58], b: [.06, .16, .8, 1.3], h: [-9, 0, 45, 65], l: OPEN, z: [.3, .46, 2, 2], g: [-1, .06, 1.2, 2] }),
     braam1: S(.9, .2, { v: [.36, .5, .98, 1.2], b: [.3, .45, 9, 9], h: [-9, 0, 58, 80], l: [.25, .5, 2, 2], g: [-1, -1, .6, 1.1] }),
     wolfsmelk1: S(1.3, 1, { v: [-1, 0, .34, .48], b: [-1, 0, .42, .7], h: [-9, 0, 28, 44], l: [.6, .85, 2, 2], z: [.42, .56, 2, 2], g: [-1, -1, 1, 1.6] }) });
-  Object.assign(HEESTER.cistus1, { w: 1.1 }); HEESTER.brem2 = { ...HEESTER.brem1, w: 1.35 }; delete HEESTER.brem1; HEESTER.mastiek1.w = HEESTER.mastiek2.w = 1; delete KRUID.asfodel1;
+  Object.assign(HEESTER.cistus1, { w: 1.1 }); HEESTER.brem2 = { ...HEESTER.brem1, w: 1.55 }; delete HEESTER.brem1; HEESTER.mastiek1.w = HEESTER.mastiek2.w = 1; delete KRUID.asfodel1;
   Object.assign(KRUID, {
     affodil1: S(.55, .5, { v: [.12, .22, .6, .8], b: [.18, .32, 9, 9], l: OPEN, g: [.5, .78, 2, 2] }),   // enkel waar te veel geiten lopen, dus als aanwijzing te lezen
     nieskruid1: S(1.1, 0, { v: [.36, .48, .9, 1.1], b: [.15, .3, 9, 9], h: [7, 15, 95, 120], l: [-1, -1, .7, 1.05], g: [-1, -1, .9, 1.5] }),
@@ -97,9 +97,7 @@ export function verrijk({ HEESTER, KRUID, BLOEI, KLASSE }) { if (!KRUIDRIJK) ret
 
 /* plantvormen. t: 0 hout, 50 halm of smal blad (kleurt mee met het seizoen, valt niet uiteen), 100 bloem, 255 blad */
 export function kruidsoorten({ klaar, buis, heester, kussen, kus, af, massa }) { const V = (...a) => new THREE.Vector3(...a);
-  heester('filaria1', 2.1, .85, 203, 5, .22, [54, 68, 42], [80, 70, 58]); heester('sneeuwbal1', 1.9, 1.15, 211, 5, .24, [46, 64, 34], [74, 58, 46], [224, 212, 204], .3); heester('cytisus1', 1.6, .95, 223, 4, .28, [72, 90, 44], [84, 78, 46], [214, 178, 66], .42);
-  heester('brem2', 1.5, .95, 233, 4, .34, [70, 86, 38], [78, 76, 44], [226, 184, 52], .6); heester('cistusr1', .95, .85, 229, 3, .4, [86, 98, 70], [72, 58, 46], [190, 104, 136], .22); heester('wolfsmelk1', 1.25, 1, 241, 4, .3, [100, 122, 68], [112, 92, 76], [176, 180, 74], .5); kussen('genista1', kus, [88, 100, 60], [210, 174, 62], .45, 17);
-  { const P = [], T = []; for (let k = 0; k < 5; k++) { const a = k * 1.26 + .3, r = .85 * (.5 + .5 * h2(k, 251)), m = V(Math.cos(a) * r, .3 + .22 * h2(k, 252), Math.sin(a) * r); massa(P, T, m, .55 + .2 * h2(k, 253), .28, 251 + k); } for (let k = 0; k < 5; k++) { const a = k * 1.26 + .9, b = V(Math.cos(a) * .7, .95, Math.sin(a) * .7), e = V(Math.cos(a) * 1.5, .1, Math.sin(a) * 1.5); buis(P, T, V(Math.cos(a) * .2, .1, Math.sin(a) * .2), b, .018, .014, 3); buis(P, T, b, e, .014, .008, 3); } for (let d = 0; d < T.length / 3; d++) if (T[d * 3] && h2(d, 254) < .16) T[d * 3] = T[d * 3 + 1] = T[d * 3 + 2] = 100; af('braam1', P, T, [64, 80, 44], [104, 62, 52], [214, 196, 200]); }
+  kussen('genista1', kus, [88, 100, 60], [210, 174, 62], .45, 17);
   kruidvormen({ buis, af, kus }); }
 
 /* ---------- 3. tapijten: vier soorten plekken; per seizoen [bodemkleur, sterkte, bloem 1, bloem 2, dichtheid] ----------
