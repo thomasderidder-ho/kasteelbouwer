@@ -58,3 +58,13 @@ Lokale server op deze map, dan `/` openen. Met `?nieuw` begin je zonder bewaard 
 - `AARD` in `js/aard.js`: per plek een factor voor vis, wind, geul en armere grond, de teksten, en het vertrekpunt voor de raad.
 - `BRONPLEK` in `js/land.js` legt per plek vast waar steen, hout, balken, riet en leem liggen; `zetPlek(id)` zet ze goed.
 - De regels lezen het land enkel via `land.js`. Zo kan een ander land (`kern/js/jaar1/land.js`) in de plaats komen.
+
+## Belofte, langer doorwerken en herstel
+
+- **Belofte** (`belofte`, `belooft`, `afwerken` in `js/jaar.js`): wat bij Begin genoeg mensen en materiaal heeft, is op het einde van dat seizoen af. De rest begint niet. Het aantal mensen op een kaart rondt naar boven af. Loopt een ploeg achter, dan springt vanaf 80 % van het seizoen iedereen bij.
+- **Wie vrij is**, begint bij Begin zelf aan het eerste werk waarvoor ze met genoeg zijn (`zelfBezig`).
+- **Goodwill** (`R.moed`, 0 tot 3, nooit als getal op het scherm): bij een klein tekort (één mens of vier balken) werken ze langer door. Dat kost er één. Bij nul zeggen ze nee. Een seizoen zonder extra werk geeft er één terug, met genoeg eten twee.
+- **Herstel** (`herstel` in `js/beter.js`): alle losgewaaide slaapzeilen samen weer ophangen, vanaf de Zaaitijd. De palen staan er nog.
+- **Droog slapen** (`droog`): een hut 3, een vastgezet zeil 2, een los zeil 1,5. Vanaf 10 heeft niemand natte kleren.
+- **Geen onderbreking** (`opTocht` in `js/scherm.js`): wie iemand volgt, krijgt geen vraag of uitnodiging. Enkel de storm kan niet wachten.
+- **Schatten** (`js/schatten.js`): wat de kinderen meebrengen, ligt op een plank bij het vuur. Louter om naar te kijken.
