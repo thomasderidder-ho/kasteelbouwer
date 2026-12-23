@@ -5,7 +5,7 @@ import { CORSICA, WILD } from './land.js';
 import { peilen } from './waterloop.js';
 import * as THREE from 'three';
 import { h2 } from './land.js';
-export const JAAR = ['zaai', 'regen', 'bloei', 'groei', 'oogst', 'droog'], NAAM = { zaai: 'Zaaitijd', regen: 'Regentijd', bloei: 'Bloeitijd', groei: 'Groeitijd', oogst: 'Oogsttijd', droog: 'Droge tijd' };
+export const JAAR = ['zaai', 'regen', 'bloei', 'groei', 'oogst', 'droog'], NAAM = { zaai: 'Zaaitijd', regen: 'Wintertijd', bloei: 'Bloeitijd', groei: 'Grastijd', oogst: 'Oogsttijd', droog: 'Droge tijd' };
 /* waar begint de overgang naar het volgende seizoen? [gewicht van de hoogte, gewicht van de zonzijde]: positief = daar later, negatief = daar eerder */
 const VOLGORDE = { zaai: [-.7, -.15], regen: [.55, -.4], bloei: [.75, -.35], groei: [.45, -.6], oogst: [.2, -.65], droog: [-.45, .5] };
 /* waterpeil van de beek in meter tegenover het gemiddelde: hoog na de smelt, laag in de droge tijd */
