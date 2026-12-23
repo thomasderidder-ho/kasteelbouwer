@@ -7,6 +7,7 @@ import { SOORTEN, isLijn, maat, wereld, erin, langs, KUIL } from './kamp.js';
 import { VINDEN } from './vinden.js';
 import { VERZAMEL } from './eten.js';
 import { vondst } from './vondsten.js';
+import { tekenSchatten } from './schatten.js';
 
 export const ROOD = 0xd2432c, BLAUW = 0x2f6ea6, GROEN = 0x4f8f4a; // rood = kan niet, groen = kan, blauw = gepland
 const grijs = (c, g) => c.setRGB(g, g * .985, g * .955, THREE.SRGBColorSpace);
@@ -313,7 +314,7 @@ export function maakBeeld(canvas, licht) {
       nl = nb = 0; nevelBij(R, dt);
       R.wie.forEach((w, i) => mens(w, t, { g: [.3, .38, .46, .34][w.gezin], zit: w.zit, cape: regent(R) > .3 && !w.zit, stok: i > 9 || i === 3 })); R.kinderen.forEach((k, i) => { const spring = k.bij && Math.sin(t * 2 + i * 2) > .2; mens({ ...k, y: hoogte(k.x, k.z) + (spring ? Math.abs(Math.sin(t * 7)) * .3 : 0) }, t, { zwaai: k.bij, g: .55, cape: regent(R) > .3 && R.fase === 'uitvoeren' }); });
       R.geiten.forEach((g, i) => geit(g.x, hoogte(g.x, g.z) + (g.stil ? 0 : Math.abs(Math.sin(t * 9 + i)) * .1), g.z, g.hoek, t + i * 2, g.m, .78 + i * .045)); for (const h of R.honden) hond(h, t); ezel(R.ezel, t);
-      for (const b of BOMEN) groteBoom(R, b, t); for (const b of BUREN) if (R.boom === b.bij || R.gezien(b.x, b.z)) groteBoom(R, b, t, b.m); if (R.boom) { groei(R, t); veld(R, t); } if (R.boom) kampBij(R, t); schip(R, t); vliegBij(R, t); if (R.fase === 'raad' || R.fase === 'einde') kringen(R, t);
+      for (const b of BOMEN) groteBoom(R, b, t); for (const b of BUREN) if (R.boom === b.bij || R.gezien(b.x, b.z)) groteBoom(R, b, t, b.m); if (R.boom) { groei(R, t); veld(R, t); tekenSchatten(R, { blok, rond }); } if (R.boom) kampBij(R, t); schip(R, t); vliegBij(R, t); if (R.fase === 'raad' || R.fase === 'einde') kringen(R, t);
       { // de voorraad hout: elke soort heeft een eigen stapel die je van ver herkent
         const S = k => R.extra.find(q => q.id === 'stapel-' + k), rij = (h, n, br, dik, lang, g, max = 60) => { const y = hoogte(h.x, h.z); let i = 0; n = Math.min(max, n, br * (br + 1) / 2); /* meer past er niet op */ for (let l = 0; i < n; l++) for (let k = 0; k < br - l && i < n; k++, i++) blok(h.x, y + dik * (.6 + l), h.z + (k + l * .5 - (br - 1) / 2) * dik * 1.15, Math.PI / 2, dik, dik * .95, lang, g + (i * 7 % 5) * .012); };
         let h = S('knot'); if (h?.rest > 0) rij(h, Math.ceil(h.rest / 2), 12, .2, 2.2, .46); h = S('balk'); if (h?.rest > 0) rij(h, h.rest, 8, .32, 4.2, .56);

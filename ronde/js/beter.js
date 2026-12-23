@@ -7,7 +7,8 @@ import { KUIL, wereld, langs } from './kamp.js';
 export const BETER = {
   trap: { naam: 'Stenen trap', een: 'Een trap in de waterkuil', op: 'kuil', van: 1, nut: 'Water halen gaat sneller. Er moet één mens minder water halen.', staat: 'Er is een stenen trap naar het water.' },
   dieper: { naam: 'Kuil dieper', een: 'De waterkuil dieper maken', op: 'kuil', van: 1, tot: 2, nut: 'Dan blijft er ook in de zomer water in staan.', staat: 'De kuil is extra diep.' },
-  vast: { naam: 'Zeil vastzetten', een: 'Een slaapzeil vastzetten', op: 'afdak', van: 1, tot: 2, nut: 'We leggen zware stenen op de rand. Dan waait het zeil niet weg.', staat: 'De rand ligt vol stenen. Dit zeil waait niet weg.' },
+  herstel: { naam: 'Zeilen herstellen', een: 'De losgewaaide zeilen herstellen', op: 'afdak', van: 3, nut: 'De palen staan er nog. We hangen het doek weer op, dan kan iedereen er weer slapen.', staat: '' },
+  vast: { naam: 'Zeil vastzetten', een: 'Een slaapzeil vastzetten', op: 'afdak', van: 1, nut: 'We leggen zware stenen op de rand. Dan waait het zeil niet weg en blijft het er droger.', staat: 'De rand ligt vol stenen. Dit zeil waait niet weg.' },
   mest: { naam: 'Mest op het veld', een: 'Mest op het zomerveld', op: 'moes', van: 1, tot: 1, nut: 'We strooien de mest van de geiten. In augustus oogsten we meer.', staat: 'Er ligt mest op. Alles groeit hier goed.' },
   net: { naam: 'Hooi vastleggen', een: 'Touwen over het hooi', op: 'hooi', van: 2, tot: 2, nut: 'We hangen er stenen aan. Dan blaast de wind het hooi niet weg.', staat: 'De touwen houden het hooi op zijn plaats.' },
   muisvrij: { naam: 'Stenen tegen muizen', een: 'Platte stenen aan het voorraadrek', op: 'rek', van: 2, tot: 4, nut: 'Muizen kunnen niet langs een platte steen klimmen. Ze eten niets meer op.', staat: 'De muizen raken er niet meer op.' },
@@ -18,8 +19,8 @@ export const BETER = {
   luifel: { naam: 'Houtafdak', een: 'Een afdak voor brandhout', op: 'hut', van: 3, tot: 4, nut: 'Droog hout brandt langer. We hebben minder brandhout nodig.', staat: 'Naast de hut ligt het brandhout droog.' },
 };
 for (const [k, S] of Object.entries(BETER)) Object.assign(S, { max: { haard: 2, vast: 4 }[k] || 1, gebaar: 'direct', uitleg: S.nut });
-export const HETBETER = { trap: 'de stenen trap', dieper: 'de diepere kuil', vast: 'de stenen op het zeil', mest: 'de mest op het veld', net: 'de touwen over het hooi', muisvrij: 'de stenen tegen muizen', hoger: 'de hogere muur', stal: 'de geitenstal', droogdak: 'het dak op het droogrek', haard: 'de haard', luifel: 'het houtafdak' };
-export const WERKBETER = { trap: 6, dieper: 6, vast: 4, mest: 4, net: 4, muisvrij: 5, hoger: 2.6, stal: 4.5, droogdak: 5, haard: 4, luifel: 4.5 };
+export const HETBETER = { trap: 'de stenen trap', dieper: 'de diepere kuil', herstel: 'de slaapzeilen', vast: 'de stenen op het zeil', mest: 'de mest op het veld', net: 'de touwen over het hooi', muisvrij: 'de stenen tegen muizen', hoger: 'de hogere muur', stal: 'de geitenstal', droogdak: 'het dak op het droogrek', haard: 'de haard', luifel: 'het houtafdak' };
+export const WERKBETER = { trap: 6, dieper: 6, herstel: 1, vast: 2, mest: 4, net: 4, muisvrij: 5, hoger: 2.6, stal: 4.5, droogdak: 5, haard: 4, luifel: 4.5 };
 
 const TINT = { hout: .43, twijg: .54, riet: .74, steen: .64 };
 // De losse delen, in de assen van het bouwwerk zelf. p.kant kiest de vrije zijde (hut) of hoek (weide).
