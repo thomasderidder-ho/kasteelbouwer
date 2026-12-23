@@ -5,6 +5,7 @@ import { hoogte, helling, STRAND, klem, zacht } from '../../../ronde/js/land.js'
 import { kuilPeil, voorraadplek, natWerk, aanDeKuil } from '../../../ronde/js/jaar.js';
 import { isLijn, wereld, KUIL } from '../../../ronde/js/kamp.js';
 import { VINDEN } from '../../../ronde/js/vinden.js';
+import { ringPlek, STEENKLEUR } from '../../../ronde/js/raadregels.js';
 import { VERZAMEL } from '../../../ronde/js/eten.js';
 import { vondst } from '../../../ronde/js/vondsten.js';
 import { tekenSchatten } from '../../../ronde/js/schatten.js';
@@ -94,9 +95,10 @@ export function maakDingen({ blok, rond, T, K, mens, geit, vuurIs }) {
     if (R.fase === 'plannen') (R.gemeld || []).forEach((id, i) => { const v = VINDEN.find(q => q.id === id), [g, a, b, d] = DING[v.teken], x = V0.x + 1.7 + i * 1.1, z = V0.z + 1.6; T('zeil'); blok(x, y + .05, z, .2, 1, .05, 1, .96); T({ riet: 'riet', steen: 'steen', vis: 'vis', leem: 'leem', boom: 'hout', grot: 'steen', plek: 'hout' }[v.teken]); for (let k = 0; k < 3; k++) blok(x - .22 + k * .22, y + .14 + (k % 2) * .06, z, .2 + k * .3, a, b, d, g + k * .04); });
   }
   function kringen(R, t) { // een kring in het zand per plek, een steen per gezin
-    const l = R.plekken || ['kamp']; l.forEach((pl, i) => { const [x, z] = kringPlek(R, i, l.length), g = R.stenen || [], n = g.map((q, k) => q === pl ? k : -1).filter(k => k >= 0), kies = R.wijs === pl; T('wit'); for (let k = 0; k < 18; k++) { const a = k / 18 * 6.283, px = x + Math.cos(a) * 1.25, pz = z + Math.sin(a) * 1.25; blok(px, hoogte(px, pz) + .03, pz, -a, .16, .05, .46, kies ? ROOD : .93); } T('steen'); n.forEach((k, m) => { const a = m * 1.57 + .5, px = x + Math.cos(a) * .55, pz = z + Math.sin(a) * .55; rond(px, hoogte(px, pz) + .2, pz, .3, [.25, .5, .72, .9][k], .22); }); });
+    const l = R.plekken || ['kamp']; l.forEach((pl, i) => { const [x, z] = kringPlek(R, i, l.length), g = R.stenen || [], n = g.map((q, k) => q === pl ? k : -1).filter(k => k >= 0), kies = R.wijs === pl; T('wit'); for (let k = 0; k < 18; k++) { const a = k / 18 * 6.283, px = x + Math.cos(a) * 1.25, pz = z + Math.sin(a) * 1.25; blok(px, hoogte(px, pz) + .03, pz, -a, .16, .05, .46, kies ? 0x3f86c4 : .93); } T('steen'); if (R.raadSteen) return; n.forEach((k, m) => { const a = m * 1.57 + .5, px = x + Math.cos(a) * .55, pz = z + Math.sin(a) * .55; rond(px, hoogte(px, pz) + .2, pz, .3, [.25, .5, .72, .9][k], .22); }); });
+    if (R.raadSteen) { T('steen'); R.raadSteen.forEach((q, k) => { if (q.hand) return; const y = hoogte(q.x, q.z); rond(q.x, y + .17, q.z, .27, STEENKLEUR[k], .2); }); } // één steen per gezin, met krijt, roet, oker of leisteen ingewreven
   }
-  const kringPlek = (R, i, n) => { const a = K.yaw, u = (i - (n - 1) / 2) * 3, v = 3.1; return [R.vuur.x + Math.cos(a) * u + Math.sin(a) * v, R.vuur.z - Math.sin(a) * u + Math.cos(a) * v]; };
+  const kringPlek = (R, i, n) => { if (R.raadHoek != null) return ringPlek(R, i, n); const a = K.yaw, u = (i - (n - 1) / 2) * 3, v = 3.1; return [R.vuur.x + Math.cos(a) * u + Math.sin(a) * v, R.vuur.z - Math.sin(a) * u + Math.cos(a) * v]; };
   function rest(R, t) {
       { // de voorraad hout: elke soort heeft een eigen stapel die je van ver herkent
         T('hout'); const S = k => R.extra.find(q => q.id === 'stapel-' + k), stapel = (h, n, br, dik, lang, g) => { /* elke stam is anders: dikte, lengte, plaats en een lichte knik; het dikke eind ligt nu eens links, dan weer rechts */
