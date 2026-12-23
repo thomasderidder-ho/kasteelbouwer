@@ -48,7 +48,8 @@ export function route(net, ax, az, bx, bz) { // punten van a naar b
 export const lengte = p => p.reduce((s, q, i) => i ? s + Math.hypot(q[0] - p[i - 1][0], q[1] - p[i - 1][1]) : 0, 0);
 
 const TEMPO = 3.3; // m/s in speltijd: een seizoen duurt maar twee minuten
-export const snelheid = (net, c, s, last, modder) => TEMPO * (net.pad[c] ? 1.4 : (net.slijt[c] > .5 ? 1.1 : 1) * (modder ? .7 : 1)) * (1 - klem(s * .7, 0, .55)) * (last ? .85 : 1);
+// te steil om te lopen: mensen klauteren met handen en voeten, dus traag; dieren (dier) stappen gewoon door
+export const snelheid = (net, c, s, last, modder, dier) => TEMPO * (net.pad[c] ? 1.4 : (net.slijt[c] > .5 ? 1.1 : 1) * (modder ? .7 : 1)) * (1 - klem(s * .7, 0, .55)) * (s > .7 && !dier ? .4 : 1) * (last ? .85 : 1);
 
 // één stap naar het doel; geeft true bij aankomst
 export function loop(net, w, x, z, dt, modder, traag = 1) {
@@ -60,7 +61,7 @@ export function loop(net, w, x, z, dt, modder, traag = 1) {
     if (n >= 0) { if (Math.hypot(celX(n) - w.x, celZ(n) - w.z) < 1.3 && v[n] >= 0) n = v[n]; if (v[n] >= 0) n = v[n]; tx = celX(n) + (w.dx || 0); tz = celZ(n) + (w.dz || 0); }
   }
   const ex = tx - w.x, ez = tz - w.z, e = Math.hypot(ex, ez) || 1, m = celVan(w.x + ex / e * 2, w.z + ez / e * 2);
-  const st = Math.min(e, snelheid(net, c, Math.abs(H[m] - H[c]) / STAP, w.last, modder) * traag * dt);
+  const st = Math.min(e, snelheid(net, c, Math.abs(H[m] - H[c]) / STAP, w.last, modder, w.gezin == null && !w.kind) * traag * dt);
   w.x += ex / e * st; w.z += ez / e * st; w.hoek = Math.atan2(ex, ez);
   if (w.cel !== c) { w.cel = c; if (!w.kind) net.slijt[c] = Math.min(1.6, net.slijt[c] + .022); }
   return d < .5;
