@@ -1,7 +1,7 @@
 /* Jaar 1: het echte land, in de vorm die de speelregels verwachten (zelfde namen als ronde/js/land.js, dat hierdoor vervangen wordt in de importmap van jaar1.html).
    x = oost, z = zuid, maten in meter. Zuivere data: draait ook in node, zodat proefspelers op hetzelfde land lopen als de speler. */
 import { maakLand, pakUit, langs, RIVIER, HALF, klem } from '../land.js';
-import { PLEKKEN, BUREN as BU, BRONPLEK, PUNTEN, STRAND as S0, DOMEIN, TEKST } from './plekken.js';
+import { PLEKKEN, BUREN as BU, BRONPLEK, BRON1, PUNTEN, STRAND as S0, DOMEIN, TEKST } from './plekken.js';
 import { pakPlanten } from '../plantdata.js';
 export { klem };
 const land = globalThis.K?.land ?? maakLand(await pakUit((await import('./landdata.js')).LAND));
@@ -14,7 +14,7 @@ export const hoogte = (x, z) => land.op(x, z);
 export function helling(x, z, r = 2) { const gx = (hoogte(x + r, z) - hoogte(x - r, z)) / (2 * r), gz = (hoogte(x, z + r) - hoogte(x, z - r)) / (2 * r); return { gx, gz, s: Math.hypot(gx, gz) }; }
 export const rasterHoogte = Float32Array.from({ length: NX * NZ }, (_, k) => hoogte(X0 + (k % NX) * STAP, Z0 + ((k / NX) | 0) * STAP));
 /* rivier: afstand tot de oever en hoogte van het water, één keer per cel opgezocht */
-const oever = (x, z) => { const q = langs(RIVIER, x, z); return [q.d - q.v[1], q.v[0]]; }, RD = new Float32Array(NX * NZ), RY = new Float32Array(NX * NZ); for (let k = 0; k < NX * NZ; k++) [RD[k], RY[k]] = oever(X0 + (k % NX) * STAP, Z0 + ((k / NX) | 0) * STAP);
+const oever = (x, z) => { const q = langs(RIVIER, x, z); let u = [q.d - q.v[1], q.v[0]]; for (const [a, b] of BRON1) { const d = Math.max(-.7, Math.hypot(x - a, z - b) - 1.3); if (d < 32 && d < u[0]) u = [d, hoogte(a, b) - .2]; } return u; }, RD = new Float32Array(NX * NZ), RY = new Float32Array(NX * NZ); for (let k = 0; k < NX * NZ; k++) [RD[k], RY[k]] = oever(X0 + (k % NX) * STAP, Z0 + ((k / NX) | 0) * STAP);
 const lees = (F, x, z) => { const a = klem((x - X0) / STAP, 0, NX - 1.001), b = klem((z - Z0) / STAP, 0, NZ - 1.001), i = a | 0, j = b | 0, u = a - i, v = b - j, k = j * NX + i; return (F[k] * (1 - u) + F[k + 1] * u) * (1 - v) + (F[k + NX] * (1 - u) + F[k + NX + 1] * u) * v; };
 export const totBeek = (x, z) => Math.max(0, lees(RD, x, z)), bovenWater = (x, z) => Math.max(0, hoogte(x, z) - lees(RY, x, z) + .3);
 export const zeeCel = k => rasterHoogte[k] < .3 && !(RD[k] < 0 && rasterHoogte[k] > -.25), beekCel = k => RD[k] < 0 ? 7 : 0;
@@ -34,7 +34,7 @@ const VOND = { schelp: q => q.s > .3 && q.s < .7, wilgeit: q => q.s > .2 && q.s 
 function strooi(id, zaad) { const P = PLEKKEN.find(p => p.id === id) || PLEKKEN[0], r = toeval(zaad * 131 + id.charCodeAt(0)), al = []; for (const k in VOND) { PUNT[k] = []; for (let n = 0; n < 900 && PUNT[k].length < 2; n++) { const d = 20 + r() * (n > 400 ? 70 : 38), a = r() * 6.283, x = P.x + Math.sin(a) * d, z = P.z + Math.cos(a) * d; if (!binnen(x, z) || hoogte(x, z) < 1 || inBeek(x, z)) continue; const q = { d, s: helling(x, z).s, rd: totBeek(x, z) }; if ((n < 800 ? !VOND[k](q) : q.s > .6) || al.some(([X, Z]) => Math.hypot(X - x, Z - z) < 9)) continue; const p = [+x.toFixed(1), +z.toFixed(1)]; PUNT[k].push(p); al.push(p); } if (!PUNT[k].length) PUNT[k].push([P.x + 20, P.z]); }
   let b = [1e9]; for (let k = 0; k < NX * NZ; k++) if (RD[k] < -.8 && rasterHoogte[k] > .2) { const x = X0 + (k % NX) * STAP, z = Z0 + ((k / NX) | 0) * STAP, d = Math.hypot(x - P.x, z - P.z); if (d < b[0]) b = [d, x, z]; } PUNT.molensteen = [b[1], b[2]]; }
 export const vanKamp = (x, z) => klem(langsKust(x, z), -14, 60); export { TEKST };
-export function zetPlek(id, zaad = 1) { const B = BRONPLEK[id] || BRONPLEK[PLEKKEN[0].id]; for (const b of BRONNEN) [b.x, b.z] = B[b.id]; [DIEP.x, DIEP.z] = B.balk; [KASTANJES.x, KASTANJES.z] = B.kastanjes; OEVER.length = 0; for (const [x, z] of B.wilgen) OEVER.push({ x, z }); strooi(id, zaad); return true; }
+export function zetPlek(id, zaad = 1) { const B = BRONPLEK[id] || BRONPLEK[PLEKKEN[0].id]; for (const b of BRONNEN) [b.x, b.z] = B[b.id]; BRONNEN[2].naam = BRON1.some(([x, z]) => Math.hypot(x - BRONNEN[2].x, z - BRONNEN[2].z) < 4) ? 'de bron' : 'de beek'; [DIEP.x, DIEP.z] = B.balk; [KASTANJES.x, KASTANJES.z] = B.kastanjes; OEVER.length = 0; for (const [x, z] of B.wilgen) OEVER.push({ x, z }); strooi(id, zaad); return true; }
 zetPlek(PLEKKEN[0].id);
 export const KIJK = PUNTEN.kijk;
 /* bomen die de regels kennen (kappen, honing, paddenstoelen); struiken verbergt het beeld zelf. nr = plaats in de plantenlijst van planten.js */

@@ -1,12 +1,13 @@
 /* Waterkuil en bronnen: plaatsen waar het grondwater aan de oppervlakte komt. De kom wordt echt in het land uitgehold; het water erin is een vlakje op de hoogte van het
    grondwater, dus het stijgt en zakt vanzelf met de seizoenen en loopt na het graven van onderuit vol. */
 import * as THREE from 'three';
+import { BRON1 } from './jaar1/plekken.js';
 import { klem, mix, glad, h2, N, HALF, RIVIER, JAAR1, langs } from './land.js';
 import { grondwater, vulling } from './waterloop.js';
 /* de kuil ligt op de vlakke oever: laag boven het water, buiten het pad en de akkers. diep = tot net onder het grondwater van de droge tijd */
 export const KUIL = { x: 4, z: 36, r: 1.75, diep: 1.6 };
 /* gevonden met zoekBronnen (waterloop.js) op het reliëf van dit eiland */
-export const BRONNEN = [[-106, -6], [14, -146], [-30, -78], [-86, 54]];
+export const BRONNEN = [[-106, -6], [14, -146], [-30, -78], [-86, 54], ...JAAR1 ? BRON1 : []];
 export function graafKuilen(land) { const L = land.kuilen = [...JAAR1 ? [] : [{ ...KUIL, soort: 'kuil' }], ...BRONNEN.map(([x, z]) => ({ x, z, r: 1.25, diep: .5, soort: 'bron' }))]; if (!land.fijn) return; for (const k of L) { k.y = land.op(k.x, k.z) - (k.soort === 'kuil' ? .42 : 0); if (k.soort === 'kuil') { const q = langs(RIVIER, k.x, k.z); k.afstand = Math.max(0, q.d - q.v[1]); k.lijn = q.v[0] - .42; } k.bodem = k.y - k.diep; }
   const oud = land.fijn, na = land.nabij, vorm = (k, h, x, z) => { const q = Math.hypot(x - k.x, z - k.z) / k.r * (1 + .12 * Math.sin(Math.atan2(z - k.z, x - k.x) * 3 + k.x)); return q > 2.4 ? h : mix(k.y, h, glad(1.5, 2.4, q)) - k.diep * glad(1.02, .45, q) + (k.soort === 'kuil' ? .1 : .04) * glad(1, 1.2, q) * glad(1.8, 1.4, q); };
   land.fijn = (x, z) => { let h = oud(x, z); for (const k of L) if (Math.abs(x - k.x) < 4 && Math.abs(z - k.z) < 4) h = vorm(k, h, x, z); return h; };

@@ -5,6 +5,8 @@ export const PLEKKEN = [
   { id: 'den', soort: 'den', naam: 'De oude den', x: 66, z: 120 },              // zuidheuvel: arme zandgrond, dicht bij het strand
   { id: 'kurk', soort: 'steeneik', naam: 'De oude steeneik', x: 98, z: 8 },     // kaap: boven zee, wind en vis
 ];
+/* op de heuvel en de kaap komt grondwater boven waar de helling vlak wordt: een kleine bron bij het kamp */
+export const BRON1 = [[48, 114], [80, -6]];
 const R1 = 12, R2 = 24;
 /* vlakt een plek af: binnen 12 m bijna vlak met een lichte helling, naar 24 m toe over in het land zoals het was */
 export function vlakPlek(h, x, z, vlak) { PLEKKEN.forEach((p, i) => { const d = Math.hypot(x - p.x, z - p.z); if (d > R2) return; const t = Math.min(1, Math.max(0, (d - R1) / (R2 - R1))), w = .95 * (1 - t * t * (3 - 2 * t)), v = vlak[i]; h += (v[0] + v[1] * (x - p.x) + v[2] * (z - p.z) - h) * w; }); return h; }
@@ -33,8 +35,8 @@ export const PUNTEN = {
 /* bronnen per kampplek, gezocht op het echte land (plantenlijst, puin en oevers). balk = zware bomen, wilgen = twijgen aan het water */
 export const BRONPLEK = {
   eik: { steen: [-36, -62], hout: [0, -20], beek: [-29, 9], riet: [-25, 10], leem: [-24, 4], balk: [-26, -57], kastanjes: [-27, -48], wilgen: [[-24, 9], [-21, 12]] },
-  den: { steen: [44, 84], hout: [30, 138], beek: [71, 71], riet: [30, 58], leem: [71, 80], balk: [38, 146], kastanjes: [27, 126], wilgen: [[60, 72], [57, 72], [63, 69]] },
-  kurk: { steen: [66, 22], hout: [93, -12], beek: [75, 57], riet: [40, 42], leem: [79, 52], balk: [97, -15], kastanjes: [-9, -48], wilgen: [[66, 45], [63, 45]] },
+  den: { steen: [44, 84], hout: [30, 138], beek: [49.6, 114.6], riet: [30, 58], leem: [71, 80], balk: [38, 146], kastanjes: [27, 126], wilgen: [[60, 72], [57, 72], [63, 69]] },
+  kurk: { steen: [66, 22], hout: [93, -12], beek: [81.6, -5], riet: [40, 42], leem: [79, 52], balk: [97, -15], kastanjes: [-9, -48], wilgen: [[66, 45], [63, 45]] },
 };
 /* andere woorden waar het land anders ligt dan in de grijze proef */
 export const TEKST = {

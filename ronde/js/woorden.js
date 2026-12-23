@@ -1,5 +1,6 @@
 // Wat de bewoners zeggen: de zorg van het seizoen, waarschuwingen, tips ("wat stel je voor?"), verslag en raad.
 // Elke zin is kort genoeg voor een beginnende lezer.
+import { BRONNEN } from './land.js';
 import { groepVan, HULP } from './speuren.js';
 import { heeft, open, waterBron, kuilPeil, beekPeil, slaapplaats, kanSoort, SEIZOENEN, kiesTocht, regent, ligt, houtNodig, ezelLeider, brandt, doelen } from './jaar.js';
 import { SOORTEN, HET, waterdiepte } from './kamp.js';
@@ -7,15 +8,16 @@ import { VERZAMEL, verzamelNu } from './eten.js';
 import { VINDEN, vindplaats } from './vinden.js';
 
 const hutten = R => R.plannen.filter(p => p.soort === 'hut' && p.klaar != null).length;
+const beek = () => BRONNEN.find(b => b.id === 'beek').naam;   // op een hoge kampplek is dat een bron
 const gepland = (R, s) => R.plannen.some(p => p.soort === s && !p.vernield);
 const windstreek = (R, x, z) => { const a = Math.atan2(x - R.kamp.x, -(z - R.kamp.z)); return ['het noorden', 'het noordoosten', 'het oosten', 'het zuidoosten', 'het zuiden', 'het zuidwesten', 'het westen', 'het noordwesten'][Math.round(a / (Math.PI / 4) + 8) % 8]; };
 
 // Eén zorg per seizoen, uitgesproken bij het begin van het plannen.
 export function zorg(R) {
   return [
-    ['Een visser', 'Er is eten van het schip, genoeg voor drie seizoenen. Water moeten we elke dag in de beek halen.'],
+    ['Een visser', `Er is eten van het schip, genoeg voor drie seizoenen. Water moeten we elke dag in ${beek()} halen.`],
     ['Een herder', R.eten < 3 ? 'Er is al veel eten op. Zet je iemand aan het vissen?' : 'Er is nu veel eten te vinden. Laten we een voorraad aanleggen.'],
-    ['Een zoeker', 'Het is heet en het regent niet. Er staat elke dag minder water in de beek.'],
+    ['Een zoeker', `Het is heet en het regent niet. Er staat elke dag minder water in ${beek()}.`],
     ['Een bouwer', 'De storm heeft de zeilen weggeblazen. Straks begint de regen. We hebben hutten nodig.'],
     ['Een herder', hutten(R) >= 4 ? 'Iedereen heeft een hut. We slapen allemaal droog.' : `We hebben ${['nog geen hutten', 'nog maar één hut', 'twee hutten', 'drie hutten'][hutten(R)]}. Er zijn er vier nodig, anders worden we nat.`],
     ['De oudste', 'Op het einde van dit seizoen komt het schip terug. Dan moeten we kiezen: hier blijven of verhuizen.'],
@@ -30,7 +32,7 @@ export function verslag(R) {
 export function waarschuwing(R) {
   const l = []; const b = waterBron(R);
   if (R.eten < 1) l.push(['eten1', 'Een visser', 'Ons eten is bijna op! Laat volgend seizoen meer mensen eten zoeken.', 1]); else if (R.eten < 2) l.push(['eten2', 'Een visser', 'We hebben eten voor minder dan twee seizoenen.', 0]);
-  if (R.sz === 2 && !R.stormGeweest) { if (heeft(R, 'kuil') && b.id === 'beek') l.push(['kuil', 'Een zoeker', 'De waterkuil is leeg. We halen weer water in de beek.', 1]); else if (heeft(R, 'kuil') && kuilPeil(R) < .4) l.push(['kuilhalf', 'Een zoeker', 'Er staat nog maar weinig water in de kuil.', 0]); if (beekPeil(R) < .3) l.push(['beek', 'Een zoeker', 'De beek is bijna droog.', 0]); }
+  if (R.sz === 2 && !R.stormGeweest) { if (heeft(R, 'kuil') && b.id === 'beek') l.push(['kuil', 'Een zoeker', `De waterkuil is leeg. We halen weer water in ${beek()}.`, 1]); else if (heeft(R, 'kuil') && kuilPeil(R) < .4) l.push(['kuilhalf', 'Een zoeker', 'Er staat nog maar weinig water in de kuil.', 0]); if (beekPeil(R) < .3) l.push(['beek', 'Een zoeker', `${beek() === 'de bron' ? 'De bron' : 'De beek'} is bijna droog.`, 0]); }
   if (R.sz === 4 && heeft(R, 'kuil') && kuilPeil(R) > .75) l.push(['kuilvol', 'Een zoeker', 'De waterkuil loopt vol. Het water komt uit de grond.', 0]);
   if (R.hout <= 0) l.push(['hout', 'Een bouwer', 'We hebben geen brandhout meer. Nu moet er elke dag iemand hout zoeken.', 1]); else if (R.t > .6 && R.hout < brandt(R, R.sz) + brandt(R, R.sz + 1) && R.sz > 1) l.push(['hout1', 'Een bouwer', 'Er is niet genoeg brandhout voor het volgende seizoen.', 0]);
   if (R.t > .3 && houtNodig(R).balk && !ligt(R, 'balk') && !R.haal.balk) l.push(['balk', 'Een bouwer', 'We kunnen niet verder bouwen. Er zijn geen balken.', 1]);
