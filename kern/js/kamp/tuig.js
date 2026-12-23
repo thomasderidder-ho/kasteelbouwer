@@ -11,6 +11,8 @@ export const TUIGVORM = {
   pakmand: () => samen([[lathe([[0, -.52], [.34, -.5], [.4, -.2], [.45, .2], [.47, .42], [.5, .45], [.47, .48], [.42, .44], [.38, .1], [0, .05]]), 1], [new THREE.TorusGeometry(.43, .03, 5, 14).rotateX(Math.PI / 2).translate(0, .05, 0), .75], [new THREE.TorusGeometry(.385, .03, 5, 14).rotateX(Math.PI / 2).translate(0, -.3, 0), .75]]),
   zadelboom: () => samen([[new THREE.CylinderGeometry(.06, .06, 1, 6).rotateX(.55).translate(0, .3, .2), 1], [new THREE.CylinderGeometry(.06, .06, 1, 6).rotateX(-.55).translate(0, .3, -.2), 1]]),
   zakvol: () => samen([[new THREE.SphereGeometry(.4, 12, 9).scale(1.15, .85, .9), 1], [new THREE.CylinderGeometry(.07, .13, .2, 8).translate(.0, .4, 0), .8]]),
+  /* wat mensen in de hand hebben bij het vlechten van de omheining */
+  twijg: () => samen([[new THREE.CylinderGeometry(.011, .013, 1.1, 5).translate(0, -.55, .015).rotateX(-.027), 1], [new THREE.CylinderGeometry(.005, .011, 1.1, 5).translate(0, .55, 0).rotateX(-.06).translate(0, 0, .03), .85]]), staak: () => samen([[new THREE.CylinderGeometry(.024, .032, 1.5, 7), 1]]),
   borstriem: () => samen([[ring(1.0, 1.35, .05, .1, 1.2, 0.001, 1), 1]]), touwlijn: () => samen([[new THREE.CylinderGeometry(1, 1, 1, 5).translate(0, .5, 0), 1]]), zwengel: () => samen([[new THREE.CylinderGeometry(.022, .026, .62, 7).rotateX(Math.PI / 2), 1]]), riemlap: () => samen([[new THREE.CylinderGeometry(1, 1, 1, 6).translate(0, .5, 0).scale(1, 1, .34), 1]]),
 };
 const T = new THREE.Matrix4(), W = new THREE.Matrix4(), a = new THREE.Vector3(), b = new THREE.Vector3(), d = new THREE.Vector3(), q = new THREE.Quaternion(), op = new THREE.Vector3(0, 1, 0), s = new THREE.Vector3();

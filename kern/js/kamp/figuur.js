@@ -271,10 +271,10 @@ export function gangMens(f) { const L = f.lengte / 1.7, uit = { L: 1, b: .62, ho
 /* hoe breed staan de voeten bij het werk: [voor en achter, extra opzij] */
 const BREED = { hakken: [.17, .05], slaan: [.17, .05], graven: [.18, .03], hameren: [.1, .03], maaien: [.16, .08], zagen: [.22, .04], trekken: [.12, .06], tillen: [.05, .06], stapelen: [.08, .05], metselen: [.08, .05], kneden: [0, .07], rapen: [.07, .03], uitrusten: [.04, .06], hoeden: [.05, .03], vlechten: [.03, .02] }, ZIT = { zitten: 1, wachten: 1, rijden: 1 };
 const BEEN_L = [Math.hypot(BEEN.P[0] - BEEN.K[0], BEEN.P[1] - BEEN.K[1]), Math.hypot(BEEN.K[0] - BEEN.A[0], BEEN.K[1] - BEEN.A[1])], mix = (a, b, t) => a + (b - a) * t, tmpK = new THREE.Color(), I4 = new THREE.Matrix4(), LX = new THREE.Matrix4(), LY = new THREE.Matrix4(), LZ = new THREE.Matrix4(), kl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), gl = (a, b, v) => glad(kl((v - a) / (b - a)));
-export function maakFiguren({ max = 700, mens = 14, mat, extra = {} } = {}) {
+export function maakFiguren({ max = 700, mens = 14, fijn = 1, mat, extra = {} } = {}) {
   mat = mat || new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
   const M = {}, vorm = Object.entries({ ...VORM, ...extra }).map(([k, f]) => [k, f()]), nv = vorm.reduce((s, [, g]) => s + g.attributes.position.count, 0), B = new THREE.BatchedMesh(max, nv, 0, mat), group = new THREE.Group();
-  for (const [k, g] of vorm) M[k] = { id: B.addGeometry(g) }; B.sortObjects = B.perObjectFrustumCulled = B.frustumCulled = false; B.castShadow = B.receiveShadow = true; group.add(B); const lijf = maakMensen(mens); group.add(lijf.mesh);
+  for (const [k, g] of vorm) M[k] = { id: B.addGeometry(g) }; B.sortObjects = B.perObjectFrustumCulled = B.frustumCulled = false; B.castShadow = B.receiveShadow = true; group.add(B); const lijf = maakMensen(mens, fijn); group.add(lijf.mesh);
   for (let i = 0; i < max; i++) { B.addInstance(0); B.setColorAt(i, C('#fff')); B.setVisibleAt(i, false); }
   let n = 0, was = 0;
   const a = new THREE.Matrix4(), b = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), s3 = new THREE.Vector3();
