@@ -56,7 +56,7 @@ export function maakWerkbord({ lees, zet, scherm, vlieg, ruimte, zetEerst, haalW
   /* hoogstens drie dingen zijn dringend; anders is niets het nog */
   const dringt = () => T.fase === 'plan' ? (T.dringend ?? []).slice(0, 3) : [];
 
-  const vrijVoor = w => T.stappen?.find(s => s.k === w.van)?.vrij ?? T.vrij;
+  const vrijVoor = () => T.vrij; /* wie in een andere groep vrij is, springt vanzelf bij */
 
   /* ---------- wat mag? ---------- */
   const mag = (w, n) => !w.vast && n >= 0 && n <= w.max && n !== w.aantal && n - w.aantal <= Math.max(0, vrijVoor(w)) && (T.fase === 'plan' || (T.fase === 'loopt' && w.aantal > 0 && n > 0 && !w.janee));
@@ -77,7 +77,7 @@ export function maakWerkbord({ lees, zet, scherm, vlieg, ruimte, zetEerst, haalW
     if (T.fase === 'plan' && (w.stof?.length || w.kan)) { const u = stofLijst(w); if (u.firstChild) kaart.append(u); }
     if (w.vlag && zetEerst) { const aan = T.eerst === w.k; kaart.append(maak(`<button class="wb-eerst" aria-pressed="${aan}">${VLAG}<span>Eerst dit${aan ? '<small>Krijgt eerst materiaal en wie vrijkomt</small>' : ''}</span></button>`, () => zetEerst(aan ? null : w.k))); }
     if (w.weg && haalWeg && T.fase === 'plan') kaart.append(maak('<button class="wb-weg">Toch niet hier bouwen</button>', () => { sluit(); haalWeg(w.k); }));
-    if (vol && !w.vast) kaart.append(maak(`<p class="wb-vol">${vrijVoor(w) ? `Er ${vrijVoor(w) === 1 ? 'is' : 'zijn'} maar ${mensen(vrijVoor(w))} vrij.` : T.stappen ? `Alle ${T.stappen.find(s => s.k === w.van)?.naam.toLowerCase()} hebben werk.` : 'Niemand is nog vrij. Haal eerst ergens iemand weg.'}</p>`));
+    if (vol && !w.vast) kaart.append(maak(`<p class="wb-vol">${vrijVoor(w) ? `Er ${vrijVoor(w) === 1 ? 'is' : 'zijn'} maar ${mensen(vrijVoor(w))} vrij.` : 'Niemand is nog vrij. Haal eerst ergens iemand weg.'}</p>`));
     if (w.acties?.length) { const u = maak('<div class="wb-acties"></div>'); for (const a of w.acties) u.append(maak(`<button class="${a.groot ? 'groot' : ''}">${veilig(a.tekst)}</button>`, a.doe)); kaart.append(u); }
     kaart.firstChild.append(maak('<button class="wb-dicht" aria-label="Sluiten">×</button>', () => sluit())); }
 

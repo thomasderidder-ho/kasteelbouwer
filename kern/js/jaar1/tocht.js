@@ -26,9 +26,9 @@ export function maakTocht({ R: haal, beeld, ververs, open, sluit }) {
   const T = {
     get bezig() { return bezig; }, get plan() { return plan(); },
     start(wijze) { const R = haal(), p = plan(); bezig = true; zet(p?.wijze === wijze ? structuredClone(p) : wijze === 'route' ? { nu: R.nu, wijze, punten: [] } : { nu: R.nu, wijze }); open(); },
-    kies(wijze) { const R = haal(); R.tochtPlan = { nu: R.nu, wijze }; if (wijze === 'helpen') { R.tocht = { fase: 'thuis', helpt: 2 }; } else R.tocht = null; Q.verdeel(R); ververs(); },
+    kies(wijze) { const R = haal(); R.tochtPlan = { nu: R.nu, wijze }; R.tocht = null; Q.zetMeehelp(R, wijze === 'helpen'); ververs(); },
     tik(g) { const R = haal(); fout = Math.hypot(g.x - R.kamp.x, g.z - R.kamp.z) > VER ? 'Dat is te ver. Kies een plek dichter bij het kamp.' : !droog(g.x, g.z) ? 'Dat is water. Kies een plek op het land.' : D.wijze === 'route' && D.punten.length > 7 ? 'Acht punten is genoeg voor één seizoen.' : ''; if (!fout) { if (D.wijze === 'route') D.punten.push({ x: g.x, z: g.z }); else D = { ...D, x: g.x, z: g.z, r: maat }; reken(); } ververs(); },
-    klaar() { const R = haal(); R.tochtPlan = D; R.tocht = null; Q.verdeel(R); bezig = false; sluit(); },
+    klaar() { const R = haal(); R.tochtPlan = D; R.tocht = null; Q.zetMeehelp(R, false); bezig = false; sluit(); },
     stop() { bezig = false; sluit(); },
     /* wat het paneel onderaan toont terwijl je kiest (zie plaatsen in bord.js) */
     stand() { const r = D.wijze === 'route', wissel = w => () => { zet({ nu: haal().nu, wijze: w, ...(w === 'route' ? { punten: [] } : {}) }); ververs(); }, keuzes = [[{ naam: 'Route', aan: r, doe: wissel('route') }, { naam: 'Zone', aan: !r, doe: wissel('zone') }]]; if (r) { if (D.punten.length) keuzes[0].push({ naam: 'Laatste punt weg', doe: () => { D.punten.pop(); fout = ''; reken(); ververs(); } }); } else keuzes.push(MATEN.map(([naam, m]) => ({ naam, aan: m === maat, doe: () => { maat = m; if (D.r) { D.r = m; reken(); } ververs(); } })));
@@ -39,7 +39,7 @@ export function maakTocht({ R: haal, beeld, ververs, open, sluit }) {
     /* vlak voor het seizoen begint: dan weet het spel dat de speler zelf koos */
     vertrek() { const R = haal(), p = plan(), P = p ? puntenVan(R, p) : []; if (P.length) R.tochtDoel = { ...P[0] }; },
     stap(R) { const p = plan();
-      if (R.fase === 'uitvoeren' && p && !p.weg) { p.weg = true; if (p.wijze === 'helpen') { R.tocht = { fase: 'thuis', helpt: 2 }; Q.verdeel(R); } rij = puntenVan(R, p).slice(); if (rij.length && R.tocht) R.tocht.naar = { ...rij.shift() }; }
+      if (R.fase === 'uitvoeren' && p && !p.weg) { p.weg = true; rij = puntenVan(R, p).slice(); if (rij.length && R.tocht) R.tocht.naar = { ...rij.shift() }; }
       if (R.fase === 'uitvoeren' && rij.length && R.tocht?.fase === 'heen' && R.tocht.naar) { const w = R.wie[11]; if (Math.hypot(w.x - R.tocht.naar.x, w.z - R.tocht.naar.z) < 7) R.tocht.naar = { ...rij.shift() }; } else if (R.fase !== 'uitvoeren') rij = [];
       const d = bezig ? D : R.fase === 'plannen' && p?.wijze !== 'helpen' ? p : null, wil = d && (bezig || document.body.classList.contains('wb-verkent')); svg.style.display = nrs.style.display = wil ? '' : 'none'; if (!wil) { return; } if (!bezig && T.van !== p) { T.van = p; T.S = puntenVan(R, p).length ? schat(R, p) : null; } teken(R, d, bezig ? S : T.S); } };
   function teken(R, d, S) { const px = ([x, z]) => { const s = beeld.scherm(x, hoogte(x, z) + .3, z); return s.voor ? s : null; }, pad = L => { let u = '', los = true; for (const q of L) { const s = px(q); if (!s) { los = true; continue; } u += `${los ? 'M' : 'L'}${s.x.toFixed(1)} ${s.y.toFixed(1)}`; los = false; } return u; };

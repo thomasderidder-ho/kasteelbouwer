@@ -24,7 +24,7 @@ export function belofteZin(R, p) {
 }
 // Wat ze zeggen als je bij het begin van een seizoen extra werk vraagt.
 export const extraZin = moed => ['We doen het nog één keer. Volgend seizoen willen we rust.', 'Alweer langer doorwerken? We worden moe.', 'Goed, dan werken we vanavond wat langer door.'][Math.min(2, moed)];
-export const ZELF = { zelfhout: 'Het brandhout was op. We hebben het vanavond zelf gehaald.', zelfeten: 'Niemand zocht eten. Wij gaan zelf vissen.' };
+export const ZELF = { zelfhout: 'Het brandhout was op. We hebben het vanavond zelf gehaald.', zelfeten: 'Niemand zocht eten. Wij gaan zelf vissen.', zelfbalk: 'Voor de hut ontbreken er nog balken. Ik ga ze halen.' };
 
 // Eén zorg per seizoen, uitgesproken bij het begin van het plannen.
 export function zorg(R) {

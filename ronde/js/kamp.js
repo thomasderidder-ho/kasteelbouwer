@@ -175,12 +175,12 @@ export const LADING = { steen: 7, knot: 13, twijg: 16, balk: 2, riet: 16, leem: 
 export const EZELLAST = { knot: 30, twijg: 40, balk: 10 }; // zoveel stukken brengt de ezel per keer
 export const BRAND = { mens: .12, ezel: .4, seizoen: [.5, .5, .5, 1, 2, 1] }; // brandhout, geteld in seizoenen: wat één keer dragen oplevert, en wat het vuur per seizoen opbrandt
 // Seconden werk per deel. Dit is de knop voor het evenwicht tussen werk en mensen: meet met automatische spelers (proef.mjs) voor je eraan draait.
-export const WERK = { oogst: 4.5, kuil: 2.4, mijt: 3.5, hooi: 6, klieven: 1.8, geul: 2.4, weide: 1.1, afdak: 1.6, hut: .8, rek: 4.5, schaduw: 9, droogrek: 6, kring: 9, palen: 9, veld: 1.25, rest: 2.2, ...WERKBETER };
+export const WERK = { oogst: 4.5, kuil: 2.4, mijt: 3.5, hooi: 6, klieven: 1.8, geul: 2.4, weide: 1.1, afdak: 1.6, hut: .6, rek: 4.5, schaduw: 9, droogrek: 6, kring: 9, palen: 9, veld: 1.25, rest: 2.2, ...WERKBETER };
 export const ZWAAR = 1.35; // alles samen zwaarder of lichter. Bij 1,35 krijgt wie alles wil ongeveer driekwart af, en wie enkel het nodige bouwt bijna alles.
 export const ZETTIJD = p => ZWAAR * (p.soort !== 'oogst' && p.gewas ? GEWASSEN[p.gewas].werk * WERK.veld : WERK[p.soort] || WERK.rest);
 export const bedden = p => p.klaar != null && !p.vernield ? SOORTEN[p.soort].bedden || 0 : 0;
 export function werfpunt(p, R) { // waar het materiaal komt te liggen: aan de kant van het vuur
-  if (SOORTEN[p.soort].gebaar === 'direct') { const d = p.delen[0]; return [d.x + 1.3, d.z + 1.3]; }
+  if (SOORTEN[p.soort].gebaar === 'direct') { const d = p.delen[0] || p.vorm; return [d.x + 1.3, d.z + 1.3]; }
   const [x, z] = midden(p); if (isLijn(p)) return p.vorm.punten[0].slice();
   const [a, b] = maat(p); let best = null;
   for (const [lx, lz] of [[0, b / 2 + 1.5], [0, -b / 2 - 1.5], [a / 2 + 1.5, 0], [-a / 2 - 1.5, 0]]) { const [wx, wz] = wereld(p.vorm, lx, lz), d = Math.hypot(wx - R.vuur.x, wz - R.vuur.z) + (hoogte(wx, wz) < .5 ? 99 : 0) + Math.abs(hoogte(wx, wz) - hoogte(x, z)) * 2; if (!best || d < best[0]) best = [d, wx, wz]; }
