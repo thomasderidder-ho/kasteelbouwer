@@ -303,7 +303,8 @@ export function maakFiguren({ max = 700, mens = 14, fijn = 1, mat, extra = {} } 
     }
     if (!loopt && !p.werk && !(f.rol === 'begeleider')) { const adem = Math.sin(t * 1.4 + f.id) * .012; h.schL += adem; h.schR += adem; h.hoofdD += Math.sin(t * .2 + f.id) * .25 * (1 - ga); }
     // de stok van een oudere of herder: rechterhand voor zich, de stok tikt mee met de linkervoet
-    const stok = f.mee.includes('stok') && !p.werk && (loopt || f.rol !== 'begeleider');
+    const stok = f.mee.includes('stok') && !p.werk && !p.leidt && (loopt || f.rol !== 'begeleider');
+    if (p.leidt) { h.schR = .3 + h.schR * .15; h.elR = .95; h.spreidR = .16; h.hoofdD -= .2 * (1 - ga); }   // het leidtouw in de rechterhand
     if (stok) { h.schR = .45 + (loopt ? Math.max(0, sn) * .25 * ga : 0); h.elR = .75; h.spreidR = .12; }
     // dragen: de draagwijze volgt uit de last en de drager
     if (dr) {
