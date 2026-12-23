@@ -21,6 +21,7 @@ import { maakDingen } from './dingen.js';
 import { SPOOR } from './plek.js';
 import { maakAankomst, ROLLEN } from './aankomst.js';
 import { maakMomentlicht, welk } from './licht.js';
+import { maakOnweer } from './onweer.js';
 export const ROOD = 0xd2432c, BLAUW = 0x2f6ea6, GROEN = 0x4f8f4a;
 const meng = (a, b, t) => a + (b - a) * t, hoek = d => Math.atan2(Math.sin(d), Math.cos(d)), licht = KERN.kwal === 'licht', g = KERN.land.raster.grof, sc = KERN.sc, cam = KERN.cam, ren = KERN.ren;
 await laadMens(new URL('../../mens/', import.meta.url).href).catch(() => {});
@@ -109,15 +110,15 @@ export function maakBeeld(canvas) {
   function nevelBij(R, dt) { if (R.zichtV !== nevV) { nevV = R.zichtV; let q = Float32Array.from(R.zicht, (v, k) => v || H[k] < .25 ? 0 : 1); for (let r = 0; r < 2; r++) { const u = new Float32Array(q.length); for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { let s = 0; for (let b = -1; b < 2; b++) for (let a = -1; a < 2; a++) s += q[klem(j + b, 0, NZ - 1) * NX + klem(i + a, 0, NX - 1)]; u[j * NX + i] = s / 9; } q = u; } doel = q; } if (!doel) return; let weg = 0; const e = dt ? 1 - Math.exp(-dt * 1.3) : 1; for (let k = 0; k < dicht.length; k++) { const d = doel[k] - dicht[k]; if (Math.abs(d) > .004) { dicht[k] += d * e; weg = 1; } zt[k] = dicht[k] * 255; } zicht.needsUpdate = true; if (!weg) doel = null; }
 
   // ---- seizoen, licht, storm en regen ----
-  let storm = 0, weg_ = 0; const hemel = sc.children.find(c => c.isHemisphereLight), SK = Object.fromEntries(Object.entries({ uTop: '#2b3a44', uKim: '#c9b77e', uWolkA: '#232d34', uWolkB: '#8d8a78', uNevel: '#8a969a' }).map(([k, c]) => [k, new THREE.Color(c)])), hk = new THREE.Color('#8d9fae'), FL = [8.4, 15.2, 19.7, 24.9, 30.6];
-  const ML = maakMomentlicht(KERN), azNu = () => 180 - K.dyaw * 180 / Math.PI;
+  let storm = 0, weg_ = 0; const hemel = sc.children.find(c => c.isHemisphereLight), SK = Object.fromEntries(Object.entries({ uTop: '#2b3a44', uKim: '#c9b77e', uWolkA: '#232d34', uWolkB: '#8d8a78', uNevel: '#8a969a' }).map(([k, c]) => [k, new THREE.Color(c)])), hk = new THREE.Color('#8d9fae');
+  const ML = maakMomentlicht(KERN), OW = maakOnweer(KERN), azNu = () => 180 - K.dyaw * 180 / Math.PI;
   function weer(R, t, dt) { const J = KERN.J, a = (R.sz + 3) % 6, tt = R.fase === 'uitvoeren' || R.fase === 'storm' ? klem(R.t, 0, .999) : R.fase === 'avond' ? .999 : 0, st = R.fase === 'storm' ? R.st : null, av = R.fase === 'avond' || R.fase === 'raad' ? 1 : R.fase === 'uitvoeren' ? zacht(.93, 1, R.t) : R.fase === 'einde' ? .4 : 0; KERN.dag = -av * 7;
     if (J.a !== a) { if (J.a === (a + 5) % 6 && KERN.volgt()) KERN.zetT(1); else KERN.zetSfeer(JAAR[a]); } KERN.bereid(R.fase === 'storm' ? 1 : 2.5); if (!KERN.zetT(tt)) KERN.zetT(0);
-    storm = st == null ? 0 : zacht(1, 14, st) * (1 - .85 * zacht(33, 44, st)); const bui = regent(R), w = st == null ? .1 + bui * .22 : meng(.12, 1, storm) * (.62 + .28 * Math.sin(t * .9 + 1.3 * Math.sin(t * .37)) + .1 * Math.sin(t * 2.3)), d = Math.max(storm, bui * .5), f = st == null ? 0 : FL.reduce((s, q) => s + (st > q && st < q + .7 ? Math.exp(-(st - q) * 9) + .5 * Math.exp(-Math.abs(st - q - .3) * 14) : 0), 0), zon = KERN.zon;
+    storm = st == null ? 0 : zacht(1, 14, st) * (1 - .85 * zacht(33, 44, st)); const bui = regent(R), w = st == null ? .1 + bui * .22 : meng(.12, 1, storm) * (.62 + .28 * Math.sin(t * .9 + 1.3 * Math.sin(t * .37)) + .1 * Math.sin(t * 2.3)), d = Math.max(storm, bui * .5), zon = KERN.zon;
     if (d > .001) { for (const k in SK) L[k].value.lerp(SK[k], d); L.uDek.value.x += (1.02 - L.uDek.value.x) * d; L.uMist.value.x += .0016 * d; L.uMist.value.y += .005 * d; L.uStraal.value *= 1 - .55 * d; zon.intensity *= 1 - .7 * d; U.uZonK.value.multiplyScalar(1 - .7 * d); hemel.color.lerp(hk, d); hemel.intensity *= 1 + .45 * d; U.uHemel.value.multiplyScalar(1 + .3 * d); }
     /* licht van het moment, met een eigen standpunt als het begint; in de film van de aankomst zet teken() het zelf */
     if (!film?.loopt) { const [n, k] = welk(R, storm); ML.leg(n, k, { sleutel: JAAR[J.a], az: azNu(), x: K.dx, z: K.dz, r: K.afst, dt, meteen: B.meteen }); const q = ML.kijk; if (q && !q.naar) K.dkantel = q.kantel; else if (q && k === 1 && !B.vast) { B.naar(R.vuur.x, R.vuur.z, q.afst, B.uitzicht(R, R.vuur.x, R.vuur.z, q.afst, q.naar, q.kantel)); K.dkantel = q.kantel; ML.richt(azNu(), R.vuur.x, R.vuur.z); } }
-    if (f) { hemel.intensity += f * 2.2; U.uHemel.value.multiplyScalar(1 + f * 1.6); }
+    OW.zet(st, azNu());
     weg_ += w * dt; const sinds = st == null ? -1 : st - RAAK; B.weer = { wind: w, regen: st == null ? bui * .6 : zacht(6, 13, st) * (1 - zacht(33, 44, st)), sneeuw: R.sz === 4 ? .5 : 0, avond: av > .5 }; if (KERN.sim) { const z = st == null ? bui * .25 : storm; if (Math.abs(z - (weer.zee ?? 0)) > .01) KERN.sim.storm(weer.zee = z); } vlaag.zet({ t, regen: st == null ? bui * .6 : zacht(6, 13, st) * (1 - zacht(33, 44, st)), wind: w, weg: weg_, sinds }); vlaag.groep.visible = st != null || bui > .02; vlaag.groep.children[1].visible = st != null; vu.uW.value = w; vu.uT.value = t; ONB.uOnb.value = meng(.94, .97, storm); return w; }
 
   // ---- camera ----
