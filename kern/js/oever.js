@@ -2,12 +2,13 @@
    Reden: water sorteert. Het grofste blijft liggen waar de stroom het hardst trok (bedding, voet van het kantje), zand waar ze stilvalt, slib waar het water opdroogt.
    De gebakken grondkaart heeft daar te weinig beeldpunten voor; dit tekent de grond opnieuw, enkel binnen 45 m van de kijker en enkel aan rivier en monding. */
 import { EILAND } from './eilanden/nu.js';
-import { TINT } from './eilanden/gesteente.js';
+import { TINT, zandKleur } from './eilanden/gesteente.js';
 import * as THREE from 'three';
 import { h2, klem, mix, fbm, langs, N, HALF, RIVIER } from './land.js';
 import { GEUL } from './mond.js';
 import { maakStrooi } from './strooi.js';
 export const OV = { tOev: { value: null }, uOLag: { value: .6 }, uOPeil: { value: 0 }, uDam: { value: 0 }, uGrijs: { value: 0 }, uOVer: { value: 58 } };   // uOVer: zo ver, in meter, tekent de grond elke korrel en steen
+const zk_ = zandKleur(EILAND?.gesteente);
 export const OEVER = `uniform highp sampler2D tOev; uniform float uOLag, uOPeil, uDam, uOVer;
 vec2 oh(vec2 p) { return fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)))) * 43758.5453); }
 /* een laag stenen: afstand tot het hart, nummer, en waar op de steen we staan (voor licht en schaduw) */
@@ -31,7 +32,7 @@ vec3 oever(vec3 g, vec3 w, float ny) { float af = distance(cameraPosition, w), n
       float dn = 1. - smoothstep(3., 11., af); if (dn > 0.) { g *= mix(1., .8 + .24 * texture2D(uRuis, w.xz * 7.3).r + .18 * texture2D(uRuis, w.zx * 15.1 + .3).g, dn * zk); vec4 a = okei(w.xz * 23.); float n = fract(a.y * 17.3), m = step(.86, n) * smoothstep(.3, .2, a.x * (1. + 2. * fract(a.y * 5.1))) * dn * zk; g = mix(g, mix(vec3(.33, .27, .21), vec3(.86, .8, .7), step(.945, n)) * (.9 + .5 * dot(a.zw, lz)), m * .85); } }
     if (grof > .04) { vec4 a = okei(p * 9. + r2.rg * .12); float m = step(1. - dk * grof * 1.25, fract(a.y * 5.3)) * smoothstep(.45, .37, a.x); vec3 k = osteen(a.y) * (.86 + .75 * dot(a.zw, lz) - .5 * a.x * a.x) * 1.12; g = mix(g, mix(g * mix(1., .6, grof * dk * smoothstep(.75, .4, a.x)), k, m), na * ma);
       vec4 b = okei(p * 3.7 + 5.); m = step(1. - dk * grof * .62, fract(b.y * 3.7)) * smoothstep(.42, .385, b.x); float sc = step(1. - dk * grof * .62, fract(b.y * 3.7)) * smoothstep(.62, .38, length(b.zw + lz * .1)); k = osteen(fract(b.y * 9.1)) * (.84 + .9 * dot(b.zw, lz) - .3 * b.x * b.x) * (.86 + .3 * r3.r) * 1.15; g = mix(g * mix(1., .55, sc * na * ma), k, m * na * ma); } }
-  return g; }`;
+  return g; }`.replace(/vec3\((\.3, \.27, \.235|\.62, \.565, \.49|\.6, \.51, \.395|\.71, \.615, \.49|\.43, \.355, \.26|\.64, \.545, \.415)\)/g, (_, c) => zk_(c));   // zand en grind in de kleur van het gesteente
 /* gerolde steen: egaal, met fijne spikkels en hier en daar een ader; geen scheuren, die slijten in de rivier weg */
 export function keiStof(U, wolk) { const m = new THREE.MeshLambertMaterial(); m.onBeforeCompile = sh => { Object.assign(sh.uniforms, U); sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vKei;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvKei = (instanceMatrix * vec4(position, 1.)).xyz;'); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vKei; ' + wolk).replace('#include <aomap_fragment>', 'reflectedLight.directDiffuse *= wolk(vKei);').replace('#include <color_fragment>', '#include <color_fragment>\n{ vec3 q = vKei * 1.9, w3 = pow(abs(normalize(vNormal) * mat3(viewMatrix)), vec3(4.)); w3 /= w3.x + w3.y + w3.z; mat2 dr = mat2(.82, .57, -.57, .82); vec2 qa = dr * q.zy, qb = dr * q.xz, qc = dr * q.xy; /* elke kant kiest één vlak: het gemiddelde van drie gaf een geruit patroon */ vec4 k1 = texture2D(uRuis, qa) * w3.x + texture2D(uRuis, qb + .3) * w3.y + texture2D(uRuis, qc + .6) * w3.z, k2 = texture2D(uRuis, qa * .3 + .2) * w3.x + texture2D(uRuis, qb * .3) * w3.y + texture2D(uRuis, qc * .3 + .7) * w3.z; float a = (k1.g - .5) * .6, b = (k2.r - .5) * .7; diffuseColor.rgb *= vec3(1.06, 1., .9) * (1. + a * 1.1) * (1. + b * .9); }'); }; m.customProgramCacheKey = () => 'kei'; return m; }
 export const keiKleur = (i, c = new THREE.Color()) => { const t = .62 + .5 * h2(i, 315), k = h2(i, 316), T = TINT[EILAND?.gesteente]; if (T) return c.setRGB(...T.map(v => .46 * t * v * (.9 + .2 * k))); return k > .88 ? c.setRGB(.42 * t, .29 * t, .215 * t) : k < .1 ? c.setRGB(.2 * t, .2 * t, .19 * t) : c.setRGB(.5 * t, .455 * t, .39 * t); };

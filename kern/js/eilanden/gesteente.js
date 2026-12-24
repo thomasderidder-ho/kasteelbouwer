@@ -10,7 +10,7 @@ export const GESTEENTE = {
     ${NAT} c *= 1. - .5 * max(naad(l, .07), naad(u, .012) * .7) * gVoeg * smoothstep(.2, .45, g.g); return c * (.74 + .28 * g.b + .28 * k.g); }`,
   lei: `${KOP} vec3 rots(vec3 p, vec3 n) { vec2 q = kant(p); vec4 a = texture2D(uRuis, p.xz * .012 + p.y * .009), b = texture2D(uRuis, q * .05), g = texture2D(uRuis, q * .24 + .3), k = texture2D(uRuis, q * .95);
     float l = p.y * .75 + p.x * .5 - p.z * .85 + (a.r - .5) * 1.6 + (b.b - .5) * .35, t = fract(sin(floor(l * .55) * 12.9) * 437.5), d = fract(sin(floor(l * 2.6) * 7.7) * 91.3);
-    vec3 c = mix(vec3(.27, .285, .3), vec3(.4, .4, .385), t * .6 + d * .4); c = mix(c, vec3(.42, .3, .2), smoothstep(.55, .7, a.b * .5 + b.r * .5) * .5);
+    vec3 c = mix(vec3(.225, .25, .28), vec3(.36, .375, .38), t * .6 + d * .4); c = mix(c, vec3(.42, .3, .2), smoothstep(.55, .7, a.b * .5 + b.r * .5) * .5);
     ${NAT} c *= 1. - .5 * max(naad(l * .55, .05), naad(l * 2.6, .1) * .5) * gVoeg * smoothstep(.15, .4, g.g); return c * (.74 + .3 * g.b + .28 * k.g); }`,
   lava: `${KOP} vec3 rots(vec3 p, vec3 n) { vec2 q = kant(p); vec4 a = texture2D(uRuis, p.xz * .012 + p.y * .009), b = texture2D(uRuis, q * .05), g = texture2D(uRuis, q * .24 + .3), k = texture2D(uRuis, q * .95);
     float laag = (p.y + (a.r - .5) * 9.) * .11, t = fract(sin(floor(laag) * 12.9) * 437.5), u = (p.x * .8 + p.z * .6) * .8 + (b.r - .5) * .9, v = (p.z * .8 - p.x * .6) * .8 + (b.b - .5) * .9, zuil = step(.42, fract(laag));
@@ -23,3 +23,6 @@ export const GESTEENTE = {
 /* losse keien en grind (rotsen op het strand, blokken in de rivier): de tint van hun gesteente; null = het graniet van het eigen eiland */
 export const TINT = { kalk: [1.12, 1.06, .93], lei: [.62, .67, .72], lava: [.4, .37, .36], zand: [1.18, .93, .66] };
 export const TINTGLSL = g => TINT[g] ? `c = mix(c, vec3(${TINT[g].map(v => v.toFixed(3))}) * dot(c, vec3(.35, .45, .2)), .85);` : '';
+/* de kleur van zand en grind op het strand, als factor op het zand van het eigen eiland: kalk bijna wit (schelpgruis), lei grijs grind, lava zwart, zandsteen goudgeel. zand('.7, .6, .5') geeft de kleur voor de shader */
+export const ZAND = { kalk: [1.2, 1.3, 1.46], lei: [.55, .65, .8], lava: [.24, .255, .3], zand: [1.12, 1.03, .84] };
+export const zandKleur = g => c => { const f = ZAND[g]; return f ? `vec3(${c.split(',').map((v, i) => Math.min(.92, v * f[i]).toFixed(3))})` : `vec3(${c})`; };
