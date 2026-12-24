@@ -179,3 +179,8 @@
 .stemmen .rplek button{border-color:transparent;background:#e9e4d7}.stemmen .rplek button[aria-pressed=true]{border-color:var(--blauw);box-shadow:none;background:#dce9f4}
 .stemmen .rb{border-radius:15px;padding:6px 11px 7px 8px;gap:0 7px;font-size:17px}.stemmen .rb p small{font-size:13.5px}.stemmen .rb.ruim{padding:9px 14px 10px 10px;font-size:18px;line-height:1.2}.stemmen .rb.ruim p{gap:2px}
 .stemmen .wb-voet.stap #begin.wb-begin.wacht,.stemmen .wb-voet.stap #begin.wb-begin.eerst{border-color:transparent;box-shadow:none;background:#e4dfd1}.stemmen #raad.kring .rvoet button:not(.groot){border-color:transparent;background:#e4dfd1}
+/* panelen dekken geen knoppen af */
+.stemmen #knoppen.meer{z-index:9}.wb-menu{padding-top:10px}.wb-menu .wb-dicht{position:sticky;top:0;right:auto;justify-self:end;grid-column:-2/-1;grid-row:1;background:#e4dfd1!important;color:var(--inkt)!important;width:44px;height:44px;text-align:center;font-size:24px;z-index:2}.wb-menu h2{grid-column:1/-1;grid-row:1;align-self:center}.wb-wat:disabled{opacity:.55}
+.bord:has(.wb-voet.stap) .wb-menu{bottom:104px;max-height:calc(100% - 178px)}.wb-kop{flex-wrap:wrap;row-gap:0}.wb-kop h2{flex:none}
+@media(max-width:760px) and (min-height:600px){.stemmen .wb-lijst{max-height:max(300px,calc(100% - 398px))}.bord:has(.wb-voet.stap) .wb-menu{bottom:112px;max-height:max(300px,calc(100% - 398px))}.wb-stappen{gap:3px}.wb-stappen .wb-stap b{letter-spacing:-.01em}}
+@media(max-height:480px){.bord:has(.wb-voet.stap) .wb-menu{bottom:66px;max-height:calc(100% - 128px)}}

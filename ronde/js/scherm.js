@@ -185,7 +185,7 @@ const WERK = {
     const kies = (l, aan, doe) => l.map(k => ({ naam: k.naam, aan: aan(k), doe: () => doe(k) })), M = MATEN[soort], G = gewassenVan(soort);
     return { naam, kan: !g.fout && !!g.p, reden: g.fout || g.zin || '', draai: ['gebouw', 'vlak'].includes(S.gebaar) || soort === 'bank', knop: S.gebaar === 'direct' ? 'Doen' : 'Hier bouwen',
       keuzes: [M && kies(M, m => m.b === GROOT[soort][0], m => { GROOT[soort] = [m.b, m.d]; Object.assign(ghost.vorm, { b: m.b, d: m.d }); WERK.zoekPlekken(); toonGhost(true); eindGhost(); }), G.length > 1 && kies(G.map(k => ({ ...GEWASSEN[k], k })), q => q.k === g.gewas, q => { ghost.gewas = q.k; tijd.tel(q.k); toonGhost(true); keur(); })].filter(Boolean),
-      plekken: g.pak || g.vorm.punten ? [] : this.plekken.map(q => ({ plek: [q.x, q.z, .4], tekst: q.tekst, hier: Math.hypot(q.x - g.vorm.x, q.z - g.vorm.z) < 2.5 })) };
+      plekken: g.pak || g.vorm.punten || S.op || S.gebaar === 'direct' ? [] : this.plekken.map(q => ({ plek: [q.x, q.z, .4], tekst: q.tekst, hier: Math.hypot(q.x - g.vorm.x, q.z - g.vorm.z) < 2.5 })) };
   },
   zoekPlekken() { this.plekken = goedePlekken(R, soort, vormOp); },
   zet(q) { Object.assign(ghost.vorm, { x: q.x, z: q.z, hoek: q.hoek }); ghost.hoek = q.hoek; ghost.gedraaid = false; toonGhost(true); keur(); },
@@ -425,7 +425,7 @@ function uitleg() {
 $('bHulp').onclick = uitleg;
 
 // ---- tempo ----
-function tempoBij() { const s = Q.SEIZOEN / TEMPI[S.tempo]; $('tempoS').value = S.tempo; $('tempoT').textContent = beeldStap.traag && TEMPI[S.tempo] > 1 ? 'even gewoon' : s >= 100 ? `${(s / 60).toFixed(1).replace('.0', '').replace('.', ',')} min` : `${Math.round(s)} s`; tijd.zet('tempo', TEMPI[S.tempo]); } $('tempoS').oninput = e => { S.tempo = +e.target.value; tempoBij(); };
+function tempoBij() { const s = Q.SEIZOEN / TEMPI[S.tempo]; $('tempoS').value = S.tempo; $('tempoT').textContent = beeldStap.traag && TEMPI[S.tempo] > 1 ? 'nu trager' : s >= 100 ? `${(s / 60).toFixed(1).replace('.0', '').replace('.', ',')} min` : `${Math.round(s)} s`; tijd.zet('tempo', TEMPI[S.tempo]); } $('tempoS').oninput = e => { S.tempo = +e.target.value; tempoBij(); };
 
 // ---- namen in het land: de drie bomen, en wat de verkenners vonden (20 seconden in beeld, daarna enkel van ver) ----
 const labels = new Map(), nieuwTeken = new Map();
