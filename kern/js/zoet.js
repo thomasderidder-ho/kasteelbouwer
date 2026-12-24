@@ -20,13 +20,13 @@ export const ZOET = `uniform highp sampler2D tZoet; uniform float uLagune, uTroe
 ${LAG}
 /* een bron: stil water op grondwaterhoogte. In de kaart: soort 6, dwars = afstand tot het hart (2,1 = de rand van de kom) */
 bool zoetBron(vec4 t) { return t.g > 5.5; }
-/* 1 = hier tekent het zoete water, 0 = hier tekent de zee; de naad ligt dwars over de geul, landinwaarts van de kam van de wal */
-float zoetDeel(vec2 p) { return p.x < 58.${BRONNEN.filter(b => b[0] > 55).map(b => ` || distance(p, vec2(${b[0]}., ${b[1]}.)) < 3.5`).join('')} ? 1. : smoothstep(1.6, -1.6 - 1.6 * uOpen, zoetNaad(p) + 5. * uOpen) * smoothstep(5.5, 8., distance(p, vec2(${BAAI.x}., ${BAAI.z}.)) - ${BAAI.r}.) * smoothstep(74., 71., p.y) * smoothstep(40., 47., p.y); }
+vec4 zoetKaart(vec2 p) { return texture2D(tZoet, (p + ${HALF}. + .5) / ${N}.); }
+/* 1 = hier tekent het zoete water, 0 = hier tekent de zee; de naad ligt dwars over de geul, landinwaarts van de kam van de wal. Verder landinwaarts is het zoet waar de rivier op de kaart staat, en anders zee */
+float zoetDeel(vec2 p) { if (p.x < 58.) return step(-5., zoetKaart(p).r); return false${BRONNEN.filter(b => b[0] > 55).map(b => ` || distance(p, vec2(${b[0]}., ${b[1]}.)) < 3.5`).join('')} ? 1. : smoothstep(1.6, -1.6 - 1.6 * uOpen, zoetNaad(p) + 5. * uOpen) * smoothstep(5.5, 8., distance(p, vec2(${BAAI.x}., ${BAAI.z}.)) - ${BAAI.r}.) * smoothstep(74., 71., p.y) * smoothstep(40., 47., p.y); }
 /* de waaier voor de doorbraak: hier komt voortdurend nieuw rivierwater bij, dus het zeewater wordt er nooit helder. Verder in zee neemt de berekende pluim het over */
 float zoetWaaier(vec2 p) { if (uPluim <= 0. || p.x < 90. || p.x > 126.) return 0.; vec2 a = p - vec2(93., 54.5), b = vec2(15., 4.); float t = clamp(dot(a, b) / 241., 0., 1.), d = distance(a, b * t) - 1.5 - 3.5 * t + (texture2D(uRuis, p * .07).r - .5) * 5. + (texture2D(uRuis, p * .23).g - .5) * .9; return uPluim * smoothstep(6.5, -4.5, d) * mix(1., .25, t); }
 /* de landzijde van de wal: bij kalme zee komt daar geen golf */
 bool zoetKam(vec2 p) { return uOpen < .5 && p.x > 60. && p.y > 47. && p.y < 74. && dot(p - vec2(${NAAD.x}, ${NAAD.z}), vec2(${NAAD.nx}, ${NAAD.nz})) < 3.5 && distance(p, vec2(${BAAI.x}., ${BAAI.z}.)) > ${BAAI.r}. + 3.5; }
-vec4 zoetKaart(vec2 p) { return texture2D(tZoet, (p + ${HALF}. + .5) / ${N}.); }
 float zoetVerval(vec4 t) { return t.g > 5.5 ? 0. : clamp(t.g - 3. * step(1.5, t.g), 0., 1.); }
 float zoetPeil(vec4 t, vec2 p) { if (zoetBron(t)) return t.b > 2.7 ? -60. : t.r - .3 * (1. - uGrw); float x = p.x; float y = t.r + (uPeil - .3 * step(1.5, t.g) * uLaag) * smoothstep(.1, 1.2, t.r); return x > 62. ? max(y, zoetLag(p)) : y; }
 /* zakt het water, dan komt de bedding boven: eerst een draad water, dan losse poelen */
