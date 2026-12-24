@@ -375,7 +375,7 @@ function stapWeg(R, w, i, dt) {
 }
 function ligZiek(R, w, i, dt) { // wie ziek is, ligt dicht bij het vuur onder zijn deken
   if (w.kring) { staOp(w, dt); if (w.kring) ontspan(w); return true; } const a = i * 1.9 + .6, x = R.vuur.x + Math.cos(a) * 3.1, z = R.vuur.z + Math.sin(a) * 3.1; w.doet = null; w.last = null; w.draagt = false;
-  if (!w.zit) { if (staOp(w, dt)) return true; w.stil = loop(R.net, w, x, z, dt, false, .45); if (!w.stil) return true; w.zit = true; w.houding = 5; } w.stil = true; w.hoek = Math.atan2(R.vuur.x - w.x, R.vuur.z - w.z); return true;
+  if (!w.zit) { if (staOp(w, dt)) return true; w.stil = loop(R.net, w, x, z, dt, false, .45); if (!w.stil) return true; w.zit = true; w.houding = R.sz === 4 ? 2 : 5; } w.stil = true; w.hoek = Math.atan2(R.vuur.x - w.x, R.vuur.z - w.z); return true;
 }
 export const aanDeKuil = R => R.wie.some(w => w.stil && R.bron?.id === 'kuil' && Math.hypot(w.x - R.bron.x, w.z - R.bron.z) < 2.2 && (w.rust?.put || w.rol === 'water' && !w.kant)); // iemand haalt water op
 export function voorraadplek(R) { const p = af(R, 'rek'); return p ? { x: p.vorm.x, z: p.vorm.z } : { x: R.kamp.x + 1.4, z: R.kamp.z - 1.6 }; }
