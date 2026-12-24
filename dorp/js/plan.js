@@ -48,7 +48,7 @@ export function maakNet(omg) {
 function maakPlein(net) { const [x, z] = net.plein.m, dal = [[0, 0], [-7, -5], [-7, 5], [-3, -9], [-3, 9]].reduce((s, [a, b]) => [s[0] + net.zh(x + a - 3, z + b) - net.zh(x + a + 3, z + b), s[1] + net.zh(x + a, z + b - 3) - net.zh(x + a, z + b + 3)], [0, 0]), l = Math.hypot(...dal), u = [dal[0] / l, dal[1] / l], v = [-u[1], u[0]], q = (a, b) => [x + u[0] * a + v[0] * b, z + u[1] * a + v[1] * b]; return { ...net.plein, u, v, q, rand: [q(-5.2, -7), q(-5.6, 1), q(-4.6, 7.4), q(5.4, 6.6), q(6.4, -1), q(5, -7.6)], boom: q(.8, .6), jaar: 1, reden: 'Het eerste vlakke stuk boven de bron, waar de weg van beneden aankomt. Samen met de hoofdstraat de enige plek waar niemand mag bouwen.' }; }
 
 /* vindt niet elk gezin een plaats, dan legt het dorp langere straten aan en begint de berekening opnieuw */
-export function groei(land) { let D = null; for (const ruimte of [1, 1.3, 1.65]) { const E = groeiMet({ ...land, ruimte }); if (!D || E.wacht.length < D.wacht.length) D = E; if (!D.wacht.length) break; } return D; }
+export function groei(land) { let D = null; for (const ruimte of [1, 1.3, 1.65, 2, 2.4]) { const E = groeiMet({ ...land, ruimte }); if (!D || E.wacht.length < D.wacht.length) D = E; if (!D.wacht.length) break; } return D; }
 function groeiMet({ zaad = 3, tot = 30, ...land }) {
   const omg = maakOmgeving(land), { hoog, bron, vak, bouw, gvak } = omg, net = maakNet(omg), r = lot(zaad), PL = net.pleinV = maakPlein(net), S = Object.fromEntries(net.straten.map(s => [s.id, s])), huizen = [], cellen = [], muren = [], tuinen = [], publiek = [], log = [];
   /* wegen die op het plein uitkomen, beginnen op de hoogte van het plein en lopen dan over zeven meter naar de helling */
