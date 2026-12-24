@@ -16,7 +16,7 @@ export function futBij(R, w, dt) {
 }
 export const fris = w => !w.moe && !w.uitrust;
 export const laatRusten = (R, w, aan = true) => { w.uitrust = !!aan; if (aan) w.klein = null; };
-export const nieuwSeizoen = R => { for (const w of R.wie) { w.fut = 1; w.moe = w.uitrust = false; w.klein = w.mee = null; } };
+export const nieuwSeizoen = R => { for (const w of R.wie) { w.fut = 1; w.moe = w.uitrust = false; w.klein = w.mee = null; w.klim = undefined; } };
 export const futIn = R => R.wie.map(w => [+(w.fut ?? 1).toFixed(2), +!!w.moe, +!!w.uitrust]), futUit = (R, l) => l?.forEach(([f, op, u], i) => Object.assign(R.wie[i], { fut: f, moe: !!op, uitrust: !!u })); // bewaren
 
 /* dunne palen of twijgen halen, waar er het minst van ligt. Geeft true zolang hij onderweg is */
