@@ -1,7 +1,9 @@
 /* Het land onder het dorp voor één jaar: straten, vloeren, erven en terrassen als vlakken in de helling. Een sprong in hoogte valt altijd binnen de dikte van een muur. */
 import { klem, meng, glad, inVeelhoek, naarRand } from './meet.js'; import { akkerhoogte, gewas } from './akkers.js'; import { gaardhoogte } from './gaard.js';
-export const VAK = [12, -60, 108, 36], STAP = .25, GVAK = [-58, -90, 8, -40], LAPPEN = [VAK, GVAK], RUIM = [-64, -92, 108, 36]; /* VAK: hier is de grond fijn vergraven. RUIM: tot hier lopen mensen en paden, op het land zoals het was */
+export const STAP = .25, VAK = [0, 0, 0, 0], GVAK = [0, 0, 0, 0], LAPPEN = [VAK, GVAK], RUIM = [0, 0, 0, 0]; /* VAK: hier is de grond fijn vergraven. GVAK: de gaard. RUIM: tot hier lopen mensen en paden, op het land zoals het was. Ze volgen uit de plaats van het dorp (zetVakken) */
+export function zetVakken(D) { const zet = (A, B) => B.forEach((v, i) => { A[i] = v; }); zet(VAK, D.vak); zet(GVAK, D.gvak); zet(RUIM, [0, 1].map(i => Math.min(VAK[i], GVAK[i] - 4)).concat([2, 3].map(i => Math.max(VAK[i], GVAK[i] + 4)))); }
 export function maakTerrein(D, basis, jaar = D.tot) {
+  zetVakken(D);
   const [x0, z0, x1, z1] = VAK, B = Math.round((x1 - x0) / STAP) + 1, H = Math.round((z1 - z0) / STAP) + 1, G = new Float32Array(B * H), soort = new Uint8Array(B * H);
   for (let j = 0; j < H; j++) for (let i = 0; i < B; i++) G[j * B + i] = basis(x0 + i * STAP, z0 + j * STAP);
   const N = G.slice(), doos = (V, r, doe) => { const xs = V.map(p => p[0]), zs = V.map(p => p[1]), a = Math.max(0, Math.floor((Math.min(...xs) - r - x0) / STAP)), b = Math.min(B - 1, Math.ceil((Math.max(...xs) + r - x0) / STAP)), c = Math.max(0, Math.floor((Math.min(...zs) - r - z0) / STAP)), d = Math.min(H - 1, Math.ceil((Math.max(...zs) + r - z0) / STAP)); for (let j = c; j <= d; j++) for (let i = a; i <= b; i++) doe(x0 + i * STAP, z0 + j * STAP, j * B + i); };
