@@ -2,11 +2,12 @@
    De keuze volgt uit wie iemand is (oud, kind, man of vrouw), wat hij vasthoudt en of er een rand naast hem is; het ogenblik van wisselen uit zijn eigen maat. Zo zijn twee buren nooit elkaars kopie of in de pas.
    Kost: enkel bij een wissel wordt naar de buren gekeken. */
 import { hash, zacht } from './handen.js';
-const klem = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), LIJST = new Map();
+const klem = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+export const LIJST = new Map();
 /* groep: houdingen die op afstand op elkaar lijken tellen half als dezelfde */
 export function kiesEigen(soort, id, x, z, t, keuzes, duur, groep = k => k) { let L = LIJST.get(soort); if (!L) LIJST.set(soort, L = new Map()); let q = L.get(id); const vers = !q || Math.abs(t - q.t) > 2 || !keuzes.includes(q.nr);
   if (!q) L.set(id, q = { nr: -1, n: 0, tot: 0 }); q.x = x; q.z = z; q.t = t;
-  if (vers || t > q.tot) { let best = null; for (const k of keuzes) { let s = hash(id, k * 7 + 3, q.n) + (k === q.nr ? .9 : 0); for (const [j, o] of L) if (j !== id && Math.abs(o.t - t) < 9 && Math.hypot(o.x - x, o.z - z) < 4.5) s += (o.nr === k ? 4 : groep(o.nr) === groep(k) ? 1.2 : 0) / (.6 + .4 * Math.hypot(o.x - x, o.z - z)); if (!best || s < best[0]) best = [s, k]; } q.nr = best[1]; q.n++; q.tot = t + duur * (.55 + .9 * hash(id, q.n, 77)) * (vers ? .3 + .7 * hash(id, 5) : 1); }
+  if (vers || t > q.tot) { let best = null; for (const k of keuzes) { let s = hash(id, k * 7 + 3, q.n) + (k === q.nr ? .9 : 0); for (const [j, o] of L) if (j !== id && Math.abs(o.t - t) < 9 && Math.hypot(o.x - x, o.z - z) < 4.5) s += (o.nr === k ? 4 : groep(o.nr) === groep(k) ? 1.2 : 0) / (.35 + .5 * Math.hypot(o.x - x, o.z - z) ** 3); /* wie vlak naast je zit telt veel zwaarder dan wie verder zit: anders raken in een volle kring alle houdingen op */ if (!best || s < best[0]) best = [s, k]; } q.nr = best[1]; q.n++; q.tot = t + duur * (.55 + .9 * hash(id, q.n, 77)) * (vers ? .3 + .7 * hash(id, 5) : 1); }
   return q.nr; }
 
 /* Zitten op een bank, een doft of een kist. buig = rug, zij en draai = waar het bovenlijf heen gaat (naar buiten, + = weg van de buur), v = voeten [voor, opzij] voor het buitenste en het binnenste been, kop = [neer, opzij] */
