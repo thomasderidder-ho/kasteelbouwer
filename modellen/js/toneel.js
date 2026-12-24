@@ -29,7 +29,7 @@ KERN.mist = .25;                                               // weinig nevel: 
 let wijk = () => {}; { const P = KERN.planten, v = P.verberg.bind(P); let laatst = () => false; wijk = () => { P.verberg(laatst); KERN.vuil = true; }; P.verberg = f => { laatst = f; return v(p => f(p) || (() => { const q = T.q; if (!q) return false; const d = Math.hypot(p.x - q.x, p.z - q.z), h = P.S[p.s].h * p.sy; return d < (h > 4 ? q.r + 1.2 : q.r + 4.5); })()); }; }
 
 /* ---- een plek zoeken: zo vlak mogelijk, of juist zo schuin als het spel nog toelaat ---- */
-const VORM = { weide: { b: 9, d: 8 }, akker: { b: 6, d: 4.2 }, moes: { b: 7, d: 4.5 } }, bewaard = new Map();
+const VORM = { weide: { b: 9, d: 8 }, akker: { b: 7.6, d: 5.7 }, moes: { b: 10.5, d: 8 } }, bewaard = new Map();
 function zoekPlek(soort, schuin) {
   const sl = soort + schuin; if (bewaard.has(sl)) return bewaard.get(sl);
   const S = SOORTEN[soort], oud = [R.plannen, R.extra]; R.plannen = []; R.extra = []; let best = null;
@@ -50,7 +50,7 @@ function vorigRek(p) { const v = p.vorm, h0 = hoogte(v.x, v.z), D = []; const ze
 
 /* ---- een model neerzetten ---- */
 const bak = p => { p.gezet.fill(true); p.klaar = p.begonnen = 0; };
-function zetPlan(soort, vorm, op) { const p = Q.maakPlan(R, soort, op ? { op: op.id } : vorm, { akker: 'gerst', moes: 'gierst' }[soort]); R.volgnr++; R.plannen.push(p); return p; }
+function zetPlan(soort, vorm, op) { const p = Q.maakPlan(R, soort, op ? { op: op.id } : vorm, { akker: 'gerst', moes: 'mix' }[soort]); R.volgnr++; R.plannen.push(p); return p; }
 const DING = {                                                 // voorwerpen die geen bouwplan zijn: [vullen, straal, hoogte]
   vuur: () => ({ x: R.vuur.x, z: R.vuur.z, r: 1.1, h: .9 }),
   kisten: () => { R.eten = 3; R.mand = { schip: 3 }; return { x: R.kamp.x - .2, z: R.kamp.z - .4, r: 2.3, h: 1.3 }; },

@@ -1,7 +1,7 @@
 // Wat je in het eerste jaar kan neerzetten: vorm (uit een gebaar), regels voor de plek, en de losse delen in bouwvolgorde.
 // Een deel = één stuk dat één bewoner op zijn plaats zet. mat = waar het van gemaakt is; zonder mat is het graaf- of bindwerk.
 import { hoogte, helling, inZee, inBeek, binnen, klem, toeval, totBeek, bovenWater, BUREN } from './land.js';
-import { GEWASSEN, STRUIK } from './eten.js';
+import { GEWASSEN, STRUIK, MIX } from './eten.js';
 import { BETER, HETBETER, WERKBETER, beterDelen } from './beter.js';
 
 export const SOORTEN = {
@@ -170,7 +170,7 @@ function delenRuw(p, R) {
   if (p.soort === 'bank') { const h = hoogte(v.x, v.z); zet(-.7, .18, 0, 0, .35, .4, .5, 'hout', 0); zet(.7, .18, 0, 0, .35, .4, .5, 'hout', 0); zet(0, .5, 0, 0, 2.2, .24, .42, 'hout', 1, { vast: h }); return D; }
   if (p.soort === 'akker' || p.soort === 'moes' || p.soort === 'oogst') {
     const st = p.soort === 'oogst';
-    const n = Math.max(1, Math.floor(v.d / 1.4)), m = Math.max(1, Math.round(v.b / 2.4)); for (let j = 0; j < n; j++) for (let k = 0; k < m; k++) { const i = j % 2 ? m - 1 - k : k, [x, z] = wereld(v, (i + .5) / m * v.b - v.b / 2, (j + .5) / n * v.d - v.d / 2), g = helling(x, z), c = Math.cos(v.hoek), s = Math.sin(v.hoek); D.push(deel(x, hoogte(x, z) + (st ? .1 : .05), z, v.hoek, v.b / m + .02, .24, st ? .6 : 1.02, (st ? .78 : .4) + wr(.06), { mat: null, gewas: 1, rz: Math.atan(g.gx * c - g.gz * s), rx: -Math.atan(g.gx * s + g.gz * c) })); } return D;
+    const n = Math.max(1, Math.floor(v.d / 1.4)), m = Math.max(1, Math.round(v.b / 2.4)); for (let j = 0; j < n; j++) for (let k = 0; k < m; k++) { const i = j % 2 ? m - 1 - k : k, [x, z] = wereld(v, (i + .5) / m * v.b - v.b / 2, (j + .5) / n * v.d - v.d / 2), g = helling(x, z), c = Math.cos(v.hoek), s = Math.sin(v.hoek); D.push(deel(x, hoogte(x, z) + (st ? .1 : .05), z, v.hoek, v.b / m + .02, .24, st ? .6 : 1.02, (st ? .78 : .4) + wr(.06), { mat: null, gewas: 1, wat: p.gewas === 'mix' ? MIX[Math.min(2, Math.floor(k / m * 3))] : p.gewas, rz: Math.atan(g.gx * c - g.gz * s), rx: -Math.atan(g.gx * s + g.gz * c) })); } return D;
   }
   if (p.soort === 'geul') { for (const [x, z, a] of langs(v.punten, 1.2)) { D.push(deel(x, hoogte(x, z) + .04, z, a, 1.28, .1, .6, .3 + wr(.04), { mat: null })); D.push(deel(x + Math.sin(a) * .55, hoogte(x, z) + .14, z + Math.cos(a) * .55, a, 1.2, .26, .4, .46 + wr(.06), { mat: null })); } return D; }
   if (p.soort === 'muur') { const pl = langs(v.punten, .9); for (let i = 0; i < pl.length; i += 5) for (let l = 0; l < 3; l++) for (const [x0, z0, a] of pl.slice(i, i + 5)) { const [x, z] = verband(x0, z0, a, l); D.push(deel(x + wr(.1), hoogte(x, z) + .15 + l * .27, z + wr(.12), a + wr(.16), 1.02 + wr(.26), .3, .56 - l * .08 + wr(.12), .62 + wr(.18), { mat: 'steen', laag: 0, rz: kantel(x, z, a) })); } return D; }
