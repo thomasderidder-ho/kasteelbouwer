@@ -2,6 +2,8 @@
 /* helling van het dak, in meter per meter. Eén vlak: riet ligt noodgedwongen flauw (34 graden), platen op 20 graden. Zadeldak (dakvorm.js): riet op 45 graden zoals het hoort, platen op 22 graden.
    Het riet op zadeldaken is een instelling: zetRiet(50) of ?riet=50 in de pagina */
 export const HEL = { riet: .68, plaat: .36 }, ZHEL = { riet: 1, plaat: .38 /* gids Conca d'Oru: 30 tot 38 % */ }; export const zetRiet = graden => { ZHEL.riet = Math.tan(graden * Math.PI / 180); }; { const g = +(globalThis.__riet ?? new URLSearchParams(globalThis.location?.search ?? '').get('riet')); if (g >= 25 && g <= 60) zetRiet(g); }
+/* zware daken: steenplaten, of pannen van klei. Pannen liggen flauwer: 27 tot 33 % (fiche 13, ministerie van Cultuur). Voor de rekenregels heten ze allebei 'plaat' */
+export const DEK = { soort: 'plaat', stenen: false }; export function zetDek(omg) { const pan = omg.bouw.dek === 'pan'; DEK.soort = pan ? 'pan' : 'plaat'; DEK.stenen = omg.luw(...omg.plein) < .02; HEL.plaat = pan ? .32 : .36; ZHEL.plaat = pan ? .33 : .38; }
 export const VERDIEP = 2.3, DIKTE = { riet: .2, plaat: .09 };
 export const dakNu = (c, jaar) => c.dak.filter(d => d.jaar <= jaar).at(-1)?.soort ?? 'plaat';
 /* het profiel van een kamer: onderrand van het dak (aan de dalkant) en hoogte langs de diepte. q = 0 aan de dalgevel, 1 aan de berggevel */

@@ -2,7 +2,7 @@
    Erin: de vorm van het land (hoogte), waar water is, waar men aankomt, de wind, het gesteente, hoe ver de grondstoffen liggen en hoeveel gezinnen er komen.
    Eruit: waar het plein ligt, welke soort dorp het wordt (op de helling, op een kam of in het vlakke), waar akkers, dorsvloer, boomgaard en hakhout komen, en waarmee men wanneer bouwt.
    Kiest de speler zelf een plaats, dan geeft hij plein (en eventueel top) mee en volgt de rest vanzelf. */
-import { klem, meng, afst, naarLijnstuk } from './meet.js';
+import { klem, meng, afst, naarLijnstuk } from './meet.js'; import { eigen } from './streek.js';
 export const WINDSTREKEN = ['noorden', 'noordoosten', 'oosten', 'zuidoosten', 'zuiden', 'zuidwesten', 'westen', 'noordwesten'], BIJV = ['Noord', 'Noordoost', 'Oost', 'Zuidoost', 'Zuid', 'Zuidwest', 'West', 'Noordwest'];
 /* x = oost, z = zuid */
 const streek = ([x, z]) => Math.round(((Math.atan2(x, -z) / 6.28318 + 1) % 1) * 8) % 8; export const windstreek = v => WINDSTREKEN[streek(v)], bijStreek = v => BIJV[streek(v)];
@@ -41,9 +41,11 @@ export function maakOmgeving({ hoog, bron, landing, wind = WIND, gesteente = 'gr
   const bij = (s, d) => S[s] !== null && S[s] <= d, jaarSteen = bij('veldsteen', 60) ? 8 : bij('veldsteen', 200) ? 11 : bij('veldsteen', 600) ? 17 : 99, boom = bij('hout', 600);
   const bouw = { vul: ['leem', 'plank', 'riet'].filter(s => bij(s === 'plank' ? 'hout' : s, s === 'leem' ? 400 : 600)), hout: boom, /* zonder hout van enige maat is stapelen het snelst */ meteenSteen: !boom && bij('veldsteen', 200), steen: jaarSteen, metser: jaarSteen < 99, plaat: bij('plaat', 700) ? Math.max(jaarSteen, bij('plaat', 350) ? 9 : 14) : 99, dak: bij('riet', 800) ? 'riet' : 'stro', kalk: bij('kalk', 500) ? 10 : 19, eigenKalk: bij('kalk', 500) };
   if (!bouw.vul.length) bouw.vul = ['plank'];
+  /* geen platte steen, maar wel klei en brandhout: dan bakt men pannen. Klei die daarvoor deugt, ligt tussen lagen zandsteen, kalk en mergel; op jonge lava en op graniet is ze te mager (redenering, geen bron) */
+  bouw.dek = 'plaat'; if (bouw.plaat === 99 && bouw.metser && ['zandsteen', 'kalk', 'mergel', 'klei'].includes(gesteente) && bij('leem', 400) && bij('hout', 600)) { bouw.dek = 'pan'; bouw.plaat = Math.max(jaarSteen, 11); }
   /* wat van iedereen is, volgt dezelfde regel als de huizen: zonder steen in de buurt een kapel van hout en leem met een rieten dak, hekken rond de akkers, en straten van aangestampte aarde */ bouw.publiek = { wand: bouw.metser ? 'steen' : bouw.vul[0], dak: bouw.plaat < 99 ? 'plaat' : 'riet' };
   const woorden = { aankomst: zee ? 'het strand' : 'de weg in het dal', zicht: zee ? 'de baai' : 'het dal', riet: 'de oever', rots: gesteente, ...woord };
   const kap = s => s[0].toUpperCase() + s.slice(1);
   /* de kleur van de steen per gesteente zit in steentint.js, voor alle steen tegelijk */ const steen = [1, 1, 1];
-  return { nood: [], steen, rivier, blok, ruimte, hoog, zh, val, helling, vlakte, luw, bol, bron, landing, wind: W, windstreek: windstreek(W), gesteente, zuur, stof: S, gezinnen, zee, droog, plein, voorstel, top, dal, op, steil, soort, rijen, veldBij, dors, gaard, vak, gvak, bouw, woord: woorden, kap, bijStreek, windstreek_: windstreek };
+  const uit = { nood: [], steen, rivier, blok, ruimte, hoog, zh, val, helling, vlakte, luw, bol, bron, landing, wind: W, windstreek: windstreek(W), gesteente, zuur, stof: S, gezinnen, zee, droog, plein, voorstel, top, dal, op, steil, soort, rijen, veldBij, dors, gaard, vak, gvak, bouw, woord: woorden, kap, bijStreek, windstreek_: windstreek }; uit.eigen = eigen(uit); return uit;
 }
