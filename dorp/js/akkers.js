@@ -5,7 +5,8 @@ export const DORSVLOER = 4.5; // straal in m; op Corsica waren ze 8 tot 15 m bre
 const ZONE = {
   bron: { naam: 'Akker bij de bron', wissel: ['tarwe', 'bonen', 'braak'], reden: 'De beste grond: vlak, diep en vochtig, vlak bij de bron. De strook loopt haaks op de weg, zodat de ezel met de oogst aan de kop kan staan. Daarom staan hier geen huizen, die nemen de helling.' },
   noord: { naam: 'Akker in de noordkom', wissel: ['tarwe', 'braak'], reden: 'De grond bij de bron was verdeeld. De kom in het noorden is de volgende vlakke plek: uit de zeewind, maar verder lopen.' },
-  kam: { naam: 'Terras op de kam', wissel: ['rogge', 'braak'], reden: 'Alle vlakke grond is in gebruik. Dan maar vlak máken: een muur op de hoogtelijn, gevuld met wat erboven werd weggegraven. Rogge verdraagt schrale grond en wind.' } };
+  kam: { naam: 'Terras op de kam', wissel: ['rogge', 'braak'], reden: 'Alle vlakke grond is in gebruik. Dan maar vlak máken: een muur op de hoogtelijn, gevuld met wat erboven werd weggegraven. Rogge verdraagt schrale grond en wind.' },
+  gaard: { naam: 'Rogge en bonen onder jonge kastanjes', wissel: ['rogge', 'rogge', 'bonen'], reden: '' } };
 export const naamVan = a => ZONE[a.zone].naam;
 /* om de twee of drie jaar rust de grond. De ene helft van het dorp zit een jaar voor op de andere, zodat er elk jaar iets te oogsten valt */
 export const gewas = (a, jaar) => { const W = ZONE[a.zone].wissel; return W[(a.id + jaar) % W.length]; };
@@ -43,5 +44,5 @@ const BOON = { zaai: { ploeg: 1 }, regen: { h: .13, kl: [.7, 1.0, .55], n: .8, p
 export const stand = (a, jaar, s) => { const g = gewas(a, jaar); return g === 'braak' ? { braak: 1 } : g === 'bonen' ? { ...BOON[s], g } : { ...GRAAN[s], ...(g === 'rogge' && GRAAN[s].h > .4 ? { h: GRAAN[s].h * 1.22, kl: GRAAN[s].kl.map((v, i) => v * [.94, .95, 1.12][i]) } : {}), g }; };
 /* plaats op het veld: u langs de muur of weg, v erheen. Ploeglijnen lopen altijd in de langste richting, op een terras dus mee met de hoogtelijn */
 export const opVeld = (a, u, v, rand = .25) => { const s = meng(a.s0 + rand, a.s1 - rand, u); return a.lat.punt(s, a.kant * meng(a.d0 + rand, a.d1(s) - rand, v)); };
-const langs = a => a.zone === 'kam';
+const langs = a => a.zone === 'kam' || a.zone === 'gaard';
 export const gemaaid = (a, u, v) => (langs(a) ? u : v) + .035 * Math.sin((langs(a) ? v : u) * 9 + a.id) < .42;
