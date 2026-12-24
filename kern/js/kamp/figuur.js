@@ -222,7 +222,7 @@ export function figuur(wie = {}, id = 0) {
   if (nieuw) { been.copy(C('#4b3b2d').multiplyScalar(.85 + R() * .3)); stijl.voorover -= .03; stijl.pas *= .9; stijl.zwaai *= .8; }   // schoenen en beenwindsels; kleinere, voorzichtige passen
   if (zwart) onderarm.lerp(C('#2a2420'), .55);
   if (stof) { rok.lerp(C('#e8e2d4'), .3); onderarm.lerp(C('#e8e2d4'), .3); }
-  return { id, rol, leeftijd, vrouw, kind, oud, nieuw, tuniek: KLEED.tuniek && !vrouw && !kind, armBloot: mouwBloot, beenBloot, lengte, breed, hoofdS, rokLang, hoofd, haarOnder, baard, mantel, schort, gordel, mee, gang, stijl, werk: r.werk, tool: r.tool, vasteLast: r.last,
+  return { id, rol, leeftijd, vrouw, kind, oud, nieuw, tuniek: KLEED.tuniek, armBloot: mouwBloot, beenBloot, lengte, breed, hoofdS, rokLang, hoofd, haarOnder, baard, mantel, schort, gordel, mee, gang, stijl, werk: r.werk, tool: r.tool, vasteLast: r.last,
     kleur: { romp, rok, bovenarm, onderarm, been, dij: been.clone().lerp(rok, rokLang > .5 ? .6 : 0), tas: rok.clone().lerp(C('#6a5038'), .6), huid, haar: haarK, hoofd: hoofdK } };
 }
 
