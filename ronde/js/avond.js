@@ -4,6 +4,7 @@
 // VERLOOP Eerst eten en praten per gezin. Daarna steeds vaker één verteller voor iedereen (Wiessner 2014, PMC4191796: 's avonds bij het vuur zijn vier op de vijf lange gesprekken verhalen). De jongste valt naast het gezin in slaap.
 // VUUR    Nu en dan hurkt iemand van de eerste rij bij het vuur en port erin. Soms verhuist iemand naar een ander gezin.
 // RAAD    Zelfde regels in een ruimere kring, rechter op, kortere beurten. De kinderen spelen stil aan de rand (samen.js); één van hen komt soms meeluisteren.
+import { gebruik } from './gebruik.js';
 import { inIets } from './ruimte.js';
 import { loop } from './wegen.js';
 import { isLijn, langs, erin } from './kamp.js';
@@ -18,7 +19,7 @@ const vrij = (R, x, z) => !(R.vol?.(x, z, .3) || inIets(R, { x, z }) || R.extra.
 // ---- wie waar zit ----
 function zitplan(R) {
   const S = samen(R), raad = R.fase !== 'avond', nr = (raad ? 'r' : 'a') + R.nu; if (S.plan?.nr === nr) return S.plan;
-  const r = S.r, V = R.vuur, r0 = raad ? 3 : 2.2, r1 = raad ? 4.1 : 3.4, rij = [0, 1, 2, 3], stoel = []; for (let i = 3; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [rij[i], rij[j]] = [rij[j], rij[i]]; }
+  const r = S.r, V = R.vuur, dicht = raad ? 1 : gebruik(R).dicht, r0 = raad ? 3 : 2.2 * dicht, r1 = raad ? 4.1 : 3.4 * dicht, rij = [0, 1, 2, 3], stoel = []; for (let i = 3; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [rij[i], rij[j]] = [rij[j], rij[i]]; }
   const zet = (f, wie, a, d, achter) => { let los = false; /* staat er een rek of een hut, dan schuift hij op langs het vuur */ for (let n = 0; n < 63; n++) { if (n === 62) n = 0, los = true; const A = a + (n % 2 ? 1 : -1) * Math.ceil(n / 2) * .1, x = V.x + Math.cos(A) * d, z = V.z + Math.sin(A) * d; if (los || vrij(R, x, z) && (!n || !stoel.some(q => Math.hypot(q.x - x, q.z - z) < .6))) { const q = { f, a: A, r: d, x, z, achter, wie }; stoel.push(q); return q; } } };
   const a0 = r() * TAU, breed = (TAU - .5) / 4, honden = []; rij.forEach((f, n) => {
     const c = a0 + .5 + (n + .5) * breed, kids = raad ? [] : KINDVAN.map((g, k) => g === f && k !== 3 ? 12 + k : -1).filter(k => k > 0), groot = [f * 3, f * 3 + 1, f * 3 + 2], lui = f === 0 ? 0 : Math.floor(r() * 3), voor = groot.filter((_, k) => k !== lui); voor.splice(1, 0, ...kids);
@@ -59,4 +60,5 @@ export function avondpraat(R, dt) {
   if ((P.vuurT -= e) < 0) { P.vuurT = 45 + r() * 40; const m = hier.filter(([i, q]) => i < 12 && !q.achter && !wie(i).hond && !(wie(i).av.eet > 0) && !wie(i).praat); if (m.length && !hier.some(([i]) => wie(i).av.vuur > 0)) { const w = wie(m[Math.floor(r() * m.length)][0]); staOp(w, dt); w.av.vuur = 15 + r() * 10; w.av.buiten = true; w.avond = false; } }
   if (!P.raad && (P.ruilT -= e) < 0) { P.ruilT = 45 + r() * 40; const m = hier.filter(([i, q]) => i < 12 && i !== 2 && q.achter && wie(i).houding !== HOU.slapen), s = P.stoel.filter(q => q.wie == null); if (m.length && s.length) { const [i, oud] = m[Math.floor(r() * m.length)], q = s.sort((a, b) => Math.hypot(a.x - oud.x, a.z - oud.z) - Math.hypot(b.x - oud.x, b.z - oud.z))[0], w = wie(i); oud.wie = null; q.wie = i; P.van.set(i, q); w.avond = false; w.av.buiten = false; staOp(w, dt); } }
 }
+export const avondstoelen = R => zitplan(R).stoel.filter(q => q.wie != null); // voor de camera: waar straks iedereen zit
 export const hondAvond = (R, i) => zitplan(R).honden[i];
