@@ -31,5 +31,5 @@ for (const zaad of [+ZZ]) for (const boom of BOMEN.filter(b => !BB || b.id === B
     regel.push(`   ${Q.SEIZOENEN[s].naam.padEnd(10)} vraagt ${vraagt.toFixed(1)}/${vrij} klaar [${R.verslag.klaar.map(i => R.plannen.find(p => p.id === i).soort)}] bezig [${R.verslag.bezig.map(i => { const p = R.plannen.find(p => p.id === i); return p.soort + Math.round(p.gezet.filter(Boolean).length / p.gezet.length * 100); })}] eten ${R.eten.toFixed(1)} ${R.wijze} ${JSON.stringify(R.mand, (k, v) => typeof v === 'number' ? +v.toFixed(1) : v)} kuil ${Q.kuilPeil(R).toFixed(2)} bron ${R.bron.id} ${Math.round(R.bron.d)}m gemeld [${R.gemeld}] vondsten ${R.verslag.vondsten.length}`);
     Q.verder(R);
   }
-  console.log(`\n${naam}, ${boom.id}, zaad ${zaad} (${Date.now() - t0} ms)`); console.log(regel.join('\n')); console.log('   raad', R.plekken.join(), 'zorgen', R.zorgen.join(), 'stenen', [0, 1, 2, 3].map(g => Q.steen(R, g)).join(), 'gevonden', Object.keys(R.gevonden).length, 'van', VONDSTEN.length);
+  console.log(`\n${naam}, ${boom.id}, zaad ${zaad} (${Date.now() - t0} ms)`); console.log(regel.join('\n')); console.log('   raad', R.plekken?.join(), 'zorgen', R.zorgen?.join(), 'stenen', R.stenen && [0, 1, 2, 3].map(g => Q.steen(R, g)).join(), 'gevonden', Object.keys(R.gevonden).length, 'van', VONDSTEN.length);
 }

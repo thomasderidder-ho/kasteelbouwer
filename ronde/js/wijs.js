@@ -4,6 +4,7 @@ import { HULP, plekVan } from './speuren.js';
 
 const STIJL = `.wijs{position:fixed;left:0;top:0;width:44px;height:44px;margin:-22px 0 0 -22px;pointer-events:none;z-index:4}
 .wijs i{position:absolute;inset:0;border:3px solid #fffdf6;border-radius:50%;box-shadow:0 0 0 1.5px rgba(60,50,35,.55),inset 0 0 0 1.5px rgba(60,50,35,.35);animation:wijs 1.5s ease-in-out infinite}
+.wijs.veel::after{content:attr(data-n);position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-weight:600;font-size:19px;line-height:1;text-shadow:0 1px 3px #000c}
 @keyframes wijs{50%{transform:scale(.72)}}@media (prefers-reduced-motion:reduce){.wijs i{animation:none}}
 #wijszin{position:fixed;left:50%;top:max(14px,env(safe-area-inset-top));transform:translateX(-50%);z-index:6;display:flex;gap:12px;align-items:center;max-width:calc(100vw - 150px);padding:8px 8px 8px 16px;background:#fffdf6;color:#2f2a22;border-radius:8px;box-shadow:0 2px 10px rgba(40,34,24,.28);font-size:16px;line-height:1.3}
 #wijszin[hidden]{display:none}#wijszin b{font-variant-numeric:tabular-nums}#wijszin button{flex:none;min-height:40px;padding:0 12px;border:1px solid #b9b09c;border-radius:6px;background:none;color:inherit;font:inherit;cursor:pointer}
@@ -24,7 +25,9 @@ export function maakWijs({ beeld, stop }) {
   }
   return { stap(R, mag) {
     const d = mag ? doelen(R) : { l: [] }; while (ringen.length < d.l.length) { const e = document.createElement('div'); e.className = 'wijs'; e.append(document.createElement('i')); document.body.append(e); ringen.push(e); }
-    ringen.forEach((e, i) => { const p = d.l[i], s = p && beeld.scherm(...p); e.hidden = !s?.voor; if (s?.voor) e.style.transform = `translate(${s.x.toFixed(1)}px,${s.y.toFixed(1)}px)`; });
-    const n = d.hulp ? d.l.length : 0, t = n ? `${HULP[R.nu].doe} ${n === 1 ? 'Nog één.' : `Er liggen er nog ${n}.`}` : ''; if (t !== was) { was = t; if (t) tekst.textContent = t; zin.hidden = !t; }
+    // liggen ze op het scherm op elkaar, dan is het één ring met het aantal erin: elke tik raapt het dichtste op
+    const G = []; for (const p of d.l) { const s = beeld.scherm(...p); if (!s?.voor) continue; const g = G.find(g => Math.hypot(g.x - s.x, g.y - s.y) < 36); if (g) { g.x += (s.x - g.x) / ++g.n; g.y += (s.y - g.y) / g.n; } else G.push({ x: s.x, y: s.y, n: 1 }); }
+    ringen.forEach((e, i) => { const g = G[i], a = g?.n > 1 ? `${g.n}` : ''; e.hidden = !g; if (!g) return; if (e.dataset.n !== a) { e.dataset.n = a; e.classList.toggle('veel', !!a); } e.style.transform = `translate(${g.x.toFixed(1)}px,${g.y.toFixed(1)}px)`; });
+    const n = d.hulp ? d.l.length : 0, H_ = HULP[R.nu], t = n ? `${n === 1 ? 'Tik op de laatste ring.' : G.length === 1 ? `Tik ${n} keer op de ring.` : 'Tik op de ringen.'} ${H_.eten ? 'Dat geeft extra eten.' : H_.vuur ? 'Dat geeft extra brandhout.' : 'Dat geeft extra takken.'}` : ''; if (t !== was) { was = t; if (t) tekst.textContent = t; zin.hidden = !t; }
   } };
 }
