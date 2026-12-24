@@ -1,5 +1,6 @@
 // Eén plek op het scherm voor wat bewoners zeggen. Een melding staat er enkel als ze op de speler wacht. Al de rest gaat naar het dagboek:
 // een knop met het aantal nieuwe regels, en per regel een sprong naar de plek.
+import { wieTeken } from './spraak.js';
 export const KEUZE = 0, NIEUWS = 2; // NIEUWS komt nooit in beeld, enkel in het dagboek
 const MAX = 40; // zoveel regels houdt het dagboek bij
 export function maakFeed(host, { naar, max, kop = () => '', open: opOpen, boven }) {
@@ -19,8 +20,8 @@ export function maakFeed(host, { naar, max, kop = () => '', open: opOpen, boven 
   const weg = id => { const i = l.findIndex(x => x.id === id); if (i >= 0) { l.splice(i, 1); vuil = true; } };
   function rij(o, oud) {
     const spring = o.doe || o.plek, d = el('div', '', oud ? 'oud' + (o.nieuw ? ' nieuw' : '') : 'r' + o.rang), t = el(spring ? 'button' : 'div', '', 'tekst'), z = el('span'); if (o.wie) z.append(el('b', o.wie)); z.append(o.tekst); t.append(z);
-    if (spring) t.onclick = () => { if (oud) { sluit(); } if (o.doe) o.doe(); else { const p = punt(o.plek); if (p) naar(p); } }; d.append(t);
-    if (!oud) { const k = o.knoppen || (o.knop ? [o.knop] : []); if (k.length) { const r = el('div', '', 'doen'); for (const [woord, doe] of k) { const b = el('button', woord, 'doe'); b.onclick = doe; r.append(b); } d.append(r); } } return d;
+    if (spring) t.onclick = () => { if (oud) { sluit(); } if (o.doe) o.doe(); else { const p = punt(o.plek); if (p) naar(p); } }; if (o.wie) { d.classList.add('spraak'); d.prepend(wieTeken(o.wie)); const m = el('div', '', 'spraak-ballon'); m.append(t); d.append(m); d.in = m; } else d.append(t);
+    if (!oud) { const k = o.knoppen || (o.knop ? [o.knop] : []); if (k.length) { const r = el('div', '', 'doen'); for (const [woord, doe] of k) { const b = el('button', woord, 'doe'); b.onclick = doe; r.append(b); } (d.in ?? d).append(r); } } return d;
   }
   function sluit() { open = false; for (const q of boek) q.nieuw = false; vuil = true; }
   function stap() {

@@ -115,3 +115,57 @@
 /* een bordje toont enkel wie er werkt; hoeveel er nog bij mogen, staat op de kaart */
 .wb-bord .wb-pop i:not(.vol){display:none}
 .wb-lijst .wb-nodig em{display:inline-block;margin-top:7px;padding:9px 14px 10px;border-radius:7px;background:var(--rood);color:#fff;font-style:normal;font-weight:600;font-size:16px;line-height:1.1}
+
+/* ---- dingen in de wereld donker, stemmen licht (klasse stemmen op body) ---- */
+.stemmen{--nacht:33 32 28;--licht:#8cc4ef}
+.stemmen .wb-bord>button{background:rgb(var(--nacht)/calc(.88 - .42*var(--v,0)));color:#f7f3e8;box-shadow:0 0 0 1px #fff3,0 1px 5px #0005;scale:calc(1 - .12*var(--v,0));transform-origin:0 0;text-shadow:0 1px 2px #000a}
+.stemmen .wb-bord small{color:#d8d2c2}.stemmen .wb-bord .ja{color:var(--licht)}.stemmen .wb-bord .nodig{color:#ffb3a2}.stemmen .wb-bord .wb-beeld{opacity:calc(1 - .4*var(--v,0))}
+.stemmen .wb-bord .wb-pop .vol svg{fill:var(--licht);stroke:var(--licht)}.stemmen .wb-bord u{background:#fff3}.stemmen .wb-bord u i{background:var(--licht)}.stemmen .wb-bord .wb-vlagje{color:var(--licht)}
+.stemmen .wb-bord::after{background:rgb(var(--nacht));opacity:calc(.8 - .4*var(--v,0))}
+.stemmen .wb-bord.fout>button{box-shadow:0 0 0 2px #ff9179,0 1px 6px #0006}
+.stemmen .wb-bord>button:hover,.stemmen .wb-bord>button:focus-visible{background:rgb(var(--nacht));scale:1}
+.stemmen .wb-bord.open>button{background:rgb(var(--nacht));box-shadow:0 0 0 2.5px #fff,0 2px 10px #0008;scale:1}
+/* wat moet, vervaagt nooit */
+.stemmen .wb-bord.dringend>button{background:var(--rood);color:#fff;box-shadow:0 0 0 2px #fff,0 1px 8px #0008;scale:1;text-shadow:none}.stemmen .wb-bord.dringend small{color:#fff}.stemmen .wb-bord.dringend::after{background:var(--rood);opacity:1}.stemmen .wb-bord.dringend .wb-pop .vol svg{fill:#fff;stroke:#fff}
+.stemmen .tk{background:rgb(var(--nacht)/calc(.82 - .4*var(--v,0)))}.stemmen .tk::after{border-top-color:rgb(var(--nacht)/calc(.82 - .4*var(--v,0)))}.stemmen .tk.vast{background:#1f5f94}.stemmen .tk.vast::after{border-top-color:#1f5f94}.stemmen .tk.rand::after{border-top-color:#0000}
+.stemmen .loopt .tk{opacity:.85}
+
+/* de knoppen: één donkere plaat, enkel wat je bij het spelen nodig hebt; de rest achter Meer */
+#knoppen #bMeer{display:none}
+.bord.stemmen #knoppen{display:grid;width:auto;gap:0;padding:3px;border-radius:12px;background:rgb(var(--nacht)/.66);box-shadow:0 0 0 1px #fff2,0 1px 6px #0004;grid-template-columns:none;grid-auto-flow:row}
+.bord.stemmen #knoppen button{width:62px;height:50px;min-height:0;padding:3px 0;background:none;border:0;border-radius:9px;color:#f7f3e8;box-shadow:none}.bord.stemmen #knoppen span{font-size:13px}.bord.stemmen #knoppen button:hover,.bord.stemmen #knoppen #bMeer[aria-expanded=true]{background:#fff2}.bord.stemmen #knoppen #bGeluid[aria-pressed=false]{color:#f7f3e888}
+.stemmen #knoppen #bMeer{display:grid}.stemmen #knoppen:not(.meer) #bMeer~button{display:none}
+@media(min-width:760px),(max-height:480px){.bord.stemmen #knoppen{grid-auto-flow:column}.bord.stemmen #knoppen button{width:66px}}
+@media(max-height:480px){.bord.stemmen #knoppen button{height:44px}}
+.stemmen.film #knoppen,.stemmen.bord.plaatst #knoppen{display:none}
+/* de raad in de wereld (ronde/js/raadkring.js): zelfde kaart, strook en kleuren als het stappenplan */
+#raadbal{position:fixed;inset:0;pointer-events:none;z-index:4}#raadbal[hidden]{display:none}
+.rb{position:fixed;transform:translate(-50%,-100%);background:#fffdf6;border:0;border-radius:18px;padding:8px 14px 9px 10px;min-height:44px;width:max-content;max-width:250px;display:grid;grid-template-columns:auto auto 1fr;gap:0 8px;align-items:center;text-align:left;font-size:18px;line-height:1.15;box-shadow:0 2px 12px #0005;transition:opacity .1s}.rb p{display:grid;gap:1px;text-wrap:balance}.rb:hover{background:#fff}
+.rb .staart{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;z-index:-1;fill:#fffdf6;filter:drop-shadow(0 2px 2px #0003)}
+.rb p small{font-size:14px;color:var(--zacht);line-height:1.1}.rb p span{font-weight:600}.rb .rdoe{grid-column:1/-1;margin-top:7px;padding:7px 12px 8px;border-radius:9px;background:var(--blauw);color:#fff;font-weight:600;font-size:16px;line-height:1.1;text-align:center}
+.rb.ruim{max-width:min(350px,calc(100vw - 20px));font-size:19px;line-height:1.25;padding:13px 18px 13px 12px;gap:0 10px}.rb.ruim p{gap:5px}.rb.ruim p span{font-weight:500}.rb b{font-weight:600}.rb.ruim small{font-size:15px}
+.rb.hop{animation:rbhop .5s}@keyframes rbhop{30%{transform:translate(-50%,-112%) scale(1.05)}60%{transform:translate(-50%,-98%)}}
+.steentje{display:inline-grid;place-items:center;width:28px;height:23px;border-radius:52% 48% 46% 54%/58% 54% 46% 42%;box-shadow:inset -2px -3px 4px #0003,0 1px 2px #0005;flex:none}.steentje svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.gezicht{width:28px;height:28px;stroke:#fff;stroke-width:2.2;stroke-linecap:round;fill:none;flex:none}.gezicht circle{stroke:none}.g0 circle{fill:var(--rood)}.g1 circle{fill:#a87608}.g2 circle{fill:#3c7a2c}.rb.ruim .gezicht{width:36px;height:36px}
+#raad.kring{width:min(660px,calc(100vw - 16px));background:none;box-shadow:none;padding:0;gap:8px;display:grid;max-height:none;overflow:visible}#raad.kring[hidden]{display:none}#raad.kring h2{font-size:21px;line-height:1.15;font-weight:600}
+.rboven{display:flex;justify-content:center;gap:8px;min-width:0}.rkijk{border:0;border-radius:10px;background:var(--papier);box-shadow:0 2px 12px #0005;font-weight:600;padding:0 14px;min-height:48px;white-space:nowrap}
+.rstrook{--k:var(--blauw);display:flex;align-items:center;gap:10px;margin:0;border:0;border-radius:10px;background:var(--papier);color:var(--inkt);box-shadow:0 2px 12px #0005;padding:6px 14px 6px 8px;min-height:48px;font-size:19px;font-weight:600;line-height:1.15;text-align:left}.rstrook small{flex:none;background:var(--k);color:#fff;border-radius:6px;padding:5px 9px 6px;font-size:18px;font-weight:600;line-height:1.1}.rstrook i{font-style:normal}.rstrook.moet{--k:var(--rood)}.rstrook.klaar{--k:#3c7a2c}.rblad .rstrook{box-shadow:none;background:#fff}
+.rbalk,.rblad{background:var(--papier);border-radius:12px;box-shadow:0 2px 14px #0006;padding:7px}.rbalk{display:flex;gap:7px}.rbalk.los{align-items:center;justify-content:space-between;padding-left:16px}.rblad{padding:14px 16px 14px;display:grid;gap:10px;width:min(480px,100%);justify-self:center;max-height:62vh;overflow-y:auto}
+.rplek{display:flex;flex:1;gap:6px;min-width:0}.rplek button{flex:1 1 0;min-width:0;min-height:88px;border-radius:9px;border:2px solid var(--lijn);background:#fff;display:grid;gap:4px;justify-items:center;align-content:center;padding:5px 4px}.rplek b{font-size:18px;font-weight:600;line-height:1.1}.rplek small{font-size:15px;line-height:1.1;color:var(--zacht)}.rplek button:hover{border-color:var(--inkt)}.rplek button[aria-pressed=true]{border-color:var(--blauw);box-shadow:inset 0 0 0 1.5px var(--blauw);background:#e8f0f7}.rgez{display:flex;gap:5px}.rgez>span{display:grid;gap:3px;justify-items:center}.rgez .steentje{width:22px;height:18px}.rgez .steentje svg{width:13px;height:13px}.rgez .gezicht{width:25px;height:25px}
+#raad.kring button.groot{background:var(--blauw);border-color:var(--blauw);color:#fff;font-weight:600}#raad.kring button.groot:disabled{background:none;color:var(--zacht);border:1.5px solid var(--lijn);opacity:1}.rbalk>button.groot{flex:0 0 122px;border-radius:9px;font-size:18px;line-height:1.1;padding:0 8px;min-height:52px}.rbalk.los>button.groot{flex-basis:auto;padding:0 16px}
+.rsub{color:var(--zacht);font-size:16px;line-height:1.1;margin-bottom:-7px}.rjij{font-size:21px;line-height:1.2;font-weight:600;text-wrap:balance}
+.rlijst{list-style:none;margin:0;padding:0;display:grid;gap:9px}.rlijst li{display:flex;gap:11px;align-items:flex-start;font-size:17px;line-height:1.2}.rlijst p{display:grid;gap:1px}.rlijst b{font-weight:600}.rlijst svg{flex:none;width:32px;height:32px;padding:5px;border-radius:50%;background:var(--blauw);fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.rlijst .krijg svg{background:#3c7a2c;stroke-width:2.8}
+.rvoet{display:flex;gap:8px;margin-top:2px}.rvoet button{flex:1;border-radius:9px;min-height:50px;font-size:18px;white-space:nowrap}
+.rstok{display:flex;align-items:center;gap:10px;font-size:16px;line-height:1.15}.kerfstok{width:104px;height:25px;flex:none}.kerfstok .stok{fill:#a9825a;stroke:#6d4f33;stroke-width:1.2}.kerfstok .leeg{fill:none;stroke:#4d3622;stroke-width:1.4;stroke-dasharray:2.5 2.5}.kerfstok .kerf{fill:var(--papier);stroke:#4d3622;stroke-width:2}.nieuw .kerfstok{animation:rbkerf .5s}@keyframes rbkerf{40%{transform:scale(1.35) rotate(-4deg)}}
+.raadt #knoppen button:not(#bGeluid):not(#bVol),.raadt #zegt,.raadt #volg,.raadt #labels,.raadt .tk{display:none}
+@media(max-width:600px),(max-height:480px){.rb:not(.ruim){font-size:16px;max-width:172px;padding:6px 10px 7px 7px;gap:2px 6px;grid-template-columns:auto 1fr}.rb:not(.ruim) .steentje{grid-row:2;grid-column:1;width:26px;height:21px}.rb:not(.ruim) .gezicht{grid-row:1;grid-column:1;width:26px;height:26px}.rb:not(.ruim) p{grid-column:2;grid-row:1/3}.rb:not(.ruim):not(:has(.gezicht)) .steentje{grid-row:1/3}.rb .rdoe{margin-top:4px;padding:6px 8px 7px}.rb.ruim{font-size:17px}.rjij{font-size:19px}.rstrook{font-size:16px;gap:7px;padding:5px 9px 5px 6px}.rstrook small{font-size:15px;padding:4px 6px 5px}.rkijk{padding:0 9px;font-size:16px}.rboven{gap:6px}.rplek b{font-size:16px}.rplek small{font-size:14px}.rgez{gap:2px;margin-top:2px}.rgez .steentje{width:18px;height:15px}.rgez .steentje svg{width:12px;height:12px}.rgez .gezicht{width:18px;height:18px}.rbalk{padding:5px;gap:5px}.rplek{gap:4px}.rbalk>button.groot{flex-basis:78px;font-size:16px;padding:0 4px}}
+@media(max-height:480px){.raadt #kop,.raadt #knoppen{display:none}#raad.kring{bottom:6px;gap:5px}.rplek button{min-height:58px;gap:1px}.rplek small{display:none}.rgez .gezicht{width:19px;height:19px}.rstrook,.rkijk{min-height:38px}#raad.kring:has(.rblad){left:auto;right:8px;transform:none;width:340px}.rblad{max-height:calc(100vh - 14px);padding:10px 12px;gap:7px}.rblad .rstok .kerfstok{display:none}.rlijst{gap:6px}.rlijst li{font-size:15px}.rvoet button{min-height:44px}}
+@media(max-width:600px){.raadt #knoppen{grid-auto-flow:column}}
+@media(prefers-reduced-motion:reduce){.rb.hop,.nieuw .kerfstok{animation:none}}
+@media(min-width:760px) and (min-height:481px){.raadt #knoppen{display:flex!important;width:auto!important}.raadt #knoppen button{width:52px!important}}
+/* met de nieuwe ballonnen (klasse stemmen): zelfde kleur en ronding als wat bewoners elders zeggen, en ruimte voor de staart */
+.stemmen .rb{background:var(--stem);border-radius:24px;box-shadow:0 1px 6px #0005}.stemmen .rb:hover{background:#fff}.stemmen .rb .staart{fill:var(--stem)}.stemmen .rb:hover .staart{fill:#fff}
+.stemmen.raadt #knoppen #bGeluid,.stemmen.raadt #knoppen #bVol{display:grid!important}
+.rlijst .pas svg{background:var(--rood)}
+@media(max-width:600px){.bord.stemmen.raadt #knoppen{grid-auto-flow:column}.bord.stemmen.raadt #knoppen button{width:54px}}
+@media(max-height:480px){.bord.stemmen.raadt #knoppen{display:none}}
