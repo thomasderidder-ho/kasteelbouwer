@@ -80,7 +80,7 @@ table{border-collapse:collapse;font-variant-numeric:tabular-nums}td{padding:4px 
 #feed .doen{display:flex;flex-wrap:wrap;gap:8px;margin:0 12px 10px 13px}#feed .doen .doe{margin:0;min-height:44px}
 #feed .eerder i{font-style:normal;background:var(--inkt);color:#fff;border-radius:9px;padding:0 6px;margin-left:8px;font-size:13px}#feed .lijst h3{margin:8px 13px 2px;font-size:14px;font-weight:500;color:var(--zacht)}#feed .oud.nieuw{box-shadow:inset 3px 0 0 var(--inkt)}
 #maand::after{content:""}.wacht #werven,#feed:has(.lijst)~#werven{display:none}#labels .kant{background:var(--papier);color:var(--inkt);border:1.5px solid var(--inkt)}
-.wacht #maand::after{content:" · de tijd wacht op jou"}
+.wacht #maand::after{content:" · wacht op jou"}
 #labels .kom{pointer-events:auto;cursor:pointer;background:var(--papier);color:var(--inkt);border:2px solid var(--inkt);width:30px;height:30px}#labels .kom::before{content:"";position:absolute;inset:-9px}
 #rond{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + var(--on));background:var(--glas);border-radius:4px;padding:10px 12px 10px 16px;display:flex;gap:16px;align-items:center;width:max-content;max-width:calc(100vw - 20px)}#rond p{text-wrap:balance}#rond button{flex:none}
 /* wat iemand zegt: een tekstballon, met de staart naar wie spreekt (ronde/js/ballon.js) */
@@ -114,3 +114,22 @@ table{border-collapse:collapse;font-variant-numeric:tabular-nums}td{padding:4px 
 /* wie spreekt gaat voor: bordjes onder de ballon wijken, en een open dagboek ligt boven de ballon */
 .stemmen .wb-bord.wijkt{opacity:0;pointer-events:none}.stemmen #links:has(.lijst){z-index:5}.stemmen:has(#feed .lijst) :is(#zegt,.wb-laag){opacity:0;pointer-events:none}
 .stemmen #feed .eerder{color:var(--inkt)}
+/* ---- één lijn per ding: een ballon of paneel heeft geen rand rond zijn rand, en een knop erin is een vlak, geen kader (Thomas 24-12: compacter, geen dubbele lijnen) ---- */
+.stemmen #belang{border:0;border-radius:17px;padding:9px 13px 12px;gap:2px;box-shadow:0 2px 12px #0006;max-width:min(300px,calc(100vw - 44px))}.stemmen #belang::before{display:none}.stemmen #belang .staart{left:0;top:0;stroke:none;filter:drop-shadow(0 2px 2px #0003)}
+.stemmen #belang p{font-size:17px;line-height:1.18}.stemmen #belang div{display:flex;gap:7px;margin-top:7px}.stemmen #belang button{border:0;border-radius:9px;background:#e9e3d2;padding:4px 12px;font-size:16px;line-height:1.1}.stemmen #belang .eerst{background:var(--blauw)}
+.stemmen :is(#zegtW,#belang small){font-size:13.5px;line-height:1.2}.stemmen :is(#zegtW,#belang small) .spraak-wie{width:18px;height:18px;margin-right:5px;background:none;color:var(--zacht)}.stemmen :is(#zegtW,#belang small) svg{width:18px;height:18px}
+.stemmen #zegt{border-radius:16px;padding:6px 13px 8px;font-size:16px;line-height:1.2}
+.stemmen .spraak{grid-template-columns:26px 1fr;gap:10px}.stemmen .spraak-wie{width:26px;height:26px}.stemmen .spraak-wie svg{width:18px;height:18px}.stemmen .spraak-ballon{border-radius:13px 13px 13px 4px;padding:5px 11px 7px;line-height:1.2}.stemmen #feed .spraak .tekst{line-height:1.2}
+.stemmen :is(#blad,#voor,#brief) button:not(.groot):not([aria-pressed=true]){border-color:transparent;background:#e4dfd1}.stemmen :is(#blad,#voor,#brief) button:not(.groot):not([aria-pressed=true]):hover{background:#d8d2c1}
+/* rood is enkel voor wat moet; verder gaan is blauw, zoals op de balk onderaan */
+.stemmen .groot{background:var(--blauw);border-color:var(--blauw);border-radius:8px}.stemmen .groot:hover{background:#275d8d}.stemmen :is(#blad,#voor,#brief) button{border-radius:8px}.stemmen :is(#bladin,#brief,#voor>*){border-radius:12px}
+/* wat over de wereld ligt is donker: seizoen, tempo, dagboekknop, einde van het seizoen */
+.stemmen :is(#tempo,#rond){background:rgb(33 32 28/.78);color:#f7f3e8;border-radius:12px;box-shadow:0 1px 6px #0004}.stemmen #tempo b{color:#d8d2c2}.stemmen #tempo input{accent-color:#8cc4ef}
+.stemmen #feed .eerder{background:rgb(33 32 28/.78);border:0;color:#f7f3e8;border-radius:9px;font-size:15px;min-height:36px}.stemmen #feed .eerder i{background:#8cc4ef;color:#211f1c}
+.stemmen #kop{left:calc(8px + env(safe-area-inset-left,0px));top:calc(8px + env(safe-area-inset-top,0px));padding:6px 14px 6px 8px;border-radius:12px;background:rgb(33 32 28/.66);color:#f7f3e8;text-shadow:none;gap:10px}.stemmen #kop :is(p,svg){color:inherit}.stemmen #kop h1{font-size:23px}.stemmen #ring{width:40px;height:40px}
+@media(max-width:600px){.stemmen #kop{right:auto;max-width:calc(100vw - 92px)}}
+.stemmen #labels .kant{background:#211f1ce6;color:#f7f3e8;border:0;border-radius:6px}
+/* rijen met een teken (rijen.js): seizoensverslag en uitleg */
+.rijen{list-style:none;margin:0!important;padding:0!important;display:grid;gap:11px}.rij1{display:grid;grid-template-columns:36px 1fr;gap:11px;align-items:center;--k:#8a8478}.rij1.moet{--k:var(--rood)}.rij1.goed{--k:#3c7a2c}.rij1.weet{--k:var(--blauw)}.rij1>i{width:36px;height:36px;border-radius:50%;background:var(--k);display:grid;place-items:center}.rij1 svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.rij1 p{line-height:1.18}.rij1 b{display:block;font-size:18px;font-weight:600}.rij1.moet b{color:var(--rood)}.rij1 span{font-size:15.5px;color:var(--zacht)}.uitleg summary{cursor:pointer;color:var(--zacht);padding:6px 0;font-size:15px}
+@media(max-height:480px){.rijen{gap:6px}.rij1{grid-template-columns:28px 1fr}.rij1>i{width:28px;height:28px}.rij1 svg{width:17px;height:17px}.rij1 b{font-size:16px}.rij1 span{font-size:14px}}

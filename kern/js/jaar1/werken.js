@@ -93,7 +93,7 @@ export function maakWerken({ R: haal, beeld, doe, voet }) {
     scherm: ([x, z, h]) => { const s = beeld.scherm(x, Math.max(0, hoogte(x, z)) + h, z); return { x: s.x, y: s.y, voor: s.voor, ver: s.d }; },
     vlieg: (p, r) => { if (p) beeld.kijk(haal(), p[0], p[1], klem(r, 16, 60), 0, .5); }, ruimte: px => { hoog = px; doe.ruimte(); } });
   tocht = maakTocht({ R: haal, beeld, ververs: () => A.ververs(), open: () => doe.plaats('verkenners'), sluit: () => { doe.bouw.stop(); wb.stap_('verkenners'); } });
-  document.body.classList.add('bord'); /* voorstel, wacht op Thomas: donkere bordjes, lichte tekstballonnen, knoppen op één plaat; de vooruit-versie zet window.__stemmen = true */ document.body.classList.toggle('stemmen', window.__stemmen ?? new URLSearchParams(location.search).has('stemmen'));
+  document.body.classList.add('bord'); /* donkere bordjes, lichte tekstballonnen, knoppen op één plaat (Thomas 24-12: "hiermee kunnen we verder"); ?oud toont de vorige stijl */ document.body.classList.toggle('stemmen', window.__stemmen ?? !new URLSearchParams(location.search).has('oud'));
   /* wat je zelden nodig hebt zit achter Meer; een tik ernaast sluit het weer */
   const nav = document.getElementById('knoppen'), meer = document.getElementById('bMeer'), zetMeer = aan => { nav.classList.toggle('meer', aan); meer.setAttribute('aria-expanded', aan); }; if (meer) { meer.onclick = () => zetMeer(!nav.classList.contains('meer')); addEventListener('pointerdown', e => { if (!nav.contains(e.target)) zetMeer(false); }); nav.addEventListener('click', e => { if (e.target.closest('#bKamp,#bKaart,#bBoek,#bNota,#bHulp')) zetMeer(false); }); }
   voet.classList.add('wb-begin'); wb.voet.append(voet);
