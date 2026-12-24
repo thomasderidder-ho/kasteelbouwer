@@ -30,6 +30,9 @@ const SOORT = {
   mastiek: { twijg: 'mastiektak', kaart: .14, dicht: 40, stap: .6, op: .4, bloei: .05, bm: .5, dik: .003 },
   mirte: { twijg: 'mirtetak', kaart: .125, stap: .5, op: .75, bm: .6, dik: .0022 },
   vuur: { twijg: 'pruiktak', kaart: .16, dicht: 17, op: .35, dik: .0034 },
+  rozemarijn: { twijg: 'heidetak', kaart: .13, stap: .42, op: .9, bm: 1, bt: 'heidebloei', dik: .0024 },   /* rozemarijn, kermeseik en tijm: enkel op andere eilanden, zie eilandflora.js */
+  kermeseik: { twijg: 'eiktak', kaart: .13, dicht: 44, op: .4, dik: .003 },
+  tijm: { twijg: 'mirtetak', kaart: .06, dicht: 150, op: .7, dik: .0014 },
   vlam: { twijg: 'terptak', kaart: .2, dicht: 14, op: .3, dik: .0036 } };
 const GROOT = SOBER ? 1.2 : 1, van = naam => SOORT[naam] || SOORT[naam.replace(/\d$/, '')];
 export const isStruik = naam => STRUIKKROON && !!van(naam);
