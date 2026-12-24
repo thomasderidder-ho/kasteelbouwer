@@ -36,6 +36,7 @@ function zoekPlek(soort, schuin) {
     const c = Math.cos(hoek), s = Math.sin(hoek), vorm = S.gebaar === 'lijn' ? { punten: [-1, -.33, .33, 1].map(k => [x + c * k * 3.6 + s * k * k * .7, z - s * k * 3.6 + c * k * k * .7]) } : { x, z, hoek, ...VORM[soort] };
     if (plekFout(soort, vorm, R)) continue;
     const [a, b] = S.gebaar === 'lijn' ? [7, 1] : maat({ soort, vorm }), H = [[1, 1], [1, -1], [-1, -1], [-1, 1]].map(([i, j]) => hoogte(...wereld({ x, z, hoek }, i * a / 2, j * b / 2))), val = Math.max(...H) - Math.min(...H);
+    if (S.gebaar === 'lijn' && [-4, -2, 0, 2, 4].some(k => [-2, 0, 2].some(j => { const [px, pz] = wereld({ x, z, hoek }, k, j); return Math.abs(hoogte(px + 1, pz) - hoogte(px - 1, pz)) + Math.abs(hoogte(px, pz + 1) - hoogte(px, pz - 1)) > 1.05; }))) continue;   // geen rand van een klif
     const boom = Math.min(...[R.kamp, ...BUREN.filter(b => b.bij === 'eik')].map(q => Math.hypot(q.x - x, q.z - z))), punt = (schuin ? (S.gebaar === 'lijn' && val > 1.8 ? -val : val) * 8 : -val * 8) + Math.min(boom, 9) * .25 - Math.max(0, d - 20) * .08;
     if (!best || punt > best.punt) best = { punt, vorm, val };
   }
