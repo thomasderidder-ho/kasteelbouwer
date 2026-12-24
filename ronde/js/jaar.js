@@ -4,7 +4,7 @@ import { ZWAARTE } from './zwaarte.js';
 import { schatplek } from './schatten.js';
 import { toeval, hoogte, BRONNEN, BOMEN, DAGMARS, STRAND, KASTANJES, PLANTEN, X0, Z0, NX, NZ, STAP, klem, zacht, inBeek, landing, strandpunt, OEVER, DIEP as DIEPBOS, PUNT, zetPlek, vanKamp, visdammen } from './land.js';
 import { ruimteBij, ernaast, schuif } from './ruimte.js';
-import { nieuwNet, vergeet, route, lengte, loop, celVan, celX, celZ, snelheid, KLIM } from './wegen.js';
+import { nieuwNet, vergeet, route, lengte, loop, celVan, celX, celZ, snelheid, KLIM, bereik, steilOp } from './wegen.js';
 export { waterDragers } from './kamp.js';
 import { SOORTEN, waterDragers, plekFout, delenVan, LADING, lading, EZELLAST, BRAND, ZETTIJD, bedden, werfpunt, midden, isLijn, erin, langs, lokaal, waterdiepte, overlap, buren, stukkeZeilen, schaduwboom, vanBoom, wereld } from './kamp.js';
 import { aard } from './aard.js';
@@ -426,7 +426,8 @@ function verken(R, w, i, dt) { // twee verkenners en een hond: heen, onderweg be
   if (celVan(w.x, w.z) !== T.cel) { T.cel = celVan(w.x, w.z); onthul(R, w.x, w.z, 23); }
   if (T.fase !== 'kijk') { const v = VINDEN.find(v => !v.geit && !R.bekend(v.id) && (v.van ?? 0) <= R.nu && Math.hypot(v.x - w.x, v.z - w.z) < (ZIET[T.wijze] || 20)); if (v) { T.fase = 'kijk'; T.vind = v; T.s = 0; } }
   if (T.fase === 'kijk') { w.stil = loop(R.net, w, T.vind.x, T.vind.z, dt); if (w.stil) { w.doet = 'bukken'; if ((T.s += dt) > 4.5) { w.doet = null; ontdekPlek(R, T.vind.id); T.fase = T.klaar || R.t > .6 ? 'terug' : 'heen'; if (T.klaar) T.naar = null; } } return; }
-  if (R.t > TERUG) T.fase = 'terug';
+  { const doel = T.fase === 'heen' ? T.naar : R.vuur; if (T.hoeNaar !== doel) { T.hoeNaar = doel; T.klimt = bereik(R.net, w.x, w.z, doel.x, doel.z).hoe === 'klim'; } w.klim = T.klimt ? KLIM.klimmer : undefined; if (steilOp(w) > KLIM.mens) T.klom = (T.klom || 0) + dt / SEIZOEN; } // geen gewone weg: dan klimmen ze. Dat gaat traag en maakt moe, dus keren ze vroeger terug
+  if (R.t + (T.klom || 0) > TERUG) T.fase = 'terug';
   if (T.fase === 'heen') { w.stil = false; if (loop(R.net, w, T.naar.x, T.naar.z, dt) || Math.hypot(w.x - T.naar.x, w.z - T.naar.z) < 3) { if (T.rij?.length) { T.naar = T.rij.shift(); return; } T.klaar = true; if (T.wijze) { T.fase = 'terug'; return; } const v = VINDEN.filter(v => !v.geit && !R.bekend(v.id) && (v.van ?? 0) <= R.nu).map(v => ({ v, d: Math.hypot(v.x - w.x, v.z - w.z) })).sort((a, b) => a.d - b.d)[0]; if (v && v.d < 46 && R.t < .5) T.naar = { x: v.v.x, z: v.v.z }; else T.fase = 'terug'; } }
   else { w.stil = false; if (loop(R.net, w, R.vuur.x + 1.6, R.vuur.z, dt)) T.fase = 'thuis'; }
 }
