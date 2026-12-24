@@ -4,6 +4,7 @@
 // VERLOOP Eerst eten en praten per gezin. Daarna steeds vaker één verteller voor iedereen (Wiessner 2014, PMC4191796: 's avonds bij het vuur zijn vier op de vijf lange gesprekken verhalen). De jongste valt naast het gezin in slaap.
 // VUUR    Nu en dan hurkt iemand van de eerste rij bij het vuur en port erin. Soms verhuist iemand naar een ander gezin.
 // RAAD    Zelfde regels in een ruimere kring, rechter op, kortere beurten. De kinderen spelen stil aan de rand (samen.js); één van hen komt soms meeluisteren.
+// ZITTEN  Rechtop op de knieën enkel op de raad: van ver lijkt dat op staan.
 import { inIets } from './ruimte.js';
 import { loop } from './wegen.js';
 import { isLijn, langs, erin } from './kamp.js';
@@ -15,15 +16,15 @@ const TAU = Math.PI * 2, naar = (w, q) => Math.atan2(q.x - w.x, q.z - w.z), echt
 const VROUW = new Set([1, 4, 5, 7, 9, 11]), OUD = new Set([2, 6]);
 export const avonds = R => ['avond', 'raad', 'einde'].includes(R.fase);
 const RUIM = .78, DICHT = .5; // zoveel meter tussen twee mensen die zitten; een kind zit dichter tegen zijn familie
-const vrij = (R, x, z) => !(R.vol?.(x, z, .45) || inIets(R, { x, z }) || R.extra.some(b => Math.hypot(b.x - x, b.z - z) < (b.stapel ? 1.7 : .9)) || R.plannen.some(p => !p.vernield && p.klaar == null && p.werf && Math.hypot(p.werf[0] - x, p.werf[1] - z) < 1.5) /* daar ligt het hout klaar */ || R.plannen.some(p => !p.vernield && p.soort !== 'schaduw' && p.soort !== 'kring' && (isLijn(p) ? langs(p.vorm.punten, 1).some(q => Math.hypot(q[0] - x, q[1] - z) < .5) : p.vorm.x != null && erin(p, x, z, .4))));
+const vrij = (R, x, z) => !(R.vol?.(x, z, .45) || inIets(R, { x, z }) || R.extra.some(b => Math.hypot(b.x - x, b.z - z) < (b.stapel ? 1.7 : .9)) || R.plannen.some(p => !p.vernield && p.klaar == null && p.werf && Math.hypot(p.werf[0] - x, p.werf[1] - z) < 1.4) /* daar ligt het hout klaar */ || R.plannen.some(p => !p.vernield && !(p.klaar == null && p.begonnen == null) /* waar nog niets staat, kan je zitten */ && p.soort !== 'schaduw' && p.soort !== 'kring' && (isLijn(p) ? langs(p.vorm.punten, 1).some(q => Math.hypot(q[0] - x, q[1] - z) < .5) : p.vorm.x != null && erin(p, x, z, .4))));
 
 // ---- wie waar zit ----
 function zitplan(R) {
   const S = samen(R), raad = R.fase !== 'avond', nr = (raad ? 'r' : 'a') + R.nu; if (S.plan?.nr === nr) return S.plan;
-  const r = S.r, V = R.vuur, r0 = raad ? 3 : 2.2, r1 = raad ? 4.1 : 3.4, rij = [0, 1, 2, 3], stoel = []; for (let i = 3; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [rij[i], rij[j]] = [rij[j], rij[i]]; }
+  const r = S.r, V = R.vuur, r0 = raad ? 3 : 2.2, r1 = raad ? 4.1 : 3, rij = [0, 1, 2, 3], stoel = []; for (let i = 3; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [rij[i], rij[j]] = [rij[j], rij[i]]; }
   const zet = (f, wie, a, d, achter) => { // staat er iets, of zit er al iemand, dan schuift hij op langs het vuur of een rij naar achteren: wat het dichtst bij zijn eigen plaats is
-    let best = null, ruimst = null; for (let k = 0; k < 5; k++) for (let n = 0; n < 62; n++) { const e = (n % 2 ? 1 : -1) * Math.ceil(n / 2) * .1, D = d + k * .75, A = a + e, x = V.x + Math.cos(A) * D, z = V.z + Math.sin(A) * D;
-      if (open && (A < a0 + .3 || A > a0 + .7 + 4 * breed)) continue; /* de kant van de speler blijft vrij */ const recht = k > 0 && stoel.some(q => Math.cos(q.a - A) > .985), kost = Math.abs(e) * d + k * 1.8 + (recht ? 1.5 : 0); if (best && kost >= best.kost) continue; // liever niet recht achter iemands rug
+    let best = null, ruimst = null; for (let k = 0; k < 5; k++) for (let n = 0; n < 62; n++) { const e = (n % 2 ? 1 : -1) * Math.ceil(n / 2) * .1, D = d + k * .6, A = a + e, x = V.x + Math.cos(A) * D, z = V.z + Math.sin(A) * D;
+      if (open && (A < a0 + .3 || A > a0 + .7 + 4 * breed)) continue; /* de kant van de speler blijft vrij */ const recht = k > 0 && stoel.some(q => Math.cos(q.a - A) > .985), kost = Math.abs(e) * d + k * 3.2 /* liever opschuiven langs het vuur dan ver naar achteren */ + (recht ? 1.5 : 0); if (best && kost >= best.kost) continue; // liever niet recht achter iemands rug
       const los = Math.min(9, ...stoel.map(q => Math.hypot(q.x - x, q.z - z) * (q.f === f && (wie > 11 || q.wie > 11) ? RUIM / DICHT : 1))); if (best && los < RUIM || ruimst && los < RUIM && los <= ruimst.los || !vrij(R, x, z)) continue; const q = { f, a: A, r: D, x, z, achter: achter || k > 0, wie, kost, los }; if (los >= RUIM) best = q; else ruimst = q; }
     const q = best || ruimst || { f, a, r: d, x: V.x + Math.cos(a) * d, z: V.z + Math.sin(a) * d, achter, wie }; stoel.push(q); return q; };
   const open = raad ? opening(R) : null, a0 = open ? open.a : r() * TAU, breed = open ? open.breed : (TAU - .5) / 4, honden = []; if (open) rij.sort((a, b) => a - b); // op de raad blijft de kant van de speler open: daar liggen de kringen in het zand
@@ -37,9 +38,10 @@ function zitplan(R) {
 
 // ---- hoe iemand zit ----
 function kiesHouding(R, w, i, P, q, S) {
-  const r = S.r, laat = w.av.t, kind = i > 11; if (i === 15 && laat > 45) return HOU.slapen; if (w.bz?.soort && w.bz.soort !== 'warmen') return kleine(r, VROUW.has(i) || kind ? [2, 8, 0, 1] : [0, 3, 1, 0], w.houding);
-  if (kind) return kleine(r, laat > 60 ? [0, 1, 5, 8, 4] : [0, 1, 6, 1, 2], w.houding); if (P.raad) return kleine(r, q.achter ? [4, 0, 3, 1] : VROUW.has(i) ? [2, 8, 0, 1] : [0, 3, 1, 0, 6], w.houding);
-  if (q.achter) return kleine(r, laat > 80 ? [5, 4, 7, OUD.has(i) ? 9 : 5] : laat > 25 ? [4, 5, 0, 5] : [4, 5, 4, 0], w.houding); return kleine(r, VROUW.has(i) ? [2, 8, 0, 1, 8] : [0, 3, 1, 3, 6], w.houding);
+  const r = S.r, laat = w.av.t, kind = i > 11; if (i === 15 && laat > 45) return HOU.slapen; if (w.bz?.soort && w.bz.soort !== 'warmen') return kleine(r, VROUW.has(i) || kind ? [2, 8, 0, 8] : [0, 3, 2, 0], w.houding);
+  if (kind) return kleine(r, laat > 60 ? [0, 8, 5, 8, 4] : [0, 8, 6, 0, 2], w.houding); if (P.raad) return kleine(r, q.achter ? [4, 0, 3, 1] : VROUW.has(i) ? [2, 8, 0, 1] : [0, 3, 1, 0, 6], w.houding);
+  if (q.achter && Math.min(9, ...P.stoel.filter(u => u !== q && u.wie != null).map(u => Math.hypot(u.x - q.x, u.z - q.z))) < 1.2) return kleine(r, VROUW.has(i) ? [8, 2, 0] : [0, 3, 4], w.houding); // geen plaats om te liggen
+  if (q.achter) return kleine(r, laat > 80 ? [5, 4, 7, OUD.has(i) ? 9 : 5] : laat > 25 ? [4, 5, 0, 5] : [4, 5, 4, 0], w.houding); return kleine(r, VROUW.has(i) ? [2, 8, 0, 2, 8] : [0, 3, 2, 3, 6], w.houding);
 }
 /* een kind leunt tegen wie van zijn familie vlak naast hem zit: 1 = aan zijn rechterkant, -1 = links */
 function tegen(P, q) { const u = [...P.van.values()].filter(u => u !== q && u.wie < 12 && u.f === q.f && Math.hypot(u.x - q.x, u.z - q.z) < .8).sort((a, b) => Math.hypot(a.x - q.x, a.z - q.z) - Math.hypot(b.x - q.x, b.z - q.z))[0]; return u ? Math.sign(Math.sin(u.a - q.a)) * -1 || 0 : 0; }
@@ -62,7 +64,7 @@ function breng(R, w, i, q, dt) { // stap 0: naar het vuur, 1: opscheppen, 2: naa
   if (B.st < 4 && (!n.avond || n.uit || (B.t = (B.t || 0) + e) > 40)) { B.st = 4; w.praat = 0; n.krijgt = null; }
   if (B.st === 0) { if (ga(naast({ x: V.x + Math.cos(q.a), z: V.z + Math.sin(q.a) }, 1.3))) { B.st = 1; B.s = 3.4; } }
   else if (B.st === 1) { w.stil = true; w.zit = true; w.houding = HOU.hurken; w.hoek = naar(w, V); w.bezig = 'scheppen'; if ((B.s -= e) < 0) B.st = 2; }
-  else if (B.st === 2) { w.bezig = 'reiken'; w.kijk = n; if (ga(naast(n, Math.max(1.35, Math.hypot(n.x - V.x, n.z - V.z) - .72)))) { B.st = 3; B.s = 7.2; if (!OPWERK.has(n.houding)) n.houding = n.kind ? 0 : 3; } }
+  else if (B.st === 2) { w.bezig = 'reiken'; w.kijk = n; if (ga(naast(n, Math.max(1.35, Math.hypot(n.x - V.x, n.z - V.z) - .72)))) { B.st = 3; B.s = 7.2; if (!OPWERK.has(n.houding) || n.houding === 1) n.houding = n.kind ? 0 : 8; } }
   else if (B.st === 3) { // hij hurkt bij de ander, die steekt zijn handen uit; daarna wisselen ze een paar woorden
     w.stil = true; w.zit = true; w.houding = HOU.hurken; w.hoek = naar(w, n); w.kijk = n; n.kijk = w; n.krijgt = w; B.s -= e; const geeft = B.s > 4.6; w.bezig = geeft ? 'reiken' : null; n.bezig = B.s < 6 ? geeft ? 'reiken' : 'eten' : n.bezig;
     if (!geeft && !B.weg) { B.weg = true; n.av.eet = 16 + samen(R).r() * 14; n.bz = null; } w.praat = !geeft && B.s > 2.4 ? 1 : 0; n.praat = B.s < 2.2 && B.s > .5 ? 1 : 0; if (B.s < 0) { B.st = 4; w.praat = n.praat = 0; n.krijgt = null; } }
