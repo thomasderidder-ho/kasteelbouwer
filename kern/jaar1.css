@@ -231,3 +231,5 @@ body:has(#stormregel:not([hidden])) #knoppen{display:none!important}
 .wb-kostrij{display:flex!important;align-items:center;gap:7px;font-size:15px;color:var(--zacht);margin-top:3px;padding:0!important}.wb-kostrij .wb-kost{margin:0;flex-wrap:nowrap}.wb-wat .wb-kost{display:inline-flex!important;padding:0!important}
 .wb-lijst .wb-nodig .wb-leen em{background:var(--blauw);min-width:0}
 .wb-plaats .wb-kostrij{font-size:16px;margin-top:5px}
+/* enkel de belofte en de hoofdknop zijn blauw: de tip en 'Ga kijken' blijven stil */
+.rstrook.stil{--k:#6d675b;font-weight:500}#raad.kring .rkijk{background:rgb(33 32 28/.66);color:#f7f3e8;box-shadow:none;font-weight:500}
