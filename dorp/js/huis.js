@@ -2,7 +2,7 @@
    Coördinaten zijn wereldmeters min het midden van de kamer (o). grond(x, z) = hoogte van de grond in wereldmeters */
 import { Bouw, V, ruis3, zacht } from '../../kern/js/jaar1/model/bouw.js';
 import { rietvlak } from '../../kern/js/jaar1/model/riet.js';
-import { gevel } from './gevel.js';
+import { gevel } from './gevel.js'; import { vakwerk, oudSkelet, balk } from './licht.js'; import { wandNu, licht, KANTEN } from './levensloop.js';
 import { klem, meng, midden, afst, lot, inVeelhoek } from './meet.js';
 import { MUUR } from './plan.js'; import { ONDER } from './grond.js';
 const { een, plus, min, kruis } = V;
@@ -24,8 +24,23 @@ export function maakKamer(c, D, { grond, jaar = 99, fijn = 1, werf = false }) {
   const wand = (A, B, opt) => { const n = [B[1] - A[1], -(B[0] - A[0])], m = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2], keer = n[0] * m[0] + n[1] * m[1] < 0, L = afst(A, B); if (keer) { [A, B] = [B, A]; const { bot, top, open = [], hoekA = true, hoekB = true } = opt; opt = { ...opt, bot: u => bot(L - u), top: u => top(L - u), hoekA: hoekB, hoekB: hoekA, open: open.map(q => Object.assign(q, { u0: L - q.u1, u1: L - q.u0 })) }; } const nn = een([B[1] - A[1], 0, -(B[0] - A[0])]), g = opt.bot ?? (() => 0);
     /* een raam of staldeur die tegen de muur van de buren uitkomt, komt er niet */
     if (opt.open) opt.open = opt.open.filter(q => { const u = (q.u0 + q.u1) / 2 / L, zit = d => { const x = meng(A[0], B[0], u) + nn[0] * d + o3[0], z = meng(A[1], B[1], u) + nn[2] * d + o3[1]; return D.cellen.some(k => k !== c && k.jaar <= jaar && Math.abs(k.hoek[0][0] - x) < 16 && inVeelhoek(k.hoek, x, z) && (k.publiek || topOp(profiel(k, jaar, D), .5) > y0 + q.v0 + .2)); }; return !(zit(.35) || zit(.9)); });
+    /* welke soort muur staat hier dit jaar? Beneden en op de verdieping kan dat verschillen */
+    { const key = opt.key, w0 = wandNu(c, key, jaar), w1 = hoogOp ? wandNu(c, 'boven', jaar) : w0; if (licht(w0.soort) || licht(w1.soort) || w0.soort === 'vak') { muur(A, B, nn, L, g, opt, w0, w1, key); return { A, B, n: nn, L }; } if (!werf && w0.jaar === jaar && jaar > c.jaar) VERBOUW.push([A, B]); }
     /* onaf: geen ramen, de deur is een gat in de muur, en je ziet ook de binnenkant en de bovenkant */
     if (werf) { const gat = (opt.open ?? []).filter(q => q.deur && q.v0 > -.5), tp = opt.top, t2 = u => gat.some(q => u > q.u0 && u < q.u1) ? g(u) : Math.max(tp(u), g(u) + .3), D2 = .5, a2 = [B[0] - nn[0] * D2, B[1] - nn[2] * D2], b2 = [A[0] - nn[0] * D2, A[1] - nn[2] * D2]; opt = { ...opt, open: [], top: t2 }; gevel(b, { A: a2, B: b2, fijn, tint: TNT, zaad: c.id * 7 + 50, bot: u => Math.max(g(L - u), -.1), top: u => t2(L - u), hoekA: false, hoekB: false }); b.kleur(TNT[0] * .75, TNT[1] * .78, TNT[2] * .82); const N = Math.round(L / .16); b.net(N, 3, (u, v) => { const x = u * L; return [A[0] + (B[0] - A[0]) * u - nn[0] * D2 * v, t2(x) - .02 + .05 * ruis3(x * 3, v * 4, c.id), A[1] + (B[1] - A[1]) * u - nn[2] * D2 * v]; }, fijn >= 1 ? 'steen' : 'metsel', { uv: (u, v) => [u * L, v * .5], om: kruis([B[0] - A[0], 0, B[1] - A[1]], [-nn[0], 0, -nn[2]])[1] < 0 }); } gevel(b, { A, B, fijn, tint: TNT, kalk: c.nut === 'stal' || opt.nr > 9 ? 0 : KALK, zaad: c.id * 7 + (opt.nr ?? 0), ...opt, bot: g }); return { A, B, n: nn, L }; };
+  /* een muur in stukken: stenen voet of poeren, licht of zwaar deel, en de verdieping */
+  const VERBOUW = []; function muur(A, B, nn, L, g, opt, w0, w1, key) { const { top, open = [], nr } = opt, hA = opt.hoekA ?? true, hB = opt.hoekB ?? true, voet = c.voet && c.voet.jaar <= jaar, stal = c.onder && c.onder.jaar <= jaar, qs = [0, .25, .5, .75, 1].map(q => g(q * L)), hoogst = Math.max(...qs), laagst = Math.min(...qs), splits = hoogOp && w0.soort !== w1.soort, V = VERDIEP - .02, kal = c.nut === 'stal' || nr > 9 ? 0 : KALK, zd = c.id * 7 + (nr ?? 0), oud = w => jaar - (w.sinds ?? w.jaar), T = u => top(u);
+    const steen = (bot, tp, op, x = {}) => gevel(b, { A, B, fijn, tint: TNT, kalk: kal, zaad: zd, bot: u => Math.min(bot(u), tp(u)), top: tp, open: op, hoekA: hA, hoekB: hB, ...x });
+    const hout = (w, y0, tp, op) => { const lb = licht(w.soort) ? w.soort : 'leem'; vakwerk(b, { A, B, bot: () => y0, top: tp, open: op, vul: lb, fijn, zaad: zd + (y0 > 1 ? 50 : 0), oud: oud(w), vers: w.vers, kapot: w.kapot, kalk: lb === 'leem' ? kal : 0, kaal: werf }); };
+    const onder = splits ? u => Math.min(T(u), V) : T, oB = splits ? open.filter(q => q.v0 >= VERDIEP) : [], oO = open.filter(q => !oB.includes(q));
+    if (licht(w0.soort)) { const uit = hoogst > .05 ? hoogst + .22 : voet ? .5 : .02, dr = oO.filter(q => q.v1 > .1), kelder = oO.filter(q => q.v1 <= .1), pl = u => Math.min(uit, T(u));
+      if (voet || hoogst > .05 || laagst > -.4) { if (uit - laagst > .06) steen(g, pl, [...kelder, ...dr.filter(q => q.v0 < uit).map(q => ({ ...q, v0: Math.max(q.v0, laagst), v1: uit + .3, latei: .01 }))], { kalk: 0, hoekA: true, hoekB: true }); }
+      else { /* op palen: de helling loopt onder het huis door. Elke paal staat op een platte steen */ const N = Math.max(1, Math.round(L / 1.6)); for (let i = 0; i <= N; i++) { const u = meng(.1, L - .1, i / N), x = A[0] + (B[0] - A[0]) * u / L - nn[0] * .1, z = A[1] + (B[1] - A[1]) * u / L - nn[2] * .1, y = lok(x, z); b.kleur(.95, .92, .86); b.steen([x, y + .05, z], .42, .2, .4, { ry: r() * 3, hak: 2 }); if (y < -.3) { b.kleur(.8, .72, .6); b.paal([x, y + .1, z], [x, .02, z], .1, .09, { m: F ? 8 : 5, n: 3, krom: .01, laag: 'bast' }); } } OPPALEN = true; }
+      hout(w0, uit, onder, dr.map(q => q.v0 < uit && !q.deur ? Object.assign(q, { v0: uit + .15 }) : q)); }
+    else if (w0.soort === 'vak' && !werf) { steen(g, onder, oO); if (F || !splits) oudSkelet(b, { A, B, bot: () => Math.max(hoogst, .45), top: onder, open: oO, fijn, zaad: zd, oud: jaar - c.jaar }); } else steen(g, onder, oO);
+    if (splits) { if (licht(w1.soort)) hout(w1, V, T, oB); else steen(() => V, T, oB); }
+    if (!werf && jaar > c.jaar && w0.jaar === jaar && !licht(w0.soort)) VERBOUW.push([A, B]); }
+  let OPPALEN = false;
   const buiten = (A, B) => { const L = afst(A, B), n = een([B[1] - A[1], 0, -(B[0] - A[0])]), m = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2], k = n[0] * m[0] + n[2] * m[1] < 0 ? -1 : 1; return u => { const t = u / L, x = meng(A[0], B[0], t) + n[0] * k * .3, z = meng(A[1], B[1], t) + n[2] * k * .3; return lok(x, z); }; };
   const heeftOnder = c.onder && c.onder.jaar <= jaar, hoogOp = c.boven && c.boven.jaar <= jaar, BR = afst(...laag), achter = D.cellen.find(q => q.achter === c.id && q.jaar <= jaar), OPEN = [];
   const raam = (u, v, br, ho, x = {}) => { const q = { u0: u - br / 2, u1: u + br / 2, v0: v, v1: v + ho, ...x }; OPEN.push(q); return q; };
@@ -39,15 +54,18 @@ export function maakKamer(c, D, { grond, jaar = 99, fijn = 1, werf = false }) {
   }
   const buurs = [buur(c, 0, D, jaar), buur(c, 1, D, jaar)], vrij = buurs.map((q, k) => !q || Math.abs(q.vloer - c.vloer) > .02 || true);
   const topK = dal ? 1 : 0;   // straatgevel ligt op q = 1 (dal) of 0 (berg)
-  if (!c.aanbouw) wand(straat[0], straat[1], { nr: 1, bot: stoep, top: () => top(topK), open: sOpen, hoekA: !buurs[0], hoekB: !buurs[1] });
+  if (!c.aanbouw) wand(straat[0], straat[1], { key: 'straat', nr: 1, bot: stoep, top: () => top(topK), open: sOpen, hoekA: !buurs[0], hoekB: !buurs[1] });
   /* ---- de andere lange gevel ---- */
   const aOpen = [], LA = afst(...ander), ag = buiten(...ander), agm = Math.min(ag(LA * .3), ag(LA * .5), ag(LA * .7));
   if (dal && !achter) { const n = LA > 4.6 ? 2 : 1; for (let i = 0; i < n; i++) { const u = LA * (n === 1 ? .5 : i ? .7 : .28); if (agm < -.5 || c.aanbouw === undefined) aOpen.push(raam(u, c.aanbouw ? .85 : .8, c.nut === 'werkplaats' ? .8 : .58, c.aanbouw ? .6 : .95, { luik: !c.aanbouw })); if (hoogOp) aOpen.push(raam(u, VERDIEP + .8, .52, .82, { luik: true })); } if (heeftOnder) aOpen.push(raam(LA * .5, Math.max(-ONDER, ag(LA * .5)) + .05, 1.02, 1.55, { deur: true, soort: 'stal', latei: .2, hout: c.id % 3 === 0 })); }
-  if (!(dal && achter)) wand(ander[0], ander[1], { nr: 2, bot: ag, top: () => top(1 - topK), open: aOpen, hoekA: !buurs[0] || !!c.aanbouw, hoekB: !buurs[1] || !!c.aanbouw });
+  if (!(dal && achter)) wand(ander[0], ander[1], { key: 'ander', nr: 2, bot: ag, top: () => top(1 - topK), open: aOpen, hoekA: !buurs[0] || !!c.aanbouw, hoekB: !buurs[1] || !!c.aanbouw });
   /* ---- zijgevels: vrij, of enkel wat boven het dak van de buren uitkomt ---- */
   for (const k of [0, 1]) { const A = laag[k], B = berg[k], L = afst(A, B), g = buiten(A, B), q = buurs[k], pq = q && profiel(q, jaar, D), tp = u => top(u / L), naast = u => dal ? L - u <= pq.diep : u <= pq.diep, /* is dit huis dieper dan de buren, dan is het uitstekende stuk zijmuur gewoon een buitenmuur */ bt = q ? u => naast(u) ? Math.max(g(u), topOp(pq, dal ? 1 - (L - u) / pq.diep : u / pq.diep) - y0 - .05) : g(u) : g, op = []; if (q) { let nodig = L > pq.diep + .06; for (let i = 0; i <= 4; i++) if (tp(L * i / 4) > bt(L * i / 4) + .06) nodig = true; if (!nodig) continue; }
-    if (!q && !c.aanbouw && (c.id + k) % 2 === 0) { const u = L * .5; if (g(u) < .6) op.push(raam(u, 1.05, .46, .7, { luik: false })); } if (!q && hoogOp && L > 3) op.push(raam(L * .55, VERDIEP + 1, .44, .6, {})); wand(A, B, { nr: 3 + k, bot: bt, top: tp, open: op, hoekA: !q, hoekB: !q && !(c.aanbouw) }); }
+    if (!q && !c.aanbouw && (c.id + k) % 2 === 0) { const u = L * .5; if (g(u) < .6) op.push(raam(u, 1.05, .46, .7, { luik: false })); } if (!q && hoogOp && L > 3) op.push(raam(L * .55, VERDIEP + 1, .44, .6, {})); wand(A, B, { key: k ? 's1' : 's0', nr: 3 + k, bot: bt, top: tp, open: op, hoekA: !q, hoekB: !q && !(c.aanbouw) }); }
 
+  /* de vloer van een huis op palen zie je van onderen: balken en het donker erachter */
+  if (OPPALEN) { b.kleur(.42, .36, .3); const q = [laag[0], laag[1], berg[1], berg[0]], id = q.map(p => b.punt([p[0], -.1, p[1]], [0, -1, 0], p[0], p[1], 'hout')); b.vier(...id); if (F) for (let i = 0; i < 5; i++) { const u = (i + .5) / 5; b.kleur(.7, .62, .52); b.paal([meng(laag[0][0], laag[1][0], u) + naarDal[0] * .16, -.13, meng(laag[0][1], laag[1][1], u) + naarDal[2] * .16], [meng(berg[0][0], berg[1][0], u), -.13, meng(berg[0][1], berg[1][1], u)], .075, .07, { m: 6, n: 2 }); } }
+  for (const [P, Q] of VERBOUW) if (!buurs.some((q, k) => q && afst(P, k ? laag[1] : laag[0]) + afst(Q, k ? berg[1] : berg[0]) < .1)) steiger(b, [P, Q], [], buurs, lok, r, F, prof);
   /* ---- in aanbouw: muren tot borst- of schouderhoogte, getrapt, steigers van rondhout, en geen dak ---- */
   if (werf) { steiger(b, straat, ander, buurs, lok, r, F, prof); const m = keerom(b).maak(); m.o = [o3[0], y0, o3[1]]; m.openingen = []; m.cel = c; return m; }
   /* ---- deuren, ramen, luiken ---- */
