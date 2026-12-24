@@ -7,5 +7,5 @@ function volg(n) { if (klaar.has(n)) return; klaar.add(n); if (DOOR[n]) { schrij
   const bron = path.join(W, n.replace(/_oud\.js$/, '.js')); if (!n.endsWith('.js')) return schrijf(n, fs.readFileSync(bron)); const t = fs.readFileSync(bron, 'utf8').replace(/\.js\?oud/g, '_oud.js'); schrijf(n, t);
   for (const m of t.matchAll(/(?:from\s*|import\s*\(?\s*)['"](\.[^'"]+\.js)['"]/g)) volg(path.posix.join(path.posix.dirname(n), m[1])); }
 schrijf('index.html', fs.readFileSync(path.join(W, 'dorpsproef.html'), 'utf8').replace(/,"\.\/kern\/js\/landdata\.js.*?(?=\}\}<\/script>)/, ''));
-for (const n of ['dorp/js/pagina.js', 'dorp/pagina.css']) volg(n); for (const f of fs.readdirSync(path.join(W, 'kern/mens'))) volg('kern/mens/' + f);
+for (const n of ['dorp/js/pagina.js', 'dorp/pagina.css']) volg(n); for (const f of fs.readdirSync(path.join(W, 'kern/mens'))) volg('kern/mens/' + f); for (const f of fs.readdirSync(path.join(W, 'kern/dier'))) volg('kern/dier/' + f);
 console.log([...klaar].sort().join('\n'));
