@@ -83,9 +83,17 @@ doek.addEventListener('pointermove', e => {
   else if (gebaar.wat === 'teken') { const p = beeld.raak(x, y); if (p) sleepGhost(p, gebaar.ver > 10); }
   else if (gebaar.ver > 7) sleep(x, y, dx, dy);
 });
+/* Twee keer snel tikken op dezelfde plek: de camera gaat vloeiend naar wat eronder ligt. Nog eens dubbel tikken brengt de vorige blik terug. De eerste tik werkt meteen, zoals altijd; enkel de tweede wordt opgevangen.
+   Ringen en bordjes vangen hun eigen tik en komen hier niet. Bij het tekenen van een bouwwerk en in de raad blijft een tik een tik. */
+let vorigeTik = null, voorZoom = null;
+function dubbelTik(x, y, e) { const nu = performance.now(), v = vorigeTik; vorigeTik = { x, y, t: nu, p: null, K: null }; if (soort || beeld.film || kring && R.fase === 'raad') return false; const K = beeld.K;
+  if (!v || nu - v.t > 340 || Math.hypot(v.x - x, v.y - y) > 34) { vorigeTik.p = beeld.raak(x, y); vorigeTik.K = { x: K.dx, z: K.dz, afst: K.dafst, kantel: K.dkantel, hoog: K.dhoog }; return false; }
+  vorigeTik = null; if (!v.p) return true; tijd.tel('dubbel getikt'); if (volgt) kijkTot = klok + 9;
+  const terug = voorZoom && v.K.afst < voorZoom.afst * .7 && Math.hypot(v.p.x - voorZoom.px, v.p.z - voorZoom.pz) < voorZoom.straal; if (terug) { const z = voorZoom; voorZoom = null; beeld.naar(z.x, z.z, z.afst, undefined, z.hoog); K.dkantel = z.kantel; return true; }
+  const afst = Math.max(7, v.K.afst * .38); voorZoom = v.K.afst > 9 ? { ...v.K, px: v.p.x, pz: v.p.z, straal: Math.max(6, afst) } : null; beeld.naar(v.p.x, v.p.z, afst); return true; }
 const los = e => {
   if (!vingers.has(e.pointerId)) return; const [x, y] = px(e); vingers.delete(e.pointerId); const g = gebaar; if (vingers.size) { gebaar = { wat: 'niets', ver: 99 }; return; } gebaar = null; if (!g || e.type === 'pointercancel') return;
-  if (g.wat === 'teken') eindGhost(); else if (g.leg) { const p = g.ver < 9 && beeld.raak(x, y); if (p) { startGhost(p); eindGhost(); } } else if (g.ver < 9 && g.knop === 0 && performance.now() - g.t < 500) tik(x, y);
+  if (g.wat === 'teken') eindGhost(); else if (g.leg) { const p = g.ver < 9 && beeld.raak(x, y); if (p) { startGhost(p); eindGhost(); } } else if (g.ver < 9 && g.knop === 0 && performance.now() - g.t < 500 && !dubbelTik(x, y, e)) tik(x, y);
 };
 doek.addEventListener('pointerup', los); doek.addEventListener('pointercancel', los); doek.addEventListener('contextmenu', e => e.preventDefault()); for (const g of ['mousedown', 'auxclick']) doek.addEventListener(g, e => { if (e.button === 1) e.preventDefault(); }); /* ingedrukt scrollwiel draait het beeld; de browser opent zijn eigen scrollstand niet */
 doek.addEventListener('wheel', e => { e.preventDefault(); if (e.ctrlKey || Math.abs(e.deltaY) >= Math.abs(e.deltaX)) { const [x, y] = px(e), W = beeld.film ? null : neemVast(x, y); zoom(Math.exp(klem(e.deltaY, -120, 120) * (e.ctrlKey ? .008 : .0016))); if (W) beeld.houd(x, y, W); /* het punt onder de muis blijft liggen */ } else beeld.K.dyaw += e.deltaX * .003; }, { passive: false });
@@ -143,9 +151,10 @@ function sluitBrief() { if ($('brief').hidden) return; $('brief').hidden = true;
 
 // ---- ontdekken ----
 let wachtSchets = null;
+const KLEINVOND = new Set(['schildpad', 'hand', 'scherf', 'kruik', 'zwaluw', 'schelp', 'paddenstoel', 'uitzicht', 'winterbron', 'ringen']); // klein: de camera komt dichterbij
 function ontdek(id) {
   const v = R.actief.get(id), mee = beeld.K.volg?.kind ? beeld.K.volg : null; if (!Q.vind(R, id)) return; ontdek.mee = mee; if (wachtSchets) { beeld.teken(R, 0, klok); neemSchets(wachtSchets.id); } geluid.toon(); tijd.tel('vondst');
-  const af = v.zee ? 22 : v.lijn || v.l ? 11 : 7.5; if (v.h > 2 || v.zee || !beeld.kijk) beeld.naar(v.x, v.z, af, beeld.vrijeHoek(R, v.x, v.z, af, v.yaw ?? beeld.K.yaw), v.h ? v.h * .7 : 0); else kijkNaar(v.x, v.z, Math.max(af, 9), v.h ? v.h * .7 : .3); if (v.h > 2 && v.h < 3) beeld.K.dkantel = -.3; wachtSchets = { id, t: klok + 1.8 };
+  const af = v.zee ? 22 : v.lijn || v.l ? 11 : 7.5; if (v.h > 2 || v.zee || !beeld.kijk) beeld.naar(v.x, v.z, af, beeld.vrijeHoek(R, v.x, v.z, af, v.yaw ?? beeld.K.yaw), v.h ? v.h * .7 : 0); else kijkNaar(v.x, v.z, KLEINVOND.has(id) ? 6 : Math.max(af, 9), v.h ? v.h * .7 : .3); if (v.h > 2 && v.h < 3) beeld.K.dkantel = -.3; wachtSchets = { id, t: klok + 1.8 };
 }
 function neemSchets(id) { const s = document.createElement('canvas'); s.width = s.height = 200; const x = s.getContext('2d'), z = Math.min(doek.width, doek.height) * .62; x.filter = 'contrast(1.15) sepia(.18)'; x.drawImage(doek, (doek.width - z) / 2, (doek.height - z) / 2 + z * .06, z, z, 0, 0, 200, 200); S.schetsen[id] = s.toDataURL('image/jpeg', .72); }
 function toonSchets(id) { const v = vondst(id); $('schetsB').src = S.schetsen[id] || ''; $('schetsT').textContent = v.titel; $('schetsZ').textContent = v.zin; $('schetsG').textContent = nut(v); $('schetsG').className = v.gevolg ? '' : 'mooi'; $('schets').hidden = false; margeBij(); }

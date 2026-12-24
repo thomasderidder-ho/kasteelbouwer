@@ -496,7 +496,7 @@ export function werkVondstenBij(R) {
 export function vind(R, id) {
   if (R.gevonden[id] != null || !R.actief.has(id)) return null; const v = vondst(id), p = R.actief.get(id); R.gevonden[id] = R.nu; (R.nieuweVondst ||= []).push(id);
   if (id === 'raapsteen') { R.extra.push({ id, mat: 'steen', x: p.x, z: p.z, rest: 240, naam: 'de kapotte muur' }); R.vind.steen ??= R.nu; } if (id === 'zwerm') bij(R, 'honing', .4); if (id === 'zeil') { const q = stukkeZeilen(R)[0]; if (q) { q.gezet.fill(true); q.vernield = false; q.klaar = R.nu; herstelBij(R); } }
-  if (id === 'wilgeit') { for (const [x, z] of route(R.net, R.vuur.x, R.vuur.z, -76, 4)) { R.net.slijt[celVan(x, z)] = 1.5; onthul(R, x, z, 8); } vergeet(R.net); } return v;
+  if (id === 'wilgeit') { for (const [x, z] of route(R.net, R.vuur.x, R.vuur.z, R.plek.wilgeit?.x ?? -76, R.plek.wilgeit?.z ?? 4)) { R.net.slijt[celVan(x, z)] = 1.5; onthul(R, x, z, 8); } vergeet(R.net); } return v;
 }
 
 // Wie aan de stenen op een zeil of de touwen over het hooi werkt, haalt het nog net voor de storm: dat werk loont altijd.
