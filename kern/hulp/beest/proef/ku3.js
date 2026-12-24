@@ -1,0 +1,5 @@
+const {R,B,land,KERN}=L; const GT=R.geiten.slice(); L.kamp('eik',0); L.leeg(); R.geiten=GT; R.sz=5; const k=[-12.6,-28]; L.licht(0); GT.forEach((q,i)=>Object.assign(q,{x:k[0]+.3+i*2.2,z:k[1]-2-i,hoek:0,stil:true,nx:null})); Object.assign(GT[0],{x:k[0]+1,z:k[1]});
+const w=R.wie[2]; w.uit=false; Object.assign(w,{x:k[0],z:k[1],hoek:Math.PI/2,stil:true,rol:'eten',doet:'bukken',duur:5,kant:0,last:null,zit:false}); L.licht(.05); __KL.forceer=[2,'kaas'];
+for(let i=0;i<60;i++){w.duur=5+(w.q=(w.q||0)+.1)%8;L.licht(.1)} await new Promise(r=>setTimeout(r,900)); for(let i=0;i<30;i++){w.duur=5+(w.q=(w.q||0)+.1)%8;L.licht(.1)}
+const gy=land.hoogte(...k), uit=[]; for(const [a,d,h] of [[3.4,2.2,.6],[1.6,2,.5],[4.6,2,.5]]) uit.push(L.zie({p:[k[0]+.5+Math.cos(a)*d*.6,gy+h,k[1]+Math.sin(a)*d],k:[k[0]+.55,gy+.35,k[1]],fov:34}));
+/* na het melken */ __KL.forceer=null; w.doet=null; w.duur=0; for(let i=0;i<25;i++)L.licht(.1); uit.push(L.zie({p:[k[0]+5,gy+2,k[1]+4],k:[k[0]+1.5,gy+.5,k[1]-1.5],fov:40})); return uit;

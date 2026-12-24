@@ -1,0 +1,137 @@
+From 1ad796b3f8c51e9f40ccc8b6fbcfac54a3f860df Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 13:01:05 +0000
+Subject: [PATCH 2/2] Kudde: geiten volgen de herder elk op eigen tempo, grazen
+ stap voor stap, herkauwen en klauteren op stenen (uit met ?kudde=0)
+
+Enkel beeld: de regels in ronde/js zijn niet gewijzigd.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01EMzyLwYssva4qyqThpizSP
+---
+ kern/js/jaar1/beeld.js   | 10 +++++---
+ kern/js/jaar1/klussen.js |  4 ++--
+ kern/js/jaar1/kudde.js   | 51 ++++++++++++++++++++++++++++++++++++++++
+ 3 files changed, 60 insertions(+), 5 deletions(-)
+ create mode 100644 kern/js/jaar1/kudde.js
+
+diff --git a/kern/js/jaar1/beeld.js b/kern/js/jaar1/beeld.js
+index 4a78afd..61be3bb 100644
+--- a/kern/js/jaar1/beeld.js
++++ b/kern/js/jaar1/beeld.js
+@@ -37,6 +37,7 @@ import { maakSchaduwlaag } from './schaduwlaag.js';
+ import { maakLod } from '../lod.js';
+ import { schaduwboom } from '../../../ronde/js/kamp.js';
+ import { maakLevend, maakWissel } from './levend.js';
++import { maakKudde, KUDDE_AAN } from './kudde.js';
+ import { maakDingen } from './dingen.js';
+ import { maakKlussen } from './klussen.js';
+ import { maakAanwezig } from './vogels/aanwezig.js';
+@@ -61,10 +62,12 @@ export function maakBeeld(canvas) {
+   /* twaalf herkenbare volwassenen, per gezin een beroep; de laatste twee zijn de verkenners */
+   const ROL = [['visser', 34, 0], ['visser', 31, 1], ['visser', 58, 0], ['herder', 41, 0], ['herder', 37, 1], ['boer', 22, 1], ['bouwer', 45, 0], ['stapelaar', 39, 1], ['houthakker', 27, 0], ['drager', 33, 1], ['verkenner', 26, 0], ['verkenner', 24, 1]], LFT = [8, 9, 11, 6, 10];
+   const kuil_ = maakKuil({ KERN, hoogte: g }), zak = kuil_.zak, bordes = [], grond = (x, z) => { let y = g(x, z) + zak(x, z); for (const b of bordes) if (y < b.y && Math.abs((x - b.x) * b.c + (z - b.z) * b.s) < b.l && Math.abs((z - b.z) * b.c - (x - b.x) * b.s) < b.b) y = b.y; return y; }, modellen = maakModellen(groep, g, cam, grond);
+-  const lijf = (soort, i, m = 1) => soort === 'mens' ? (() => { const f = i < 12 ? figuur({ rol: ROL[i][0], leeftijd: ROL[i][1], vrouw: ROL[i][2] }, i + 3) : figuur({ rol: 'kind', leeftijd: LFT[i - 12] }, i + 40); f.gordel = f.gezinskleur = new THREE.Color(GEZINSKLEUR[i < 12 ? Math.floor(i / 3) : KINDVAN[i - 12]]); return { f, kast: maakKleerkast(f), gang: maakLevend(grond, gangMens(f)), werk: maakWissel(.5), gezel: maakGezel(f), last: maakWissel(.55) }; })() : (() => { const d = dier(soort, i + 2, m); return { d, gang: maakLevend(grond, gangVan(soort, d.s)), lig: maakWissel(1), zit: maakWissel(.7), slaap: maakWissel(2) }; })();
++  const Ku = KUDDE_AAN ? maakKudde({ KERN, grond }) : null; /* de geiten als kudde */
++  const lijf = (soort, i, m = 1) => soort === 'mens' ? (() => { const f = i < 12 ? figuur({ rol: ROL[i][0], leeftijd: ROL[i][1], vrouw: ROL[i][2] }, i + 3) : figuur({ rol: 'kind', leeftijd: LFT[i - 12] }, i + 40); f.gordel = f.gezinskleur = new THREE.Color(GEZINSKLEUR[i < 12 ? Math.floor(i / 3) : KINDVAN[i - 12]]); return { f, kast: maakKleerkast(f), gang: maakLevend(grond, gangMens(f)), werk: maakWissel(.5), gezel: maakGezel(f), last: maakWissel(.55) }; })() : (() => { const d = dier(soort, i + 2, m); return { d, gang: maakLevend(soort === 'geit' && Ku ? Ku.grond : grond, gangVan(soort, d.s)), lig: maakWissel(1), zit: maakWissel(.7), slaap: maakWissel(2) }; })();
+   const wezens = new Map(), van = (w, soort, i) => wezens.get(soort + i) ?? (wezens.set(soort + i, lijf(soort, i, w.m ?? 1)), wezens.get(soort + i));
+   const WERK = { graven: 'graven', bukken: 'rapen', laden: 'rapen', hakken: 'hakken', bouwen: 'stapelen', vissen: 'wachten' }, LAST = { knot: 'takken', twijg: 'takken', brand: 'takken', gras: 'riet', riet: 'riet', water: 'water', vis: 'vis', vissen: 'vis', zeil: 'bagage', steen: 'steen', leem: 'leem', balk: 'stam', stam: 'stam' };
+   const KL = maakKlussen({ KERN, groep, Fi, grond, cam, bordes, ruim: () => rotsenBij() }), KEI = [], AF = maakAfstand(KEI); let klokNu = 0, stap_ = .016, film = null, warm_ = .4, nat_ = 0, avond_ = false;
++  if (window.__proef) Object.assign(window, { __Ku: Ku, __KL: KL }); /* enkel voor proefbeelden */
+   const KOP = new WeakMap(); /* waar het hoofd echt getekend is: daar wijst een tekstballon naar */
+   /* wie voor zijn werk het water in stapt, stapt ook weer terug: de verschuiving volgt aan wandelpas, ook als de regels hem al verder sturen. Een kind dat meeging, loopt mee tot aan de waterlijn */
+   function opzij(w, i, B, kl, of) { const d = B.kd ??= [0, 0, null]; let X = kl?.dx || 0, Z = kl?.dz || 0; if (kl && !kl.los) { X -= of[0]; Z -= of[1]; } /* aan het werk staat hij precies bij zijn gerei */ if (kl) d.bij = [w.x, w.z, .6]; else if (d.bij && w.stil && !w.kind && w.x === d.bij[0] && w.z === d.bij[1] && (w.praatje || (d.bij[2] -= stap_) > 0)) { X = d[0]; Z = d[1]; if (w.praatje) d.bij[2] = .6; } else d.bij = null; /* wie even opkijkt om te groeten of te praten, blijft bij zijn werk staan en loopt niet weg en terug */ if (w.kind && w.metWie != null) { const q = wezens.get('mens' + w.metWie)?.kd; if (q) { if (Math.hypot(q[0] - (d.q?.[0] ?? 9), q[1] - (d.q?.[1] ?? 9)) > .2) { d.q = [q[0], q[1]]; d.f = [.8, .6, .4, .2].find(f => g(w.x + q[0] * f, w.z + q[1] * f) > PEIL - .1) ?? 0; } X = q[0] * d.f; Z = q[1] * d.f; } }
+@@ -86,7 +89,8 @@ export function maakBeeld(canvas) {
+   /* losse figuur uit een vondst: een bezoeker of een verteller */
+   let los_ = 0; const vreemd = (w, t, o = {}) => mens(w, 14 + 3 + (los_++ % 4), o);
+   const geit = (x, y, z, h, t) => beest({ x, z, hoek: h, m: 1.05, stil: true }, 'geit', 7, t, { eet: .5 + .5 * Math.sin(t * .4) });
+-  function beest(w, soort, i, t, p = {}, wie = w) { const B = van(wie, soort, i); if (soort === 'hond') { const rust = B.gang.u.v < .25; p.lig = B.lig(rust && w.lig ? 1 : null, stap_).reduce((a, b) => a ? b : 0); p.zit = B.zit(rust && w.zit ? 1 : null, stap_).reduce((a, b) => a ? b : 0); p.slaap = B.slaap(p.lig === 1 && !w.baas && Math.sin(t * .11 + i * 2) > .1 ? 1 : null, stap_).reduce((a, b) => a ? b : 0); p.blij = w.baas || w.spel ? 1 : p.lig ? .12 : .6; } const a = Math.PI / 2 - (w.hoek || 0), of = AF.van(wie), st = B.gang.stap({ x: w.x + of[0], z: w.z + of[1], a, ren: B.gang.u.v > 3, trek: p.trek, pak: p.pak }, stap_); return [B, Di.teken(B.d, st, { t: t + i * 1.3, ...p }), st]; }
++  const GEEN = [0, 0];
++  function beest(w, soort, i, t, p = {}, wie = w) { const B = van(wie, soort, i); if (soort === 'hond') { const rust = B.gang.u.v < .25; p.lig = B.lig(rust && w.lig ? 1 : null, stap_).reduce((a, b) => a ? b : 0); p.zit = B.zit(rust && w.zit ? 1 : null, stap_).reduce((a, b) => a ? b : 0); p.slaap = B.slaap(p.lig === 1 && !w.baas && Math.sin(t * .11 + i * 2) > .1 ? 1 : null, stap_).reduce((a, b) => a ? b : 0); p.blij = w.baas || w.spel ? 1 : p.lig ? .12 : .6; } if (soort === 'geit') { /* herkauwen: wie lang genoeg stilstaat, gaat om de beurt liggen */ const rust = B.gang.u.v < .15 && w.stil && !w.boven && !w.melk && !w.bezoek; B.rust = rust ? (B.rust ?? 0) + stap_ : 0; p.lig = B.lig(w.lig_ ?? (B.rust > 12 && Math.sin(t * .045 + i * 2.6) > .35) ? 1 : null, stap_).reduce((a, b) => a ? b : 0); const k = Ku?.G.get(wie); if (k) k.lig = p.lig > 0; p.eet = (w.eet ?? p.eet ?? 0) * (1 - (p.lig || 0)); } const a = Math.PI / 2 - (w.hoek || 0), of = Ku && soort === 'geit' && wie !== w ? GEEN : AF.van(wie), st = B.gang.stap({ x: w.x + of[0], z: w.z + of[1], a, ren: B.gang.u.v > 3, trek: p.trek, pak: p.pak }, stap_); return [B, Di.teken(B.d, st, { t: t + i * 1.3, ...p }), st]; }
+   function ezel(w, t) { const drinkt = w.stil && !w.last && w.kant !== false && !w.duur, trek = w.last && w.sleept ? 1 : 0, pak = w.last && !w.sleept ? 1 : 0, [B, m, st] = beest(w, 'ezel', 0, t, { eet: drinkt ? 1 : 0, trek, pak }), fl = tekenTuig(Fi, B.d, m, trek ? 'trek' : pak && ['balk', 'stam', 'brand', 'knot', 'twijg', 'hout'].includes(w.last.mat) ? 'hout' : 'pak', t), c = Math.cos(st.a), s = Math.sin(st.a), L_ = (l, b) => [st.x + c * l - s * b, st.z + s * l + c * b];
+     if (trek) { T('hout'); const kop = L_(-1.5, 0), p0 = new THREE.Vector3(kop[0], grond(...kop) + .3, kop[1]); for (const f of fl || []) touw(Fi, f, p0, .013); for (const [b, l, u] of [[-.17, 3.9, 0], [.17, 4.2, 0], [0, 3.7, .2]]) { const [x1, z1] = L_(-1.4, b), [x2, z2] = L_(-1.4 - l, b), y1 = grond(x1, z1), y2 = grond(x2, z2); blok((x1 + x2) / 2, (y1 + y2) / 2 + .15 + u, (z1 + z2) / 2, Math.PI / 2 - st.a, .24, .24, l, .5 + b * .2, -Math.atan2(y1 - y2, l)); } } }
+ 
+@@ -237,7 +241,7 @@ else if (vI.y < 1.5) { float n = texture2D(uRuis, vU * .13 + vec2(vI.z * 7., -uT
+     licht: ML, teken(R, dt, t) { const j0 = performance.now(); R.vol ??= vol; klokNu = t; stap_ = dt; nat_ = regent(R); avond_ = ['avond', 'raad', 'einde'].includes(R.fase); warm_ = warmte(R.sz, ['uitvoeren', 'storm'].includes(R.fase) ? R.t : R.fase === 'avond' ? .98 : ['raad', 'einde'].includes(R.fase) ? 1 : 0, nat_, R.fase === 'avond'); if (R.fase !== faseWas) { faseWas = R.fase; B.vuil.plannen = 1; } slijtT -= dt; if (slijtT < 0 && B.vuil.grond !== 0 || slijtT < -4) { slijtT = 1.5; if (!R.zoek) grondBij(R); B.vuil.grond = 0; B.vuil.delen = 1; }
+       camera(dt); lodBij(dt); const w = weer(R, t, dt); boomVooraf(R, dt); boomBij(R, t, w); if (valt.size) valBij(); if (val.length) B.vuil.delen = 1; if (B.vuil.planten) plantenBij(R); if (B.vuil.delen || B.vuil.gewas) { putBij(R); delenBij(R); } if (B.vuil.plannen) { plannenBij(R); B.vuil.planten = 1; } else B.vuil.planten = 0; B.vuil.delen = B.vuil.plannen = B.vuil.gewas = 0; nevelBij(R, dt); if (modellen.kies(R)) KERN.vuil = true;
+       if (film?.loopt) { film.stap(dt); if (film.loopt) { los.begin(); Fi.nabij?.zetOog(cam); Fi.begin(); Di.begin(); vuurIs(0, -50, 0, 0); film.teken(); Vg?.stap(R, dt, { weer: B.weer, wie: [] }); ONB.uOnb.value = 0; { const D = KERN.D; ML.leg('aankomst', 1 - .65 * zacht(2.5, 6, film.fase), { sleutel: JAAR[KERN.J.a], az: 118, x: STRAND.x, z: STRAND.z, r: D.r, dt, meteen: film.nr === 0 }); ML.vuur({ y: -50 }, t); } los.eind(); Fi.eind(); Di.eind(); if (teller++ % (licht ? 4 : 2) === 0) ren.shadowMap.needsUpdate = true; B.js = performance.now() - j0; KERN.stap(performance.now()); return; } }
+-      AF.stap(R, dt); leunt = new Map(R.kinderen.filter(k => k.zit && k.avond && k.tegen).map(k => [k.tegen, k])); zeilen = R.plannen.filter(p => p.soort === 'afdak' && !p.vernield && p.delen.some((d, i) => d.mat === 'zeil' && p.gezet[i])); KL.begin(R, dt, t); los.begin(); los_ = 0; Fi.nabij?.zetOog(cam); Fi.begin(); Di.begin(); vuurIs(0, -50, 0, 0); const weg = leeg(R); weg || R.wie.forEach((q, i) => q.uit || mens(q, i)); bootBij(R, dt); terugBij(R, dt); if (!weg) { R.kinderen.forEach((k, i) => k.uit || mens(k, 12 + i, { zwaai: k.bij && Math.sin(t * .9 + i * 2) > .4 })); R.geiten.forEach((g0, i) => { const q = KL.dier(g0), [, m] = beest(q, 'geit', i, t, { eet: q.stil && q === g0 ? zacht(-.2, .3, Math.sin(t * .23 + i * 1.7)) : q.melk ? .75 * zacht(.1, .5, Math.sin(t * .9)) : 0, blik: q.melk ? .75 * zacht(.2, .7, Math.sin(t * .9 + 2.4)) : 0 } /* wie gemolken wordt, snuffelt en kijkt om */, g0); KL.naDier(g0, m); }); R.honden.forEach((q, i) => { const [B, m] = beest(q, 'hond', i, t, { eet: q.snuffel ? 1 : 0 }), k = R.samen?.stok; if (k && (k.bek ? k.bek === q : i === 0)) { T('hout'); if (k.bek) { const p = T3.set(.44, .5, 0).applyMatrix4(m.kop).applyMatrix4(m.root); blok(p.x, p.y, p.z, Math.PI - (Math.PI / 2 - q.hoek), .025, .025, .42, .75); } else blok(k.x, k.y, k.z, k.draai * .3, .025, .025, .42, .75, k.draai); } }); ezel(R.ezel, t); }
++      AF.stap(R, dt); Ku?.stap(R, dt, g0 => { const u = AF.van(g0); return [g0.x + u[0], g0.z + u[1]]; }); leunt = new Map(R.kinderen.filter(k => k.zit && k.avond && k.tegen).map(k => [k.tegen, k])); zeilen = R.plannen.filter(p => p.soort === 'afdak' && !p.vernield && p.delen.some((d, i) => d.mat === 'zeil' && p.gezet[i])); KL.begin(R, dt, t); los.begin(); los_ = 0; Fi.nabij?.zetOog(cam); Fi.begin(); Di.begin(); vuurIs(0, -50, 0, 0); const weg = leeg(R); weg || R.wie.forEach((q, i) => q.uit || mens(q, i)); bootBij(R, dt); terugBij(R, dt); if (!weg) { R.kinderen.forEach((k, i) => k.uit || mens(k, 12 + i, { zwaai: k.bij && Math.sin(t * .9 + i * 2) > .4 })); R.geiten.forEach((g0, i) => { const v = Ku ? Ku.van(g0) : g0, q = KL.dier(g0, v), [, m] = beest(q, 'geit', i, t, { eet: q.stil && q === v && !q.boven ? zacht(-.2, .3, Math.sin(t * .23 + i * 1.7)) : q.melk ? .75 * zacht(.1, .5, Math.sin(t * .9)) : 0, blik: q.melk ? .75 * zacht(.2, .7, Math.sin(t * .9 + 2.4)) : 0 } /* wie gemolken wordt, snuffelt en kijkt om */, g0); KL.naDier(g0, m); }); R.honden.forEach((q, i) => { const [B, m] = beest(q, 'hond', i, t, { eet: q.snuffel ? 1 : 0 }), k = R.samen?.stok; if (k && (k.bek ? k.bek === q : i === 0)) { T('hout'); if (k.bek) { const p = T3.set(.44, .5, 0).applyMatrix4(m.kop).applyMatrix4(m.root); blok(p.x, p.y, p.z, Math.PI - (Math.PI / 2 - q.hoek), .025, .025, .42, .75); } else blok(k.x, k.y, k.z, k.draai * .3, .025, .025, .42, .75, k.draai); } }); ezel(R.ezel, t); }
+       T('hout'); for (const p of stronken) blok(p.x, g(p.x, p.z) + .16, p.z, p.hoek, .3 * (p.m || 1), .4, .3 * (p.m || 1), .56); if (Vlieg && !R.actief.has('vlieger')) Vlieg.uit(); Dg.teken(R, t, storm); Vg?.stap(R, dt, { dag: B.dag, weer: B.weer }); vliegBij(t); los.eind(); KL.eind(); Fi.eind(); Di.eind();
+       if (teller++ % (K.afst > 100 ? 12 : licht ? 4 : 2) === 0) ren.shadowMap.needsUpdate = true; kleinVuur(R, t); ML.vuur(vu.uV.value, t); B.js = performance.now() - j0; KERN.stap(performance.now()); },
+   };
+diff --git a/kern/js/jaar1/klussen.js b/kern/js/jaar1/klussen.js
+index 6392455..9d5b9b2 100644
+--- a/kern/js/jaar1/klussen.js
++++ b/kern/js/jaar1/klussen.js
+@@ -149,8 +149,8 @@ export function maakKlussen({ KERN, groep, Fi, grond, cam, bordes = [], ruim = (
+       if (w.rol === 'water' && !w.zit && R.bron && (w.last || !w.kant)) { const O = bronrand(R, w, s), dicht = 1 - zacht(0, 7, Math.hypot(w.x - O.x, w.z - O.z)); if (dicht > 0 && O.ver) return { dx: Math.cos(O.a) * O.ver * dicht, dz: Math.sin(O.a) * O.ver * dicht, klus: { h: {}, doel: [], w: 0 }, los: true }; }
+       return mee ? { dx: 0, dz: 0, klus: { h: {}, doel: [], w: 0, na: mee }, los: true } : null; },
+     inDeWeg(x, z, r) { for (const D of dammen.keys()) { if (Math.hypot(x - D.x, z - D.z) < r * .8 + 2.6) return true; const [a, b, c, d] = [D.kant.x, D.kant.z, D.sta[0] - D.kant.x, D.sta[1] - D.kant.z], u = klem(((x - a) * c + (z - b) * d) / (c * c + d * d), -.4, 1); if (Math.hypot(x - a - c * u, z - b - d * u) < r + .75) return true; } return false; },
+-    /* een geit die gemolken wordt, komt in beeld bij de melker staan; daarna wandelt ze terug naar waar de regels haar hebben */
+-    dier(q) { const G_ = geitS; if (stal?.g === q && G_.g !== q) Object.assign(G_, { g: q, x: q.x, z: q.z, hoek: q.hoek || 0 }); if (G_.g !== q) return q; const naar = stal?.g === q, dwars = stal ? stal.a + Math.PI / 2 : 0, m = q.m || 1, X = naar ? stal.x + Math.cos(dwars) * .16 * m : q.x, Z = naar ? stal.z + Math.sin(dwars) * .16 * m : q.z, dx = X - G_.x, dz = Z - G_.z, af = Math.hypot(dx, dz), st = Math.min(af, dt * (naar ? 1.1 : 1.6)), wil = naar && af < .3 ? Math.PI / 2 - dwars : Math.atan2(dx, dz); if (af > .005) { G_.x += dx / af * st; G_.z += dz / af * st; } let dh = (naar || af > .3 ? wil : q.hoek || 0) - G_.hoek; dh = Math.atan2(Math.sin(dh), Math.cos(dh)); G_.hoek += Math.max(-2.5 * dt, Math.min(2.5 * dt, dh)); if (!naar && af < .05 && Math.abs(dh) < .2) { G_.g = null; return q; } return { ...q, x: G_.x, z: G_.z, hoek: G_.hoek, stil: af < .05, melk: naar && af < .05 }; },
++    /* een geit die gemolken wordt, komt in beeld bij de melker staan; daarna wandelt ze terug naar haar plaats in de kudde (v = waar ze in beeld loopt) */
++    dier(q, v = q) { const G_ = geitS; if (stal?.g === q && G_.g !== q) Object.assign(G_, { g: q, x: v.x, z: v.z, hoek: v.hoek || 0 }); if (G_.g !== q) return v; const naar = stal?.g === q, dwars = stal ? stal.a + Math.PI / 2 : 0, m = q.m || 1, X = naar ? stal.x + Math.cos(dwars) * .16 * m : v.x, Z = naar ? stal.z + Math.sin(dwars) * .16 * m : v.z, dx = X - G_.x, dz = Z - G_.z, af = Math.hypot(dx, dz), st = Math.min(af, dt * (naar ? 1.1 : 1.6)), wil = naar && af < .3 ? Math.PI / 2 - dwars : Math.atan2(dx, dz); if (af > .005) { G_.x += dx / af * st; G_.z += dz / af * st; } let dh = (naar || af > .3 ? wil : v.hoek || 0) - G_.hoek; dh = Math.atan2(Math.sin(dh), Math.cos(dh)); G_.hoek += Math.max(-2.5 * dt, Math.min(2.5 * dt, dh)); if (!naar && af < .05 && Math.abs(dh) < .2) { G_.g = null; return v; } return { ...v, x: G_.x, z: G_.z, hoek: G_.hoek, stil: af < .05, melk: naar && af < .05 }; },
+     naDier(q, m) { if (this.R.sz !== 5) return; m2.makeTranslation(BOUWPLAN.geit.achter.P[0] + .07, BOUWPLAN.geit.achter.K[1] + .01, 0); m1.multiplyMatrices(m.root, m2); G.zet('uier', m1); if (stal?.g === q) { const e = m1.elements; stal.s.uier = [e[12], e[13], e[14]]; } },
+     eind() { for (const q of netten) if (!q.bezet) q.net.weg(); G.eind(); if (dichtst && rim && Math.hypot(cam.position.x - dichtst[0], cam.position.z - dichtst[1]) < 90) rim.richt(...dichtst); } };
+ }
+diff --git a/kern/js/jaar1/kudde.js b/kern/js/jaar1/kudde.js
+new file mode 100644
+index 0000000..43fd494
+--- /dev/null
++++ b/kern/js/jaar1/kudde.js
+@@ -0,0 +1,51 @@
++/* Jaar 1: de geiten bewegen als kudde. De regels (ronde/js/jaar.js) zeggen enkel waar elke geit hoort te zijn; ze verschuiven dan alle vijf op hetzelfde ogenblik en even snel.
++   Hier volgt elke geit het spoor van haar eigen regelplaats, met haar eigen aard: de ene vertrekt meteen, de andere kauwt eerst verder en haalt dan op een drafje in.
++   Ze stapt altijd vooruit in haar kijkrichting en draait dus in een boog. Omdat ze een spoor volgt dat de regels al liepen, gaat ze nooit door een omheining.
++   In rust graast ze stap voor stap verder, en los van de weide klautert er soms een op een grote steen. De regels merken daar niets van. Uit met ?kudde=0. */
++import * as THREE from 'three';
++export const KUDDE_AAN = !/[?&]kudde=0/.test(globalThis.location?.search ?? '');
++const klem = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), bocht = d => Math.atan2(Math.sin(d), Math.cos(d));
++/* per dier: [traagheid bij vertrek (s), eigen tempo, hoe graag ze klautert, hoe ver ze van haar plaats blijft (m)]; de eerste is de leidster */
++const AARD = [[.1, 1.06, .2, .55], [.5, 1, .9, .7], [1.1, .95, .3, .9], [.8, 1.04, 1, .8], [1.9, .92, .1, 1.05], [.6, 1, .5, .8], [1.4, .97, .4, .9], [.3, 1.02, .6, .7]];
++const VER = 9, SPOOR = .35, SPRONG = 1.15; /* verder achter dan dit: meteen erbij; tussenafstand van het spoor; hoogste steen die ze opgaat */
++export function maakKudde({ KERN, grond, vrij = (x, z) => grond(x, z) > .5 }) {
++  const G = new Map(), stenen = []; let klok = 0, zocht = null, bezet = null, nogEens = 6;
++  /* grote stenen in de buurt, met hun echte bovenkant als hoogtekaartje van 16 x 16 punten */
++  const N = 16, val = new THREE.Vector3(0, -1, 0), van = new THREE.Vector3(), ray = new THREE.Raycaster();
++  function zoekStenen(x, z) { const sl = `${Math.round(x / 6)},${Math.round(z / 6)}`; if (sl === zocht) return; zocht = sl; stenen.length = 0; const kan = [];
++    const mesh = [KERN.kamp?.keien?.mesh, KERN.sc.children.find(c => c.isInstancedMesh && c.userData.groot !== undefined)].filter(m => m?.isInstancedMesh);
++    for (const m of mesh) { m.geometry.boundingSphere ?? m.geometry.computeBoundingSphere(); const a = m.instanceMatrix.array, br = m.geometry.boundingSphere.radius; for (let i = 0; i < m.count; i++) { const o = i * 16, px = a[o + 12], pz = a[o + 14], d = Math.hypot(px - x, pz - z); if (d > 15) continue; const r = Math.hypot(a[o], a[o + 1], a[o + 2]) * br; if (r > .5 && r < 2.6) kan.push({ m, o, x: px, z: pz, y: a[o + 13], r, d }); } }
++    kan.sort((p, q) => p.d - q.d); for (const k of kan) { if (stenen.length > 3) break; const los = new THREE.Mesh(k.m.geometry, k.m.material); los.matrixAutoUpdate = false; los.matrix.fromArray(k.m.instanceMatrix.array, k.o); los.matrixWorld.copy(los.matrix); const H = new Float32Array(N * N), R = k.r * 1.05; let top = -9, tx = 0, tz = 0, vlak = 0;
++      for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const X = k.x + (i / (N - 1) * 2 - 1) * R, Z = k.z + (j / (N - 1) * 2 - 1) * R; ray.set(van.set(X, k.y + 6, Z), val); const h = ray.intersectObject(los, false)[0], y = h ? h.point.y : -9; H[j * N + i] = y; const op = y - grond(X, Z); if (h && h.face.normal.clone().transformDirection(los.matrixWorld).y > .86) vlak++; }
++      /* waar ze met vier poten het best staat: het punt waar ook een pas verder nog steen ligt */ const om = (i, j) => { let m = 9; for (const [a, b] of [[0, 0], [2, 0], [-2, 0], [0, 2], [0, -2]]) m = Math.min(m, H[(j + b) * N + i + a]); return m; };
++      for (let j = 2; j < N - 2; j++) for (let i = 2; i < N - 2; i++) { const X = k.x + (i / (N - 1) * 2 - 1) * R, Z = k.z + (j / (N - 1) * 2 - 1) * R, op = om(i, j) - grond(X, Z); if (op > top) { top = op; tx = X; tz = Z; } }
++      if (top > .25 && top < SPRONG && vlak > 12 && vrij(k.x, k.z) && [.25, .5, .75, 1].every(f => Math.abs(grond(x + (k.x - x) * f, z + (k.z - z) * f) - grond(x + (k.x - x) * (f - .1), z + (k.z - z) * (f - .1))) < .11 * k.d * .7)) stenen.push({ x: k.x, z: k.z, R, H, tx, tz, top }); } }
++  const steenOp = (x, z) => { let y = -9; for (const s of stenen) { const u = ((x - s.x) / s.R + 1) / 2 * (N - 1), v = ((z - s.z) / s.R + 1) / 2 * (N - 1); if (u < 0 || v < 0 || u >= N - 1 || v >= N - 1) continue; const i = u | 0, j = v | 0, a = u - i, b = v - j, H = s.H, o = j * N + i; y = Math.max(y, (H[o] * (1 - a) + H[o + 1] * a) * (1 - b) + (H[o + N] * (1 - a) + H[o + N + 1] * a) * b); } return y; };
++  const staat = (g, i) => { let s = G.get(g); if (!s) G.set(g, s = { x: g.x, z: g.z, hoek: g.hoek || 0, v: 0, spoor: [], wacht: 0, m: g.m, stil: true, eet: 0, graas: i * 1.7, gx: 0, gz: 0, aard: AARD[i % AARD.length], i }); return s; };
++  return {
++    stenen, G, grond: (x, z) => Math.max(grond(x, z), stenen.length ? steenOp(x, z) : -9),
++    /* na de regels en na afstand.js; plaats(g) = [x, z] waar de geit volgens beide hoort */
++    stap(R, dt, plaats) { if (!R.geiten.length) return; dt = Math.min(dt, .1); klok += dt; let mx = 0, mz = 0; for (const g of R.geiten) { mx += g.x / R.geiten.length; mz += g.z / R.geiten.length; }
++      const weide = R.plannen?.some(p => p.soort === 'weide' && p.klaar != null), rust = R.geiten.every(g => g.stil && !g.bezoek) && R.fase !== 'storm';
++      if (rust && !weide && (nogEens -= dt) < 0) { nogEens = 9; zoekStenen(mx, mz); if (!bezet && stenen.length) { const s = stenen[Math.floor(Math.random() * stenen.length)], L = R.geiten.map((g, i) => [g, staat(g, i)]).filter(([g, q]) => q.aard[2] > Math.random() && Math.hypot(g.x - s.tx, g.z - s.tz) < 11 && !q.lig); if (L[0]) bezet = { s, q: L[0][1], t: 14 + Math.random() * 16 }; } }
++      if (bezet && (!rust || (bezet.t -= dt) < 0)) { bezet = null; nogEens = 12; }
++      R.geiten.forEach((g, i) => { const q = staat(g, i), [px, pz] = plaats(g), [traag, tempo] = q.aard, speling = g.bezoek ? .2 : R.fase === 'storm' ? .3 : q.aard[3];
++        if (Math.hypot(px - q.x, pz - q.z) > VER + (bezet?.q === q || q.keert ? 9 : 0)) { q.x = px; q.z = pz; q.hoek = g.hoek || 0; q.v = 0; q.spoor.length = 0; q.keert = false; }
++        const S = q.spoor, laatst = S.at(-1); if (!laatst || Math.hypot(laatst[0] - px, laatst[1] - pz) > SPOOR) { S.push([px, pz]); if (S.length > 60) S.shift(); }
++        const achter = Math.hypot(px - q.x, pz - q.z), klimt = bezet?.q === q ? bezet.s : null; let tx = q.x, tz = q.z, wil = 0;
++        if (klimt) { S.length = 0; tx = klimt.tx; tz = klimt.tz; wil = Math.hypot(tx - q.x, tz - q.z) > .12 ? .6 : 0; q.keert = true; }
++        else { /* op weg? dan het spoor aflopen, met wat al dichtbij ligt eraf */
++          if (g.stil && achter < speling) { q.wacht = traag; q.weg = false; q.keert = false; S.length = 0; } else if (!q.weg && (achter > speling || !g.stil) && (q.wacht -= dt * (g.bezoek ? 3 : 1 + achter * .5)) < 0) q.weg = true;
++          if (q.weg) { while (S.length > 1 && Math.hypot(S[0][0] - q.x, S[0][1] - q.z) < .5) S.shift(); [tx, tz] = S[0] ?? [px, pz]; if (g.stil && achter < speling * .6) q.weg = false; else wil = klem((g.stil ? .35 : .55) + achter * .42, .3, 2.4) * tempo; }
++          else if (g.stil && !q.lig && R.fase !== 'storm') { /* grazen: kop laag, om de paar tellen een stap verder, binnen haar eigen plek */ q.graas -= dt; if (q.graas < 0) { q.graas = 5 + ((q.i * 3.7 + klok) % 7); const a = q.hoek + Math.sin(klok * 1.7 + q.i * 2) * .9, k = achter > speling * .7 ? 0 : 1; q.gx = k ? q.x + Math.sin(a) * .42 : px; q.gz = k ? q.z + Math.cos(a) * .42 : pz; } if (Math.hypot(q.gx - q.x, q.gz - q.z) > .12 && Math.hypot(q.gx - px, q.gz - pz) < speling + .2 && q.graas > 2.5) { tx = q.gx; tz = q.gz; wil = .26; } } }
++        /* niet door een ander heen: wie achter een ander loopt, houdt in en wijkt uit */
++        let wijk = 0; for (const [, o] of G) if (o !== q) { const dx = o.x - q.x, dz = o.z - q.z, d = Math.hypot(dx, dz); if (d > 1.15 || d < .01) continue; const voor = (dx * Math.sin(q.hoek) + dz * Math.cos(q.hoek)) / d, zij = dx * Math.cos(q.hoek) - dz * Math.sin(q.hoek); if (voor > .3) { wil *= klem((d - .5) / .5, .15, 1); wijk -= Math.sign(zij || 1) * (1.15 - d) * .9; } if (d < .55) { q.x -= dx / d * (.55 - d) * Math.min(1, dt * 2); q.z -= dz / d * (.55 - d) * Math.min(1, dt * 2); } }
++        if (wil > 0) { const doel = Math.atan2(tx - q.x, tz - q.z) + (wil > .3 ? wijk + Math.sin(klok * .7 + q.i * 2.1) * .13 : 0), da = bocht(doel - q.hoek); q.hoek += klem(da, -dt * 2.4, dt * 2.4); wil *= klem(1.25 - Math.abs(da) * .75, .12, 1); }
++        q.v += klem(wil - q.v, -dt * 2.6, dt * 1.5); if (q.v > .01) { q.x += Math.sin(q.hoek) * q.v * dt; q.z += Math.cos(q.hoek) * q.v * dt; }
++        q.stil = wil < .3 && q.v < .3 && !klimt || !!klimt && wil === 0; q.boven = !!klimt && wil === 0; q.m = g.m; q.bezoek = g.bezoek; });
++      if (G.size > R.geiten.length) for (const k of [...G.keys()]) if (!R.geiten.includes(k)) G.delete(k); },
++    van: g => G.get(g) ?? g,
++    /* na het melken staat ze naast de melker: van daar gaat ze verder */
++    zet(g, x, z, hoek) { const q = G.get(g); if (q) { q.x = x; q.z = z; q.hoek = hoek; q.v = 0; q.spoor.length = 0; q.weg = false; } },
++  };
++}
+-- 
+2.43.0
+

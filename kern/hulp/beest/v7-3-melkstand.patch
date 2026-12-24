@@ -1,0 +1,56 @@
+From 329f6f2105d9287e0fc78d1f400b5d0768931714 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 13:18:56 +0000
+Subject: [PATCH] Geit: melkstand en een zichtbare uier met twee spenen
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01EMzyLwYssva4qyqThpizSP
+---
+ kern/js/jaar1/beeld.js       | 2 +-
+ kern/js/jaar1/model/gerei.js | 3 ++-
+ kern/js/kamp/viervoeter.js   | 2 +-
+ 3 files changed, 4 insertions(+), 3 deletions(-)
+
+diff --git a/kern/js/jaar1/beeld.js b/kern/js/jaar1/beeld.js
+index 61be3bb..14af614 100644
+--- a/kern/js/jaar1/beeld.js
++++ b/kern/js/jaar1/beeld.js
+@@ -90,7 +90,7 @@ export function maakBeeld(canvas) {
+   let los_ = 0; const vreemd = (w, t, o = {}) => mens(w, 14 + 3 + (los_++ % 4), o);
+   const geit = (x, y, z, h, t) => beest({ x, z, hoek: h, m: 1.05, stil: true }, 'geit', 7, t, { eet: .5 + .5 * Math.sin(t * .4) });
+   const GEEN = [0, 0];
+-  function beest(w, soort, i, t, p = {}, wie = w) { const B = van(wie, soort, i); if (soort === 'hond') { const rust = B.gang.u.v < .25; p.lig = B.lig(rust && w.lig ? 1 : null, stap_).reduce((a, b) => a ? b : 0); p.zit = B.zit(rust && w.zit ? 1 : null, stap_).reduce((a, b) => a ? b : 0); p.slaap = B.slaap(p.lig === 1 && !w.baas && Math.sin(t * .11 + i * 2) > .1 ? 1 : null, stap_).reduce((a, b) => a ? b : 0); p.blij = w.baas || w.spel ? 1 : p.lig ? .12 : .6; } if (soort === 'geit') { /* herkauwen: wie lang genoeg stilstaat, gaat om de beurt liggen */ const rust = B.gang.u.v < .15 && w.stil && !w.boven && !w.melk && !w.bezoek; B.rust = rust ? (B.rust ?? 0) + stap_ : 0; p.lig = B.lig(w.lig_ ?? (B.rust > 12 && Math.sin(t * .045 + i * 2.6) > .35) ? 1 : null, stap_).reduce((a, b) => a ? b : 0); const k = Ku?.G.get(wie); if (k) k.lig = p.lig > 0; p.eet = (w.eet ?? p.eet ?? 0) * (1 - (p.lig || 0)); } const a = Math.PI / 2 - (w.hoek || 0), of = Ku && soort === 'geit' && wie !== w ? GEEN : AF.van(wie), st = B.gang.stap({ x: w.x + of[0], z: w.z + of[1], a, ren: B.gang.u.v > 3, trek: p.trek, pak: p.pak }, stap_); return [B, Di.teken(B.d, st, { t: t + i * 1.3, ...p }), st]; }
++  function beest(w, soort, i, t, p = {}, wie = w) { const B = van(wie, soort, i); if (soort === 'hond') { const rust = B.gang.u.v < .25; p.lig = B.lig(rust && w.lig ? 1 : null, stap_).reduce((a, b) => a ? b : 0); p.zit = B.zit(rust && w.zit ? 1 : null, stap_).reduce((a, b) => a ? b : 0); p.slaap = B.slaap(p.lig === 1 && !w.baas && Math.sin(t * .11 + i * 2) > .1 ? 1 : null, stap_).reduce((a, b) => a ? b : 0); p.blij = w.baas || w.spel ? 1 : p.lig ? .12 : .6; } if (soort === 'geit') { /* herkauwen: wie lang genoeg stilstaat, gaat om de beurt liggen */ const rust = B.gang.u.v < .15 && w.stil && !w.boven && !w.melk && !w.bezoek; B.rust = rust ? (B.rust ?? 0) + stap_ : 0; p.lig = B.lig(w.lig_ ?? (B.rust > 12 && Math.sin(t * .045 + i * 2.6) > .35) ? 1 : null, stap_).reduce((a, b) => a ? b : 0); const k = Ku?.G.get(wie); if (k) k.lig = p.lig > 0; p.eet = (w.eet ?? p.eet ?? 0) * (1 - (p.lig || 0)); p.melk = B.melk = klem((B.melk || 0) + (w.melk ? stap_ : -stap_) * 1.2, 0, 1); } const a = Math.PI / 2 - (w.hoek || 0), of = Ku && soort === 'geit' && wie !== w ? GEEN : AF.van(wie), st = B.gang.stap({ x: w.x + of[0], z: w.z + of[1], a, ren: B.gang.u.v > 3, trek: p.trek, pak: p.pak }, stap_); return [B, Di.teken(B.d, st, { t: t + i * 1.3, ...p }), st]; }
+   function ezel(w, t) { const drinkt = w.stil && !w.last && w.kant !== false && !w.duur, trek = w.last && w.sleept ? 1 : 0, pak = w.last && !w.sleept ? 1 : 0, [B, m, st] = beest(w, 'ezel', 0, t, { eet: drinkt ? 1 : 0, trek, pak }), fl = tekenTuig(Fi, B.d, m, trek ? 'trek' : pak && ['balk', 'stam', 'brand', 'knot', 'twijg', 'hout'].includes(w.last.mat) ? 'hout' : 'pak', t), c = Math.cos(st.a), s = Math.sin(st.a), L_ = (l, b) => [st.x + c * l - s * b, st.z + s * l + c * b];
+     if (trek) { T('hout'); const kop = L_(-1.5, 0), p0 = new THREE.Vector3(kop[0], grond(...kop) + .3, kop[1]); for (const f of fl || []) touw(Fi, f, p0, .013); for (const [b, l, u] of [[-.17, 3.9, 0], [.17, 4.2, 0], [0, 3.7, .2]]) { const [x1, z1] = L_(-1.4, b), [x2, z2] = L_(-1.4 - l, b), y1 = grond(x1, z1), y2 = grond(x2, z2); blok((x1 + x2) / 2, (y1 + y2) / 2 + .15 + u, (z1 + z2) / 2, Math.PI / 2 - st.a, .24, .24, l, .5 + b * .2, -Math.atan2(y1 - y2, l)); } } }
+ 
+diff --git a/kern/js/jaar1/model/gerei.js b/kern/js/jaar1/model/gerei.js
+index 92b252a..e64cc05 100644
+--- a/kern/js/jaar1/model/gerei.js
++++ b/kern/js/jaar1/model/gerei.js
+@@ -74,7 +74,8 @@ export const VORM = {
+   tak(b, F) { takje(b, [-.42, 0, 0], [.42, .03, .04], .018, F); }, takarm(b, F) { for (let i = 0; i < (F >= 1 ? 6 : 3); i++) { const z = b.wr(.09), y = .02 * i; takje(b, [-.45 + b.wr(.3), y + b.wr(.05), z + b.wr(.06)], [.42 + b.wr(.2), y + b.wr(.03), z + b.wr(.1)], .011 + b.r() * .013, F); } },
+   takgrond(b, F) { for (let i = 0; i < 5; i++) { const a = b.r() * 3, l = .28 + b.r() * .2, x = b.wr(.9), z = b.wr(.7); takje(b, [x - Math.cos(a) * l, .015, z - Math.sin(a) * l], [x + Math.cos(a) * l, .02 + b.r() * .03, z + Math.sin(a) * l], .01 + b.r() * .008, F); } },
+   /* uier van een geit: twee helften met elk een speen; de oorsprong is waar hij aan de buik vastzit */
+-  uier(b, F) { const m = F >= 1 ? 14 : 7; b.kleur(1.75, 1.25, 1.1); b.draai([0, -.115, 0], [[.001, 0], [.035, .008], [.052, .035], [.055, .07], [.045, .11], [.03, .14]], { laag: 'glad', m, ruw: .01 }); for (const s of [-1, 1]) b.buis([[.006, -.095, s * .022], [.012, -.125, s * .032], [.014, -.155, s * .036]], u => .013 * (1 - .45 * u), { m: F >= 1 ? 7 : 4, laag: 'glad', k: .95 }); },
++  uier(b, F) { const m = F >= 1 ? 18 : F >= .5 ? 10 : 6; b.kleur(1.75, 2.0, 3.0); for (const s of [-1, 1]) { b.buis([[-.012, .015, s * .020], [-.006, -.018, s * .026], [0, -.050, s * .029], [.004, -.078, s * .030], [.007, -.098, s * .031], [.009, -.110, s * .032]], u => [.030, .043, .050, .046, .031, .014][Math.min(5, Math.round(u * 5))], { m, laag: 'pot', k: .97 }); }
++    b.kleur(1.55, 1.55, 2.3); for (const s of [-1, 1]) b.buis([[.009, -.100, s * .032], [.013, -.120, s * .036], [.017, -.142, s * .041], [.019, -.156, s * .043]], u => .0135 * (1 - .38 * u), { m: F >= 1 ? 9 : 5, laag: 'pot', k: .95 }); },
+   /* driepoot van drie rechte stammetjes met een hangende kookpot; de oorsprong is het midden van het vuur op de grond. De haak is een vork van hard hout aan een touw, hoog genoeg boven de vlam */
+   kookstel(b, F) { const top = [0, 1.72, 0]; for (let i = 0; i < 3; i++) { const a = i * TAU / 3 + .5, r = 1.02; b.kleur(.72, .66, .58); b.paal([Math.cos(a) * r, -.08, Math.sin(a) * r], [-Math.cos(a) * .12, top[1] + .2 + i * .04, -Math.sin(a) * .12], .034, .022, { m: F >= 1 ? 8 : 4, n: F >= 1 ? 6 : 2, krom: .03 }); } b.kleur(1.1, .95, .72); if (F >= .5) for (const y of [-.04, 0, .04]) b.winding([0, top[1] + y, 0], [.2 * y * 20, 1, .3], .058, { n: 2, d: .008, br: .03 }); b.kleur(.7, .62, .5); b.buis([[0, top[1], 0], [.004, 1.2, .003], [0, .98, 0]], .009, { m: 4, laag: 'touw' }); b.kleur(.5, .42, .35); for (const s of [-1, 1]) b.buis([[0, .98, 0], [s * .09, .92, 0], [s * .165, .83, 0]], .0075, { m: 4, laag: 'touw' }); pot(b, [0, .5, 0], 'kook', .34, { klei: 2, F: F >= 1, ry: 0 }); for (let i = 0; i < (F >= 1 ? 34 : F >= .5 ? 14 : 6); i++) { const a = i * 2.4, r = .055 * Math.sqrt(i) + b.wr(.02), h = .035 + b.r() * .05; if (i % 3 === 2) b.kleur(.24, .22, .21); else b.kleur(3.4, .8 + b.r() * .5, .16); b.steen([Math.cos(a) * r, h, Math.sin(a) * r], .06 + b.r() * .05, .04, .06 + b.r() * .04, { ry: b.r() * 6, hak: 1, fijn: 0 }); } /* gloeiende kolen en verkoold hout */ b.kleur(.5, .48, .46); b.draai([0, -.03, 0], [[.52, 0], [.4, .035], [.001, .05]], { laag: 'aarde', m: F >= 1 ? 18 : 8 }); b.kleur(.72, .5, .26); b.draai([0, .8, 0], [[.12, 0], [.05, .004], [.001, .002]], { laag: 'glad', m: F >= 1 ? 14 : 6 }); },
+   drup(b) { b.kleur(1.5, 1.75, 1.85); b.draai([0, -.014, 0], [[.001, 0], [.0045, .006], [.0035, .014], [.001, .03]], { laag: 'glad', m: 4 }); },
+diff --git a/kern/js/kamp/viervoeter.js b/kern/js/kamp/viervoeter.js
+index d75775c..686b82c 100644
+--- a/kern/js/kamp/viervoeter.js
++++ b/kern/js/kamp/viervoeter.js
+@@ -83,7 +83,7 @@ export function maakDieren({ max = { ezel: 2, geit: 8, hond: 2 }, fijn = 1, oud
+     /* op en neer: kruis en kop samen, schoft een kwart cyclus later; in galop kantelt de romp */
+     const amp = H * .017 * ga * (1 - .35 * last) * (1 - .4 * af), dA = amp * 1.5 * Math.cos(2 * (C - 2)) + ren * H * .07 * Math.sin(C + 2.4), dV = amp * Math.cos(2 * (C - 3.55)) + ren * H * .07 * Math.sin(C - .4), zij = H * .012 * ga * Math.sin(C - 2);
+     const laagV = H * (.012 + .055 * op + .03 * last + .12 * eet * (m.sik ? 1 : .17) + .01 * af), laagA = H * (.012 + .125 * af + .045 * last * (1 - rust) + .012 * op + .01 * rust), duw = Math.max(trek, Math.min(1, op * 2.2) * .9, pak * .4) * ga, rem = af * ga, leun = H * (.055 * trek * (.7 + .3 * ga) * (1 - rust) + .025 * op - .03 * af + .02 * ren + .034 * duw * Math.sin(2 * C - 1.2) - .022 * rem * Math.sin(2 * C + .6));   // trekken en klimmen: gewicht naar voren; dalen: naar achteren, door de achterhand
+-    const VO = s.voet.map(f => { const q = lok(f); q.F = faseVan(f); q.w = kracht(f); q.amp = f.u >= 0 ? ga + (1 - ga) * .55 * Math.sin(Math.PI * f.u) ** 2 : ga; return q; });
++    const VO = s.voet.map(f => { const q = lok(f); q.F = faseVan(f); q.w = kracht(f); q.amp = f.u >= 0 ? ga + (1 - ga) * .55 * Math.sin(Math.PI * f.u) ** 2 : ga; return q; }); if (p.melk) { /* melkstand: het achterbeen weg van de melker een halve pas naar voren, het andere iets naar achteren, zodat de uier vrij hangt */ VO[2][0] += .085 * p.melk; VO[3][0] -= .045 * p.melk; }
+     /* het lijf zakt zover als de poten die dragen het vragen, zonder sprong */
+     const reikV = hyp(V.S[0] - V.E[0], V.S[1] - V.E[1]) + len(V.E, V.C) + len(V.C, V.F), reikA = REIK[d.soort] ??= achterReik(A), hoog = (doel, i0, X, Y, reik, pvx, pvy, K, mee) => { let y = doel; for (let i = i0; i < i0 + 2; i++) { const q = VO[i], ps = lees(K, q.F) * q.amp, c = Math.cos(ps), sn = Math.sin(ps), fx = q[0] + pvx * c - pvy * sn, fy = q[1] + pvx * sn + pvy * c, dx = fx - X - leun - (q[0] - (i0 ? A.H[0] : V.H[0])) * mee, r = reik * .985; y = minz(y, fy + Math.sqrt(Math.max(.01, r * r - dx * dx)) - Y + (1 - q.w) * .35 * H, .012 * H); } return -minz(-y, .2 * H - doel, .02 * H); };   // zakt hoogstens een vijfde door
+     const lig = zacht(p.lig || 0), zi = zacht(p.zit || 0) * (1 - lig), rs = Math.max(lig, zi), sl = zacht(p.slaap || 0) * lig;   // liggen en zitten (rust van de hond): de poten gaan geleidelijk naar een vaste plek
+-- 
+2.43.0
+
