@@ -7,7 +7,7 @@ import { K as KERN } from '../../kern/js/kern.js';
 const $ = id => document.getElementById(id), el = (n, t, k) => { const e = document.createElement(n); if (t != null) e.textContent = t; if (k) e.className = k; return e; };
 const ALLES = LIJST.flatMap(g => g.L.map(x => ({ ...x, id: x.m.id, groep: g.groep }))), NAAM = { goed: 'Goed', bij: 'Bijsturen', nieuw: 'Opnieuw', voorstel: 'Voorstel nemen' }, ADVIES = { goed: 'goed', bij: 'bijsturen', nieuw: 'opnieuw' };
 const lees = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, schrijf = (k, w) => { try { localStorage.setItem(k, JSON.stringify(w)); } catch { /* geen opslag in deze browser */ } };
-const OORD = lees('modellen-oordeel', {}), stand = { i: 0, versie: 0, schuin: false, ...lees('modellen-stand', {}) }; if (stand.set !== 5) Object.assign(stand, { set: 5, id: 'leemput', schuin: false }); stand.i = Math.max(0, ALLES.findIndex(x => x.id === stand.id)); if (ALLES[stand.i].nieuw) stand.versie = 1; else if (stand.versie > (VOORSTEL[ALLES[stand.i].id]?.length ?? 0)) stand.versie = 0;
+const OORD = lees('modellen-oordeel', {}), stand = { i: 0, versie: 0, schuin: false, ...lees('modellen-stand', {}) }; if (stand.set !== 6) Object.assign(stand, { set: 6, id: 'vuur', schuin: false }); stand.i = Math.max(0, ALLES.findIndex(x => x.id === stand.id)); if (ALLES[stand.i].nieuw) stand.versie = 1; else if (stand.versie > (VOORSTEL[ALLES[stand.i].id]?.length ?? 0)) stand.versie = 0;
 const nu = () => ALLES[stand.i], sl = x => x.nieuw ? x.id + '-' + (x.ronde ?? 2) : x.id;   // een nieuwe versie krijgt een eigen oordeel; het oordeel over de vorige blijft bewaard
 
 /* waar een model staat: geschrapt, goedgekeurd, vernieuwd (nog te beoordelen), bijsturen of nog te maken */
@@ -46,7 +46,7 @@ function fiche() {
 const cm = v => v.toFixed(v < 1 ? 2 : 1).replace('.', ',');
 function maatTekst() { const x = nu(), m = x.nieuw && stand.versie ? null : maten(), mens = `De mens ernaast is ${cm(MENS)} m.`; $('maten').textContent = m ? (m[1] == null ? `${cm(m[0])} m lang, ${cm(m[2])} m hoog. ` : `${cm(m[0])} × ${cm(m[1])} m, ${cm(m[2])} m hoog. `) + mens : (x.nieuw && stand.versie ? x.maat ?? '' : '') + mens; }
 function toon(houd) {
-  stop(); const x = nu(); fiche(); NIEUW.aan = !(x.nieuw && !stand.versie); schrijf('modellen-stand', { set: 5, id: x.id, versie: stand.versie, schuin: stand.schuin }); const schuin = stand.schuin && !$('helling').hidden; $('helling').setAttribute('aria-pressed', stand.schuin);
+  stop(); const x = nu(); fiche(); NIEUW.aan = !(x.nieuw && !stand.versie); schrijf('modellen-stand', { set: 6, id: x.id, versie: stand.versie, schuin: stand.schuin }); const schuin = stand.schuin && !$('helling').hidden; $('helling').setAttribute('aria-pressed', stand.schuin);
   zet(x.m, { schuin, voorstel: x.nieuw ? 0 : stand.versie, houd }); stadium(T.N); $('bouw').hidden = T.N < 2; $('stap').max = Math.max(2, T.N); $('stap').value = T.N; stapT(); maatTekst();
 }
 const stapT = () => { $('bouwT').textContent = T.n >= T.N ? 'Bouwstadium: af' : `Bouwstadium: ${T.n} van ${T.N} stukken`; };

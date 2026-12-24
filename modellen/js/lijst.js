@@ -87,6 +87,38 @@ export const LIJST = [
       ['Grote stukken', 'De hals met twee oren, een halve buik en de voet van een andere pot.'],
       ['Iets bijzonders', 'Er ligt ook één scherf met geschilderde banden bij, en kleine scherven van een kookpot.'],
       ['Aarde', 'De aarde gaat rafelig over in de grond in plaats van erop te liggen. Die manier gebruik ik straks ook voor de geul, de velden en de waterkuil.']] },
+    { m: d('vuur', 'vuur'), naam: 'Kampvuur', nieuw: 1, kort: 'Opnieuw gemaakt naar foto\'s van echte kampvuren: half opgebrande stammen in een bed van as en kolen.', punten: [
+      ['Vuur', 'De stammen liggen met hun kop in het vuur en worden aangeschoven. Vooraan zijn ze zwart en gloeien ze, achteraan zit de schors er nog op.'],
+      ['As en stenen', 'Grijze as in het midden, kolen eronder, en een onregelmatige ring van stenen met roet aan de binnenkant.'],
+      ['Licht', 'Vlammen, rook en vonken zijn opnieuw getekend. De gloed in de kolen dooft als het vuur uit is.'],
+      ['Wintervuren', 'De kleine vuren in de winter zijn op dezelfde manier gemaakt.']], maat: 'Ring ongeveer 1,5 m breed. ' },
+    { m: b('kring', { el: .6, sz: 5 }), naam: 'Zitplaatsen rond het vuur', nieuw: 1, kort: 'Opnieuw gemaakt: geen nette kring van blokken meer, maar wat er lag en wat ze konden slepen.', punten: [
+      ['Vorm', 'Drie lange stammen, een korte, een stronk en vier veldkeien, elk op een andere afstand en hoek. Er blijven openingen om tussendoor te lopen.'],
+      ['Plaats', 'Een zitplaats schuift op als er een hut, boom of rots staat.'],
+      ['Nog niet', 'De mensen gaan er in het spel nog niet op zitten.']] },
+    { m: b('bank'), naam: 'Zitbank', nieuw: 1, kort: 'Opnieuw gemaakt: drie dunne, kromme stammetjes samengebonden, op twee stapeltjes breuksteen.', punten: [
+      ['Constructie', 'De touwen houden de drie stammetjes bij elkaar, zodat ze niet uit elkaar rollen. De stenen liggen plat gestapeld, de onderste zitten in de grond.'],
+      ['Maat', 'Het zitvlak ligt op ongeveer 45 cm.']] },
+    { m: w('meerpaal', { r: 1.4, h: 1.6 }), naam: 'Oude meerpaal', nieuw: 1, kort: 'Opnieuw gemaakt: donker, verweerd hout met een afgebroken kop.', punten: [
+      ['Verwering', 'Droogscheuren over de hele lengte, een versleten groef waar de touwen zaten, en aangroei onderaan.'],
+      ['Plaats', 'Hij staat nu vrij op het strand. Op de vorige plaats stond hij tegen een rots.'],
+      ['Tekst', 'In het spel staat nu "houten paal" in plaats van steen.']], maat: 'Ongeveer 1,4 m boven het zand. ' },
+    { m: w('raapsteen', { r: 1.9, h: .8 }), naam: 'Raapstenen', nieuw: 1, kort: 'Opnieuw gemaakt: stenen die voor een derde tot meer dan de helft in de grond zitten.', punten: [
+      ['Gesteente', 'Lange platte stukken en hoekige blokken door elkaar, zoals een gelaagde rots breekt. De platte stukken liggen allemaal ongeveer in dezelfde richting.'],
+      ['Aarde', 'De aarde en het gras lopen door tussen de stenen.']] },
+    { m: w('zeil', { r: 2.2, h: .8 }), naam: 'Aangespoeld zeil', nieuw: 1, kort: 'Opnieuw gemaakt: een groot stuk zeil, in plooien samengeschoven door de golven en deels gescheurd.', punten: [
+      ['Doek', 'Banen met naden, scheuren met rafels, en een rand die onder het zand verdwijnt.'],
+      ['Eromheen', 'Een gebroken stuk mast, touw en zeewier.'],
+      ['Plaats', 'Het ligt nu op open strand. Op de vorige plaats lag het onder een rots.']] },
+    { m: w('vogelschrik', { r: 1, h: 1.7 }), naam: 'Vogelschrik', nieuw: 1, kort: 'Opnieuw gemaakt: twee takken met een oud hemd, een hoofd van een gevulde zak en een versleten hoed.', punten: [
+      ['Constructie', 'De dwarstak is kruiselings vastgebonden, de paal staat vast tussen stenen.'],
+      ['Kleren', 'Het hemd hangt aan de armen en heeft plooien, een verstelstuk en rafels. Er steekt stro uit de mouwen.']] },
+    { m: { id: 'vlieger', ding: 'vlieger' }, naam: 'Vlieger', nieuw: 1, kort: 'Het voorstel opnieuw gemodelleerd. De beweging is dezelfde gebleven.', punten: [
+      ['Constructie', 'Twee geschilde twijgen, kruiselings gebonden. Een touw achteraan trekt de dwarslat krom, zodat de vlieger recht in de wind blijft.'],
+      ['Doek', 'Twee stukken van een oud hemd met een naad, een zoom rond een koord, trekplooien uit de hoeken en drie verstelstukken.'],
+      ['Staart', 'Ongeveer 4,6 m koord met geknoopte repen stof.'],
+      ['Tijd', 'In Europa zijn ruitvliegers met een staart bekend van prenten uit de 17de eeuw. Voor een vroegmiddeleeuwse sfeer is dat te vroeg, voor het spelplezier hou ik hem.']],
+      bron: ['vlieger1', 'vlieger2', 'vlieger3'], maat: '95 × 80 cm, staart ongeveer 4,6 m. ' },
   ] },
   { groep: 'Eerst bekijken', L: [
     { m: b('mijt'), naam: 'Rietdroger', advies: 'nieuw', kort: 'Zo droogt riet niet. Maak er twee beelden van: eerst rechtop drogen, daarna droog bewaren.', punten: [
@@ -96,13 +128,6 @@ export const LIJST = [
       ['Voorstel bewaren', 'Droge bossen op een vloer van staken op stenen, voeten naar buiten en iets lager, met een steile kap van los riet.'],
       ['Seizoen', 'Riet wordt normaal in de winter gesneden, als het blad af is en de halm droog staat. In het spel gebeurt het in de zomer. Voor een kamphut kan dat, maar dan is drogen echt nodig (mijn redenering, geen bron).']],
       bron: ['riet1', 'riet2', 'riet3', 'camargue'], open: 'Hoeveel dagen riet moet drogen, heb ik in geen bron gevonden.' },
-    { m: w('vlieger', { op: 5, r: 2.6, h: 2 }), naam: 'Vlieger', advies: 'nieuw', kort: 'Leesbaar maken als zelfgemaakte vlieger: twee twijgen, een lap van een oud hemd, een staart en een gespannen koord.', punten: [
-      ['Constructie', 'Nu een vierkante plaat zonder stokken. De staart en het koord zijn losse blokjes met lucht ertussen.'],
-      ['Voorstel', 'Ruggengraat van 95 cm en een gebogen dwarslat van 80 cm op ongeveer een derde van boven. Het doek bolt in de wind en heeft een zoom en een verstelstuk. Twee touwtjes vooraan komen samen in het koord, dat naar een klos in de hand loopt.'],
-      ['Staart', 'Ongeveer 4,6 m met geknoopte lapjes, vijf keer de lengte van de vlieger. Een platte vlieger heeft zo een staart nodig om recht te blijven.'],
-      ['Tijd', 'In Europa zijn ruitvliegers met een staart bekend van prenten uit de 17de eeuw. Voor een vroegmiddeleeuwse sfeer is dat dus te vroeg, maar voor het spelplezier zou ik hem houden.'],
-      ['Tekst', 'In het spel staat "van riet en een oud hemd". Met dit model wordt dat "van twijgen en een oud hemd".']],
-      bron: ['vlieger1', 'vlieger2', 'vlieger3'] },
   ] },
   { groep: 'Slapen en schuilen', L: [
     { m: v('haard', 'hut'), naam: 'Haard in de hut', advies: 'nieuw', kort: 'Een stapel losse stenen van 3,5 m die tegen het riet komt, is brandgevaarlijk en kan niet blijven staan.', punten: [['Constructie', 'Bovenaan ligt één steen per laag, 74 cm breed, zonder mortel. Binnen is geen opening te zien.'], ['Voorstel', 'In jaar 1 een open vuurplaats op een stenen vloertje in het midden, met rook die door het riet wegtrekt. Een echte schouw past bij de huizen van het dorp. Dit komt uit algemene kennis.']] },
@@ -130,17 +155,10 @@ export const LIJST = [
     { m: b('akker'), naam: 'Akker', advies: 'bij', kort: 'Zelfde opmerking als het zomerveld.', punten: [['Beeld', 'Eén bewerkt vlak in plaats van stroken met harde randen.']] },
   ] },
   { groep: 'Samenzijn', L: [
-    { m: d('vuur', 'vuur'), naam: 'Kampvuur', advies: 'goed', kort: 'Maat, stenen en gloed kloppen.', punten: [] },
-    { m: b('kring', { el: .6 }), naam: 'Zitplaatsen rond het vuur', advies: 'bij', kort: 'De kring is te ruim om met elkaar te praten.', punten: [['Maat', 'De zitplaatsen staan 12,6 m uit elkaar aan weerskanten van het vuur. Met een straal van 4,5 tot 5 m zit je dichter bij het vuur en blijft er plaats voor de stenen van de raad.']] },
     { m: d('kringen', 'kringen', { el: .8 }), naam: 'Kringen van de raad', advies: 'goed', kort: 'Kringen in het zand met stenen: duidelijk en eenvoudig.', punten: [] },
-    { m: b('bank'), naam: 'Zitbank', advies: 'bij', kort: 'Kleine ingreep: te hoog.', punten: [['Maat', 'Het zitvlak ligt op ongeveer 62 cm. Rond 45 cm zit goed.'], ['Materiaal', 'De steunen lijken op keien. Maak er stronken van met een uitsparing voor de stam.']] },
   ] },
   { groep: 'Vondsten', L: [
-    { m: w('meerpaal', { r: 1.4, h: 1.6 }), naam: 'Oude meerpaal', advies: 'bij', kort: 'De tekst zegt steen, het model is hout.', punten: [['Materiaal', 'Een ruwe stenen paal met een versleten groef van de touwen.']] },
     { m: w('molensteen', { r: 1, h: .4 }), naam: 'Molensteen', advies: 'nieuw', kort: 'Tien losse stenen in een ring in plaats van één ronde steen.', punten: [['Vorm', 'Eén platte schijf met een gat in het midden, half in de grond, eventueel met een barst.']] },
-    { m: w('zeil', { r: 1.6, h: .8 }), naam: 'Aangespoeld zeil', advies: 'bij', kort: 'Losse stroken in plaats van een doek.', punten: [['Vorm', 'Eén gekreukt stuk zeil, gedeeltelijk onder het zand, met een eind touw.']] },
-    { m: w('raapsteen', { r: 1.2, h: .8 }), naam: 'Raapstenen', advies: 'goed', kort: 'Leest als een oude hoop veldstenen.', punten: [] },
-    { m: w('vogelschrik', { r: 1, h: 1.7 }), naam: 'Vogelschrik', advies: 'goed', kort: 'Herkenbaar en grappig.', punten: [['Beeld', 'De mouwen mogen wat losser hangen.']] },
   ] },
 ];
 /* door Thomas geschrapt op 23 december 2026: deze modellen komen niet meer in het spel */
