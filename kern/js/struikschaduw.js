@@ -30,7 +30,7 @@ export function maakStruikschaduw({ ren, land, P, S, maat = 2048 }) {
   const zon = new THREE.Vector3(), zwart = new THREE.Color(0), was = new THREE.Color(); let vuil = true;
   return { aantal: n, uni, get keer() { return m.userData.keer || 0; },
     /* na het ruimen of tonen van planten */
-    lees() { for (let i = 0; i < n; i++) iB[i * 4 + 3] = L[i].weg ? 0 : 1; aB.needsUpdate = true; vuil = true; },
+    lees() { for (let i = 0; i < n; i++) { const p = L[i]; iB[i * 4 + 3] = p.weg ? 0 : 1; if (iA[i * 4] !== p.x || iA[i * 4 + 1] !== p.z) iA.set([p.x, p.z, S[p.s].r * p.sx, (KR[p.s][1] - KR[p.s][0]) * p.sy * .5], i * 4); /* een plant die met de grond meeschoof */ } aA.needsUpdate = aB.needsUpdate = true; vuil = true; },
     kaal(v) { mat.uniforms.uKaalNu.value = v ? 1 : 0; vuil = true; },
     teken() { if (!vuil && zon.distanceTo(U.uZon.value) < .008) return; vuil = false; zon.copy(U.uZon.value); m.userData.keer = (m.userData.keer || 0) + 1; const o = ren.getRenderTarget(), ac = ren.autoClear, a = ren.getClearAlpha(), su = ren.shadowMap.needsUpdate; ren.getClearColor(was); ren.shadowMap.needsUpdate = false; ren.autoClear = true; ren.setClearColor(zwart, 0); ren.setRenderTarget(rt); ren.render(sc, kam); ren.setRenderTarget(o); ren.setClearColor(was, a); ren.autoClear = ac; ren.shadowMap.needsUpdate = su; } }; }
 
