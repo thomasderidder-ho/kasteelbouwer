@@ -8,7 +8,7 @@ export const VERZAMEL = {
   vissen: { naam: 'Vissen', q: [.24, .26, .25, .23, .16, .2], vol: 6, last: 'vis', doet: 'vissen', bezig: 'vissen', zin: 'Vis is er het hele jaar. In de winter is er minder.', zegt: 'Sst. Ik heb bijna een vis.' },
   schelpen: { naam: 'Schelpen', q: [.36, 0, 0, 0, .3, 0], vol: 2, bezig: 'schelpen rapen', zin: 'Mosselen op de rotsen aan het strand.', zegt: 'Onder de natte stenen zitten de meeste mosselen.' },
   blad: { naam: 'Wilde groenten', q: [.34, 0, 0, 0, 0, 0], vol: 2, bezig: 'wilde groenten plukken', zin: 'Jonge blaadjes die je kan eten. Ze groeien dicht bij het kamp.', zegt: 'Ik pluk alleen de jonge blaadjes. Oude zijn bitter.' },
-  honing: { naam: 'Honing', q: [0, .5, 0, 0, 0, 0], vol: 1, bezig: 'honing halen', zin: 'Er is één bijennest, in een boom. Eén mens is genoeg.', zegt: 'Ik beweeg traag. Dan steken de bijen niet.' },
+  honing: { naam: 'Honing', q: [0, .5, 0, 0, 0, 0], vol: 1, bezig: 'honing halen', zin: 'Er is één bijennest, in een boom. Eén mens haalt de honing. De anderen zoeken ander eten.', zegt: 'Ik beweeg traag. Dan steken de bijen niet.' },
   vijgen: { naam: 'Vijgen', q: [0, 0, .42, 0, 0, 0], vol: 2, bezig: 'vijgen plukken', zin: 'Zoete vruchten. Gedroogd kan je ze lang bewaren.', zegt: 'De zachte vijgen zijn rijp.' },
   bramen: { naam: 'Bramen', q: [0, 0, .36, 0, 0, 0], vol: 2, bezig: 'bramen plukken', zin: 'Een grote struik vol bramen, met veel doornen.', zegt: 'Au, doornen! Maar de bramen zijn lekker.' },
   kastanjes: { naam: 'Kastanjes', q: [0, 0, 0, .44, 0, 0], vol: 4, kent: 'kastanjes', bezig: 'kastanjes rapen', zin: 'Ver lopen, maar er liggen er heel veel.', zegt: 'Met mijn voet rol ik de stekels eraf.' },
@@ -19,10 +19,12 @@ export const VERZAMEL = {
 };
 export const verzamelNu = (R, sz = R.sz) => Object.keys(VERZAMEL).filter(k => VERZAMEL[k].q[sz] && (!VERZAMEL[k].kent || R.bekend(VERZAMEL[k].kent)));
 
-// Telen: per veld kies je één gewas. op = planken van een vol veld (42 m²), werk = zaaitijd per stuk, arm = deel dat overblijft op zandgrond.
+// Telen: per veld kies je één gewas. op = planken van een vol veld (42 m², of vol), werk = zaaitijd per stuk, arm = deel dat overblijft op zandgrond.
+export const MIX = ['gierst', 'kikkererwt', 'kalebas']; // het zomerveld: drie stroken naast elkaar
 export const GEWASSEN = {
-  gierst: { naam: 'Gierst', het: 'de gierst', veld: 'moes', op: .6, werk: 4.2, arm: 1, zin: 'Een graan dat weinig water nodig heeft. Zaaien is veel werk.' },
-  kikkererwt: { naam: 'Kikkererwten', het: 'de kikkererwten', veld: 'moes', op: .42, werk: 2.2, arm: 1, zin: 'Snel gezaaid, maar je oogst minder.' },
+  mix: { naam: 'Gierst, kikkererwten en kalebassen', het: 'het zomerveld', veld: 'moes', vol: 108, op: 1, werk: 1.1, arm: .8, zin: 'Drie gewassen door elkaar. Lukt er één niet, dan zijn er nog twee.' },
+  gierst: { naam: 'Gierst', het: 'de gierst', veld: 'oud', op: .6, werk: 4.2, arm: 1, zin: 'Een graan dat weinig water nodig heeft. Zaaien is veel werk.' },
+  kikkererwt: { naam: 'Kikkererwten', het: 'de kikkererwten', veld: 'oud', op: .42, werk: 2.2, arm: 1, zin: 'Snel gezaaid, maar je oogst minder.' },
   gerst: { naam: 'Gerst', het: 'de gerst', veld: 'akker', op: 1, werk: 3.6, arm: .9, zin: 'Een graan dat overal groeit. Je oogst het in juni.' },
   tarwe: { naam: 'Tarwe', het: 'de tarwe', veld: 'akker', op: 1.4, werk: 3.6, arm: .5, zin: 'Geeft het meeste eten, maar enkel op goede grond. Je oogst het in juni.' },
   tuinboon: { naam: 'Tuinbonen', het: 'de tuinbonen', veld: 'akker', op: .8, werk: 3, arm: .8, zin: 'Je oogst ze al in april, vroeger dan graan.' },

@@ -83,3 +83,16 @@ Lokale server op deze map, dan `/` openen. Met `?nieuw` begin je zonder bewaard 
 |---|---|---|---|---|---|---|
 | Voor | 6 | 7-8 | 12 | 12-13 | 9-11 | 7-9 |
 | Na | 6 | 5-6 | 6-8 | 7-9 | 3-5 | 2-4 |
+| Ronde 2 | 6 | 6 | 5-8 | 6 | 3-5 | 1-4 |
+
+## Ronde 2 (24 december)
+
+- Eén slecht seizoen is in het volgende seizoen hersteld. Wie op eten te kort komt, ziet de bewoners 's avonds zelf meezoeken (`savonds`, kost goodwill). De omgevallen boom levert bij het begin van de Zaaitijd 13 balken, genoeg voor één hut.
+- Geschrapt na het oordeel over de modellen: haard, hogere muur, diepere kuil (werd een trap), dak op het droogrek, stenen tegen muizen, rek boven het vuur, mest, molensteen. Het droogrek zit in het voorraadrek. `GESCHRAPT` in `jaar.js` zet oude bewaarde spellen om.
+- Het zomerveld is minstens 75 m², met stroken gierst, kikkererwt en kalebas (`MIX` in `eten.js`, `d.wat` per deel).
+- Bewaren: hout dat onderweg is of net van de stapel kwam, gaat mee (`opweg`, `voorraad`). Voordien verdween het en raakte een beloofd bouwwerk soms niet af.
+
+## Naspelen op het echte scherm (`hulp/`)
+
+- `hulp/scherm.mjs` opent `jaar1.html` met een eigen klok en geeft enkel wat zichtbaar en raakbaar is. `hulp/bot.mjs <type> <zaad> [breed hoog] [plek]` speelt als `ongeduldig`, `lezer`, `snuffelaar`, `kind`, `dwars` of `goed`, en schrijft per beurt een verslag met alles wat er te lezen was. Met `HERLAAD=1` bewaart en heropent de dwarsligger af en toe.
+- `hulp/apen.mjs <plek> <van> <tot>` doet hetzelfde op de regels zelf, met willekeurige keuzes, en kijkt na elke heropening of er niets veranderd is.
