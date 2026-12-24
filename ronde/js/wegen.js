@@ -67,6 +67,12 @@ export function staplek(x, z, klim = KLIM.mens) {
   for (let dj = -7; dj <= 7; dj++) for (let di = -7; di <= 7; di++) { const a = i + di, k = j + dj; if (a < 1 || k < 1 || a >= NX - 1 || k >= NZ - 1) continue; const n = k * NX + a; if (steil[n] > klim || dicht[n]) continue; const d = Math.hypot(celX(n) - x, celZ(n) - z) + Math.abs(H[n] - H[c]) * .8; if (!b || d < b[0]) b = [d, celX(n), celZ(n)]; }
   return b ? [b[1], b[2]] : [x, z];
 }
+// de plek op het droge vanwaar het samen met de rest van de weg het kortst is
+function droog(v, x, z) {
+  const c = celVan(x, z), i = c % NX, j = (c / NX) | 0; let b = -1, bd = 1e9;
+  for (let dj = -8; dj <= 8; dj++) for (let di = -8; di <= 8; di++) { const a = i + di, k = j + dj; if (a < 1 || k < 1 || a >= NX - 1 || k >= NZ - 1) continue; const n = k * NX + a; if (dicht[n] || v[n] < 0) continue; let d = Math.hypot(celX(n) - x, celZ(n) - z) * 1.5; if (d >= bd) continue; for (let q = n, r = 0; v[q] >= 0 && r++ < 400 && d < bd; q = v[q]) d += STAP; if (d < bd) { bd = d; b = n; } }
+  return b;
+}
 // één stap naar het doel; geeft true bij aankomst
 export function loop(net, w, x, z, dt, modder, traag = 1) {
   const klim = w.klim || KLIM.mens; [x, z] = staplek(x, z, klim); [x, z] = ernaast(net.muren, w, x, z);
@@ -75,6 +81,7 @@ export function loop(net, w, x, z, dt, modder, traag = 1) {
   let tx = x, tz = z; const c = celVan(w.x, w.z);
   if (d > 4) {
     const v = veldNaar(net, x, z, klim); let n = v[c];
+    if (n < 0 && dicht[c]) { const t = droog(v, w.x, w.z); if (t >= 0) { tx = celX(t); tz = celZ(t); } } // met de voeten in het water: eerst terug naar het droge, niet recht door de baai
     if (n >= 0) { if (Math.hypot(celX(n) - w.x, celZ(n) - w.z) < 1.3 && v[n] >= 0) n = v[n]; if (v[n] >= 0) n = v[n]; for (let i = 0; i < 4 && net.vol[n] && v[n] >= 0; i++) n = v[n]; tx = celX(n) + (w.dx || 0); tz = celZ(n) + (w.dz || 0); }
   }
   const ex = tx - w.x, ez = tz - w.z, e = Math.hypot(ex, ez) || 1, m = celVan(w.x + ex / e * 2, w.z + ez / e * 2);
