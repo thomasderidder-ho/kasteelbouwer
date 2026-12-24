@@ -22,7 +22,7 @@ label[for=nota]{font-size:15px;color:var(--zacht)}textarea{display:block;width:1
 #kort{margin-top:4px}#gemeld,#open{color:var(--zacht);margin-top:8px}#gemeld:empty,#open:empty{display:none}
 dt{font-weight:600;margin-top:12px}#bronnen{margin-top:18px;font-size:15px}#bronnen a{display:block;color:var(--stel);padding:5px 0;overflow-wrap:anywhere}#bronnen b{font-weight:600}
 #alles h2{margin:18px 0 4px}#alles h2:first-child{margin-top:0}#alles p{color:var(--zacht);margin-bottom:12px}
-#alles button{display:grid;grid-template-columns:1fr auto;gap:0 10px;align-items:center;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--lijn);border-radius:0;padding:8px 4px}#alles button:hover{background:var(--veld)}#alles button[aria-current=true]{background:var(--veld);font-weight:600}
+#alles .rij{display:grid;grid-template-columns:1fr auto;gap:0 10px;align-items:center;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--lijn);border-radius:0;padding:8px 4px}#alles .rij:hover{background:var(--veld)}#alles .rij[aria-current=true]{background:var(--veld);font-weight:600}
 #alles small{font-size:15px}#alles small.leeg{color:var(--zacht);font-weight:400}
 #boven,#onder{position:fixed;left:calc(12px + env(safe-area-inset-left,0px));right:calc(var(--breed) + 12px + var(--r));display:flex;gap:8px;justify-content:center;pointer-events:none}#boven>*,#onder>*{pointer-events:auto}
 #boven{top:calc(12px + env(safe-area-inset-top,0px))}#onder{bottom:calc(14px + var(--b));align-items:stretch}
@@ -35,3 +35,5 @@ dt{font-weight:600;margin-top:12px}#bronnen{margin-top:18px;font-size:15px}#bron
 .dank{margin-top:24px;font-size:14px}
 #staat{font-weight:600;margin-top:4px}.weg:not(#laden){color:var(--zacht);font-weight:400!important}.vers{color:var(--stel);--k:var(--stel)}#alles small.weg{text-decoration:line-through}
 #afstand{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;align-items:center;margin-top:20px;padding-top:14px;border-top:1px solid var(--lijn);font-size:15px}#ver{font:inherit;font-size:16px;color:inherit;background:var(--veld);border:1px solid var(--lijn);border-radius:4px;min-height:44px;padding:6px 8px}#verT{grid-column:1/-1;color:var(--zacht)}
+
+.filter{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:16px}.filter button{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:6px 10px;text-align:left}.filter b{font-weight:600;font-variant-numeric:tabular-nums}#alles .filter+h2{margin-top:0}nav button:disabled{opacity:.4;cursor:default}nav span{line-height:1.2;font-size:15px}#lijst{white-space:nowrap}
