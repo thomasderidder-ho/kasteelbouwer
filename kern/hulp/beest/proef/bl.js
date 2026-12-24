@@ -1,0 +1,2 @@
+const {R,B,land,KERN}=L;const uit=[];for(const [k,s,X,Z] of [['den',5,52,100],['eik',2,-36,-39],['kurk',3,0,0]]){L.kamp(k,0);L.leeg();R.sz=s;R.t=.4;for(let i=0;i<4;i++)L.licht(.1);const x=X||R.kamp.x+14,z=Z||R.kamp.z+8,y=land.hoogte(x,z);const n=Math.atan2(R.kamp.z-z,R.kamp.x-x);
+uit.push(L.zie({p:[x+Math.cos(n)*7,y+3,z+Math.sin(n)*7],k:[x,y+.2,z],fov:34},.001));uit.push(L.zie({p:[x+Math.cos(n)*3,y+1.5,z+Math.sin(n)*3],k:[x,y+.1,z],fov:34},.001))}return uit;
