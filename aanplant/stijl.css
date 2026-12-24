@@ -1,0 +1,14 @@
+:root{--inkt:#f3efe4;--zacht:#cfc8b6;--glas:rgba(28,26,20,.74);--lijn:rgba(243,239,228,.22);--accent:#e0b25a}
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#2b2a24;color:var(--inkt);font:500 17px/1.4 'Barlow Semi Condensed',system-ui,sans-serif}
+#doek{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+#laden{position:fixed;inset:0;display:grid;place-items:center;background:#2b2a24;transition:opacity .6s;padding:24px;text-align:center;z-index:2}#laden.weg{opacity:0;pointer-events:none}
+#plaats{position:fixed;left:max(12px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top));display:flex;gap:6px;flex-wrap:wrap}
+#balk{position:fixed;left:50%;transform:translateX(-50%);bottom:max(12px,env(safe-area-inset-bottom));width:min(820px,calc(100% - 24px));background:var(--glas);border-radius:10px;padding:12px 14px}#balk[hidden]{display:none}
+#zin{margin:0 0 4px;text-wrap:pretty}#jaar{font-weight:600;color:var(--accent);margin-right:8px}
+.rij{display:flex;gap:6px 8px;align-items:center;flex-wrap:wrap}select option{color:#24221b;background:#f3efe4}
+button,select{font:inherit;color:var(--inkt);background:none;border:1px solid var(--lijn);border-radius:6px;min-height:44px;padding:0 12px;cursor:pointer;white-space:nowrap;flex:0 0 auto}#plaats button{background:var(--glas)}
+button:hover{border-color:var(--zacht)}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button[aria-pressed=true],#plaats button[aria-pressed=true]{background:var(--inkt);color:#24221b;border-color:var(--inkt)}
+#schuif{flex:1;min-width:120px;height:44px;accent-color:var(--accent)}
+@media (max-width:600px){body{font-size:16px}#balk{padding:10px}button,select{padding:0 10px}#schuif{flex-basis:calc(100% - 130px)}#seizoen,#speel{flex:1}}
+@media (max-height:500px){#zin{display:none}#balk{padding:4px 12px}}

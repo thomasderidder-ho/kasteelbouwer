@@ -1,0 +1,30 @@
+/* Bomen met een echte takstructuur in de begroeiing (planten.js). De takken uit boomvorm.js zijn de ruimtelijke vorm; het blad staat op kaartjes die aan de uiteinden van de twijgen vastzitten.
+   Kleur per seizoen en het verre beeld lopen door zoals bij alle planten: daarvoor staat er per uiteinde één kleurpunt (een driehoek zonder oppervlakte) in de vorm. Vergelijken met vroeger: ?kroon=oud */
+import * as THREE from 'three';
+import { takstructuur, buizen } from './boomvorm.js';
+import { h2 } from './land.js';
+import { zetVoet } from './stamvoet.js';
+import { NAMEN } from './bladeren.js';
+const TAK = { kurkeik: 'eiktak', steeneik: 'eiktak', kastanje: 'kasttak', den: 'denbol', laricio: 'denbol' };
+export const KROON = globalThis.__kruid && new URLSearchParams(globalThis.location?.search ?? '').get('kroon') !== 'oud';
+/* soort, hoogte, straal, zaad, blad, stam (kleur volgens hoogte), halve kaartmaat in meter; schaal: de vorm wordt groter gebouwd en dan verkleind, zodat de takken bij de echte boomhoogte passen */
+const schors = (a, b, y0) => y => y < y0 ? a : b, KROONSOORT = {
+  kurkeik1: ['kurkeik', 5.8, 3.4, 47, [62, 74, 40], schors([84, 64, 50], [80, 70, 57], 1.1), .24], kurkeik2: ['kurkeik', 5.2, 3, 64, [66, 78, 44], schors([112, 58, 36], [92, 80, 66], 1.5), .24],
+  steeneik1: ['steeneik', 3.05, 1.9, 5, [58, 72, 44], () => [74, 68, 60], .24, 2], steeneik2: ['steeneik', 3.4, 2, 11, [56, 70, 44], () => [74, 68, 60], .24, 2],
+  kastanje1: ['kastanje', 8.2, 4, 12, [74, 96, 36], () => [74, 64, 54], .34], kastanje2: ['kastanje', 6.6, 3.2, 31, [76, 98, 36], () => [76, 66, 56], .34],
+  laricio1: ['laricio', 14.5, 3.4, 5, [36, 47, 31], schors([92, 74, 62], [126, 90, 68], 4), .24], laricio2: ['laricio', 11.5, 3, 22, [38, 49, 32], schors([92, 74, 62], [126, 90, 68], 4), .24], zeeden1: ['den', 9.4, 2.9, 61, [43, 54, 32], schors([90, 62, 48], [104, 72, 54], 3), .21] };
+export const isKroon = naam => KROON && naam in KROONSOORT;
+
+export function maakKroon(naam, klaar) { const [soort, H, R, zaad, blad, stam, kaart, maat = 1] = KROONSOORT[naam], G = takstructuur(soort, H * maat, R * maat, zaad), b = buizen(G, { stapel: 2, grof: .0075 }), n = b.p.length / 3, e = G.einden.length, p = new Float32Array((n + e * 3) * 3), k = new Uint8Array(p.length), t = new Uint8Array(n + e * 3), no = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) { const y = b.p[i * 3 + 1] / maat, c = stam(y), dun = b.u[i * 3 + 2], v = (.86 + .28 * h2(Math.floor(b.u[i * 3] * 3), Math.floor(b.u[i * 3 + 1] * 9))) * (dun < .03 ? .82 : 1); for (let a = 0; a < 3; a++) { p[i * 3 + a] = b.p[i * 3 + a] / maat; no[i * 3 + a] = b.n[i * 3 + a]; k[i * 3 + a] = Math.min(255, c[a] * v); } }
+  G.einden.forEach((q, i) => { const v = .84 + .3 * h2(q.tros, zaad) * .5 + .16 * h2(i, 71); for (let j = 0; j < 3; j++) { const o = n + i * 3 + j; for (let a = 0; a < 3; a++) { p[o * 3 + a] = (q.p[a] + q.d[a] * kaart * 1.2) / maat; k[o * 3 + a] = Math.min(255, blad[a] * v); } t[o] = 255; } });
+  { const st = G.takken[0], i = st.p.findIndex(q => q[1] > H * maat * .1); zetVoet(naam, { w: st.r[Math.max(1, i)] / maat * (soort === 'steeneik' ? 1.35 : 1.02), breed: soort === 'steeneik' ? 1.7 : soort === 'kurkeik' ? 1.85 : 1.7, hoog: 2.4 }); }
+  const s = klaar(naam, p, k, t); s.geo.attributes.normal.array.set(no, 0); s.geraamte = p.slice(0, n * 3); s.kaalK = k.slice(0, n * 3); s.kaalN = no; s.kroon = { G, kaart: kaart / maat, maat, n }; return s; }
+
+/* kaartjes aan de uiteinden: de steel van de getekende twijg zit op het einde van de tak, de kaart volgt de tak en ligt met haar vlak naar buiten. Het licht volgt de ronding van de bladmassa waar de twijg bij hoort */
+/* 10 bij de plaats in het vel = dit is één volledige twijg, dus van dichtbij niet in kleinere herhalingen opdelen */
+export function kroonKaarten(s, B1, vak, KOL, RIJ, fijn) { const { G, kaart, maat, n } = s.kroon, V = (a) => new THREE.Vector3(...a), [vx, vy] = vak(NAMEN.indexOf(TAK[G.soort])), bv = vak(B1.bloem).map((v, a) => v - [vx, vy][a]), P = [], NO = [], UV = [], S0 = [], BL = [], bron = [], tint = [], naald = /den|laricio/.test(G.soort), per = (fijn > 1.2 ? 3 : 2) + (naald ? 1 : G.soort === 'kastanje' ? 0 : 1) | 0, op = V([0, 1, 0]), R = (q, j) => h2(s.nr * 7 + q * 3 + 1, j);
+  G.einden.forEach((q, i) => { const t = G.trossen[q.tros], d = V(q.d).normalize(), uit = V(q.p).sub(V(t.c)).divide(V([t.a, t.b, t.a])); uit.addScaledVector(V([q.p[0], 0, q.p[2]]).normalize(), .35).addScaledVector(op, .3).normalize(); if (B1.stand === 'hang') d.addScaledVector(op, -.45).normalize();
+    for (let c = 0; c < per; c++) { const g = kaart * (.78 + .44 * R(i, c)) * (per > 2 ? .92 : 1.1), a = V([R(i, c + 5) - .5, R(i, c + 9) - .5, R(i, c + 13) - .5]), Y = d.clone().addScaledVector(a, .5 + c * .9).normalize(), D = uit.clone().addScaledVector(V([R(i, c + 17) - .5, R(i, c + 21) - .5, R(i, c + 25) - .5]), 1.5); D.addScaledVector(Y, -D.dot(Y)); if (D.lengthSq() < .01) D.set(Y.z, 0, -Y.x); D.normalize(); const X = Y.clone().cross(D).multiplyScalar(R(i, c + 29) < .5 ? g : -g), h = V(q.p).divideScalar(maat).addScaledVector(Y, g * .82), nn = uit.clone().addScaledVector(D, .3 * Math.sign(D.dot(uit) || 1)).normalize(); Y.multiplyScalar(g);
+      for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]) { P.push(X.x * x + Y.x * y, X.y * x + Y.y * y, X.z * x + Y.z * y); S0.push(h.x, h.y, h.z); NO.push(nn.x, nn.y, nn.z); UV.push(10 + vx + (x * .5 + .5) / KOL, vy + (y * .5 + .5) / RIJ); BL.push(...bv); } bron.push(n + i * 3); tint.push(.84 + .32 * R(i, c + 33)); } });
+  const g = new THREE.BufferGeometry(), zet = (k, v, m) => g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(v), m)); zet('position', P, 3); zet('hart', S0, 3); zet('normal', NO, 3); zet('uv', UV, 2); zet('bl', BL, 2); return { geo: g, bron, tint, n: P.length / 3 }; }
