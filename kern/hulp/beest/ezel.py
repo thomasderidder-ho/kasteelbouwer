@@ -81,8 +81,8 @@ def deel(P):   # hoef, oog
 def vol(P,w):   # hoe harig: kale neus en snuit, elders vol
     u=(P[...,:2]-O)@U/KS; return 1-.75*w['kop']*glad(.40,.46,u)
 def oorkleur(u,d,F1,F2):
-    grijs,donker,licht=A(.30,.268,.238),A(.05,.042,.037),A(.60,.545,.48); mx=lambda a,b,t:a+(b-a)*t[...,None]
-    b=mx(np.broadcast_to(grijs,(len(u),3)),donker,glad(.86,.99,u+.04*F1)*.8); i=mx(np.broadcast_to(licht,(len(u),3)),donker*1.6,glad(.82,1.0,u+.05*F1)*.8); i=i*(.72+.28*glad(.0,.4,u))[...,None]; return np.where((d==6)[...,None],i,b)
+    grijs,donker,licht=A(.42,.38,.34),A(.12,.105,.09),A(.60,.545,.48); mx=lambda a,b,t:a+(b-a)*t[...,None]
+    b=mx(np.broadcast_to(grijs,(len(u),3)),donker,glad(.88,.99,u+.04*F1)*.65); i=mx(np.broadcast_to(licht,(len(u),3)),donker*1.6,glad(.86,1.0,u+.05*F1)*.6); i=i*(.72+.28*glad(.0,.4,u))[...,None]; return np.where((d==6)[...,None],i,b)
 def plukken(P,n,w,dk,rng):
     x,y,z=P[:,0],P[:,1],np.abs(P[:,2]); poot=sum(w[b] for b in w if b[:4] in('voor','acht')and b[-1] in '234'); N=len(P); u=(P[:,:2]-O)@U/KS; v=(P[:,:2]-O)@V/KS; kop=w['kop']>.5
     lang=np.full(N,.020); lang+=.014*glad(.66,.56,y)*(1-poot); lang+=.010*poot*glad(.10,.16,y); lang=np.where(kop,.011+.014*glad(-.14,-.19,v)*glad(.34,.25,u),lang); kans=np.full(N,.13); kans=np.where(poot>.5,.17,kans); kans=np.where(kop,.16,kans); kans+=.18*glad(.60,.54,y)*(1-poot)+.25*kop*glad(-.13,-.18,v)
