@@ -379,7 +379,7 @@ function naarPlannen() {
 }
 const margeBij = () => { const h = id => $(id).hidden ? 0 : $(id).offsetHeight; beeld.marge(Math.round(Math.min(innerHeight * .62, !$('schets').hidden ? h('schets') + 60 : h('raad') || h('rond') || (werken?.hoog || 0) + h('plan') + h('eten') + h('hout') + h('beter') + (h('brief') && !(innerHeight <= 480 && $('brief').classList.contains('smal')) ? h('brief') + 10 : 0)))); document.body.style.setProperty('--plan', h('plan') + 'px'); }; addEventListener('resize', () => requestAnimationFrame(margeBij));
 $('begin').onclick = () => { if (weideEerst()) return kies('weide'); geluid.start(); kies(null); beginRitme(R); Q.begin(R); geluid.toon([330, 440]); toonUitvoeren(); bewaar(true); };
-function toonUitvoeren() { klaarzetten('uitvoeren'); kop(); margeBij(); beeld.vuil.plannen = 1; wervenT = 0; tempoBij(); tijd.stap(...stapNaam()); }
+function toonUitvoeren() { klaarzetten('uitvoeren'); /* bij het plannen hangt de camera hoog boven het kamp; nu het werk begint, zakt ze tot je de mensen ziet */ if (!volgt && !beeld.K.volg && beeld.K.dafst > 36) kijkNaar(R.vuur.x, R.vuur.z, 27); kop(); margeBij(); beeld.vuil.plannen = 1; wervenT = 0; tempoBij(); tijd.stap(...stapNaam()); }
 let wervenT = 0;
 function wervenBij() {
   const l = R.plannen.filter(p => p.klaar == null && !p.later && !p.vernield).slice(0, 5), u = $('werven'); while (u.children.length > l.length) u.lastChild.remove();
