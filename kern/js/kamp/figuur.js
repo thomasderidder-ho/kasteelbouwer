@@ -327,7 +327,7 @@ export function maakFiguren({ max = 700, mens = 14, fijn = 1, mat, extra = {}, d
     e.set(rx, ry, rz, 'YXZ'); q.setFromEuler(e); b.compose(v.set(x, y, z), q, s3.set(sx, sy, sz)); return uit.multiplyMatrices(ouder, b);
   };
   const ruimten = { i: new THREE.Matrix4(), r: new THREE.Matrix4(), h: new THREE.Matrix4(), b: new THREE.Matrix4(), g: new THREE.Matrix4() }, arm1 = new THREE.Matrix4(), arm2 = new THREE.Matrix4();
-  const LASTK = Object.fromEntries(Object.entries(LAST).map(([k, c]) => [k, C(c)])), HOUT = C('#7a5e44'), WIT = C('#ffffff'), ZAK = C('#bfa77a'), MAND = C('#b49a6a'), LAT = C('#a08460'), GEREED = C('#ffffff').lerp(C('#7a5e44'), .68);
+  const LASTK = Object.fromEntries(Object.entries(LAST).map(([k, c]) => [k, C(c)])), HOUT = C('#7a5e44'), WIT = C('#ffffff'), ZAK = C('#94805a'), MAND = C('#b49a6a'), LAT = C('#a08460'), GEREED = C('#ffffff').lerp(C('#7a5e44'), .68);
   function begin() { n = 0; lijf.begin(); lijfN?.begin(); nabij?.begin(); vlek.begin(); }
   const tmpI = new THREE.Matrix4();
   /* een hand op een vast punt van het gereedschap: schouder en pols liggen vast, de elleboog zakt naar buiten en naar achter */
@@ -445,7 +445,7 @@ export function maakFiguren({ max = 700, mens = 14, fijn = 1, mat, extra = {}, d
     if (werkTool && M[werkTool]) {
       const naar = werkTool === 'stok' ? 0 : werkTool === 'troffel' || werkTool === 'hamer' || werkTool === 'sikkel' ? Math.PI / 2 : h.toolRot ?? 1.2;
       zet(werkTool, lid(tmp, th, 0, 0, 0, naar), werkTool === 'stok' ? HOUT : GEREED);
-    } else if (p.werk === 'zaaien') zet('zaadzak', hand[f.stijl.rechts ? 0 : 1], ZAK);
+    } else if (p.werk === 'zaaien') zet('zaadzak', lid(tmp, romp, .1, .04, (f.stijl.rechts ? -1 : 1) * .15, 0), ZAK); /* de zak hangt aan de heup, de hand zwaait eruit */
     if ((stok && !(dr && dr.wijze !== 'hoofd' && dr.wijze !== 'rug')) || (p.werk === 'hoeden' && f.mee.includes('stok'))) zet('stok', lid(tmp, hand[1], 0, .05, 0, -h.schR - h.elR + h.buig + .08), HOUT);
     if (p.bezig && RP.bm > .02) rustDing({ ...RP, root, hand, zet, lid, tmp, HOUT, MAND, GEREED });
     if (p.tak) zet(p.tak, lid(tmp, hand[1], 0, .0, -.02, -h.schR - h.elR + h.buig + (p.takhoek ?? 1.57), 0, 0, 1, p.taklang ?? 1, 1), HOUT);   // een stuk in de hand
