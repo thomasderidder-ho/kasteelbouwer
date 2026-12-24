@@ -522,11 +522,13 @@ export function vind(R, id) {
 function vastVoorStorm(R) { for (const p of R.plannen) if (['vast', 'net'].includes(p.soort) && p.klaar == null && !p.vernield && !p.later && (p.ploeg > 0 || p.gezet.some(Boolean))) { for (const w of R.wie) if (w.taak?.p === p) laatVallen(R, w); p.gezet.fill(true); if (p.begonnen == null) p.begonnen = R.nu; R.nieuws.push({ soort: 'deel', p, d: p.delen[0] }); maakKlaar(R, p); } }
 
 // ---- elke tik ----
+/* Het eerste seizoen begint pas te lopen als het meeste volk in het kamp is, ook als dat ver van de boot ligt. Zo maakt een verre kampplaats het eerste seizoen niet korter */
+export const opWeg = R => R.fase === 'uitvoeren' && !R.nu && R.t === 0 && R.wie.filter(w => w.rol !== 'verken' && Math.hypot(w.x - R.kamp.x, w.z - R.kamp.z) > 45).length > 5;
 export function stap(R, dt) {
   R.klok += dt; R.tik = (R.tik || 0) - dt; if (R.boom) ruimteBij(R);
   if (R.wacht && R.fase === 'uitvoeren') { for (const w of [...R.wie, ...R.kinderen]) w.stil = true; dieren(R, dt); return; } // er staat een vraag open (ritme.js): de tijd staat stil, de dieren niet
   if (R.fase === 'uitvoeren') {
-    R.t += dt / SEIZOEN; const q = dt / SEIZOEN; for (const [i, w] of verzamelt(R).entries()) bij(R, w, q * perMens(R, w) * vroeg(R, i)); if (heeft(R, 'weide')) bij(R, 'kaas', q * (.06 + (R.sz === 4 ? .35 * (R.hooi || 0) : 0) + (R.sz > 2 && heeft(R, 'stal') ? .14 : 0))); if (R.savonds) bij(R, R.wijze, q * R.savonds); bij(R, '', -q * eet(R)); if (R.eten <= 0) R.welzijn.leeg += q; if (R.sz === 2) R.waterDroog += q * R.bron.d;
+    const q = opWeg(R) ? 0 : dt / SEIZOEN; R.t += q; for (const [i, w] of verzamelt(R).entries()) bij(R, w, q * perMens(R, w) * vroeg(R, i)); if (heeft(R, 'weide')) bij(R, 'kaas', q * (.06 + (R.sz === 4 ? .35 * (R.hooi || 0) : 0) + (R.sz > 2 && heeft(R, 'stal') ? .14 : 0))); if (R.savonds) bij(R, R.wijze, q * R.savonds); bij(R, '', -q * eet(R)); if (R.eten <= 0) R.welzijn.leeg += q; if (R.sz === 2) R.waterDroog += q * R.bron.d;
     afwerken(R, dt); if (R.sz === 2 && !R.stormGeweest && R.t >= STORMUUR - .035) vastVoorStorm(R);
     if (R.tik < 0 && waterBron(R).id !== R.bron.id) verdeel(R); if (R.sz === 2 && !R.stormGeweest && R.t >= STORMUUR) beginStorm(R); else if (R.t >= 1) avond(R);
   }
