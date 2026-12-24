@@ -93,7 +93,7 @@ export function maakWerken({ R: haal, beeld, doe, voet }) {
     scherm: ([x, z, h]) => { const s = beeld.scherm(x, Math.max(0, hoogte(x, z)) + h, z); return { x: s.x, y: s.y, voor: s.voor, ver: s.d }; },
     vlieg: (p, r) => { if (p) beeld.kijk(haal(), p[0], p[1], klem(r, 16, 60), 0, .5); }, ruimte: px => { hoog = px; doe.ruimte(); } });
   tocht = maakTocht({ R: haal, beeld, ververs: () => A.ververs(), open: () => doe.plaats('verkenners'), sluit: () => { doe.bouw.stop(); wb.stap_('verkenners'); } });
-  document.body.classList.add('bord'); voet.classList.add('wb-begin'); wb.voet.append(voet);
+  document.body.classList.add('bord'); /* voorstel, wacht op Thomas: donkere bordjes en lichte tekstballonnen */ document.body.classList.toggle('stemmen', new URLSearchParams(location.search).has('stemmen')); voet.classList.add('wb-begin'); wb.voet.append(voet);
   const tekens = maakTekens({ beeld, naar: (x, z, r) => beeld.naar(x, z, r) }), gloed = maakGloed({ beeld, doek: document.getElementById('doek') }); let klok = 0;
   let was = '', stand = ''; const A = { raad: true, gloed, tekens, tocht,
     /* vanuit een belangrijke melding: breng de speler bij het werk waarover het gaat */
