@@ -79,3 +79,5 @@
 .gl-laag{position:fixed;inset:0;pointer-events:none;z-index:1}.gl-laag i{position:absolute;left:-50px;top:-50px;width:100px;height:100px;border-radius:50%;background:radial-gradient(circle,#fff6d8f2 0,#ffe7a6b8 16%,#ffd98055 38%,#ffd98000 68%);will-change:transform,opacity}.gl-laag i[hidden]{display:none}
 /* lange uitleg op een bordje breekt af in plaats van over heel het scherm te lopen */
 .wb-bord small{max-width:230px;white-space:normal;width:max-content}
+/* liggende telefoon: enkel de naam op het bordje, de uitleg staat op de kaart; rood blijft rood */
+@media(max-height:480px){.wb-bord small{display:none}}
