@@ -12,7 +12,7 @@ def taille(h): d=np.abs(np.arctan2(np.sin(hs-h),np.cos(hs-h)))<.2; return np.per
 H0=np.linspace(-np.pi,np.pi,73)[:-1]; W0=gf(np.array([taille(h) for h in H0]),2.5,mode='wrap'); print('taille',W0.min().round(3),W0.max().round(3))
 def maak(nu,nv):
     h=np.linspace(-np.pi,np.pi,nu+1)[:-1]; q=np.linspace(0,1,nv+1)**.92; U,Q=np.meshgrid(h,q); w=np.interp(U,np.r_[H0,np.pi],np.r_[W0,W0[0]])
-    c,sn=np.cos(U),np.sin(U); e=2.15; zoom=(np.abs(c/np.where(c>0,.245,.285))**e+np.abs(sn/.300)**e)**(-1/e); k=.42*g(0,.30,Q)+.58*Q; R=w*.965*(1-k)+zoom*k
+    c,sn=np.cos(U),np.sin(U); e=2.15; zoom=(np.abs(c/np.where(c>0,.222,.255))**e+np.abs(sn/.272)**e)**(-1/e); k=.42*g(0,.30,Q)+.58*Q; R=w*.965*(1-k)+zoom*k
     def pl(n,zaad,spr):   # plooien met onregelmatige breedte; ronde rug, smal dal
         r=np.random.default_rng(zaad); kn=np.sort(-np.pi+(np.arange(n)+r.uniform(-spr,spr,n))*2*np.pi/n); A=r.uniform(.6,1.25,n); uu=U+.05*np.sin(Q*2.6+U*2)*Q; uu=(uu-kn[0])%(2*np.pi)+kn[0]; i=np.clip(np.searchsorted(kn,uu.ravel(),side='right').reshape(uu.shape)-1,0,n-1); kk=np.r_[kn,kn[0]+2*np.pi]; t=(uu-kk[i])/(kk[i+1]-kk[i]); return (np.sin(np.pi*np.clip(t,0,1))**.72-.6)*A[i]*(kk[i+1]-kk[i])*n/(2*np.pi),i,r
     p1,i1,r1=pl(13,5,.30); p2,_,_=pl(31,8,.30); p3,_,_=pl(52,3,.32)
