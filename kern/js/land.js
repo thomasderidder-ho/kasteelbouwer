@@ -26,6 +26,9 @@ export const KLOOF = zacht([[-84, -146, 82, .8, 1.2], [-62, -130, 50, 1.2, 2.4],
 export const DORP = { x: 34, z: 4, as: zacht([[64, 47], [58, 36], [48, 27], [37, 18], [30, 6], [26, -8], [18, -20], [8, -30]]), plein: [31, 8] };
 export const PAD = zacht([[-118, 128], [-92, 112], [-66, 98], [-44, 78], [-20, 62], [4, 53], [14, 40], [30, 30], [37, 19]]);   // van de heuvel naar de brug en het dorp
 export const BRUG = { x: 9, z: 46.6 };
+/* voorden: waar de rivier breed en ondiep over een grindbank loopt en de oevers zacht aflopen. Hier steekt iedereen over. De eerste ligt op de weg van het strand naar de vallei, de tweede waar de rivier de lagune in loopt en haar grind laat vallen */
+export const VOORDEN = [{ x: 25, z: 48.2, r: 3.4 }, { x: 60.5, z: 58.3, r: 3.6 }];
+export const bijVoorde = (x, z, m = 0) => VOORDEN.some(v => Math.hypot(v.x - x, v.z - z) < v.r + m);
 /* percelen: elk punt is een akker; het dichtste punt wint. soort: 0 weide, 1 koren, 2 hooi, 3 geploegd, 4 boomgaard, 5 wijngaard */
 export const PERCELEN = [[-70, 70, 2, .5], [-46, 52, 1, .42], [-24, 74, 1, .7], [-62, 36, 0, .2], [-2, 82, 2, .1], [22, 74, 3, .15], [-96, 60, 0, .9], [-34, 98, 3, .6], [48, 80, 0, .2], [-88, 28, 4, .5], [20, 100, 1, -.1], [-8, 108, 0, .3], [70, 100, 5, -.2], [46, 112, 2, -.3], [-20, 40, 0, .5]];
 export const perceel = (x, z) => { const X = x + (ruis(x * .06, z * .06) - .5) * 9, Z = z + (ruis(x * .06 + 9, z * .06) - .5) * 9; let a = 1e9, b = 1e9, k = 0; PERCELEN.forEach((p, i) => { const d = Math.hypot(X - p[0], Z - p[1]); if (d < a) { b = a; a = d; k = i; } else if (d < b) b = d; }); return { k, soort: PERCELEN[k][2], hoek: PERCELEN[k][3], rand: (b - a) / 2 }; };
