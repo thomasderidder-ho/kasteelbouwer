@@ -36,12 +36,15 @@ const VRAAG = {
   },
   eten: R => R.eten < 1 && R.t < .85 && R.eters < 6 && R.handen.vrij > 2 && { wie: 0, naam: 'Een visser', tekst: 'Ons eten is bijna op. Moet er iemand extra eten zoeken?', keuzes: [['Ja, stuur iemand mee', () => extra(R, () => { R.eters++; })], ['Nee, bouw verder', () => {}]] },
   hout: R => R.hout <= 0 && !R.haal.brand && R.t < .8 && R.handen.vrij > 2 && { wie: 5, naam: 'Een bouwer', tekst: 'We hebben geen brandhout meer. Moet er iemand hout halen in het bos?', keuzes: [['Ja, haal hout', () => extra(R, () => { R.haal.brand++; })], ['Nee, raap takken bij het kamp', () => {}]] },
+  /* Eén keuze in de rustige helft van de Oogsttijd en de Wintertijd: samen iets vieren, of iets klaarmaken voor later. Beide zijn goed */
+  zomer: R => R.sz === 1 && R.t > .5 && R.t < .8 && { wie: 3, naam: 'Een herder', tekst: 'Dit is de langste dag van het jaar. Wat doen we vanavond?', keuzes: [['Een groot vuur maken en zingen', () => { R.feest = R.nu; }], ['Sterke touwen draaien voor de storm', () => { R.klaargezet = 'vast'; }]] },
+  winter: R => R.sz === 4 && R.t > .5 && R.t < .8 && { wie: 9, naam: 'Een zoeker', tekst: 'Het is vroeg donker. Wat doen we op de lange avonden?', keuzes: [['Verhalen vertellen bij het vuur', () => { R.feest = R.nu; }], ['Hout bewerken voor een hut', () => { R.klaargezet = 'hut'; }]] },
   balk(R) {
     const p = R.t > .3 && R.t < .8 && !Q.ligt(R, 'balk') && !R.haal.balk && R.plannen.find(p => p.klaar == null && !p.later && !p.vernield && p.belofte === R.nu && Q.vraagtBalk(p) > 0);
     return p && { wie: 4, naam: 'Een bouwer', tekst: `Er zijn geen balken meer. Wat doen we met ${{ hut: 'de hut' }[p.soort] || SOORTEN[p.soort].naam.toLowerCase()}?`, keuzes: [['Haal balken', () => extra(R, () => { R.haal.balk++; })], ['Later afmaken', () => { p.later = true; }]] };
   },
 };
-const RIJ = ['storm', 'eten', 'balk', 'hout', 'tocht']; // het dringendste eerst
+const RIJ = ['storm', 'eten', 'balk', 'hout', 'zomer', 'winter', 'tocht']; // het dringendste eerst
 export function vraagt(R) { // de vraag die nu openstaat, of een nieuwe die nu mag komen
   if (R.fase !== 'uitvoeren') return null; const M = ritme(R); if (R.wacht) { const v = VRAAG[R.wacht]?.(R); if (v) return { id: R.wacht, ...v }; R.wacht = null; }
   if (R.zoek || M.n >= MOMENTEN || R.sz === 2 && R.stormGeweest && R.eten > .5) return null; // na de storm eerst rust: herstellen komt in het volgende plan
