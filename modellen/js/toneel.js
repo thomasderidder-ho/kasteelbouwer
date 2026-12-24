@@ -29,7 +29,7 @@ KERN.mist = .25;                                               // weinig nevel: 
 let wijk = () => {}; { const P = KERN.planten, v = P.verberg.bind(P); let laatst = () => false; wijk = () => { P.verberg(laatst); KERN.vuil = true; }; P.verberg = f => { laatst = f; return v(p => f(p) || (() => { const q = T.q; if (!q) return false; const d = Math.hypot(p.x - q.x, p.z - q.z), h = P.S[p.s].h * p.sy; return d < (h > 4 ? q.r + 1.2 : q.r + 4.5); })()); }; }
 
 /* ---- een plek zoeken: zo vlak mogelijk, of juist zo schuin als het spel nog toelaat ---- */
-const VORM = { weide: { b: 9, d: 8 }, akker: { b: 6, d: 4.2 }, moes: { b: 7, d: 4.5 } }, bewaard = new Map();
+const VORM = { weide: { b: 9, d: 8 }, akker: { b: 7.6, d: 5.7 }, moes: { b: 10.5, d: 8 } }, bewaard = new Map();
 function zoekPlek(soort, schuin) {
   const sl = soort + schuin; if (bewaard.has(sl)) return bewaard.get(sl);
   const S = SOORTEN[soort], oud = [R.plannen, R.extra]; R.plannen = []; R.extra = []; let best = null;
@@ -50,7 +50,7 @@ function vorigRek(p) { const v = p.vorm, h0 = hoogte(v.x, v.z), D = []; const ze
 
 /* ---- een model neerzetten ---- */
 const bak = p => { p.gezet.fill(true); p.klaar = p.begonnen = 0; };
-function zetPlan(soort, vorm, op) { const p = Q.maakPlan(R, soort, op ? { op: op.id } : vorm, { akker: 'gerst', moes: 'gierst' }[soort]); R.volgnr++; R.plannen.push(p); return p; }
+function zetPlan(soort, vorm, op) { const p = Q.maakPlan(R, soort, op ? { op: op.id } : vorm, { akker: 'gerst', moes: 'mix' }[soort]); R.volgnr++; R.plannen.push(p); return p; }
 const DING = {                                                 // voorwerpen die geen bouwplan zijn: [vullen, straal, hoogte]
   vuur: () => ({ x: R.vuur.x, z: R.vuur.z, r: 1.1, h: .9 }),
   kisten: () => { R.eten = 3; R.mand = { schip: 3 }; return { x: R.kamp.x - .2, z: R.kamp.z - .4, r: 2.3, h: 1.3 }; },
@@ -67,12 +67,13 @@ export const T = { model: null, n: 0, N: 0, plan: null, maten: null, delen: [] }
 const doos = L => { let a = [1e9, 1e9, 1e9], b = [-1e9, -1e9, -1e9]; for (const d of L) { const c = Math.abs(Math.cos(d.ry)), s = Math.abs(Math.sin(d.ry)), kx = Math.abs(Math.cos(d.rx)), sx = Math.abs(Math.sin(d.rx)), ey = d.sy * kx + d.sz * sx, ez = d.sz * kx + d.sy * sx, ex = d.sx, w = (ex * c + ez * s) / 2, v = (ex * s + ez * c) / 2; a = [Math.min(a[0], d.x - w), Math.min(a[1], d.y - ey / 2), Math.min(a[2], d.z - v)]; b = [Math.max(b[0], d.x + w), Math.max(b[1], d.y + ey / 2), Math.max(b[2], d.z + v)]; } return [a, b]; };
 export function zet(m, { schuin = false, sz = 1, voorstel = 0, houd = false } = {}) {
   const vorigeN = houd ? T.n / (T.N || 1) : 1, start = m.start ?? {};
-  Object.assign(R, { plannen: [], extra: [], eten: 0, hout: 0, mand: {}, fase: 'uitvoeren', t: 0, sz: m.sz ?? sz, stenen: null, plekken: null }); R.nu = R.sz; delete R.vind.leem; R.actief.clear(); R.kinderen = []; VLIEG.uit();
+  Object.assign(R, { plannen: [], extra: [], eten: 0, hout: 0, mand: {}, fase: 'uitvoeren', t: m.t ?? 0, sz: m.sz ?? sz, stenen: null, plekken: null }); R.nu = R.sz; delete R.vind.leem; R.actief.clear(); R.kinderen = []; VLIEG.uit();
   if (m.sz == null && m.id === 'kisten') R.nu = 0;
   let p = null, q = null;
   if (m.soort) {
     if (m.id === 'klieven') { const { vorm } = zoekPlek('hut', false); R.stapel = { x: vorm.x, z: vorm.z }; R.val = vorm.hoek; R.hout = 3; }
-    if (m.op) { const h = zoekPlek(m.op, schuin); const host = zetPlan(m.op, h.vorm); bak(host); p = zetPlan(m.soort, null, host); }
+    if (m.soort === 'oogst') { const h = zetPlan('moes', zoekPlek('moes', schuin).vorm); bak(h); p = Q.maakPlan(R, 'oogst', { ...h.vorm }, h.gewas); R.volgnr++; R.plannen.unshift(p); }
+    else if (m.op) { const h = zoekPlek(m.op, schuin); const host = zetPlan(m.op, h.vorm); bak(host); p = zetPlan(m.soort, null, host); }
     else p = zetPlan(m.soort, SOORTEN[m.soort].gebaar === 'direct' ? null : zoekPlek(m.soort, schuin).vorm);
     if (m.soort === 'rek' && !NIEUW.aan) vorigRek(p);
     if (voorstel) { const v = VOORSTEL[m.id][voorstel - 1].maak(p); p.delen = v; p.gezet = new Array(v.length).fill(false); }

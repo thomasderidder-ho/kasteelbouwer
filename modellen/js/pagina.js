@@ -46,8 +46,8 @@ function fiche() {
 const cm = v => v.toFixed(v < 1 ? 2 : 1).replace('.', ',');
 function maatTekst() { const x = nu(), m = x.nieuw && stand.versie ? null : maten(), mens = `De mens ernaast is ${cm(MENS)} m.`; $('maten').textContent = m ? (m[1] == null ? `${cm(m[0])} m lang, ${cm(m[2])} m hoog. ` : `${cm(m[0])} × ${cm(m[1])} m, ${cm(m[2])} m hoog. `) + mens : (x.nieuw && stand.versie ? x.maat ?? '' : '') + mens; }
 function toon(houd) {
-  stop(); const x = nu(); fiche(); NIEUW.aan = !(x.nieuw && !stand.versie); schrijf('modellen-stand', { set: 5, id: x.id, versie: stand.versie, schuin: stand.schuin }); const schuin = stand.schuin && !$('helling').hidden; $('helling').setAttribute('aria-pressed', stand.schuin);
-  zet(x.m, { schuin, voorstel: x.nieuw ? 0 : stand.versie, houd }); stadium(T.N); $('bouw').hidden = T.N < 2; $('stap').max = Math.max(2, T.N); $('stap').value = T.N; stapT(); maatTekst();
+  stop(); const x = nu(); fiche(); NIEUW.aan = !(x.nieuw && !stand.versie); schrijf('modellen-stand', { set: 6, id: x.id, versie: stand.versie, schuin: stand.schuin }); const schuin = stand.schuin && !$('helling').hidden; $('helling').setAttribute('aria-pressed', stand.schuin);
+  zet(x.m, { schuin, voorstel: x.nieuw ? 0 : stand.versie, houd }); const st = Math.round(T.N * (x.m.deel ?? 1)); stadium(st); $('bouw').hidden = T.N < 2; $('stap').max = Math.max(2, T.N); $('stap').value = st; stapT(); maatTekst();
 }
 const stapT = () => { $('bouwT').textContent = T.n >= T.N ? 'Bouwstadium: af' : `Bouwstadium: ${T.n} van ${T.N} stukken`; };
 function naar(i) { stand.i = (i + ALLES.length) % ALLES.length; stand.versie = nu().nieuw ? 1 : 0; dicht(); if (document.activeElement === $('nota')) $('nota').blur(); toon(false); }
