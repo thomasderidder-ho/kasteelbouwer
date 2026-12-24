@@ -104,13 +104,15 @@ export const LIJST = [
     { m: w('meerpaal', { r: 1.4, h: 1.6 }), naam: 'Oude meerpaal', nieuw: 1, kort: 'Opnieuw gemaakt: donker, verweerd hout met een afgebroken kop.', punten: [
       ['Verwering', 'Droogscheuren over de hele lengte, een versleten groef waar de touwen zaten, en aangroei onderaan.'],
       ['Plaats', 'Hij staat nu vrij op het strand. Op de vorige plaats stond hij tegen een rots.'],
-      ['Tekst', 'In het spel staat nu "houten paal" in plaats van steen.']], maat: 'Ongeveer 1,4 m boven het zand. ' },
+      ['Tekst', 'In het spel staat nu "houten paal" in plaats van steen.'],
+      ['Nog zwak', 'De breuk bovenaan mag vezeliger, en je ziet niet meteen waar de paal voor diende.']], maat: 'Ongeveer 1,4 m boven het zand. ' },
     { m: w('raapsteen', { r: 1.9, h: .8 }), naam: 'Raapstenen', nieuw: 1, kort: 'Opnieuw gemaakt: stenen die voor een derde tot meer dan de helft in de grond zitten.', punten: [
       ['Gesteente', 'Lange platte stukken en hoekige blokken door elkaar, zoals een gelaagde rots breekt. De platte stukken liggen allemaal ongeveer in dezelfde richting.'],
       ['Aarde', 'De aarde en het gras lopen door tussen de stenen.']] },
-    { m: w('zeil', { r: 2.2, h: .8 }), naam: 'Aangespoeld zeil', nieuw: 1, kort: 'Opnieuw gemaakt: een groot stuk zeil, in plooien samengeschoven door de golven en deels gescheurd.', punten: [
-      ['Doek', 'Banen met naden, scheuren met rafels, en een rand die onder het zand verdwijnt.'],
-      ['Eromheen', 'Een gebroken stuk mast, touw en zeewier.'],
+    { m: w('zeil', { r: 2.2, h: .8 }), naam: 'Aangespoeld zeil', nieuw: 1, kort: 'Opnieuw gemaakt: een zeil van 4 m, in de lengte dichtgevouwen en aan één kant gescheurd.', punten: [
+      ['Doek', 'Vijf lagen die over elkaar liggen en naar het gescheurde einde openvallen. Trekplooien vanaf de balk, naden en rafels.'],
+      ['Eromheen', 'Het hangt nog vast aan een gebroken balk, met een eind touw en zeewier ernaast.'],
+      ['Nog zwak', 'Er is geen zand op het doek gewaaid.'],
       ['Plaats', 'Het ligt nu op open strand. Op de vorige plaats lag het onder een rots.']] },
     { m: w('vogelschrik', { r: 1, h: 1.7 }), naam: 'Vogelschrik', nieuw: 1, kort: 'Opnieuw gemaakt: twee takken met een oud hemd, een hoofd van een gevulde zak en een versleten hoed.', punten: [
       ['Constructie', 'De dwarstak is kruiselings vastgebonden, de paal staat vast tussen stenen.'],
@@ -159,7 +161,7 @@ export const LIJST = [
       ['Constructie', 'Elke trede steunt op de vorige. Rond de put liggen platte stenen, zodat je er droog staat.']] },
     { m: { ...b('geul', { el: .5 }), yaw: 1.75 }, naam: 'Geul', nieuw: 1, kort: 'Helemaal opnieuw: een echte gracht, uit het land gesneden.', punten: [
       ['Constructie', 'Ongeveer 45 cm diep. Planken achter ingeslagen paaltjes houden de aarde tegen.'],
-      ['Aarde', 'De uitgegraven aarde ligt als een dijkje aan de lage kant. Zo loopt overtollig water niet alsnog naar de hut.'],
+      ['Aarde', 'De uitgegraven aarde ligt als een dijkje aan de lage kant. Zo loopt overtollig water niet alsnog naar de hut. Waar het pad oversteekt, is het dijkje open.'],
       ['Bron', 'Ik vond geen bruikbare foto. Dit komt uit jouw beschrijving en algemene kennis.']], maat: 'Ongeveer 70 cm breed. ' },
   ] },
   { groep: 'Slapen en schuilen', L: [
