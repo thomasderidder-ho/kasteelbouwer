@@ -7,7 +7,7 @@ const HANGT = new Map(), { plus, min, een } = V, op = i => z => !!z[i], doekIs =
 /* delen in kamp.js: 4 palen, 4 stukken doek.
    palen = [[x, z] x4] in eigen assen; boom = per hoek null of { x, y, z, r } (de stam op bindhoogte); onder(x, z) = hoogte van wat er al staat, boven de grond; vrij(x, z, r) = ligt daar niets anders */
 export function maakSchaduw({ grond, zaad, fijn = 1, palen, boom = [], onder = () => 0, vrij = () => true }) {
-  const b = new Bouw(grond, zaad), r = b.r, F = fijn >= 1, wr = q => b.wr(q), G = (x, z, y = 0) => [x, grond(x, z) + y, z];
+  const b = new Bouw(grond, zaad, fijn), r = b.r, F = fijn >= 1, wr = q => b.wr(q), G = (x, z, y = 0) => [x, grond(x, z) + y, z];
   const H0 = [2.95, 2.42, 2.78, 2.3], draai = zaad % 4, H = [0, 1, 2, 3].map(i => H0[(i + draai) % 4] + wr(.12));
   let laag = 0; for (let x = -2.4; x <= 2.4; x += .8) for (let z = -2.4; z <= 2.4; z += .8) laag = Math.max(laag, onder(x, z)); const til = Math.max(0, laag + .5 - 2.3);   // hangt het boven een slaapzeil, dan gaat alles hoger
   const mid = [0, 1].map(k => palen.reduce((s, p) => s + p[k], 0) / 4), hoek = [], top = [], uit = [], voet = [];

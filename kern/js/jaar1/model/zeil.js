@@ -8,7 +8,7 @@ const L = 3.6, B = 3.4, NZ = B / 2 - .4, NY = 1.78, PX = L / 2 - .2;
 const op = i => z => !!z[i], doekIs = n => z => (+!!z[3] + +!!z[4] + +!!z[5]) === n;
 
 export function maakZeil({ grond, zaad, fijn = 1, vast = false }) {
-  const b = new Bouw(grond, zaad), r = b.r, F = fijn >= 1, wr = q => b.wr(q), ny = grond(0, 0) + NY;
+  const b = new Bouw(grond, zaad, fijn), r = b.r, F = fijn >= 1, wr = q => b.wr(q), ny = grond(0, 0) + NY;
   /* ---- twee gaffels en de balk ---- */
   const voet = [-1, 1].map(k => [k * PX + wr(.05), grond(k * PX, NZ) - .2, NZ + wr(.05)]), nok = k => [k * PX, ny + k * .02, NZ];
   [-1, 1].forEach((k, i) => { b.stuk(op(i)); b.kleur(.98, .94, .88); const v = voet[i], t = plus(nok(k), [0, -.13, 0]); b.paal(v, t, .062, .052, { krom: .012, m: 8 }); for (const s of [-1, 1]) b.paal(plus(t, [0, -.05, 0]), plus(t, [k * .012, .2 + r() * .06, s * .105]), .04, .029, { m: 6, n: 3, krom: .02 }); b.kleur(.9, .88, .82); for (let q = 0; q < 3; q++) { const a = q * 2.1 + k, x = v[0] + Math.cos(a) * .13, z = v[2] + Math.sin(a) * .13; b.steen([x, grond(x, z) + .02, z], .2, .13, .16, { ry: a }); } });
