@@ -1,0 +1,1 @@
+cd /root/lab; rm -f uit/st-*; REPO=${REPO:-/root/v9} K=vol B=900 HH=640 timeout 110 node land.mjs st.js "uit/st-#.jpg" 2>&1 | grep -E "FOUT|rror|ERROR|T " | cut -c1-900; python3 plak.py "uit/st-*.jpg" uit/k.jpg 3 .72
