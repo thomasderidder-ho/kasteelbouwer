@@ -4,7 +4,7 @@
    Slaagt als: raad of einde bereikt, geen enkele fout, geen stilstaand beeld, elke soort voedsel en elk soort werk gezien. OPEN = pad naar een module met open(). */
 import fs from 'fs'; const { open } = await import(process.env.OPEN || '/home/user/j1/sp3.mjs');
 const [,, boom = 'den', zaad = '7'] = process.argv, TEKEN = +(process.env.TEKEN || 45), DT = +(process.env.DT || .2), hier = new URL('.', import.meta.url).pathname;
-const { b, p } = await open(480, 300, 'test&stemmen&zaad=1&k=' + (process.env.K || 'licht')); const fouten = []; p.on('pageerror', e => fouten.push('pagina: ' + e.message)); p.on('response', r => r.status() >= 400 && fouten.push('bestand ontbreekt: ' + r.url()));
+const { b, p } = await open(480, 300, 'test&stemmen&zaad=1&k=' + (process.env.K || 'licht') + (process.env.EILAND ? '&eiland=' + process.env.EILAND : '')); const fouten = []; p.on('pageerror', e => fouten.push('pagina: ' + e.message)); p.on('response', r => r.status() >= 400 && fouten.push('bestand ontbreekt: ' + r.url()));
 p.on('console', m => m.type() === 'error' && !/parallel|ERR_FAILED/.test(m.text()) && fouten.push('melding: ' + m.text().slice(0, 300)));
 await p.evaluate(({ boom, zaad, TEKEN }) => {
   document.getElementById('start').click(); PROEF.stap(.1); PROEF.beeld.film?.stop?.(true); PROEF.stap(.1); PROEF.beeld.meteen = true; window.requestAnimationFrame = () => 0;
