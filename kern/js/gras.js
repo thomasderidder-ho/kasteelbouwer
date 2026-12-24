@@ -2,7 +2,7 @@
    plaats, leest hoogte en kleur van de grond en krimpt aan de rand tot niets. Daardoor is er geen overgang te zien en kost ver gras niets. */
 import * as THREE from 'three';
 import { HALF, N, h2, CORSICA, JAAR1 } from './land.js';
-import { U, WOLK, GEULEN } from './stof.js';
+import { PLAAT, U, WOLK, GEULEN } from './stof.js';
 import { KUST } from './kust/baai.js';
 import { GANG } from './seizoen.js';
 import { KRUIDRIJK, UK, GRASVELD } from './kruidlaag.js';
@@ -21,6 +21,8 @@ export function maakGras(grond, S) { const fijn = S.gras > 40000, POL = KRUIDRIJ
     /* waar de mensen het gras kaal lopen, staan enkel nog wat platgetrapte plukken aan de rand; en een pol op kale grond kleurt als gras, niet als aarde */
     if (KRUIDRIJK) { const sp = grond.spoorU; if (sp) Object.assign(sh.uniforms, sp); sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nuniform vec3 uGrA; ${sp ? 'uniform sampler2D tSpoor; uniform vec3 uSpoor;' : ''}`).replace('transformed += vec3(w.x, h - .03, w.y)', `${sp ? '{ vec2 us = (w - uSpoor.xy) / uSpoor.z + .5; if (max(abs(us.x - .5), abs(us.y - .5)) < .5) { float t0 = texture2D(tSpoor, us).r, t = smoothstep(.1, .6, t0 + ((iG.w - .5) * .4 + (texture2D(uRuis, w * .09).r - .5) * 1.8) * smoothstep(0., .12, t0)); transformed *= mix(1., .3 + .25 * iG.w, smoothstep(0., .5, t)) * (1. - smoothstep(.75, 1., t)); if (t > .99) s = 0.; } }' : ''} transformed += vec3(w.x, h - .03, w.y)`).replace('vK = kl *', 'kl = mix(uGrA * dot(kl, vec3(1.)) / max(.05, dot(uGrA, vec3(1.))), kl, smoothstep(.45, .9, groen)); vK = kl *'); }
     if (KRUIDRIJK) sh.vertexShader = sh.vertexShader.replace('float dr = iG.z * 6.283', 'vec4 wei = texture2D(tWei, uv); float gh = grashoog(w, wei), ho = mix(1., gh / .42, smoothstep(.15, .5, wei.r)); s = max(s, rand * .75 * smoothstep(.3, .7, wei.r) * step(.5, wei.g)); float dr = iG.z * 6.283').replace('transformed += vec3(w.x, h - .03, w.y)', 'float pl = plat(w, wei); transformed.y *= ho * (1. - .8 * pl); transformed.xz += WIND * top * gh * .8 * pl; transformed += vec3(w.x, h - .03, w.y)');
+    /* op kale rotsplaten (andere eilanden, stof.js) geen gras: rots is grijs, dus even veel blauw als groen */
+    if (PLAAT) sh.vertexShader = sh.vertexShader.replace('float dr = iG.z * 6.283', 's *= smoothstep(.74, .6, gk.b * gk.b / max(.01, gk.g * gk.g)); float dr = iG.z * 6.283');
     if (POL) { sh.uniforms.tPol = { value: polBeeld() }; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vPol; attribute vec2 pu;').replace('vW = transformed;', 'vW = transformed; vPol = pu;'); }
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vK, vW; ${POL ? 'varying vec2 vPol; uniform sampler2D tPol;' : ''} ${WOLK}`).replace('#include <color_fragment>', POL ? 'vec4 po = texture2D(tPol, vPol); if (po.a < .38) discard; po.rgb /= po.a; diffuseColor.rgb = mix(vK, vec3(dot(vK, vec3(.5, .5, .1))) * vec3(1.35, 1.15, .75), po.g * .6) * (.42 + .85 * po.r);' : 'diffuseColor.rgb = vK;').replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(mat3(viewMatrix) * vec3(0., 1., 0.)), nonPerturbedNormal = normal;').replace('#include <aomap_fragment>', 'reflectedLight.directDiffuse *= wolk(vW);'); 
     if (plat1) sh.vertexShader = sh.vertexShader.replace(', c = cos(dr)', '; dr = atan(cameraPosition.x - w.x, w.y - cameraPosition.z) + (iG.z - .5) * 1.5; float c = cos(dr)');
