@@ -233,3 +233,11 @@ body:has(#stormregel:not([hidden])) #knoppen{display:none!important}
 .wb-plaats .wb-kostrij{font-size:16px;margin-top:5px}
 /* enkel de belofte en de hoofdknop zijn blauw: de tip en 'Ga kijken' blijven stil */
 .rstrook.stil{--k:#6d675b;font-weight:500}#raad.kring .rkijk{background:rgb(33 32 28/.66);color:#f7f3e8;box-shadow:none;font-weight:500}
+.wb-ploeg{display:inline-flex;gap:3px;align-self:center}.wb-ploeg svg{display:block;width:10px;height:17px;overflow:visible;fill:#c9c2b2;stroke:none}.wb-ploeg .vrij svg{fill:var(--blauw)}
+.wb-kostrij.kort{color:var(--rood)}.wb-leen button span small{display:block;font-size:14px;font-weight:400;color:var(--zacht);line-height:1.15}.wb-stuur span small{display:block;font-size:14px;font-weight:400;opacity:.9;line-height:1.15}.stemmen .wb-stuur{text-align:left}
+.wb-meer{font-size:16px}.wb-meer summary{min-height:40px;display:flex;align-items:center;gap:6px;cursor:pointer;color:var(--zacht);list-style:none}.wb-meer summary::after{content:"›";font-size:22px;rotate:90deg}.wb-meer[open] summary::after{rotate:-90deg}.wb-meer>:not(summary){margin-bottom:8px;width:100%}
+.stemmen .wb-eerstdit{grid-column:1/-1;display:flex;align-items:center;gap:10px;min-height:52px;padding:6px 8px 6px 10px;border-radius:9px;background:#fbe9e4!important}.wb-eerstdit i{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--rood);color:#fff;font-style:normal;font-weight:700}.wb-eerstdit span{flex:1;font-size:17px;line-height:1.15}.wb-eerstdit b{font-weight:600}.wb-eerstdit em{font-style:normal;font-weight:600;font-size:16px;background:var(--rood);color:#fff;border-radius:8px;padding:9px 12px;white-space:nowrap}
+.wb-plek span small{display:block;font-size:12.5px;line-height:1;opacity:.8}.wb-kies .wb-kost{margin:0 0 0 7px}.wb-kies [aria-pressed=true] .wb-kost svg{fill:#fff}
+.stemmen .wb-bord.klein.rust>button{opacity:.62}.stemmen .wb-bord.klein.rust>button:hover,.stemmen .wb-bord.klein.rust>button:focus-visible{opacity:1}
+.lijnpijlen text{font:600 17px var(--letter,inherit);font-family:inherit;fill:#fffdf6;text-anchor:middle;paint-order:stroke;stroke:#211f1ccc;stroke-width:4px;stroke-linejoin:round}
+#bladin .les{font-size:18px;margin:0 0 10px;padding:8px 12px;border-radius:9px;background:#fbe9e4}

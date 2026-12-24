@@ -24,8 +24,8 @@ export function lijnPlekken(R, soort) {
     /* zeilen die bij elkaar staan, krijgen samen één muurtje */
     const G = []; for (const [x, z] of Z) { const g = G.find(g => Math.hypot(g.x - x, g.z - z) < 7); if (g) { g.x = (g.x * g.n + x) / (g.n + 1); g.z = (g.z * g.n + z) / (g.n + 1); g.n++; } else G.push({ x, z, n: 1 }); }
     const naast = (x, z, l, L) => eerste(R, soort, L.flatMap(rij), (r, d) => scherm(x + Math.cos(a) * d, z - Math.sin(a) * d, a, r, l));
-    for (const g of G.sort((p, q) => q.n - p.n)) zet(naast(g.x, g.z, g.n > 1 ? 9 : 6.5, [3.8, 4.6, 5.4, 6.4, 7.4]), g.n > 1 ? `Voor ${g.n} slaapzeilen` : 'Voor een slaapzeil', 'Achter het muurtje slapen we droger. De wind komt van de zee.');
-    zet(naast(R.vuur.x, R.vuur.z, 6, [2.8, 3.4, 4.2, 5]), 'Voor het vuur', 'Achter het muurtje brandt het vuur trager. De wind komt van de zee.');
+    for (const g of G.sort((p, q) => q.n - p.n)) zet(naast(g.x, g.z, g.n > 1 ? 9 : 6.5, [3.8, 4.6, 5.4, 6.4, 7.4]), g.n > 1 ? `Voor ${g.n} slaapzeilen` : 'Voor een slaapzeil', 'Achter het muurtje slapen we droger.');
+    zet(naast(R.vuur.x, R.vuur.z, 6, [2.8, 3.4, 4.2, 5]), 'Voor het vuur', 'Achter het muurtje brandt het vuur trager.');
   }
   return uit.slice(0, 3);
 }
