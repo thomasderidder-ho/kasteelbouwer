@@ -1,6 +1,7 @@
 /* Jaar 1: de uitgewerkte modellen. De bouwregels (kamp.js) blijven bepalen wat er staat en hoeveel werk het is; hier staat hoe het eruitziet.
    Van dichtbij het volle net, van ver een lichter. Een model wordt gemaakt als het eerste stuk gezet is, en weggegooid als het bouwwerk verdwijnt. */
 import * as THREE from 'three';
+import { PUT } from '../../stof.js';
 import { maakModelstof, OVER, OVER2 } from './bouw.js';
 import { maakLod } from '../../lod.js';
 import { K as KERN } from '../../kern.js';
@@ -57,14 +58,14 @@ export function maakModellen(groep, g, cam) {
   const vakken = new Array(48).fill(null); let telling = '';
   function eten(R) { const n = Math.max(0, Math.min(48, Math.round(R.eten * 8))), M = Object.entries(R.mand || {}).filter(q => q[1] > 0), som = M.reduce((a, q) => a + q[1], 0), L = (som ? M : [['schip', 1]]).map(([k, v]) => { const q = n * v / (som || 1); return { k, n: Math.floor(q), rest: q % 1 }; }); let over = n - L.reduce((a, q) => a + q.n, 0); for (const q of L.sort((a, b) => b.rest - a.rest || (a.k < b.k ? -1 : 1))) if (over-- > 0) q.n++;
     const T = Object.fromEntries(L.map(q => [q.k, q.n])), sl = JSON.stringify(Object.entries(T).sort()); if (sl === telling) return vakken; telling = sl; for (let i = 0; i < 48; i++) { const k = vakken[i]; if (!k) continue; if (T[k] > 0) T[k]--; else vakken[i] = null; } for (let i = 0; i < 48; i++) if (!vakken[i]) { const k = Object.keys(T).find(k => T[k] > 0); if (!k) break; T[k]--; vakken[i] = k; } return vakken; }
-  const leemplek = R => { if (!NIEUW.aan || !R.boom || !R.bekend?.('leem')) return null; const { x, z } = BRONNEN[4]; return { x, z, hoek: af(x, z) }; };
+  const leemplek = R => { if (!NIEUW.aan || !R.boom || !R.bekend?.('leem')) return null; const { x, z } = BRONNEN[4], hoek = af(x, z), s = R.plannen.filter(p => p.soort === 'hut' && p.klaar != null).length > 1 ? PUT.groot : 1, [cx, cz] = wereld({ x, z, hoek }, (PUT.mx + PUT.A) * (1 - s), 0); return { x, z, hoek, s, cx, cz }; };   // vanaf de tweede hut is er zoveel leem gestoken dat de put terrassen krijgt; cx, cz = plaats van het gat zelf
   function losse(R) { if (!NIEUW.aan || !R.boom) return []; const l = [], rek = R.plannen.find(p => p.soort === 'rek' && p.klaar != null && !p.vernield), W = eten(R), voeg = (id, soort, vorm, gezet, extra) => l.push({ id, soort, vorm, gezet, klaar: 0, extra, zaad: 11 });
     if (rek) { voeg('waren', 'waren', rek.vorm, W, { rek: 1 }); voeg('vis', 'vis', rek.vorm, R.mand?.vissen > 0 ? Math.round(VISMAX * Math.min(1, R.eten / 4.5)) : 0); } else if (R.eten > 0) voeg('waren', 'waren', { x: R.kamp.x + 1.5, z: R.kamp.z - 1.7, hoek: 0 }, W, {}); if (R.nu < 3) voeg('kisten', 'kisten', { x: R.kamp.x, z: R.kamp.z, hoek: 0 }, null, { nu: R.nu < 2 ? 0 : 2 });
     for (const [id, h] of [['meerpaal', 2.2], ['raapsteen', .5], ['zeil', .15], ['vogelschrik', null]]) { const v = R.actief.get(id); if (v) voeg('v-' + id, id === 'zeil' ? 'strandzeil' : id, { x: v.x, z: v.z, hoek: h ?? v.yaw ?? .3 }); }
     for (const id of ['scherf', 'kruik']) { const v = R.actief.get(id); if (v) voeg('v-' + id, id, { x: v.x, z: v.z, hoek: id === 'kruik' ? v.yaw || 0 : .6 }); }
     for (const [k, n] of [['brand', Math.max(0, R.hout - (R.plannen.some(p => p.soort === 'klieven' && p.klaar != null) ? 3 : 0)) / 4], ['twijg', 0], ['knot', 0], ['balk', 0]]) { const h = R.extra.find(q => q.id === 'stapel-' + k), m = k === 'brand' ? Math.min(1, Math.ceil(n * 24) / 24) : k === 'twijg' ? Math.min(BOSSEN, Math.ceil((h?.rest || 0) / 9)) : Math.min(STAPEL[k], Math.round(h?.rest || 0)); if (h && m > 0) voeg('stapel-' + k, k, { x: h.x, z: h.z, hoek: Math.atan2(-(R.vuur.z - h.z), R.vuur.x - h.x) }, m, { soort: k, n: STAPEL[k] }); }
     voeg('vuur', 'vuur', { x: R.vuur.x, z: R.vuur.z, hoek: 0 }, null); winterVuren(R).forEach((q, i) => { const brand = !!q.brandt; l.push({ id: 'vuurtje-' + i + brand, soort: 'vuurtje', vorm: { x: q.x, z: q.z, hoek: i * 2 }, gezet: null, klaar: 0, extra: { brand }, zaad: 21 + i * 7 }); });
-    { const v = leemplek(R); if (v) voeg('leemput', 'leemput', v, null); }
+    { const v = leemplek(R); if (v) voeg('leemput' + (v.s > 1 ? '-2' : ''), 'leemput', v, null, { s: v.s }); }
     const nat = natWerk(R) > 0; for (const p of R.plannen) { if (p.klaar != null || p.vernield || !p.werf || p.soort === 'klieven') continue; const mats = [...new Set([...p.delen.map(d => d.mat), ...Object.keys(p.voorraad)])].filter(m => WERFMAT[m]).sort(); if (!mats.length || p.begonnen == null && !Object.values(p.voorraad).some(n => n > 0)) continue; const w = werfVorm(p, R); voeg('werf-' + p.id, 'werf', w[0], { ...p.voorraad }, { mats }); if (nat && !p.later && p.begonnen != null) voeg('schuil-' + p.id, 'schuil', w[1], null); }
     return l; }
   /* de werkplek ligt met de rug naar het bouwwerk en draait weg van vuur, bomen en andere bouwwerken; het schuilzeiltje zoekt ernaast de beste plek */
@@ -96,7 +97,7 @@ export function maakModellen(groep, g, cam) {
         q.n.forEach((o, i) => { if (!o) return; const zien = [S === 1 || S === 2, S > 1 && S < 5, S > 3][i], sch = schaduw === i; if (zien || sch) { o.toon(...q.stand); o.n = o.aantal; o.geo.setDrawRange(0, o.n); } o.mesh.visible = zien || sch; o.schim = !zien; o.mesh.castShadow = sch; o.mesh.material = S === 2 && i < 2 ? STOF[i ? 'ver' : 'dicht'] : S === 4 && i ? STOF[i === 2 ? 'ver2' : 'dicht2'] : STOF.vast; }); } return anders; },
     /* waar materiaal ligt of gewerkt wordt, groeit geen gras: [x, z, straal] */
     leemplek,
-    open(R) { const l = [], bij = (v, L) => { for (const [a, c, e] of L) l.push([...wereld(v, a, c), e]); }; for (const p of [...losse(R), ...(NIEUW.aan ? R.plannen.filter(p => (p.soort === 'klieven' || p.soort === 'palen') && p.gezet.some(Boolean)).map(p => ({ soort: p.soort, vorm: plek(p, R) })) : [])]) if (OPEN[p.soort] && p.vorm) bij(p.vorm, OPEN[p.soort]); return l; },
+    open(R) { const l = [], bij = (v, L) => { for (const [a, c, e] of L) l.push([...wereld(v, a, c), e]); }; for (const p of [...losse(R), ...(NIEUW.aan ? R.plannen.filter(p => (p.soort === 'klieven' || p.soort === 'palen') && p.gezet.some(Boolean)).map(p => ({ soort: p.soort, vorm: plek(p, R) })) : [])]) if (OPEN[p.soort] && p.vorm) bij(p.vorm, p.vorm.s > 1 ? [...OPEN.leemput, [-1.6, -1.6, 1.3], [-1.6, 0, 1.4], [-1.6, 1.6, 1.3], [-.2, -1.9, 1.2], [-.2, 1.9, 1.2]] : OPEN[p.soort]); return l; },
     aantal() { let n = 0; for (const q of er.values()) for (const o of q.n) if (o?.mesh.visible && !o.schim) n += o.n / 3; return n; } };
   return T;
 }
