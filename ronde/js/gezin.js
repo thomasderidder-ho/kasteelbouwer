@@ -81,9 +81,9 @@ export function wandel(R, w, dt, nat) {
 }
 
 // ---- opkijken als er iets gebeurt ----
-export function gebeurt(R, wat, q, { straal = 24, n = 4, roep = null, kom = false } = {}) { // q = { x, z } of een mens; wie het dichtst staat, kijkt eerst
+export function gebeurt(R, wat, q, { straal = 24, n = 8, roep = null, kom = false } = {}) { // q = { x, z } of een mens; wie het dichtst staat, kijkt eerst
   const S = samen(R), L = [...R.wie, ...R.kinderen].filter(w => w !== q && !w.uit && !w.lig && w.rol !== 'ziek' && w.bezig !== 'dutten' && ver(w, q) < straal).sort((a, b) => ver(a, q) - ver(b, q)).slice(0, n);
-  L.forEach((w, i) => { w.opkijk = { q, wacht: i * .35 + S.r() * .4, s: 2.2 + S.r() * 1.6, zwaai: false }; }); const z = L.find(w => !w.last && !w.zit && !w.draagt); if (z) z.opkijk.zwaai = true; if (roep && L.length) klink(R, roep, z || L[0], 1.2);
+  L.forEach((w, i) => { w.opkijk = { q, wacht: i * .25 + S.r() * .4, s: 2.6 + S.r() * 1.6, zwaai: false }; }); const vrij = L.filter(w => !w.last && !w.draagt), z = vrij.find(w => !w.zit); if (z) { z.opkijk.zwaai = true; z.opkijk.s += 1; for (const [i, w] of vrij.filter(w => w !== z).slice(0, 3).entries()) w.opkijk = { q: z, wacht: 1 + i * .45 + S.r() * .3, s: 2.4, zwaai: true }; } /* de eerste zwaait, enkele anderen kijken naar hem en zwaaien terug */ if (roep && L.length) klink(R, roep, z || L[0], 1.2);
   if (kom) { const l = groepen(R), i = l.findIndex((g, i) => g.length && R.speur?.[i]?.fase === 'thuis' && ver(R.kinderen[g[0]], q) < 32 && ver(R.kinderen[g[0]], q) > 4); if (i >= 0) S.trek = { groep: i, q, s: 9 }; }
 }
 export function trek(R, i, kids, dt) { // de kinderen lopen erheen; geeft true zolang ze bezig zijn
@@ -93,7 +93,8 @@ export function trek(R, i, kids, dt) { // de kinderen lopen erheen; geeft true z
 }
 const draaibaar = w => w.stil && !w.zit && !w.doet && !w.lig; // wie rechtstaat zonder werk, draait zich helemaal naar wie of wat hij aankijkt
 function kijkOp(R, e) { // na alle andere regels: even boven wat iemand anders al keek
-  for (const w of [...R.wie, ...R.kinderen]) if (w.praatje && draaibaar(w)) w.hoek = naar(w, w.praatje.met);
+  { const L = [...R.wie, ...R.kinderen].filter(w => w.stil && !w.zit && !w.uit && w.doet === 'bukken'); for (const w of L) { const b = L.filter(q => q !== w && ver(q, w) < 2.6); if (!b.length) continue; const m = { x: (w.x + b.reduce((s, q) => s + q.x, 0)) / (b.length + 1), z: (w.z + b.reduce((s, q) => s + q.z, 0)) / (b.length + 1) }; if (ver(m, w) > .15) w.hoek = naar(w, m); } } // wie samen raapt, staat rond dezelfde plek, met het gezicht naar elkaar
+  for (const w of [...R.wie, ...R.kinderen]) { if (!draaibaar(w) || w.uit) continue; if (w.praatje) w.hoek = naar(w, w.praatje.met); else if (!w.kijk && !w.opkijk && R.fase === 'uitvoeren') { const i = R.kinderen.indexOf(w), g = i < 0 ? w.gezin : KINDVAN[i], q = [...R.wie, ...R.kinderen].find((q, n) => q !== w && !q.uit && (n < 12 ? q.gezin : KINDVAN[n - 12]) === g && ver(q, w) < 3.2); if (q) w.hoek = naar(w, q); } } // wie even staat te wachten, staat niet met zijn rug naar zijn eigen gezin
   for (const w of [...R.wie, ...R.kinderen]) { const o = w.opkijk; if (!o) continue; if ((o.wacht -= e) > 0) continue; if ((o.s -= e) < 0 || w.uit) { w.opkijk = null; w.kijk = null; w.riep = false; continue; } if (!w.praat) w.kijk = o.q; if (draaibaar(w)) w.hoek = naar(w, o.q); if (o.zwaai && !w.last) { w.groet = Math.max(w.groet || 0, .5); if (o.s < 1.2) o.zwaai = false; } }
 }
 function thuiskomst(R) { // wie geladen terugkomt, wordt gezien door zijn eigen gezin
