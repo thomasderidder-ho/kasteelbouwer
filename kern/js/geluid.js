@@ -38,7 +38,7 @@ export { PEIL, DAG, NIVEAU };
 /* De gekozen variant per geluid; 'a+b' = meerdere, die elkaar afwisselen (een doorlopend geluid vloeit van de ene opname in de andere over).
    a, b, c = gemaakt met Magnific; d, e, f = echte opnames (bij muziek: tragere proeven van Magnific); 'oud' = de eerste versie: een opname, of een klank die hier berekend werd; 'geen' = stil. Bij muziek is 'oud' de muziek die het spel zelf maakt.
    Keuzes van Thomas, 23 en 24-12-2026. */
-export const KEUZE = { donder: 'a+b', donderver: 'oud', bijl: 'a+b+c', klief: 'a+b', hout: 'a+b', paal: 'a+b', zeil: 'a', plons: 'a', riem: 'a', vuur: 'a', ezel: 'b', geiten: 'oud+a', meeuw: 'oud+b', merel: 'b+oud', uil: 'b', krekel: 'a', cicade: 'oud', kiel: 'b', zee: 'd+e', muziek: 'oud',
+export const KEUZE = { sneeuwbal: 'd', donder: 'a+b', donderver: 'oud', bijl: 'a+b+c', klief: 'a+b', hout: 'a+b', paal: 'a+b', zeil: 'a', plons: 'a', riem: 'a', vuur: 'a', ezel: 'b', geiten: 'oud+a', meeuw: 'oud+b', merel: 'b+oud', uil: 'b', krekel: 'a', cicade: 'oud', kiel: 'b', zee: 'd+e', muziek: 'oud',
   wind: 'd+e', winter: 'd+e', regen: 'd+e', hardregen: 'd+e', golf: 'd+e+f', beek: 'd+e+f', spade: 'd+e', riet: 'd+e', twijg: 'd+e', stenen: 'd+e', boomval: 'd+e+f', bel: 'd+e',
   roodborst: 'd+e', nachtegaal: 'd+e', koekoek: 'd', kraai: 'd', gierzwaluw: 'd', kikker: 'd' };
 const REKEN = ['krekel', 'kiel', 'bel', 'uil'];   // hun 'oud' wordt hier ter plaatse berekend
@@ -173,6 +173,7 @@ export function maakGeluid({ map = './geluid/', ac: eigen = null, keuze = {}, ni
   const KLANK = {
     bijl: [34, slag('bijl', 1)], klief: [34, slag('klief', 1)], paal: [30, slag('paal', 1)], hout: [16, slag('hout', 1, .1)], stenen: [18, slag('stenen', 1, .1)], spade: [18, slag('spade', 1)],
     riet: [14, slag('riet', 1, .08, { op: .06, af: .3 })], twijg: [14, slag('twijg', 1, .08, { op: .04, af: .3 })], riem: [22, slag('riem', 1, .06, { op: .1, af: .4 })], plons: [20, slag('plons', 1, .08, { op: .02, af: .2 })],
+    sneeuwbal: [16, slag('sneeuwbal', 1, .1)],
     kraak: [60, (n, t) => { wijk(t, .6, 2); stukje('kraak', n, t, { v: .6, op: .05, af: .6 }); }],
     val: [90, (n, t) => { wijk(t, .4, 1); stukje('val', n, t, { v: 1, op: .03, af: 1 }); }],
     zeillos: [40, async (n, t) => { const z = best('zeil'); if (!n) return; await haal(z); const b = k.opname[z]; if (!b) return; t = Math.max(t, nu()); k.gebruikt[z] = t; const s = ac.createBufferSource(), g = k.G(0, n); s.buffer = b; s.connect(g); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1.8 * eff('zeil', z), t + .04); g.gain.setTargetAtTime(0, t + .7, .4); s.start(t, R() * (b.duration - 3), 2.6); }],

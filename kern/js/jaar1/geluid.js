@@ -16,10 +16,17 @@ export function maakGeluid() {
   const p = (x, z, h = 1) => ({ x, y: Math.max(0, hoogte(x, z)) + h, z }), bij = d => oog ? { x: oog.x + Math.sin(d * 7) * d * .8, y: oog.y, z: oog.z + Math.cos(d * 7) * d * .8 } : null;
   /* mensen die hakken of graven: af en toe een slag, op de plek waar je ze ziet */
   const slag = new Map(); function werk(R, t) { if (R.fase !== 'uitvoeren') return; for (const [nr, w] of R.wie.entries()) { if (w.doet !== 'hakken') continue; const v = slag.get(w) ?? 0; if (t < v) continue; slag.set(w, t + 1.5 + Math.random() * .5); G.klank((w.haal || w.last) === 'twijg' ? 'twijg' : 'bijl', { ...p(w.x, w.z), wie: w.naam ?? nr }); } }
+  /* wie bij het vuur hurkt, legt hout bij en port: om de paar tellen een houtje of een twijg, en het vuur leeft even op */
+  const NACHT = 1.3; let stook = 0, gloed = -99, oudeDag = null, nachtT = -99, bal = null; // NACHT = zoveel seconden klinkt de oude avond nog na; dan is het beeld donker (DONKER in beeld.js)
+  function stoken(R, t) { if (t - nachtT < NACHT + .8) return; const w = R.wie.find(q => q.bezig === 'vuur' && q.stil && !(q.aan <= 0)); if (!w || !R.vuur) return; if (t < stook && stook - t < 9) return; stook = t + 3.5 + Math.random() * 4.5; gloed = t; G.klank(Math.random() < .55 ? 'hout' : 'twijg', { ...p(R.vuur.x, R.vuur.z, .3), v: .6, wie: w.naam }); }
+  /* een sneeuwbal die aankomt; een spel dat halverwege stopt, maakt geen geluid */
+  function sneeuw(R, t) { const b = R.samen?.bal; if (b) bal = { x: b.x, y: b.y, z: b.z, t0: bal?.t0 ?? t }; else if (bal) { if (t - bal.t0 > .3 && t - bal.t0 < 2) G.klank('sneeuwbal', bal); bal = null; } }
+  /* de nacht tussen twee seizoenen: het spel telt al bij het nieuwe seizoen, maar tot het donker is, hoor je nog de oude avond */
+  function dagNu(R, D, t) { if (!D) return null; if (oudeDag && oudeDag.fase === 'avond' && R.fase === 'plannen' && D.sz !== oudeDag.D.sz) nachtT = t; if (oudeDag && t - nachtT < NACHT && t >= nachtT) { oudeDag.fase = R.fase; return oudeDag.D; } oudeDag = { D, fase: R.fase }; return D; }
   function bronnen(R, storm, K, film) {
     const vuur = R.fase !== 'aankomst' && R.fase !== 'dagmars' && R.fase !== 'kiezen' && R.vuur; G.bron('zee', { soort: 'zee', ...(film ? { x: K.x, y: 0, z: K.z } : p(STRAND.x, STRAND.z, 0)), v: 1 });
     BRONNEN.forEach((b, i) => { if (i === 2) G.bron('beek', { soort: 'beek', ...p(b.x, b.z, .3), v: R.sz === 2 ? .35 : R.sz === 4 || R.sz === 5 ? 1 : .7, stroom: R.sz === 4 ? .9 : .45 }); });
-    G.bron('vuur', vuur ? { soort: 'vuur', ...p(R.vuur.x, R.vuur.z, .5), v: R.hout > 0 ? .8 : .3 } : null);
+    G.bron('vuur', vuur ? { soort: 'vuur', ...p(R.vuur.x, R.vuur.z, .5), v: (R.hout > 0 ? .8 : .3) + .4 * Math.exp(-Math.max(0, T0 - gloed) / 2.5) } : null);
     { const L = vuur ? winterVuren(R).filter(q => q.brandt) : [], q = L.sort((a, b) => Math.hypot(a.x - K.x, a.z - K.z) - Math.hypot(b.x - K.x, b.z - K.z))[0]; G.bron('vuur2', q ? { soort: 'vuur', ...p(q.x, q.z, .3), v: .35 } : null); }
     const g = R.geiten?.[0], w = R.plannen.find(q => q.soort === 'weide' && q.klaar != null && !q.vernield)?.vorm; G.bron('wei', w || g ? { soort: 'wei', ...p((w || g).x, (w || g).z), v: .7, onrust: storm * .8 } : null);
     const z = R.plannen.find(q => q.soort === 'afdak' && q.klaar != null && !q.vernield)?.vorm; G.bron('zeil', z ? { soort: 'zeil', ...p(z.x, z.z, 1.5) } : null); G.bron('tent', z ? { soort: 'tent', ...p(z.x, z.z, 1.5) } : null);
@@ -35,8 +42,8 @@ export function maakGeluid() {
       if (R.fase === 'storm') { while (flits < SLAGEN.length && R.st > SLAGEN[flits].st) { const s = SLAGEN[flits++]; if (R.st - s.st < 1) G.donder(s.afst, { pan: Math.max(-.6, Math.min(.6, s.draai / 30)) }); } } else flits = 0;
       /* de film van de aankomst heeft zijn eigen ogenblikken: riemen, kiel op het zand, plons */
       const A = beeld.film, film_ = !!A; if (A) { if (film !== A.nr) { film = A.nr; filmT = A.t; } for (const [q, soort, x, z] of A.L.gebeurtenissen) if (q > filmT && q <= A.t) G.klank(soort, { x, y: .3, z }); filmT = A.t; }
-      werk(R, t); if (t - bijT < .3 && t > bijT) return; bijT = t; const w = beeld.weer ?? {}; bronnen(R, storm, film_ ? KERN.C : K, film_);
-      const D = beeld.dag; G.niveau(KERN.lod?.toestel ?? KERN.kwal); G.zet({ seizoen: JAAR[R.sz], naar: JAAR[(R.sz + 1) % 6], t: Math.min(1, R.t || 0) * .5, uur: D && !A ? D.uur : w.avond ? 20.3 : A ? 7 : 9 + 8 * ((R.t * 8) % 1), op: A ? 6 : D?.op, onder: D?.onder, wind: w.wind ?? storm, regen: w.regen ?? (regen ? .5 : 0), sneeuw: w.sneeuw ?? 0, bos: .5 });
+      const D = dagNu(R, beeld.dag, t); werk(R, t); stoken(R, t); sneeuw(R, t); if (t - bijT < .3 && t > bijT) return; bijT = t; const w = beeld.weer ?? {}; bronnen(R, storm, film_ ? KERN.C : K, film_);
+      const sz = D?.sz ?? R.sz; G.niveau(KERN.lod?.toestel ?? KERN.kwal); G.zet({ seizoen: JAAR[sz], naar: JAAR[(sz + 1) % 6], t: (D ? D.dag : Math.min(1, R.t || 0)) * .5, uur: D && !A ? D.uur : w.avond ? 20.3 : A ? 7 : 9 + 8 * ((R.t * 8) % 1), op: A ? 6 : D?.op, onder: D?.onder, wind: w.wind ?? storm, regen: w.regen ?? (regen ? .5 : 0), sneeuw: w.sneeuw ?? 0, bos: .5 });
     },
   };
 }

@@ -34,6 +34,7 @@ export const OPNAMES = [
   { bestand: 'var/boomval-f', wat: 'Den van tien meter valt', maker: 'Walking.With.Microphones', licentie: 'CC0, geknipt en even luid gezet', url: F + '798282/' },
   { bestand: 'var/bel-d', wat: 'Bel', maker: 'fmiramar_', licentie: 'CC0, geknipt en even luid gezet', url: F + '397349/' },
   { bestand: 'var/bel-e', wat: 'Geitenbel', maker: 'lennartgreen', licentie: 'CC0, geknipt en even luid gezet', url: F + '204922/' },
+  { bestand: 'var/sneeuwbal-d', wat: 'Sneeuwballen die raken', maker: 'EminYILDIRIM', licentie: 'CC BY 4.0, geknipt en even luid gezet', url: F + '554712/' },
   { bestand: 'var/roodborst-d', wat: 'Roodborst, laat op de avond, Finland', maker: 'YleArkisto', licentie: 'CC BY 4.0, geknipt en even luid gezet', url: F + '350968/' },
   { bestand: 'var/roodborst-e', wat: 'Roodborst', maker: 'Sparrer', licentie: 'CC BY 4.0, geknipt en even luid gezet', url: F + '49985/' },
   { bestand: 'var/nachtegaal-d', wat: 'Nachtegaal', maker: 'reinsamba', licentie: 'CC BY 4.0, geknipt en even luid gezet', url: F + '120226/' },
