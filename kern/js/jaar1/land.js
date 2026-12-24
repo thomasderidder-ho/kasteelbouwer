@@ -42,3 +42,11 @@ const SOORT = { 23: 1, 24: 1, 25: 1, 26: 1, 27: 1, 28: 1, 29: 1, 30: 1, 31: 1, 3
 /* struiken waar je liever omheen loopt */
 export const STRUIKEN = lijst.filter(p => p.g === 1 && p.m > .4);
 export const PLANTEN = lijst.map((p, nr) => ({ x: p.x, z: p.z, soort: 0, m: p.m, hoek: p.d, nr, s: p.s, g: p.g })).filter(p => p.g === 0 && SOORT[p.s] && p.nr > 11 && binnen(p.x, p.z));
+
+/* visdammen: hoogstens drie plaatsen in de rivier, stroomafwaarts van de plek waar water gehaald wordt, met een oever waar je in kan stappen. Enkel als de rivier dichter ligt dan het strand.
+   f = stroomrichting, kant = waar de visser op de oever staat, sta = waar hij in het water staat, fuik = waar de korf ligt (o) en waar de mond naar wijst (r) */
+const damBewaard = new Map(); export function visdammen(kx, kz) { if (kx === undefined) return []; const s = kx + ',' + kz; if (damBewaard.has(s)) return damBewaard.get(s); const uit = [], b = BRONNEN.find(q => q.id === 'beek'), k0 = RIVIER.reduce((m, p, k) => { const d = Math.hypot(p[0] - b.x, p[1] - b.z); return d < m[0] ? [d, k] : m; }, [1e9, 0])[1], zeeAf = afstandZee(kx, kz);
+  for (let k = k0 + 3; k < RIVIER.length - 6 && uit.length < 3; k++) { const p = RIVIER[k], q = RIVIER[k + 1], l = Math.hypot(q[0] - p[0], q[1] - p[1]), f = [(q[0] - p[0]) / l, (q[1] - p[1]) / l], af = Math.hypot(p[0] - kx, p[1] - kz); if (af > zeeAf * .85 || p[3] < 2.6 || uit.some(u => Math.hypot(u.x - p[0], u.z - p[1]) < 11)) continue;
+    const bodem = Math.min(hoogte(p[0], p[1]), hoogte(p[0] + f[0], p[1] + f[1])), wl = p[2] - .3, zij = [1, -1].map(z => { let v = 1; while (v < 7 && hoogte(p[0] - f[1] * z * v, p[1] + f[0] * z * v) < wl + .08) v += .1; const x = p[0] + f[0] * .75 - f[1] * z * (v + .35), zz = p[1] + f[1] * .75 + f[0] * z * (v + .35); return { z, v, x, zz, h: helling(x, zz, 1).s, d: Math.hypot(x - kx, zz - kz) }; }).filter(o => o.h < .55 && o.v < 6).sort((a, c) => a.d - c.d)[0]; if (!zij) continue;
+    const z = zij.z, nx = -f[1] * z, nz = f[0] * z, a = Math.atan2(-nz, -nx), fx = p[0] + f[0] * .8, fz = p[1] + f[1] * .8, dr = Math.cos(a) * f[1] - Math.sin(a) * f[0]; uit.push({ x: p[0], z: p[1], f, bodem, wl, a, rechts: dr > 0, kant: { x: zij.x, z: zij.zz }, sta: [fx + nx * .5, fz + nz * .5], fuik: { o: [fx, Math.max(hoogte(fx, fz), bodem) + .2, fz], r: [-f[0], 0, -f[1]] } }); }
+  damBewaard.set(s, uit); return uit; }
