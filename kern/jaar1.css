@@ -184,3 +184,8 @@
 .bord:has(.wb-voet.stap) .wb-menu{bottom:104px;max-height:calc(100% - 178px)}.wb-kop{flex-wrap:wrap;row-gap:0}.wb-kop h2{flex:none}
 @media(max-width:760px) and (min-height:600px){.stemmen .wb-lijst{max-height:max(300px,calc(100% - 398px))}.bord:has(.wb-voet.stap) .wb-menu{bottom:112px;max-height:max(300px,calc(100% - 398px))}.wb-stappen{gap:3px}.wb-stappen .wb-stap b{letter-spacing:-.01em}}
 @media(max-height:480px){.bord:has(.wb-voet.stap) .wb-menu{bottom:66px;max-height:calc(100% - 128px)}}
+/* één ding tegelijk: wat al geregeld is of mag, is een klein bordje met teken en mensen; de naam staat er weer bij als je het opent */
+.stemmen .wb-bord.klein>button{min-height:36px;padding:3px 8px 3px 3px;gap:6px;border-radius:18px}.stemmen .wb-bord.klein .wb-beeld{display:block;width:30px;height:30px}.stemmen .wb-bord.klein b,.stemmen .wb-bord.klein small{display:none}
+.stemmen .wb-bord.klein .wb-pop{margin:0}.stemmen .wb-bord.klein :is(.wb-pop svg,.wb-leeg svg){width:11px;height:19px}.stemmen .wb-bord.klein .wb-pop i{width:11px}.stemmen .wb-bord.klein .wb-leeg{margin:0}.stemmen .wb-leeg svg{stroke-dasharray:none;stroke-width:1.6}
+.stemmen .wb-bord.klein>button::before{content:"";position:absolute;inset:-5px}
+.wb-lijst .wb-tip{color:var(--inkt);font-weight:600;padding-top:4px}

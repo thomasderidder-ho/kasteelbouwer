@@ -17,7 +17,7 @@ const windstreek = (R, x, z) => { const a = Math.atan2(x - R.kamp.x, -(z - R.kam
 const MAT = { riet: 'riet', leem: 'leem', steen: 'stenen', stam: 'een omgevallen boom', twijg: 'twijgen', knot: 'dunne palen', gras: 'gras' };
 // Wat er op de kaart van een bouwwerk staat. soort: af = klaar dit seizoen, extra = enkel als ze langer doorwerken, niet = het begint nog niet.
 export function belofteZin(R, p) {
-  const b = belofte(R, p), te = b.mensen ? `nog ${b.mensen} ${b.mensen > 1 ? 'mensen' : 'mens'} nodig` : b.balk ? `nog ${b.balk} ${b.balk > 1 ? 'balken' : 'balk'} nodig` : '';
+  const b = belofte(R, p), te = b.mensen ? `nog ${b.mensen} ${b.mensen > 1 ? 'werkers' : 'werker'} nodig` : b.balk ? `nog ${b.balk} ${b.balk > 1 ? 'balken' : 'balk'} nodig` : '';
   if (b.ok && !b.extra) return { soort: 'af', kort: 'Klaar dit seizoen', zin: 'Dit is klaar op het einde van het seizoen.' };
   if (b.extra) return { soort: 'extra', kort: 'Klaar als ze langer werken', zin: `Er is eigenlijk ${te}. ${['', 'We zijn moe, maar één keer lukt het nog.', 'Het lukt als we ’s avonds langer doorwerken.', 'Het lukt als we ’s avonds langer doorwerken. Dat doen we graag.'][R.moed]}` };
   if (!b.ok && komtVanzelf(R, p)) return { soort: 'af', kort: 'Wie vrij is, begint hier zelf aan', zin: `Er ${b.mensen > 1 ? 'zijn' : 'is'} ${te}. Wie nog vrij is, begint er zelf aan. Dan is het klaar op het einde van het seizoen.` };
