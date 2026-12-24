@@ -1,5 +1,6 @@
 /* Jaar 1: het echte land, in de vorm die de speelregels verwachten (zelfde namen als ronde/js/land.js, dat hierdoor vervangen wordt in de importmap van jaar1.html).
    x = oost, z = zuid, maten in meter. Zuivere data: draait ook in node, zodat proefspelers op hetzelfde land lopen als de speler. */
+import { KEIEN } from '../kust/baai.js';
 import { maakLand, pakUit, langs, RIVIER, HALF, klem } from '../land.js';
 import { PLEKKEN, BUREN as BU, BRONPLEK, BRON1, PUNTEN, STRAND as S0, DOMEIN, TEKST } from './plekken.js';
 import { pakPlanten } from '../plantdata.js';
@@ -24,6 +25,8 @@ export const binnen = (x, z) => x > X0 + 8 && x < X0 + (NX - 5) * STAP && z > Z0
 const LIJN = PUNTEN.kust, L0 = LIJN.findIndex(p => p[2] === 0), opLijn = s => { let i = 0; while (i < LIJN.length - 2 && LIJN[i + 1][2] < s) i++; const a = LIJN[i], b = LIJN[i + 1], t = klem((s - a[2]) / (b[2] - a[2]), 0, 1), dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1; return [a[0] + dx * t, a[1] + dz * t, -dz / l, dx / l]; };
 const zijde = (() => { const [x, z, nx, nz] = opLijn(0); return hoogte(x + nx * 6, z + nz * 6) > hoogte(x - nx * 6, z - nz * 6) ? 1 : -1; })();
 export const strandpunt = (s, op) => { const [x, z, nx, nz] = opLijn(s); return { x: x + nx * op * zijde, z: z + nz * op * zijde }; };
+/* zelfde punt aan de waterlijn, maar naast de grote rotsblokken: zo dicht mogelijk bij de gevraagde plaats, met vrije weg tot in het water */
+export const strandVrij = (s, op) => { for (let n = 0; n < 60; n++) { const q = s + (n % 2 ? 1 : -1) * Math.ceil(n / 2) * .5; if ([op, 0, -2, -4].every(o => { const p = strandpunt(q, o); return KEIEN.every(k => Math.hypot(k[0] - p.x, k[1] - p.z) > k[2] * 1.1 + 1.2); })) return strandpunt(q, op); } return strandpunt(s, op); };
 export const landing = (s, op) => { const b = strandpunt(s, op); const o = strandpunt(0, 0); return { x: STRAND.x + b.x - o.x, z: STRAND.z + b.z - o.z }; };
 export const langsKust = (x, z) => LIJN.reduce((b, p) => { const d = Math.hypot(p[0] - x, p[1] - z); return d < b[0] ? [d, p[2]] : b; }, [1e9, 0])[1], afstandZee = (x, z) => LIJN.reduce((b, p) => Math.min(b, Math.hypot(p[0] - x, p[1] - z)), 1e9);
 /* bronnen: elke kampplek heeft haar eigen steen, hout, water, riet en leem in de buurt; vóór de keuze gelden die van de eerste plek */
@@ -42,3 +45,11 @@ const SOORT = { 23: 1, 24: 1, 25: 1, 26: 1, 27: 1, 28: 1, 29: 1, 30: 1, 31: 1, 3
 /* struiken waar je liever omheen loopt */
 export const STRUIKEN = lijst.filter(p => p.g === 1 && p.m > .4);
 export const PLANTEN = lijst.map((p, nr) => ({ x: p.x, z: p.z, soort: 0, m: p.m, hoek: p.d, nr, s: p.s, g: p.g })).filter(p => p.g === 0 && SOORT[p.s] && p.nr > 11 && binnen(p.x, p.z));
+
+/* visdammen: hoogstens drie plaatsen in de rivier, stroomafwaarts van de plek waar water gehaald wordt, met een oever waar je in kan stappen. Enkel als de rivier dichter ligt dan het strand.
+   f = stroomrichting, kant = waar de visser op de oever staat, sta = waar hij in het water staat, fuik = waar de korf ligt (o) en waar de mond naar wijst (r) */
+const damBewaard = new Map(); export function visdammen(kx, kz) { if (kx === undefined) return []; const s = kx + ',' + kz; if (damBewaard.has(s)) return damBewaard.get(s); const uit = [], b = BRONNEN.find(q => q.id === 'beek'), k0 = RIVIER.reduce((m, p, k) => { const d = Math.hypot(p[0] - b.x, p[1] - b.z); return d < m[0] ? [d, k] : m; }, [1e9, 0])[1], zeeAf = afstandZee(kx, kz);
+  for (let k = k0 + 3; k < RIVIER.length - 6 && uit.length < 3; k++) { const p = RIVIER[k], q = RIVIER[k + 1], l = Math.hypot(q[0] - p[0], q[1] - p[1]), f = [(q[0] - p[0]) / l, (q[1] - p[1]) / l], af = Math.hypot(p[0] - kx, p[1] - kz); if (af > zeeAf * .85 || p[3] < 2.6 || uit.some(u => Math.hypot(u.x - p[0], u.z - p[1]) < 11)) continue;
+    const bodem = Math.min(hoogte(p[0], p[1]), hoogte(p[0] + f[0], p[1] + f[1])), wl = p[2] - .3, zij = [1, -1].map(z => { let v = 1; while (v < 7 && hoogte(p[0] - f[1] * z * v, p[1] + f[0] * z * v) < wl + .08) v += .1; const x = p[0] + f[0] * .75 - f[1] * z * (v + .35), zz = p[1] + f[1] * .75 + f[0] * z * (v + .35); return { z, v, x, zz, h: helling(x, zz, 1).s, d: Math.hypot(x - kx, zz - kz) }; }).filter(o => o.h < .55 && o.v < 6).sort((a, c) => a.d - c.d)[0]; if (!zij) continue;
+    const z = zij.z, nx = -f[1] * z, nz = f[0] * z, a = Math.atan2(-nz, -nx), fx = p[0] + f[0] * .8, fz = p[1] + f[1] * .8, dr = Math.cos(a) * f[1] - Math.sin(a) * f[0]; uit.push({ x: p[0], z: p[1], f, bodem, wl, a, rechts: dr > 0, kant: { x: zij.x, z: zij.zz }, sta: [fx + nx * .5, fz + nz * .5], fuik: { o: [fx, Math.max(hoogte(fx, fz), bodem) + .2, fz], r: [-f[0], 0, -f[1]] } }); }
+  damBewaard.set(s, uit); return uit; }

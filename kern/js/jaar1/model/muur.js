@@ -4,7 +4,7 @@ import { Bouw, meng, zacht, ruis3 } from './bouw.js';
 export const MUURHOOG = 1.02;
 /* lijn = [[x, z], ...] in eigen assen; deel(s, laag) geeft het nummer van het deel in de bouwregels op plaats s (meter) en laag 0..2 */
 export function maakMuur({ grond, zaad, fijn = 1, lijn, deel, luw = 1 }) {
-  const b = new Bouw(grond, zaad), r = b.r, F = fijn >= 1, wr = q => b.wr(q), S = [0]; for (let i = 1; i < lijn.length; i++) S.push(S[i - 1] + Math.hypot(lijn[i][0] - lijn[i - 1][0], lijn[i][1] - lijn[i - 1][1])); const T = S.at(-1);
+  const b = new Bouw(grond, zaad, fijn), r = b.r, F = fijn >= 1, wr = q => b.wr(q), S = [0]; for (let i = 1; i < lijn.length; i++) S.push(S[i - 1] + Math.hypot(lijn[i][0] - lijn[i - 1][0], lijn[i][1] - lijn[i - 1][1])); const T = S.at(-1);
   /* vloeiende lijn: richting gemiddeld over 60 cm, zodat de muur buigt in plaats van knikt */
   const pt0 = s => { s = Math.max(0, Math.min(T, s)); let i = 1; while (i < S.length - 1 && S[i] < s) i++; const f = (s - S[i - 1]) / (S[i] - S[i - 1] || 1); return [meng(lijn[i - 1][0], lijn[i][0], f), meng(lijn[i - 1][1], lijn[i][1], f)]; }, pt = s => { const A = pt0(s - .3), C = pt0(s + .3), M = pt0(s), e = Math.min(1, s / .3, (T - s) / .3); return [meng(M[0], (A[0] + C[0]) / 2, Math.max(0, e) * .6), meng(M[1], (A[1] + C[1]) / 2, Math.max(0, e) * .6)]; }, as = s => { const A = pt(Math.max(0, s - .2)), C = pt(Math.min(T, s + .2)); return Math.atan2(-(C[1] - A[1]), C[0] - A[0]); };
   const plek = (s, d) => { const p = pt(s), a = as(s); return [p[0] + Math.sin(a) * d, p[1] + Math.cos(a) * d]; }, gr = s => grond(...pt(s)), vloei = s => (gr(s - .5) + gr(s) * 2 + gr(s + .5)) / 4;

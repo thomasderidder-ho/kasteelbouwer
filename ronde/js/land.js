@@ -97,6 +97,7 @@ export const totBeek = (x, z) => Math.abs(x - beekX(z));
 export const bovenWater = (x, z) => hoogte(x, z); // meter boven het water in de grond
 export const landing = (langs, op) => ({ x: STRAND.x + langs, z: STRAND.z - op }); // vanaf het verzamelpunt op het strand: langs het water, en landinwaarts
 export const strandpunt = (langs, op) => { const x = STRAND.x + langs; return { x, z: kust(x) - op }; }; // vanaf de waterlijn
+export const strandVrij = strandpunt; // het echte landschap ontwijkt hier de rotsblokken
 export const afstandZee = (x, z) => Math.abs(kust(x) - z);
 export const langsKust = (x, z) => x - STRAND.x;
 export const PUNT = {
@@ -121,3 +122,5 @@ export const PLANTEN = [];
     else if (k < .3 && s < .95 && vrij(x, z, 13)) { const g = fbm(x / 11 + 40, z / 11); if (g > .5) PLANTEN.push({ x, z, soort: r() < .13 ? 0 : 1, m: .6 + r() * .8, hoek: r() * 6.28 }); }
   }
 }
+
+export const visdammen = () => []; // plekken in de rivier waar gevist wordt achter een stenen dam; enkel in het echte landschap

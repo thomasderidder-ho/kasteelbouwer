@@ -17,10 +17,10 @@ export const SOORTEN = {
   akker: { naam: 'Akker', van: 3, tot: 3, max: 1, gebaar: 'vlak', uitleg: 'Zaai nu, en oogst volgend jaar. Het zaad dat overblijft, eten we op.' },
   moes: { naam: 'Zomerveld', van: 0, tot: 0, max: 1, gebaar: 'vlak', uitleg: 'Een groot veld met gierst, kikkererwten en kalebassen door elkaar. Zaai nu, en oogst in augustus.' },
   oogst: { naam: 'Oogsten', van: 9, max: 1, gebaar: 'vlak', uitleg: '' },
-  geul: { naam: 'Geul', van: 4, max: 3, gebaar: 'lijn', uitleg: 'Een smalle gracht. Teken een lijn hoger op de helling dan de hutten. Zo loopt het regenwater errond.' },
+  geul: { naam: 'Geul', van: 4, max: 3, gebaar: 'lijn', uitleg: 'Een smalle gracht boven de hut. Zo loopt het regenwater eromheen.' },
   palen: { naam: 'Palen voor het dorp', van: 4, max: 2, gebaar: 'gebouw', b: 2.4, l: 4.6, uitleg: 'Straks bouwen we een dorp. Daar hebben we lange palen voor nodig. In de winter kan je bomen het best omhakken. We nemen de palen mee naar het dorp.' },
   kring: { naam: 'Zitplaatsen', van: 5, max: 1, gebaar: 'direct', uitleg: 'Rond het vuur komen twaalf zitplaatsen. Daar beslissen jullie straks samen.' },
-  muur: { naam: 'Stenen muurtje', van: 1, max: 3, gebaar: 'lijn', uitleg: 'Een muurtje houdt de wind tegen. Teken een lijn naast de slaapzeilen.' },
+  muur: { naam: 'Stenen muurtje', van: 1, max: 3, gebaar: 'lijn', uitleg: 'Een muurtje aan de kant van de zee houdt de wind en de regen tegen.' },
   bank: { naam: 'Zitbank', van: 1, max: 4, gebaar: 'punt', kent: 'uitzicht', uitleg: 'Een boomstam om op te zitten.' },
   ...BETER,
 };
@@ -58,6 +58,9 @@ export function langs(punten, stap) { // gelijke stappen langs een lijn: [x, z, 
 export function vanBoom(vorm, x, z) { // afstand van een punt tot de rand van een vlak
   const [lx, lz] = lokaal(vorm, x, z); return Math.hypot(Math.max(0, Math.abs(lx) - vorm.b / 2), Math.max(0, Math.abs(lz) - vorm.d / 2));
 }
+/* zo ver rond het kampvuur (m) staat er niets: daar zit iedereen, en ochtend en avond zijn daar te zien. Een muurtje, een geul en het schaduwzeil mogen wel */
+export const VUURPLEIN = 5;
+export const vanRand = (p, x, z) => { const [a, b] = maat(p), [lx, lz] = lokaal(p.vorm, x, z); return Math.hypot(Math.max(0, Math.abs(lx) - a / 2), Math.max(0, Math.abs(lz) - b / 2)); };
 export const buren = R => BUREN.filter(b => b.bij === R.boom);
 export function schaduwboom(R, vorm) { return buren(R).map(b => ({ ...b, d: vanBoom(vorm, b.x, b.z) })).sort((a, b) => a.d - b.d)[0]; } // de boom waar de omheining langs loopt
 const HOOG = new Set(['hut', 'rek', 'mijt', 'hooi', 'palen']);
@@ -83,6 +86,7 @@ export function plekFout(soort, vorm, R, stil) { // stil: enkel zoeken naar een 
     if (vanBoom(vorm, K.x, K.z) < 1.8) return 'Te dicht bij de oude boom. Daar slapen wij.'; const d = schaduwboom(R, vorm).d; if (d < .9) return 'Er staat een boom in de weg.'; if (d > 3.2) return 'Te ver van een boom. De geiten hebben schaduw nodig.';
   } else if (ver > 34 && soort !== 'bank' && soort !== 'kuil') return 'Te ver van het kamp.';
   if (soort === 'kuil') { if (ver > 60) return 'Te ver van het kamp.'; if (waterdiepte(vorm.x, vorm.z) > .93) return 'Te hoog. Hier zit het water te diep in de grond.'; if (helling(vorm.x, vorm.z, 4).s > .3) return 'Te steil. De kuil zou aan één kant leeglopen.'; }
+  if (soort === 'bank') { const H = r => { const h = [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]].map(([i, j]) => hoogte(...wereld(vorm, i, j))); return Math.max(...h) - Math.min(...h); }; if (H(1.5) > .8 || H(3) > 1.8) return 'Te steil. Hier zit je scheef.'; }
   if (soort === 'moes' && vorm.b * vorm.d < 75) return 'Te klein. Hier moet eten groeien voor twaalf mensen.'; if ((soort === 'akker' || soort === 'moes') && (Math.min(vorm.b, vorm.d) < 3 || vorm.b * vorm.d < 12)) return 'Te klein. Maak het veld groter.';
   for (const k in STRUIK) { const q = R.oogst?.[k]; if (q && soort !== 'schaduw' && (isLijn(p) ? pt.some(([x, z]) => Math.hypot(x - q.x, z - q.z) < 1) : erin(p, q.x, q.z, 1.2))) return `Hier groeit ${STRUIK[k]}. Die hebben we nodig.`; }
   if (!isLijn(p)) {
@@ -91,7 +95,7 @@ export function plekFout(soort, vorm, R, stil) { // stil: enkel zoeken naar een 
     if (soort !== 'schaduw' && Math.hypot(vorm.x - K.x, vorm.z - K.z) < 1.4 + Math.min(a, b) / 2) return 'Hier staat de oude boom.';
     if (soort !== 'weide' && buren(R).some(q => (q.id !== R.valboom?.id || !R.omgevallen) && Math.hypot(vorm.x - q.x, vorm.z - q.z) < 2.4 + Math.min(a, b) / 2)) return 'Te dicht bij een boom. Er kan een tak op vallen.'; if (R.stapel && Math.hypot(vorm.x - R.stapel.x, vorm.z - R.stapel.z) < 2 + Math.min(a, b) / 2) return 'Hier komt het brandhout.';
     if (soort === 'schaduw' && erin(p, R.vuur.x, R.vuur.z, 1.2)) return 'Niet boven het vuur. Het zeil kan branden.';
-    if (soort !== 'schaduw' && Math.hypot(vorm.x - R.vuur.x, vorm.z - R.vuur.z) < 1.6 + Math.min(a, b) / 2) return 'Te dicht bij het vuur.';
+    if (soort !== 'schaduw' && vanRand(p, R.vuur.x, R.vuur.z) < VUURPLEIN) return 'Te dicht bij het vuur. Hier zitten we samen.';
     if (soort === 'schaduw' && erin(p, K.x, K.z, .2)) return 'De stam van de oude boom staat in de weg.';
   }
   for (const q of telt(R)) {
