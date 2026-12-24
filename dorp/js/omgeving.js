@@ -41,6 +41,7 @@ export function maakOmgeving({ hoog, bron, landing, wind = WIND, gesteente = 'gr
   const bij = (s, d) => S[s] !== null && S[s] <= d, jaarSteen = bij('veldsteen', 60) ? 8 : bij('veldsteen', 200) ? 11 : bij('veldsteen', 600) ? 17 : 99, boom = bij('hout', 600);
   const bouw = { vul: ['leem', 'plank', 'riet'].filter(s => bij(s === 'plank' ? 'hout' : s, s === 'leem' ? 400 : 600)), hout: boom, /* zonder hout van enige maat is stapelen het snelst */ meteenSteen: !boom && bij('veldsteen', 200), steen: jaarSteen, metser: jaarSteen < 99, plaat: bij('plaat', 700) ? Math.max(jaarSteen, bij('plaat', 350) ? 9 : 14) : 99, dak: bij('riet', 800) ? 'riet' : 'stro', kalk: bij('kalk', 500) ? 10 : 19, eigenKalk: bij('kalk', 500) };
   if (!bouw.vul.length) bouw.vul = ['plank'];
+  /* wat van iedereen is, volgt dezelfde regel als de huizen: zonder steen in de buurt een kapel van hout en leem met een rieten dak, hekken rond de akkers, en straten van aangestampte aarde */ bouw.publiek = { wand: bouw.metser ? 'steen' : bouw.vul[0], dak: bouw.plaat < 99 ? 'plaat' : 'riet' };
   const woorden = { aankomst: zee ? 'het strand' : 'de weg in het dal', zicht: zee ? 'de baai' : 'het dal', riet: 'de oever', rots: gesteente, ...woord };
   const kap = s => s[0].toUpperCase() + s.slice(1);
   /* kleur van de losse steen in de buurt, tegenover het graniet van het eerste dorp (1, 1, 1). Eigen keuze op het oog, geen gemeten waarden */
