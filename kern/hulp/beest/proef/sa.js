@@ -1,0 +1,6 @@
+const {R,B,land,KERN}=L; L.kamp('eik',0); L.leeg(); R.fase='uitvoeren'; const W=B.wild,uit=[]; const S=KERN.planten.S,P=KERN.planten.P;for(const w of [...R.wie,...R.kinderen,...R.honden])w.uit=true;
+const vrij=(x,z,h)=>{const o=[];for(let i=0;i<24;i++){const a=i*.262,X=x+Math.cos(a)*h[0],Z=z+Math.sin(a)*h[0],Y=land.hoogte(X,Z)+h[1];let m=9;for(const p of P){if(p.weg)continue;const s=S[p.s],H=s.h*p.sy;const dx=x-X,dz=z-Z,l=Math.hypot(dx,dz),t=Math.max(0,Math.min(1,((p.x-X)*dx+(p.z-Z)*dz)/l/l)),d=Math.hypot(X+dx*t-p.x,Z+dz*t-p.z)-(H>4?.6:(s.r||1)*p.sx);if(H>.3&&d<m)m=d}for(let t=.2;t<1;t+=.2)if(land.hoogte(X+(x-X)*t,Z+(z-Z)*t)>Y+(land.hoogte(x,z)+.4-Y)*t)m=-9;o.push([m,X,Y,Z])}o.sort((a,b)=>b[0]-a[0]);return o[0]};
+const foto=(b,h,fo)=>{const v=vrij(b.x,b.z,h);uit.push(L.zie({p:[v[1],v[2],v[3]],k:[b.x,land.hoogte(b.x,b.z)+.3,b.z],fov:fo},.001))};
+R.zaad=4;R.sz=4;R.sz=5;R.t=.2;for(let i=0;i<10;i++)L.licht(.1);W.stop();let b=W.vos();for(let i=0;i<14;i++)L.licht(.1);if(b){foto(b,[4,1.6],34);foto(b,[15,7],34);b.plan=[['kijk',9,0]];b.t=0;for(let i=0;i<14;i++)L.licht(.1);foto(b,[4,1.4],34)}
+R.zaad=1;R.sz=3;R.t=.1;for(let i=0;i<10;i++)L.licht(.1);console.log('T plek',JSON.stringify(W.plek));for(const w of ['zeug','groot']){W.stop();b=W.zwijnen(w);if(!b)continue;for(let i=0;i<40;i++)L.licht(.1);foto(b,[4.6,2],34);foto(b,[15,8],34)}
+return uit;
