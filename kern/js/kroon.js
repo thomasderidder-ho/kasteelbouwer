@@ -2,11 +2,12 @@
    Kleur per seizoen en het verre beeld lopen door zoals bij alle planten: daarvoor staat er per uiteinde één kleurpunt (een driehoek zonder oppervlakte) in de vorm. Vergelijken met vroeger: ?kroon=oud */
 import * as THREE from 'three';
 import { takstructuur, buizen } from './boomvorm.js';
+import { ZWAAR } from './stand.js';
 import { h2 } from './land.js';
 import { zetVoet } from './stamvoet.js';
 import { NAMEN } from './bladeren.js';
 const TAK = { kurkeik: 'eiktak', steeneik: 'eiktak', kastanje: 'kasttak', den: 'denbol', laricio: 'denbol' };
-export const KROON = globalThis.__kruid && new URLSearchParams(globalThis.location?.search ?? '').get('kroon') !== 'oud';
+export const KROON = globalThis.__kruid && new URLSearchParams(globalThis.location?.search ?? '').get('kroon') !== 'oud' && ZWAAR;
 /* soort, hoogte, straal, zaad, blad, stam (kleur volgens hoogte), halve kaartmaat in meter; schaal: de vorm wordt groter gebouwd en dan verkleind, zodat de takken bij de echte boomhoogte passen */
 const schors = (a, b, y0) => y => y < y0 ? a : b, KROONSOORT = {
   kurkeik1: ['kurkeik', 5.8, 3.4, 47, [62, 74, 40], schors([84, 64, 50], [80, 70, 57], 1.1), .24], kurkeik2: ['kurkeik', 5.2, 3, 64, [66, 78, 44], schors([112, 58, 36], [92, 80, 66], 1.5), .24],

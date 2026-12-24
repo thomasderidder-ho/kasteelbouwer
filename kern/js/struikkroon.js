@@ -6,12 +6,13 @@
    Elk uiteinde zoekt dan de kortste weg langs bestaand hout naar de voet. Wat een tak draagt, bepaalt zijn dikte. Op elk uiteinde hangen enkele kaartjes met één twijg op ware grootte (bladeren.js, namen op ...tak).
    Kleur per seizoen en het verre beeld lopen door via één kleurpunt per uiteinde (driehoek zonder oppervlakte). Vergelijken met vroeger: ?struikkroon=oud */
 import * as THREE from 'three';
+import { ZWAAR } from './stand.js';
 import { h2 } from './land.js';
 import { buizen } from './boomvorm.js';
 import { NAMEN } from './bladeren.js';
 const V = (...a) => new THREE.Vector3(...a), GULDEN = 2.39996, klem = v => Math.max(0, Math.min(1, v));
 const KEUZE = new URLSearchParams(globalThis.location?.search ?? '').get('struikkroon');
-export const STRUIKKROON = globalThis.__kruid && KEUZE !== 'oud';
+export const STRUIKKROON = globalThis.__kruid && KEUZE !== 'oud' && ZWAAR;
 /* twijg: tekening; kaart: halve kaartmaat in meter (de tekening is daarop gemaakt, dus hier zit de bladmaat in); dicht: uiteinden per m² bol; stap: afstand tussen zijtwijgjes op een pluim in kaartmaten;
    op: hoe sterk een twijg zich opricht; bloei: deel van de uiteinden met bloem op bollen; bm: maat van het bloemkaartje; dik: dikte van een eindtwijg in meter */
 const SOORT = {
