@@ -1,6 +1,6 @@
 /* Beeld bij het voedselbos: wat er onder een kastanje ligt per seizoen, het drooghuisje, en de vier vakken hakhout. De bomen zelf komen uit de plantenlijst (zie grot.js), met hun eigen niveaus van detail. */
 import { Bouw, V, ruis3 } from '../../kern/js/jaar1/model/bouw.js';
-import { gevel } from './gevel.js'; import { keerom, platen } from './huis.js'; import { klem, meng, lot, afst } from './meet.js'; import { draagt, leeftijdVak } from './gaard.js';
+import { metsel as gevel } from './metsel.js'; import { keerom, platen } from './huis.js'; import { klem, meng, lot, afst } from './meet.js'; import { draagt, leeftijdVak } from './gaard.js';
 const { een, plus, kruis } = V, klaar = (b, o, x) => { if (!b.I.length) return null; const m = keerom(b).maak(); m.o = o; return Object.assign(m, x); };
 /* een langwerpig, gezaagd kastanjeblad als ruit met een knik over de nerf */
 function blad(b, p, ri, n, l, k, w = 0, laag = 'wol') { const z = een(kruis(ri, n)), m = plus(p, ri, l * .45), u = b.r() * 3, br = l * .19, A = b.punt(p, n, u, 0, laag, k * .85, w), B = b.punt(plus(plus(m, z, br), n, l * .05), n, u + .05, .05, laag, k, w), C = b.punt(plus(p, ri, l), n, u, .1, laag, k * 1.1, w), D = b.punt(plus(plus(m, z, -br), n, l * .05), n, u - .05, .05, laag, k * .92, w); b.vier(A, B, C, D); }

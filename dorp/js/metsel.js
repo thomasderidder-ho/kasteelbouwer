@@ -15,3 +15,6 @@ export class Metsel {
       stapelmuur(b, { ...o, fijn: this.steen, tint, oud, hoekB: (o.hoekB ?? true) && (ri || !hoort(o.B, l)), hoekA: (o.hoekA ?? true) && (voor ? true : hoort(o.A, 0) ? false : 'zelf') }); }
     this.L = []; }
 }
+/* voor losse muren, kapel, oven en drooghuisje: zelfde aanroep als gevel(); alles wordt getekend zodra het model afgewerkt wordt */
+export function metsel(b, o) { const f = o.fijn ?? 1; if (!b.metsel) { const M = b.metsel = new Metsel(b, f, f < 1 ? .4 : metsel.steen), af = b.maak; b.maak = (...x) => { M.teken(); return af.apply(b, x); }; } b.metsel.muur(o); }
+metsel.steen = .5;

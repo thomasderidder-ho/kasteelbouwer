@@ -1,6 +1,6 @@
 /* Alles tussen de huizen: erfmuren en keermuren als één doorlopend net, straatstenen, plein, bank rond de boom, oven, wasplaats en kapel. */
 import { Bouw, V, ruis3 } from '../../kern/js/jaar1/model/bouw.js';
-import { gevel } from './gevel.js'; import { keerom, platen, profiel, topOp } from './huis.js';
+import { metsel as gevel } from './metsel.js'; import { keerom, platen, profiel, topOp } from './huis.js';
 import { klem, meng, midden, afst, lot, inVeelhoek, naarRand, naarLijnstuk } from './meet.js';
 const { een, kruis } = V;
 let TN = [1, .99, .97]; const nieuw = (o, grond, zaad) => new Bouw((x, z) => grond(x + o[0], z + o[2]) - o[1], zaad), klaar = (b, o, x = {}) => { if (!b.I.length) return null; const m = keerom(b).maak(); m.o = o; return Object.assign(m, x); };
