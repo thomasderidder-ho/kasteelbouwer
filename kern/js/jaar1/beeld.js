@@ -199,7 +199,7 @@ else if (vI.y < 1.5) { float n = texture2D(uRuis, vU * .13 + vec2(vI.z * 7., -uT
     raak(px, py) { T3.set(px / innerWidth * 2 - 1, 1 - py / innerHeight * 2, .5).unproject(cam).sub(cam.position).normalize(); const p = cam.position, op = (x, z) => Math.max(0, g(x, z)); let v = 0; for (let s = .5; s < 620; s += Math.max(.25, s * .012)) { if (p.y + T3.y * s <= op(p.x + T3.x * s, p.z + T3.z * s)) { let a = v, b = s; for (let i = 0; i < 8; i++) { const m = (a + b) / 2; if (p.y + T3.y * m <= op(p.x + T3.x * m, p.z + T3.z * m)) b = m; else a = m; } return { x: p.x + T3.x * b, z: p.z + T3.z * b }; } v = s; } return null; },
     naar(x, z, afst, yaw, hoog = 0) { K.volg = null; K.dhoog = hoog; K.dx = x; K.dz = z; if (afst) K.dafst = afst; if (yaw != null) K.dyaw = K.yaw + hoek(yaw - K.yaw); K.dkantel = 0; K.traag = true; },
     /* de aankomst per schip, voor het spel begint; klaar() als ze gedaan of overgeslagen is */
-    get film() { return film; },
+    
     toonAankomst(R, klaar) { filmBij(R); film.start(R, () => { wezens.forEach(q => q.gang.zet?.()); klaar?.(); }); }, get film() { return film?.loopt ? film : null; },
     /* draai tot er geen boom, struik, huis of bult tussen de camera en het doel staat */
     /* hoeveel er tussen de camera en het doel staat, als functie van de draai */
