@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import '../../modellen/js/toneel.js';
 import { maakMuur } from '../../kern/js/jaar1/model/muur.js';
 import { maakLijven } from './lijven.js';
-import { rapen, dragen, leggen, voelen, TIL, ONDER } from './metsel.js';
+import { rapen, dragen, leggen, TIL, ONDER } from './metsel.js';
 import { maakLap, NATTE } from './grondlap.js';
 import { PLEK, lokaal, LIJN, ZAAD, LOS, LANG, Y0, POELBODEM, land, wereld, grond } from './plek.js';
 import { T, lees, baanT, grondStand, NR, KLAP, DUW, klem, meng, zacht } from './verloop.js';
@@ -36,17 +36,19 @@ const ritten = [0, 1].map(w => { const V = I.filter(i => kantVan(i) === w).sort(
   return uit; });
 { const vanBoven = I.filter(i => leg[i] < 1e8 && !ritten.flat().some(q => q.i === i)).sort((a, b) => EIND[b][0][1] - land(EIND[b][0][0], EIND[b][0][2]) - EIND[a][0][1] + land(EIND[a][0][0], EIND[a][0][2])), op = vanBoven.map(i => leg[i]).sort((a, b) => a - b); vanBoven.forEach((i, k) => { pak[i] = op[k] - .9; }); }
 /* ---- de mensen: plaats en houding als functie van de klok ---- */
-const [A1, A2, A3] = R.wie; for (const w of R.wie.slice(3)) Object.assign(w, { x: -400, z: -400, stil: true, taak: null });
+const [A1, A2, A3] = R.wie, KIND = { x: -400, z: -400, stil: true, hoek: 0 }; R.kinderen = [KIND]; for (const w of R.wie.slice(3)) Object.assign(w, { x: -400, z: -400, stil: true, taak: null });
 const lerp = (a, b, u) => a.map((v, i) => v + (b[i] - v) * zacht(0, 1, u)), inWereld = p => { const [X, Z] = wereld(p[0], p[2]); return [X, Y0 + p[1], Z]; }, gedragen = new Map();
 /* de steen die nu onderweg is, zit tussen de twee handen */
 const houd = (i, pl, pr) => C => { const a = pl(C), b = pr(C), [x, z] = lokaal((a[0] + b[0]) / 2, (a[2] + b[2]) / 2); gedragen.set(i, [x, (a[1] + b[1]) / 2 - Y0 + HALF[i] * ONDER, z]); };
-const steenNu = Array.from({ length: n }, () => [0, 0, 0]), VOEL = L.map((l, i) => i).filter(i => weg[i] && Math.abs(L[i].c[0] - .75) < .5 && L[i].c[2] > .05).sort((a, b) => Math.abs(L[a].c[1] - .92) - Math.abs(L[b].c[1] - .92))[0];
+const steenNu = Array.from({ length: n }, () => [0, 0, 0]);
 function mensen(t) {
   const zet0 = (w, p, naar, x = {}) => { const [X, Z] = wereld(...p), [NX, NZ] = wereld(...naar); Object.assign(w, { x: X, z: Z, hoek: Math.atan2(NX - X, NZ - Z), stil: true, doet: null, last: null, taak: null, zit: false, rol: 'kijk', eigen: null, zwaar: false, ...x }); }, zet = zet0, werk = (w, f) => { w.eigen = (l, r) => { const q = f(l, r); return { dx: 0, dz: 0, a: kijk(w), ...q, na: q.klus.na }; }; }, kijk = w => Math.PI / 2 - w.hoek;
-  /* de eerste voelt aan de buik, en stapt achteruit als het begint te schuiven */
-  const terug = zacht(T.val - .9, T.val + .7, t);
-  if (t < T.werk) { const u = klem((t - 1.2) / 2.4), s = steenNu[VOEL], sta = [s[0] + .1, s[2] + .5], wv = zacht(3.5, 4.2, t) * (1 - zacht(T.val - 1.5, T.val - 1, t)); zet(A1, terug > 0 ? lerp(sta, [3.3, 3], terug) : lerp([3.9, 2.4], sta, u), terug > .02 && terug < .93 ? [9, 7] : u > 0 && u < .95 ? [-3, .1] : [s[0], s[2] - .3], { zwaar: true });
-    if (wv > 0) werk(A1, () => ({ klus: { ...voelen(t, inWereld([s[0], s[1] + .02, s[2] + .06])), w: wv, na() { } } })); zet(A2, [-60, -60], [0, 0]); zet(A3, [-61, -60], [0, 0]); return; }
+  /* een kind loopt voorop, blijft staan en wijst; de volwassene achter hem kijkt mee. Als de eerste stenen vallen, gaan ze achteruit */
+  if (t < T.werk) { const V = T.val, loop = (P, t) => { let i = 0; while (i < P.length - 2 && P[i + 1][0] < t) i++; const [a, x, z] = P[i], [b, X, Z] = P[i + 1], u = klem((t - a) / (b - a)), stap = Math.hypot(X - x, Z - z) > .05 && u < 1 && t >= a; return { p: [meng(x, X, u), meng(z, Z, u)], naar: stap ? [X + (X - x) * 3, Z + (Z - z) * 3] : [0, .2] }; };
+    const k = loop([[-1, -7.4, 3.4], [3.6, -1.6, 2.3], [V + 1.9, -1.6, 2.3], [V + 3.9, -4, 4.3]], t), a = loop([[-1, -6.6, 4.3], [4.9, .7, 3.4], [V + 1.3, .7, 3.4], [V + 4.4, -3.1, 5.2]], t), wijs = zacht(4, 4.6, t) * (1 - zacht(V - .6, V + .2, t));
+    zet(KIND, k.p, k.naar); zet(A1, a.p, a.naar); if (wijs > 0) werk(KIND, () => ({ klus: { h: { hoofdK: -.05, hoofdD: t > 5.4 && t < 7 ? .9 : 0 }, doel: [[1, { m: 'r', c: [.62, .5, .1], fd: [1, .05, -.05], pd: [0, -1, .1], pool: [-.2, -.8, .5], g: .55 }]], w: wijs, na() { } } }));
+    zet(A2, [-60, -60], [0, 0]); zet(A3, [-61, -60], [0, 0]); return; }
+  zet(KIND, [-62, -60], [0, 0]);
   if (t > T.af - .4) { const u = (t - T.af + .4) / 2.2; zet(A1, lerp(ritten[1].at(-1).muur, [4.2, 2.4], u), [0, 0], { zwaar: true }); zet(A3, lerp(ritten[0].at(-1).muur, [3.3, 2.9], u * .7), [0, 0], { zwaar: true }); zet(A2, lerp([2.4, -5], [4.9, 1.6], u * .7), [0, 0], { zwaar: true }); if (t > T.later) { zet(A2, [-60, -60], [0, 0], { zwaar: true }); zet(A3, [-61, -60], [0, 0], { zwaar: true }); } return; }
   [A3, A1].forEach((w, k) => { const zet = (w, p, naar) => zet0(w, p, naar, { doet: 'dragen', zwaar: true }), r = ritten[k];   /* wie werkt, legt de mantel af */ let j = r.findIndex(q => t < q.leg + TIL.klaar); if (j < 0) { zet(w, r.at(-1).muur, [r.at(-1).muur[0], -1]); return; } const q = r[j], S = L[q.i].c, voor = p => [p[0], p[1] - 1];
     if (t < q.t0) { const van = j ? r[j - 1].muur : [k ? 3.4 : -3.6, 2.6], t1 = j ? r[j - 1].leg + TIL.klaar : T.werk, u = klem((t - t1) / (q.t0 - .1 - t1)), p = lerp(van, q.bij, u); zet(w, p, u > .02 && u < .8 && Math.hypot(van[0] - q.bij[0], van[1] - q.bij[1]) > .5 ? [q.bij[0] + (q.bij[0] - van[0]) * .3, q.bij[1] + (q.bij[1] - van[1]) * .3] : voor(q.bij)); return; }
@@ -58,15 +60,18 @@ function mensen(t) {
 /* wat een mens in de handen heeft, volgt pas als die mens getekend is */
 { const doe = B.teken; B.teken = function (...a) { gedragen.clear(); const uit = doe.apply(this, a); for (const [i, p] of gedragen) { const q = ritten[0].concat(ritten[1]).find(q => q.i === i), e = EIND[i][1], u = 1 - zacht(q.op, q.neer, was), v = [e[0] * u, e[1] * u, e[2] * u, e[3] < 0 ? -1 + u * (1 + e[3]) : 1 - u * (1 - e[3])], m = Math.hypot(...v) || 1; oud.zet(i, p, v.map(c => c / m), 1.1, 1); } return uit; }; }
 /* ---- alles op de klok ---- */
-let was = -1; const WEER = [[0, .3], [T.duw, .31], [T.val, .37], [T.ligt, .4], [T.werk, .5], [T.af, .62], [T.later, .76], [T.einde, .8]];
+let was = -1; const WEER = [[0, .4], [T.val, .42], [T.ligt, .44], [T.werk, .5], [T.af, .62], [T.later, .76], [T.einde, .8]];
 export function zet(t) { if (t === was) return; { let i = 0; while (i < WEER.length - 2 && WEER[i + 1][0] < t) i++; const [a, x] = WEER[i], [b, y] = WEER[i + 1]; R.t = x + (y - x) * klem((t - a) / (b - a)); }
-  if (Math.abs(t - was) > .5) { for (const w of [A1, A2, A3]) Object.assign(w, { x: -400, z: -400, stil: true, doet: null, last: null, eigen: null }); B.teken(R, 0, performance.now() / 1000); }   // sprong in de tijd: meteen op de nieuwe plaats staan in plaats van erheen te rennen
+  if (Math.abs(t - was) > .5) { for (const w of [A1, A2, A3, KIND]) Object.assign(w, { x: -400, z: -400, stil: true, doet: null, last: null, eigen: null }); B.teken(R, 0, performance.now() / 1000); }   // sprong in de tijd: meteen op de nieuwe plaats staan in plaats van erheen te rennen
    const j0 = performance.now(), bt = baanT(t), g = grondStand(t); was = t; const lig = zacht(DUW + .2, DUW + 2.4, bt);
   if (lap.zet(g, t)) KERN.vuil = true; lap.bij(g, t); const hersteld = t > T.werk;
   for (let i = 0; i < n; i++) { const [p, q] = baan(i, bt); if (weg[i] && g.door > .05 && p[2] > .3) p[1] += Math.max(0, grond(p[0], p[2], g)[0] - land(p[0], p[2])) * .5 * zacht(.3, .7, p[2]);   /* stenen liggen op de aarde, een stukje in de modder */
     if (weg[i] && p[2] > .4) p[1] -= .09 * g.door * zacht(.4, .9, p[2]); steenNu[i] = p;
     const d = Math.hypot(p[0] - L[i].c[0], p[1] - L[i].c[1], p[2] - L[i].c[2]); oud.zet(i, hersteld && t > Math.min(pak[i], leg[i]) ? [0, -60, 0] : p, q, 1, Math.max(lig * (weg[i] ? 1 : .6) * (hersteld && !weg[i] ? 1 - zacht(T.werk, T.af - 3, t) : 1), zacht(.05, .4, d)));
     if (weg[i]) { const aan = t > leg[i], c = L[i].c, a = [h(i, 1) * .1, h(i, 2) * .12, h(i, 3) * .1]; nieuw.zet(i, aan ? [c[0] + h(i, 4) * .02, c[1] + h(i, 5) * .008 + .2 * (1 - klem((t - leg[i]) / .16)) ** 2, c[2] + h(i, 6) * .035] : [0, -60, 0], [a[0] / 2, a[1] / 2, a[2] / 2, 1], meng(1.24, 1.14, g.oud), 0); } }
-  { const S = []; if (g.door > 0) for (let i = 0; i < n; i++) if (weg[i] && oud.D[i * 12 + 2] > .3 && oud.D[i * 12 + 1] > -50) S.push([oud.D[i * 12], oud.D[i * 12 + 1], oud.D[i * 12 + 2], .16 + 1.1 * Math.cbrt(o.dingen[NR[i]].m) * .75]); lap.lig(S); NATTE.uNatte.value = zacht(T.duw, 4, t) * (1 - zacht(T.werk - 1, T.werk + 4, t)); }
+  { const S = []; if (g.door > 0) for (let i = 0; i < n; i++) if (weg[i] && oud.D[i * 12 + 2] > .3 && oud.D[i * 12 + 1] > -50) S.push([oud.D[i * 12], oud.D[i * 12 + 1], oud.D[i * 12 + 2], .16 + 1.1 * Math.cbrt(o.dingen[NR[i]].m) * .75]); lap.lig(S); NATTE.uNatte.value = (1 - zacht(T.werk - 1, T.werk + 4, t)); }
   POEL(t, g); mNieuw.visible = hersteld; KL(bt, g.werk * .75 + g.oud, g); if (hersteld) lap.schoon = true; mensen(t); KERN.ren.shadowMap.needsUpdate = true; METING.stap = performance.now() - j0; METING.lap = lap.T.ms; }
+export const LEGT = ritten.flat().map(q => q.neer);
+/* wie iets zegt, en waar dat op het scherm staat */
+export const zegt = t => { const w = t > 4.4 && t < 8.4 ? [KIND, 'Kijk! De muur helt over.'] : t > T.val - .3 && t < T.val + 2.2 ? [A1, 'Kom weg daar!'] : null, k = w && B.kop(w[0]); return k ? { tekst: w[1], ...B.scherm(...k) } : null; };
 export { O, KERN, teken, THREE, T, sc, R };

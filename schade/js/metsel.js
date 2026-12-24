@@ -13,5 +13,3 @@ export const rapen = (t, p, a, r) => ({ h: RAAP(t), doel: handen(om(p, a, r), r,
 export const dragen = (t, r) => ({ h: { buig: -.13, zak: .08, hoofdK: .12, inspan: .5 }, doel: handen([], r, 0, .75) });
 /* diep = hoe ver hij moet bukken, volgt uit de hoogte van de laag */
 export const leggen = (t, p, a, r, diep) => { const h = LEG(t); h.buig = h.buig > 0 ? h.buig * (.35 + .6 * diep) : h.buig; h.zak = .05 + (h.zak - .05) * .4 * diep; return { h, doel: handen(om(p, a, r), r, zacht(.1, .75, t) * (1 - zacht(1, 1.5, t)), t < .95 ? .75 : .15) }; };
-/* voelen: één hand op de muur, het hoofd erbij, daarna een tikje opzij kijken */
-export const voelen = (t, p) => ({ h: { buig: .55, zak: .16, hoofdK: .12 + .06 * Math.sin(t * 1.3), hoofdD: .2 * Math.sin(t * .9), draai: -.12 }, doel: [[0, { m: 'w', c: [p[0], p[1] + .02 * Math.sin(t * 2.2), p[2]], fd: [.6, .75, 0], pd: [.95, .1, 0], pool: [-.2, -.8, -.5], g: .08 }], [1, { m: 'r', c: [.22, -.2, .2], fd: [.5, -.8, -.1], pd: [-.3, -.4, -.8], pool: [-.5, -.5, .6], g: .4 }]] });

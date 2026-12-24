@@ -37,7 +37,7 @@ export function grond(x, z, { duw = 0, door = 0, werk = 0, oud: later = 0 } = {}
   { const los = br * door * zacht(-1.15, -.55, z + .3 * ruis3(x * 2.6, z * 2.6, 16)) * (1 - zacht(-.1, .1, z)); kaal = Math.max(kaal, los * (1 - .6 * zacht(.75, 1, werk))); y -= los * (.12 + .1 * ruis3(x * 3.1, z * 3.1, 17)) + door * br * duw * .2 * toe; }
   y += aan + voet; kaal = Math.max(kaal, zacht(.02, .1, voet) * .5);
   /* water: het staat in de kom onder de scheur en sijpelt onder de muur door; na het herstel loopt het door de geul */
-  const plas = br * duw * (1 - zacht(.15, .7, werk)) * .8 * (zacht(.3, .5, z) * (1 - zacht(1.6, 3.4, z)) * zacht(.16, .42, ruis3(x * 2.2, z * .5, 22) + .1) * (1 - .8 * door)) + br * door * (1 - zacht(0, .5, werk)) * .85 * zacht(.34, .08, Math.abs(x + .35 - .3 * Math.sin(z * 1.1) - .25 * ruis3(z * 1.3, 2, 31))) * zacht(-2.4, -1.8, z) * zacht(4, 2.6, z) + werk * (1 - .55 * later) * zacht(.3, .1, Math.abs(z - GEUL(x))) * (1 - zacht(4.3, 5, Math.abs(x)));
+  const plas = br * duw * (1 - zacht(.15, .7, werk)) * .8 * .55 * (zacht(.3, .5, z) * (1 - zacht(1, 2.4, z)) * zacht(.2, .5, ruis3(x * 2.2, z * .5, 22) + .1) * (1 - .8 * door)) + br * door * (1 - zacht(0, .5, werk)) * .85 * zacht(.34, .08, Math.abs(x + .35 - .3 * Math.sin(z * 1.1) - .25 * ruis3(z * 1.3, 2, 31))) * zacht(-2.4, -1.8, z) * zacht(4, 2.6, z) + werk * (1 - .55 * later) * zacht(.3, .1, Math.abs(z - GEUL(x))) * (1 - zacht(4.3, 5, Math.abs(x)));
   nat = Math.max(nat, .8 * plas); kaal = Math.max(kaal, plas * .55);
   const rand = zacht(6.2, 5.5, Math.abs(x)) * zacht(-7.9, -7.4, z) * zacht(4.6, 4.1, z); return [h + y * rand, klem(kaal) * rand, klem(nat), klem(plas) * rand];
 }
