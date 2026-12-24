@@ -65,14 +65,14 @@ function dagmars(R, dt) {
   if (celVan(w.x, w.z) !== M.cel) { M.cel = celVan(w.x, w.z); onthul(R, w.x, w.z, 20); }
   const nog = BOMEN.filter(b => !R.ontdekt.includes(b.id)).map(b => ({ b, d: ver(b, w.x, w.z) })).sort((a, b) => a.d - b.d); w.doet = null;
   if (!M.kijk && nog.length && nog[0].d < 21) { M.kijk = nog[0].b.id; M.s = 0; M.leeg = 0; M.ver = null; M.keren = 0; }
-  if (!M.kijk && nog.length && (M.leeg = (M.leeg || 0) + dt) > 60) { M.leeg = 0; const b = nog[0].b; M.keren = (M.keren || 0) + 1; M.ver = b.id; M.naar = { x: b.x, z: b.z }; M.dan = null; M.gestuurd = false; R.nieuws.push({ soort: 'ver', b }); } // lang niets gevonden: ze zien in de verte een boom en gaan ernaartoe
+  if (!M.kijk && nog.length && (M.leeg = (M.leeg || 0) + dt) > 32) { M.leeg = 0; const b = nog[0].b; M.keren = (M.keren || 0) + 1; M.ver = b.id; M.naar = { x: b.x, z: b.z }; M.dan = null; M.gestuurd = false; R.nieuws.push({ soort: 'ver', b }); } // lang niets gevonden: ze zien in de verte een boom en gaan ernaartoe
   if (M.kijk) { // onder de oude boom: even rondkijken
     const b = BOMEN.find(q => q.id === M.kijk); w.stil = loop(R.net, w, b.x + 1.8, b.z + 2.4, dt); if (!w.stil) return; if (!R.ontdekt.includes(b.id)) { R.ontdekt.push(b.id); onthul(R, b.x, b.z, 30); R.nieuws.push({ soort: 'plek', b }); }
-    if ((M.s += dt) > 7) { M.kijk = null; M.naar = null; M.gestuurd = false; M.rust = 5; if (R.ontdekt.length === BOMEN.length) R.fase = 'kiezen'; } return;
+    if ((M.s += dt) > 6) { M.kijk = null; M.naar = null; M.gestuurd = false; M.rust = 3; if (R.ontdekt.length === BOMEN.length) R.fase = 'kiezen'; } return;
   }
-  if (M.naar) { w.stil = false; if (loop(R.net, w, M.naar.x, M.naar.z, dt)) { M.naar = M.dan || null; M.dan = null; M.gestuurd = false; M.rust = 8; } return; }
+  if (M.naar) { w.stil = false; if (loop(R.net, w, M.naar.x, M.naar.z, dt)) { M.naar = M.dan || null; M.dan = null; M.gestuurd = false; M.rust = 4; } return; }
   w.stil = true; if ((M.rust -= dt) > 0) return; // niemand stuurt hen: ze zoeken zelf, met een omweg
-  const b = nog[0].b, k = R.r() < .5 ? 1 : -1, mx = (w.x + b.x) / 2 + (b.z - w.z) * .28 * k, mz = (w.z + b.z) / 2 - (b.x - w.x) * .28 * k; if (hoogte(mx, mz) > .8 && ver(STRAND, mx, mz) < DAGMARS) { M.naar = { x: mx, z: mz }; M.dan = { x: b.x, z: b.z }; } else M.naar = { x: b.x, z: b.z };
+  const b = nog[0].b, k = R.r() < .5 ? 1 : -1, mx = (w.x + b.x) / 2 + (b.z - w.z) * .16 * k, mz = (w.z + b.z) / 2 - (b.x - w.x) * .16 * k; if (hoogte(mx, mz) > .8 && ver(STRAND, mx, mz) < DAGMARS) { M.naar = { x: mx, z: mz }; M.dan = { x: b.x, z: b.z }; } else M.naar = { x: b.x, z: b.z };
 }
 // ---- de plek kiezen: pas als ze alle drie bekend zijn ----
 export function plekFeiten(R, id) { zetPlek(id, R.zaad); const b = BOMEN.find(q => q.id === id), d = q => Math.round(lengte(route(R.net, b.x, b.z, q.x, q.z)) / 5) * 5; return { water: d(BRONNEN[2]), hout: d(DIEPBOS), strand: d(STRAND) }; }

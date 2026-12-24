@@ -20,7 +20,7 @@ export const zetVer = m => { OVER.value = m; KERN.vuil = true; };
 /* hoe hoog iets is dat onder een schaduwzeil mag staan */
 const ONDER = { afdak: 2.05, vast: 0, klieven: 0, kring: .5, bank: .5, rek: 3.3 };
 export function maakModellen(groep, g, cam) {
-  const er = new Map(), STOF = { vast: maakModelstof(), dicht: maakModelstof('dicht'), ver: maakModelstof('ver') }, schaduwM = new THREE.MeshBasicMaterial({ color: 0x120d08, transparent: true, vertexColors: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 });
+  const er = new Map(), STOF = { vast: maakModelstof(), dicht: maakModelstof('dicht'), ver: maakModelstof('ver') }, schaduwM = new THREE.MeshBasicMaterial({ color: 0x120d08, transparent: true, vertexColors: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, polygonOffset: true, polygonOffsetFactor: -2 });
   schaduwM.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', 'diffuseColor.a *= vColor.r;'); };
   const nummer = (p) => { const pl = langs(p.vorm.punten, .9), n = pl.length; return (s, l) => { const i = Math.max(0, Math.min(n - 1, Math.floor(s / .9 + .5))), blok = Math.floor(i / 5) * 5, m = Math.min(5, n - blok); return blok * 3 + l * m + (i - blok); }; };
   const plek = (p, R) => p.op ? R.plannen.find(q => q.id === p.op)?.vorm : p.vorm;       // een houtafdak heeft de plaats van zijn hut
@@ -52,6 +52,8 @@ export function maakModellen(groep, g, cam) {
   const weg = q => { for (const o of [q.dicht, q.ver]) if (o) { groep.remove(o.mesh); o.geo.dispose(); } if (q.voet) { groep.remove(q.voet); q.voet.geometry.dispose(); } };
   const schaduwVan = (q, dicht) => { if (q.dicht) q.dicht.mesh.castShadow = dicht; if (q.ver) q.ver.mesh.castShadow = !dicht; };
   const T = { er,
+    vooraf(groep_) { const net = (...namen) => { const geo = new THREE.BufferGeometry(); for (const n of namen) geo.setAttribute(n, new THREE.BufferAttribute(new Float32Array(9), 3)); return geo; };
+      for (const stof of Object.values(STOF)) { const m = new THREE.Mesh(net('position', 'normal', 'color'), stof); m.castShadow = m.receiveShadow = true; groep_.add(m); } groep_.add(new THREE.Mesh(net('position', 'color'), schaduwM)); },
     bij(R) { const nog = new Set(); if (NIEUW.aan) for (const p of R.plannen) { if (MODEL[p.soort] !== 1 || !p.gezet.some(Boolean) || !plek(p, R)) continue; nog.add(p.id); const sl = JSON.stringify(plek(p, R)) + rondom(p, R); let q = er.get(p.id); if (q && q.sl !== sl) { weg(q); q = null; } if (!q) er.set(p.id, q = { sl, p, voet: voet(p) }); q.p = p; q.v = plek(p, R); const vast = p.soort === 'afdak' ? R.plannen.find(o => o.soort === 'vast' && o.op === p.id && !o.vernield) : null; q.stand = [p.gezet, p.klaar != null && !p.vernield, { vast: vast?.gezet }]; q.nieuw = true; }
       losAnders(R); for (const p of losse(R)) { nog.add(p.id); if (p.soort === 'waren') p.extra.vakken = [...p.gezet]; const sl = JSON.stringify([p.vorm, p.extra?.nu, p.extra?.rek]); let q = er.get(p.id); if (q && (q.sl !== sl || p.soort === 'waren' && p.gezet.some((k, i) => k && q.p.extra.vakken[i] !== k))) { weg(q); q = null; } if (!q) er.set(p.id, q = { sl, p, v: p.vorm, voet: voet(p) }); q.stand = [p.soort === 'waren' ? [...p.gezet] : p.gezet, true, {}]; q.nieuw = true; }
       for (const [id, q] of er) if (!nog.has(id)) { weg(q); er.delete(id); } T.kies(R); },
