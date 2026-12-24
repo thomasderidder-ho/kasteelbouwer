@@ -1,5 +1,6 @@
 /* Jaar 1: tekent wat de speelregels zeggen in het echte landschap. Weet zelf niets van de regels.
    Zelfde afspraken als ronde/js/beeld.js, dat hierdoor vervangen wordt in de importmap van spel.html; het scherm merkt geen verschil. */
+import { RIETBOS } from '../mondhout.js';
 import { maakAfstand } from './afstand.js';
 import { maakGerei } from './gerei.js';
 import * as THREE from 'three';
@@ -247,6 +248,8 @@ else if (vI.y < 1.5) { float n = texture2D(uRuis, vU * .13 + vec2(vI.z * 7., -uT
     kijkTerug(R) { const { L } = filmBij(R), dx = L.LAND[0] - L.SCHIP[0], dz = L.LAND[1] - L.SCHIP[1], d = Math.hypot(dx, dz); B.naar(L.SCHIP[0] - dx * .1, L.SCHIP[1] - dz * .1, d * 1.1 + 13, Math.atan2(dx, dz), 2); K.dkantel = .17 - basis(K.dafst); },
     K, V: Dg.V, cam, ren, kringPlek: Dg.kringPlek, maat() {}, omval: valt, js: 0, vuil: { planten: 1, delen: 1, plannen: 1, grond: 1, gewas: 1 },
     marge(px) { if (px !== marge) { marge = px; lens(); } },
+    /* waar staat het riet het dichtst, in de buurt van een plek? De plaats waar men riet haalt ligt soms een eind van het rietbos dat je ziet */
+    rietBij(x, z, ver = 70) { let best = null, m = 0; for (const a of RIETBOS) { const d = Math.hypot(a.x - x, a.z - z); if (d > ver) continue; const n = RIETBOS.filter(b => Math.hypot(a.x - b.x, a.z - b.z) < 3).length - d * .05; if (n > m) { m = n; best = a; } } return best; },
     foto(R, t, x, z, afst, yaw, b = 240, h = 180) { B.opFoto = true; let kan = 0; if (afst < 40) { /* een foto van een vondst: zoek de kant waar niets voor staat, en kijk er wat meer op neer */ kan = .16; const n = B.hinder(R, x, z, afst, yaw, Math.min(1.4, basis(afst) + kan)); let m = 1e9, y0 = yaw; for (let i = 0; i < 16; i++) { const y = y0 + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * .3927, v = n(y); if (v < m) { m = v; yaw = y; } } } const oud = { ...K }, m0 = marge; if (m0) { marge = 0; lens(); } Object.assign(K, { x, z, dx: x, dz: z, yaw, dyaw: yaw, afst, dafst: afst, kantel: kan, dkantel: kan, hoog: 0, dhoog: 0, volg: null }); B.teken(R, 0, t); const s = document.createElement('canvas'), q = Math.min(canvas.width, canvas.height * b / h), v = q * h / b; s.width = b; s.height = h; s.getContext('2d').drawImage(canvas, (canvas.width - q) / 2, (canvas.height - v) / 2, q, v, 0, 0, b, h); B.opFoto = false; Object.assign(K, oud); if (m0) { marge = m0; lens(); } return s.toDataURL('image/jpeg', .7); },
     val(d) { val.push({ d, t: klokNu }); }, vlieg(delen) { delen.forEach((d, i) => vliegt.push({ d, t: klokNu + i * .12, r: i * 1.7 })); B.vuil.delen = 1; }, kap(i) { valt.set(i, klokNu); B.vuil.planten = 1; }, proef(p, f) { proef = p; fout = !!f; B.vuil.plannen = 1; },
     kop: w => KOP.get(w), scherm(x, y, z) { T4.set(x, y, z); const d = cam.position.distanceTo(T4); T3.copy(T4).project(cam); return { x: (T3.x + 1) / 2 * innerWidth, y: (1 - T3.y) / 2 * innerHeight, voor: T3.z < 1, d }; },

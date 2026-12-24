@@ -374,7 +374,7 @@ const klaarzetten = f => { feed.wis(); for (const [id, l] of Object.entries({ pl
 $('terug').onclick = () => kies(null);
 function naarPlannen() {
   klaarzetten('plannen'); $('soorten').scrollLeft = 0; Object.assign(beeld.vuil, { planten: 1, delen: 1, plannen: 1, grond: 1, gewas: 1 }); kies(null); handenBij(); kop(); tijd.stap(...stapNaam()); beeld.naar(R.kamp.x, R.kamp.z - 2, 52); if (!werken?.raad) { const [wie, zin] = W.zorg(R); stem(wie, zin, gezinVan(wie)); } requestAnimationFrame(margeBij);
-  if (R.nu && !R.gezegd['v' + R.nu]) { R.gezegd['v' + R.nu] = 1; for (const id of R.gemeld || []) { const q = vindplaats(id); S.schetsen['p-' + id] = beeld.foto(R, klok, q.x, q.z, q.dorp ? 46 : 17, .5); } } // wat ze vonden, staat in het dagboek en op de kaart van de avond
+  if (R.nu && !R.gezegd['v' + R.nu]) { R.gezegd['v' + R.nu] = 1; for (const id of R.gemeld || []) { const q = vindplaats(id), r = id === 'riet' && beeld.rietBij?.(q.x, q.z) || q; S.schetsen['p-' + id] = beeld.foto(R, klok, r.x, r.z, q.dorp ? 46 : r === q ? 17 : 9, .5); } } // wat ze vonden, staat in het dagboek en op de kaart van de avond
   begins.zet(); bewaar(true);
 }
 const margeBij = () => { const h = id => $(id).hidden ? 0 : $(id).offsetHeight; beeld.marge(Math.round(Math.min(innerHeight * .62, !$('schets').hidden ? h('schets') + 60 : h('raad') || h('rond') || (werken?.hoog || 0) + h('plan') + h('eten') + h('hout') + h('beter') + (h('brief') && !(innerHeight <= 480 && $('brief').classList.contains('smal')) ? h('brief') + 10 : 0)))); document.body.style.setProperty('--plan', h('plan') + 'px'); }; addEventListener('resize', () => requestAnimationFrame(margeBij));
