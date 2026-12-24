@@ -21,16 +21,16 @@ export const DUUR = 11, BLOK = [[1, 1.5, .62, .3, 2.7], [-1, 1.0, .7, .34, 3.9],
 const vorm = (b, z) => 1 - zacht(b.l * .55, b.l * 1.15, Math.abs(z - b.z));
 /* halve breedte aan één kant, op tijd t */
 export function half(kant, z, t) { let w = .27 + .05 * ruis3(z * 1.7, kant * 5, 33); for (const b of BLOK) if (b.kant === kant && t > b.t) w += b.w * vorm(b, z) * zacht(b.t, b.t + .22, t); return Math.min(w, .98 + .1 * ruis3(z * 1.3, kant, 8)); }
-export function diep(z, t) { if (t <= 0) return 0; const front = meng(2.7, -2.5, zacht(0, 6.4, t)) , top = .92 * (1 - .62 * zacht(1.7, 5.2, z)) * (1 - .25 * zacht(-1, -2.4, z)); return top * zacht(front - .22, front + .3, z) * meng(.55, 1, zacht(1.5, 9.5, t)) + .13 * zacht(1, 6, t) * zacht(-5.6, -4.2, z) * (1 - zacht(front - .3, front + .2, z)); }
+export function diep(z, t) { if (t <= 0) return 0; const front = meng(2.7, -2.5, zacht(0, 6.4, t)) , top = .92 * (1 - .5 * zacht(1.7, 3.8, z)) * (1 - .92 * zacht(3.6, 5.3, z)) * (1 - .25 * zacht(-1, -2.4, z)); return top * zacht(front - .22, front + .3, z) * meng(.55, 1, zacht(1.5, 9.5, t)) + .13 * zacht(1, 6, t) * zacht(-5.6, -4.2, z) * (1 - zacht(front - .3, front + .2, z)); }
 export function grond(x, z, { nat = 0, uit = 0, plank = 0, oud = 0 } = {}) {
-  const t = uit * DUUR, h = land(x, z); let y = basis(x, z), d = Math.abs(z - padZ(x)), b = breed(x), n = ruis3(x * 2.4, z * 2.4, 19), kaal = .92 * (1 - .75 * zacht(4.2, 5.7, Math.abs(x) + .5 * ruis3(z * 2, x, 12))) * (1 - zacht(b - .28, b + .34, d + .3 * n + .14 * ruis3(x * 6.1, z * 6.1, 27))), vocht = .35 * kaal, plas = 0; const X = x - geulX(z), kant = X < 0 ? -1 : 1, a = Math.abs(X);
+  const t = uit * DUUR, h = land(x, z); let y = basis(x, z), d = Math.abs(z - padZ(x)), b = breed(x), n = ruis3(x * 2.4, z * 2.4, 19), kaal = .92 * (1 - .75 * zacht(4.2, 5.7, Math.abs(x) + .5 * ruis3(z * 2, x, 12))) * (1 - zacht(b - .28, b + .34, d + .3 * n + .14 * ruis3(x * 6.1, z * 6.1, 27))), vocht = .35 * kaal, plas = 0, diepte = 0; const X = x - geulX(z), kant = X < 0 ? -1 : 1, a = Math.abs(X);
   /* waar het water loopt, is de grond nat en het gras plat */
-  const spoor = nat * (1 - zacht(.5, 1.25, a + .3 * n)) * zacht(-6, -5, z); vocht = Math.max(vocht, spoor); kaal = Math.max(kaal, spoor * .34 * (1 - oud));
-  const D = diep(z, t); if (D > .004) { const w = half(kant, z, t) + .05 * ruis3(z * 5, x * 3, 6), steil = meng(.1, .3, oud), f = 1 - zacht(w - steil, w + .05 + .22 * oud, a); y -= D * f * (1 - .16 * zacht(0, w, a)) - f * .06 * ruis3(x * 3.3, z * 2.6, 71); const kr = (1 - zacht(w + .02, w + .14, a + .07 * n)) * zacht(.03, .2, D);
+  const spoor = nat * (1 - zacht(.35, 1.15, a + .55 * n)) * zacht(-6.4, -4.4, z); vocht = Math.max(vocht, spoor); kaal = Math.max(kaal, spoor * .34 * (1 - oud));
+  const D = diep(z, t); if (D > .004) { const w = half(kant, z, t) + .05 * ruis3(z * 5, x * 3, 6), steil = meng(.1, .3, oud), f = 1 - zacht(w - steil, w + .05 + .22 * oud, a); diepte = D * f; y -= D * f * (1 - .16 * zacht(0, w, a)) - f * .06 * ruis3(x * 3.3, z * 2.6, 71); const kr = (1 - zacht(w + .02, w + .14, a + .07 * n)) * zacht(.03, .2, D);
     kaal = Math.max(kaal, kr * (1 - oud * klem(.62 + .6 * n) * zacht(.16, .55, a + .2 * n))); vocht = Math.max(vocht, f * (1 - .35 * oud)); }
   /* wat wegspoelt, blijft lager liggen: een waaier van aarde */
   const waaier = zacht(3, 9.5, t) * zacht(2.9, 4, z) * (1 - zacht(5.2, 5.9, z)) * (1 - zacht(.75, 1.7, a + .35 * n)) * zacht(.12, .42, a); y += waaier * (.13 + .05 * n); kaal = Math.max(kaal, waaier * .9 * (1 - oud * (.55 + .4 * n)));
-  const rand = zacht(5.95, 5.4, Math.hypot(x, z)); return [h + (y - h) * rand, klem(kaal) * meng(1, rand, d > b + .3 ? 1 : 0), klem(vocht), klem(plas)];
+  const rand = zacht(5.95, 5.4, Math.hypot(x, z)); return [h + (y - h) * rand, klem(kaal) * meng(1, rand, d > b + .3 ? 1 : 0), klem(vocht), klem(plas), diepte * rand];
 }
 /* de waterspiegel op één plek langs de geul: laagste punt plus diepte. q = hoeveel water er loopt */
 export const bodem = (z, st) => Math.min(grond(geulX(z), z, st)[0], grond(geulX(z) - .1, z, st)[0], grond(geulX(z) + .1, z, st)[0]);

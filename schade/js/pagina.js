@@ -1,5 +1,5 @@
-/* welke proef: ?proef=pad of het muurtje */
-const PAD = new URLSearchParams(location.search).get('proef') === 'pad', M = await (PAD ? import('./pad/toneel.js') : import('./toneel.js')), { zet, zegt, LEGT, O, KERN, teken, T, R, METING, DELEN, PLEK, Y0, wereld, KLANK, sluier = () => null } = M;
+/* welke proef: #pad of het muurtje (in een artifact komt enkel het deel na # door); ?proef=pad blijft werken voor de testen */
+const PAD = location.hash === '#pad' || new URLSearchParams(location.search).get('proef') === 'pad', M = await (PAD ? import('./pad/toneel.js') : import('./toneel.js')), { zet, zegt, LEGT, O, KERN, teken, T, R, METING, DELEN, PLEK, Y0, wereld, KLANK, sluier = () => null } = M;
 import { klink, geluidAan, legTijden } from './klank.js';
 const $ = i => document.getElementById(i), S = window.SCHADE = { t: 0, speelt: false, hoek: PLEK.hoek, zet, O, METING, KERN, teken, ga, R }; let nu = -1, vorig = 0, volg = true;
 /* de camera kiest per stap een goede plek, tot je zelf draait of zoomt */
@@ -11,4 +11,4 @@ $('stappen').append(...DELEN.map((d, i) => { const b = document.createElement('b
 $('geluid').onclick = () => { const a = geluidAan(); $('geluid').setAttribute('aria-pressed', a); };
 export const beeld = ms => { const dt = Math.min(.1, (ms - vorig) / 1000 || .016); vorig = ms; if (S.speelt) { ga(S.t + dt); if (S.t >= T.einde) speel(false); }
   if (volg && nu >= 0) { const d = doel(nu), e = rust ? 1 : 1 - Math.exp(-dt * 1.5); for (const k in d) O[k] += (d[k] - O[k]) * e; } teken(ms); const z = zegt(S.t), b = $('zegt'); b.hidden = !z; if (z) { b.textContent = z.tekst; b.style.transform = `translate(${Math.round(z.x)}px, ${Math.round(z.y)}px) translate(-50%, calc(-100% - 14px))`; } ; const q = sluier(S.t), w = $('sluier'); w.hidden = !q; if (q) { w.style.opacity = q.dicht; w.textContent = q.tekst; } }; S.beeld = beeld;
-legTijden(LEGT, KLANK); document.querySelectorAll('#proeven a').forEach(a => { if (a.search.includes('pad') === PAD) a.setAttribute('aria-current', 'page'); }); $('balk').hidden = false; speel(false); ga(0); if (!window.__stil) { KERN.ren.setAnimationLoop(beeld); setTimeout(() => speel(true), 2000); } $('laden').classList.add('weg'); S.klaar = true;
+legTijden(LEGT, KLANK); document.querySelectorAll('#proeven a').forEach(a => { if ((a.hash === '#pad') === PAD) a.setAttribute('aria-current', 'page'); }); addEventListener('hashchange', () => location.reload()); $('balk').hidden = false; speel(false); ga(0); if (!window.__stil) { KERN.ren.setAnimationLoop(beeld); setTimeout(() => speel(true), 2000); } $('laden').classList.add('weg'); S.klaar = true;

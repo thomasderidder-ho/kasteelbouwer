@@ -5,7 +5,7 @@ import { FPS, DUW, DOOR, BEELDEN, NR, KLAP, BAAN } from './baan.js';
 export const T = { val: 9, ligt: 20.5, werk: 24, af: 47.5, later: 50.5, einde: 54.5 };
 export const DELEN = [
   { k: 'teken', cam: [-1.12, .17, 7.2, .2, 1.1], t: 0, naam: 'Overhellen', tekst: 'De winter was nat. Achter de muur staat water en de muur helt over. Een kind dat voorbijkomt, merkt het als eerste.' },
-  { k: 'val', cam: [-.72, .2, 8.6, -.4, 1.1], t: T.val, naam: 'Inzakken', tekst: 'Eerst rollen er steentjes. Dan kantelt het midden, en de zijkanten volgen. Dat duurt ongeveer tien seconden.' },
+  { k: 'val', cam: [-.72, .24, 9.8, -.7, 1.9], t: T.val, naam: 'Inzakken', tekst: 'Eerst rollen er steentjes. Dan kantelt het midden, en de zijkanten volgen. Dat duurt ongeveer tien seconden.' },
   { k: 'ligt', cam: [.25, .3, 9], t: T.ligt, naam: 'Zo blijft het', tekst: 'Alles blijft liggen waar het viel. Wie het niet zag gebeuren, vindt het later zo terug.' },
   { k: 'werk', cam: [1.05, .3, 7.6], t: T.werk, naam: 'Herstellen', tekst: 'Twee mensen stapelen dezelfde stenen terug. De derde graaft een geul, zodat het water voortaan rond de muur loopt.' },
   { k: 'later', cam: [.35, .42, 12.5], t: T.later + 2.4, van: T.af, naam: 'Een jaar later', tekst: 'Het gras groeit terug. De herstelde plek en de geul blijven zichtbaar.' }];
