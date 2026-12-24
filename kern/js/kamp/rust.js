@@ -69,7 +69,8 @@ export function rustDing(p) { const { f, bezig: b, bm: m, root, hand, zet, lid, 
   if (b === 'snijden') { zet('mes', lid(tmp, hand[zk], 0, -.03, 0, 1.75, 0, 0, k, k, k), p.GEREED); zet('stokje', lid(tmp, root, .25, .325 + y0, -z * .05, -1.35, z * .12, -z * .12, k, k, k), p.HOUT.clone().multiplyScalar(1.35)); }
   if (b === 'vlechten') zet('vlechtwerk', lid(tmp, root, .36, .085 + y0, 0, .12, 0, u0 * .06, k, k, k), p.MAND);
   if (b === 'eten') zet('kom', lid(tmp, root, .27, .36 + y0, -z * .06, 0, 0, 0, k, k, k), p.HOUT.clone().multiplyScalar(1.2));
-  if (b === 'reiken' || b === 'scheppen') zet('kom', lid(tmp, root, b === 'reiken' ? .4 + .06 * (p.staat || 0) : .35, b === 'reiken' ? (p.ZB ? .42 : 1.05) - .16 * (p.staat || 0) : .43, b === 'reiken' ? 0 : -z * .09, 0, 0, 0, 1.15 * k, 1.15 * k, 1.15 * k), p.HOUT.clone().multiplyScalar(1.2));
+  if (b === 'scheppen') zet('kom', lid(tmp, root, .35, .43, -z * .09, 0, 0, 0, 1.15 * k, 1.15 * k, 1.15 * k), p.HOUT.clone().multiplyScalar(1.2));
+  if (b === 'reiken') { lid(tmp, root, .4, 1, 0, 0, 0, 0, 1.15 * k, 1.15 * k, 1.15 * k); const e = tmp.elements, l = hand[0].elements, r = hand[1].elements; for (const n of [12, 13, 14]) e[n] = (l[n] + r[n]) / 2; e[13] += .03; zet('kom', tmp, p.HOUT.clone().multiplyScalar(1.2)); } // de kom zit altijd tussen de twee handen
   if (b === 'scheppen') zet('stokje', lid(tmp, hand[zk], 0, .05, 0, 1.7, 0, 0, .8 * k, 1.1 * k, .8 * k), p.HOUT);
   if (b === 'vuur') zet('stokje', lid(tmp, hand[zk], 0, .1, 0, 1.15, 0, 0, 1.3 * k, 3.1 * k, 1.3 * k), p.HOUT);
   if (b === 'tekenen') zet('stokje', lid(tmp, hand[zk], 0, .0, 0, 2.9 - .5, 0, 0, .7 * k, .8 * k, .7 * k), p.HOUT); }
