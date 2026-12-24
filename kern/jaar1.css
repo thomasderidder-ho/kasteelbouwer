@@ -238,7 +238,7 @@ body:has(#stormregel:not([hidden])) #knoppen{display:none!important}
 .wb-meer{font-size:16px}.wb-meer summary{min-height:40px;display:flex;align-items:center;gap:6px;cursor:pointer;color:var(--zacht);list-style:none}.wb-meer summary::after{content:"›";font-size:22px;rotate:90deg}.wb-meer[open] summary::after{rotate:-90deg}.wb-meer>:not(summary){margin-bottom:8px;width:100%}
 .stemmen .wb-eerstdit{grid-column:1/-1;display:flex;align-items:center;gap:10px;min-height:52px;padding:6px 8px 6px 10px;border-radius:9px;background:#fbe9e4!important}.wb-eerstdit i{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--rood);color:#fff;font-style:normal;font-weight:700}.wb-eerstdit span{flex:1;font-size:17px;line-height:1.15}.wb-eerstdit b{font-weight:600}.wb-eerstdit em{font-style:normal;font-weight:600;font-size:16px;background:var(--rood);color:#fff;border-radius:8px;padding:9px 12px;white-space:nowrap}
 .wb-plek span small{display:block;font-size:12.5px;line-height:1;opacity:.8}.wb-kies .wb-kost{margin:0 0 0 7px}.wb-kies [aria-pressed=true] .wb-kost svg{fill:#fff}
-.stemmen .wb-bord.klein.rust>button{opacity:.62}.stemmen .wb-bord.klein.rust>button:hover,.stemmen .wb-bord.klein.rust>button:focus-visible{opacity:1}
+.stemmen .wb-bord.klein.rust>button{opacity:.78}.stemmen .wb-bord.klein.rust>button:hover,.stemmen .wb-bord.klein.rust>button:focus-visible{opacity:1}
 .lijnpijlen text{font:600 17px var(--letter,inherit);font-family:inherit;fill:#fffdf6;text-anchor:middle;paint-order:stroke;stroke:#211f1ccc;stroke-width:4px;stroke-linejoin:round}
 #bladin .les{font-size:18px;margin:0 0 10px;padding:9px 13px;border-radius:9px;background:var(--rood);color:#fff}
 /* enkel de belofte en de hoofdknop zijn blauw: de tip en 'Ga kijken' blijven stil */
@@ -256,3 +256,5 @@ body:has(#stormregel:not([hidden])) #knoppen{display:none!important}
 .stemmen .wb-voet.stap #begin.wb-begin.wacht,.stemmen .wb-voet.stap #begin.wb-begin.eerst{background:none!important}
 /* liggende telefoon: is iedereen bezig, dan staat 'wie komt helpen' meteen in beeld */
 @media(max-height:480px){.wb-lijst:has(.wb-leen) .wb-moet,.wb-lijst li:has(+.wb-leenrij) small,.wb-lijst li:has(>.wb-leen) small:not(.wb-leen small),.wb-lijst li:has(+.wb-leenrij) .wb-keuze,.wb-lijst li:has(>.wb-leen)>.wb-keuze{display:none!important}.wb-lijst:has(.wb-leen) .wb-kop{padding-bottom:0}.wb-lijst .wb-leen{margin-top:0}}
+/* een nieuw icoontje leert eerst zijn woord */
+.stemmen .wb-bord.klein.leer>button{opacity:1}.stemmen .wb-bord.klein.leer b{display:block;font-size:15px;line-height:1.1;animation:leer .35s ease-out}@keyframes leer{from{opacity:0}}@media(prefers-reduced-motion:reduce){.stemmen .wb-bord.klein.leer b{animation:none}}
