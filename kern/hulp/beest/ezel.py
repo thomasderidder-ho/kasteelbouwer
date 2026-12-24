@@ -34,10 +34,10 @@ def veld(P):
     pu=(P[...,:2]-O)@U; pv=(P[...,:2]-O)@V; m=np.abs(pv+.108-.05*(pu-.42)-.004*np.sin((pu-.36)*40))-.0004-.0012*glad(.36,.47,pu); kop=smax(kop,-np.maximum(m,.372-pu),.006)      # mond
     P=PW; kop=kop*KS; d=smin(d,kop,.045)
     # voorpoot
-    z1=ZV; p=lid(P,z(E,z1),(.312,.40,z1),(.066,.046),(.036,.031)); p=smin(p,ei(P,(.255,.590,z1),(.036,.028,.022)),.03); p=smin(p,ei(P,(.319,.352,z1),(.0315,.055,.0315)),.035); p=smin(p,lid(P,(.312,.33,z1),(.307,.15,z1),(.0205,.0205),(.0195,.0195)),.03); p=smin(p,lid(P,(.292,.33,z1),(.286,.145,z1),(.0125,.012),(.013,.0125)),.012); p=smin(p,ei(P,(.302,.128,z1),(.0275,.032,.0255)),.028); p=smin(p,lid(P,(.306,.118,z1),(.334,.055,z1),(.0225,.0225),(.028,.029)),.016)
+    z1=ZV; p=lid(P,z(E,z1),(.312,.40,z1),(.066,.046),(.036,.031)); p=smin(p,ei(P,(.255,.590,z1),(.036,.028,.022)),.03); p=smin(p,ei(P,(.321,.352,z1),(.0385,.054,.0375)),.024); p=smin(p,lid(P,(.312,.33,z1),(.307,.15,z1),(.0190,.0190),(.0180,.0180)),.022); p=smin(p,lid(P,(.292,.33,z1),(.286,.145,z1),(.0125,.012),(.013,.0125)),.012); p=smin(p,ei(P,(.302,.128,z1),(.0305,.031,.0285)),.022); p=smin(p,lid(P,(.306,.118,z1),(.334,.055,z1),(.0225,.0225),(.028,.029)),.016)
     p=p-.0085*glad(.62,.40,P[...,1])*glad(.05,.10,P[...,1]); d=smin(d,p,.035)
     # achterpoot
-    z2=ZA; q=lid(P,(-.285,.64,z2+.004),(-.445,.452,z2),(.078,.045),(.034,.026)); q=smin(q,lid(P,(-.40,.60,z2-.004),(-.505,.472,z2),(.032,.024),(.013,.011)),.03); q=smin(q,ei(P,(-.468,.428,z2),(.0345,.058,.0285)),.035); q=smin(q,ei(P,(-.505,.458,z2),(.019,.030,.017)),.022); q=smin(q,lid(P,(-.468,.40,z2),(-.452,.155,z2),(.022,.0205),(.0195,.0195)),.022); q=smin(q,lid(P,(-.497,.42,z2),(-.473,.15,z2),(.014,.0125),(.013,.0125)),.014); q=smin(q,ei(P,(-.453,.133,z2),(.028,.033,.026)),.028); q=smin(q,lid(P,(-.449,.12,z2),(-.420,.055,z2),(.0225,.0225),(.027,.028)),.016)
+    z2=ZA; q=lid(P,(-.285,.64,z2+.004),(-.445,.452,z2),(.094,.056),(.038,.029)); q=smin(q,lid(P,(-.40,.60,z2-.004),(-.505,.472,z2),(.032,.024),(.013,.011)),.03); q=smin(q,ei(P,(-.468,.428,z2),(.0400,.058,.0325)),.026); q=smin(q,ei(P,(-.505,.458,z2),(.0235,.034,.019)),.018); q=smin(q,lid(P,(-.468,.40,z2),(-.452,.155,z2),(.022,.0205),(.0195,.0195)),.022); q=smin(q,lid(P,(-.497,.42,z2),(-.473,.15,z2),(.014,.0125),(.013,.0125)),.014); q=smin(q,ei(P,(-.453,.133,z2),(.028,.033,.026)),.028); q=smin(q,lid(P,(-.449,.12,z2),(-.420,.055,z2),(.0225,.0225),(.027,.028)),.016)
     q=q-.0085*glad(.66,.42,P[...,1])*glad(.05,.10,P[...,1]); d=smin(d,q,.035)
     d=smin(d,lid(P,(-.505,.945,0),(-.575,.78,0),(.030,.026),(.020,.018)),.03); d=smin(d,lid(P,(-.575,.78,0),(-.592,.52,0),(.019,.018),(.011,.011)),.02)     # staartwortel en staart
     # spieren en huid: zachte oneffenheid op romp en hals, weinig op kop en poten
@@ -65,7 +65,7 @@ def kleur(P,w,deel,F1,F2):   # deel: 0 vacht, 1 hoef, 2 oog, 5 oor buiten, 6 oor
     romp=1-np.clip(sum(w[b] for b in w if b[:4] in('voor','acht')and b[-1] in '234')+kopw,0,1); buik=glad(.70,.575,y+.05*F1+.18*glad(.1,.35,np.abs(x+.05)))*romp; k=mx(k,licht,buik*.85)
     been=sum(w[b] for b in w if b[:4] in('voor','acht')and b[-1] in '234'); k=mx(k,licht*A(.96,.95,.94),been*glad(.66,.38,y+.05*F1)*.62); bin=glad(.125,.085,z)*glad(.80,.60,y)*glad(.3,.62,y); k=mx(k,licht,bin*.7)
     # dwarsstrepen op de poten, vaag
-    st=glad(.35,.8,np.sin(y*78+3*F1+np.where(x>0,0,1.5)))*been*glad(.12,.2,y)*glad(.56,.42,y); k=mx(k,donker*2.0,st*.38); k=mx(k,donker*1.8,been*glad(.115,.07,y)*glad(.02,.05,y)*.45)
+    st=glad(.35,.8,np.sin(y*78+3*F1+np.where(x>0,0,1.5)))*been*glad(.12,.2,y)*glad(.56,.42,y); k=mx(k,donker*2.0,st*.16); k=mx(k,donker*1.8,been*glad(.115,.07,y)*glad(.02,.05,y)*.45)
     # ezelskruis: lijn over de rug, streep over de schoft
     rug=glad(.024,.011,z+.004*F2)*glad(.86,.92,y)*(1-kopw)*glad(.62,.55,x); sch=glad(.026,.012,np.abs(x-.245+.10*(1.0-y)+.012*F1))*glad(.70,.86,y)*(1-w['nek']*.8); k=mx(k,donker,np.maximum(rug,sch*.95)*.92)
     k=mx(k,k*.72,(w['nek']+w['nek2'])*glad(.06,.0,z)*.5)
@@ -82,16 +82,16 @@ def vol(P,w):   # hoe harig: kale neus en snuit, elders vol
     u=(P[...,:2]-O)@U/KS; return 1-.75*w['kop']*glad(.40,.46,u)
 def oorkleur(u,d,F1,F2):
     grijs,donker,licht=A(.30,.268,.238),A(.05,.042,.037),A(.60,.545,.48); mx=lambda a,b,t:a+(b-a)*t[...,None]
-    b=mx(np.broadcast_to(grijs,(len(u),3)),donker,glad(.72,.90,u+.05*F1)); i=mx(np.broadcast_to(licht,(len(u),3)),donker*1.6,glad(.70,.95,u+.05*F1)); i=i*(.72+.28*glad(.0,.4,u))[...,None]; return np.where((d==6)[...,None],i,b)
+    b=mx(np.broadcast_to(grijs,(len(u),3)),donker,glad(.86,.99,u+.04*F1)*.8); i=mx(np.broadcast_to(licht,(len(u),3)),donker*1.6,glad(.82,1.0,u+.05*F1)*.8); i=i*(.72+.28*glad(.0,.4,u))[...,None]; return np.where((d==6)[...,None],i,b)
 def plukken(P,n,w,dk,rng):
     x,y,z=P[:,0],P[:,1],np.abs(P[:,2]); poot=sum(w[b] for b in w if b[:4] in('voor','acht')and b[-1] in '234'); N=len(P); u=(P[:,:2]-O)@U/KS; v=(P[:,:2]-O)@V/KS; kop=w['kop']>.5
     lang=np.full(N,.020); lang+=.014*glad(.66,.56,y)*(1-poot); lang+=.010*poot*glad(.10,.16,y); lang=np.where(kop,.011+.014*glad(-.14,-.19,v)*glad(.34,.25,u),lang); kans=np.full(N,.13); kans=np.where(poot>.5,.17,kans); kans=np.where(kop,.16,kans); kans+=.18*glad(.60,.54,y)*(1-poot)+.25*kop*glad(-.13,-.18,v)
     achter=np.where(poot>.5,glad(.2,-.6,n[:,0]),0); lang+=achter*.010; kans+=achter*.10; kr=glad(.105,.078,y)*glad(.045,.06,y)*(poot>.5); lang=np.where(kr>.3,.022,lang); kans+=kr*.6
     kans[(dk>0)|(kop&(u>.405))]=0; e=np.hypot(u-.158,(v+.060)); kans[kop&(e<.036)]=0; return lang*rng.uniform(.7,1.25,N),np.full(N,.0055),np.where(kop,.20,.24)*rng.uniform(.5,1.4,N),kans
 def extra(rng,helling):
-    L=[]; n=900; t=np.sort(rng.random(n)); pad=np.array([[.235,1.018],[.33,1.075],[.45,1.17],[.54,1.245],[.615,1.302],[.655,1.300]]); s=np.linspace(0,1,len(pad)); c=np.stack([np.interp(t,s,pad[:,0]),np.interp(t,s,pad[:,1])],-1); z=rng.normal(0,.009,n); 
-    P=np.stack([c[:,0]+.004,c[:,1]-.012,z],-1); up=np.tile(nrm(A(-.62,.79,0)),(n,1)); up[t>.88]=nrm(A(.25,.95,0)); f=nrm(up+np.stack([rng.normal(-.10,.12,n),0*t,z*22+rng.normal(0,.10,n)],-1)); hg=np.interp(t,[0,.12,.5,.85,1],[.030,.058,.078,.074,.066])*rng.uniform(.8,1.15,n)
-    L.append(dict(p=P,n=nrm(np.stack([0*z,0*z,np.sign(z)+.001],-1)+up*.5),f=f,l=hg,b=.011,o=0.02,z=np.tile(A(-.585,.60,.0),(n,1)),t=rng.uniform(.55,.95,n)))      # manen, donker zoals de staart
+    L=[]; n=1050; t=np.sort(rng.random(n)); pad=np.array([[.235,1.018],[.33,1.075],[.45,1.17],[.54,1.245],[.615,1.302],[.655,1.300]]); s=np.linspace(0,1,len(pad)); c=np.stack([np.interp(t,s,pad[:,0]),np.interp(t,s,pad[:,1])],-1); z=rng.normal(0,.009,n); 
+    P=np.stack([c[:,0]+.004,c[:,1]-.012,z],-1); up=np.tile(nrm(A(-.62,.79,0)),(n,1)); up[t>.88]=nrm(A(.25,.95,0)); f=nrm(up+np.stack([rng.normal(-.10,.12,n),0*t,z*22+rng.normal(0,.10,n)],-1)); hg=np.interp(t,[0,.12,.5,.85,1],[.030,.058,.078,.074,.066])*rng.uniform(.93,1.05,n)
+    L.append(dict(p=P,n=nrm(np.stack([0*z,0*z,np.sign(z)+.001],-1)+up*.5),f=f,l=hg,b=.009,o=0.02,z=np.tile(A(-.585,.60,.0),(n,1)),t=rng.uniform(.55,.95,n)))      # manen, donker zoals de staart
     n=300; t=rng.random(n); h=rng.random(n)*6.28; y=.66-.14*t; P=np.stack([-.583-.010*t+.010*np.cos(h),y,.010*np.sin(h)],-1); N=np.stack([np.cos(h),0*h,np.sin(h)],-1); L.append(dict(p=P,n=N,f=nrm(np.stack([np.cos(h)*.10,-np.ones(n),np.sin(h)*.10],-1)),l=rng.uniform(.12,.22,n),b=.010,o=.05,z=np.tile(A(-.585,.60,.0),(n,1)),bot='staart2',t=rng.uniform(.6,1.05,n)))
     for s in(-1,1):   # lange lichte haren in de oorschelp
         n=150; o=OOR; m_=A(1,1,s); t=rng.random(n)*.62+.03; j=rng.uniform(-1,1,n); d=o['d']; zij=nrm(np.cross(A(1,.1,0),d)); voor=nrm(np.cross(d,zij)); kij=nrm(voor*.72+zij*np.sign(zij[2])*.69); dw=np.cross(d,kij); P=A(*o['a'])+d*o['l']*t[:,None]+dw*(j*.026)[:,None]-kij*(.004+.012*(1-j**2))[:,None]; L.append(dict(p=P*m_,n=np.tile(kij*m_,(n,1)),f=nrm(d+dw*(-j*.7)[:,None]+kij*.25)*m_,l=rng.uniform(.03,.05,n),b=.0028,o=.10,z=np.tile(A(.0,.50,.02),(n,1)),bot='oorL' if s<0 else 'oorR',t=rng.uniform(.55,.85,n)))

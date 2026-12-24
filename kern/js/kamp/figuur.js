@@ -15,6 +15,7 @@
               groet: 0..1 (zwaaien en knikken), kijk: hoek waarheen het hoofd draait }
    F.figuurVan(index) → de beschrijving van de figuur die als index-de getekend werd (voor aanklikken: F.romp is de klikbare mesh). */
 import * as THREE from 'three';
+import { maakVlekken } from './contact.js';
 import { maakMensen, maakMensenNieuw, HEUP, SCH as SCHOUDER, ARM1 as BOVENARM, ARM2 as ONDERARM, NEK, ZH, ZS, BEEN, BOT } from './mens.js';
 import { knik, bot as botM } from './viervoeter.js';
 import { U } from '../stof.js';
@@ -314,7 +315,7 @@ export function maakFiguren({ max = 700, mens = 14, fijn = 1, mat, extra = {}, d
   mat = mat || new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
   if (!mat.userData.korrel) { mat.userData.korrel = 1; const oud = mat.onBeforeCompile; mat.onBeforeCompile = (sh, g) => { oud?.call(mat, sh, g); if (!sh.uniforms.uRuis) sh.uniforms.uRuis = U.uRuis; const F = sh.fragmentShader; sh.vertexShader = sh.vertexShader.replace('void main() {', 'varying vec3 vLok, vLn;\nvoid main() { vLok = position; vLn = normal;'); sh.fragmentShader = F.replace('void main() {', `varying vec3 vLok, vLn; ${/sampler2D uRuis/.test(F) ? '' : 'uniform sampler2D uRuis;'}\nvoid main() {`).replace('#include <color_fragment>', '#include <color_fragment>\n{ vec3 a = abs(vLn); a /= a.x + a.y + a.z + 1e-4; vec2 k1 = vec2(3.1, 2.2), k2 = vec2(17., 11.); float g1 = texture2D(uRuis, vLok.zy * k1).r * a.x + texture2D(uRuis, vLok.xy * k1).r * a.z + texture2D(uRuis, vLok.xz * k1).r * a.y, g2 = texture2D(uRuis, vLok.zy * k2).g * a.x + texture2D(uRuis, vLok.xy * k2).g * a.z + texture2D(uRuis, vLok.xz * k2).g * a.y; diffuseColor.rgb *= .62 + .42 * g1 + .34 * g2; }'); }; }   // korrel op al het losse gerei, zodat een kruik of steel van dichtbij niet glad en leeg oogt
   const M = {}, vorm = Object.entries({ ...VORM, ...(ver.mantel ? { mantelN: verMantel } : {}), ...extra }).map(([k, f]) => [k, f()]), nv = vorm.reduce((s, [, g]) => s + g.attributes.position.count, 0), B = new THREE.BatchedMesh(max, nv, 0, mat), group = new THREE.Group();
-  for (const [k, g] of vorm) M[k] = { id: B.addGeometry(g) }; B.sortObjects = B.perObjectFrustumCulled = B.frustumCulled = false; B.castShadow = B.receiveShadow = true; group.add(B); const lijf = maakMensen(mens, fijn), lijfN = KLEED.tuniek ? maakMensenNieuw(mens, fijn) : null; group.add(lijf.mesh); if (lijfN) group.add(lijfN.mesh); const nabij = dichtbij && maakNabij(dichtbij); if (nabij) { group.add(nabij.groep); zetHoeden(k => { FIJN = 2; const g = VORM[k](); FIJN = 1; return g; }); nabij.aan(); }
+  for (const [k, g] of vorm) M[k] = { id: B.addGeometry(g) }; B.sortObjects = B.perObjectFrustumCulled = B.frustumCulled = false; B.castShadow = B.receiveShadow = true; group.add(B); const lijf = maakMensen(mens, fijn), lijfN = KLEED.tuniek ? maakMensenNieuw(mens, fijn) : null; group.add(lijf.mesh); if (lijfN) group.add(lijfN.mesh); const nabij = dichtbij && maakNabij(dichtbij); if (nabij) { group.add(nabij.groep); zetHoeden(k => { FIJN = 2; const g = VORM[k](); FIJN = 1; return g; }); nabij.aan(); } const vlek = maakVlekken(mens * 3); group.add(vlek.mesh);
   for (let i = 0; i < max; i++) { B.addInstance(0); B.setColorAt(i, C('#fff')); B.setVisibleAt(i, false); }
   let n = 0, was = 0;
   const a = new THREE.Matrix4(), b = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), s3 = new THREE.Vector3();
@@ -326,7 +327,7 @@ export function maakFiguren({ max = 700, mens = 14, fijn = 1, mat, extra = {}, d
   };
   const ruimten = { i: new THREE.Matrix4(), r: new THREE.Matrix4(), h: new THREE.Matrix4(), b: new THREE.Matrix4(), g: new THREE.Matrix4() }, arm1 = new THREE.Matrix4(), arm2 = new THREE.Matrix4();
   const LASTK = Object.fromEntries(Object.entries(LAST).map(([k, c]) => [k, C(c)])), HOUT = C('#7a5e44'), WIT = C('#ffffff'), ZAK = C('#bfa77a'), MAND = C('#b49a6a'), LAT = C('#a08460'), GEREED = C('#ffffff').lerp(C('#7a5e44'), .68);
-  function begin() { n = 0; lijf.begin(); lijfN?.begin(); nabij?.begin(); }
+  function begin() { n = 0; lijf.begin(); lijfN?.begin(); nabij?.begin(); vlek.begin(); }
   const tmpI = new THREE.Matrix4();
   /* een hand op een vast punt van het gereedschap: schouder en pols liggen vast, de elleboog zakt naar buiten en naar achter */
   const zm = new THREE.Matrix4(), vS = new THREE.Vector3(), vT = new THREE.Vector3(), vE = new THREE.Vector3(), vP = new THREE.Vector3(), vH = new THREE.Vector3();
@@ -338,6 +339,7 @@ export function maakFiguren({ max = 700, mens = 14, fijn = 1, mat, extra = {}, d
     /* p.gang = de stand uit gang.js: waar staan de voeten, hoe ver in de cyclus, welke helling */
     const G = p.gang, ga = G.ga, nb = nabij?.kies(f, G.x, G.y, G.z), teen = [0, 0];
     const dr = p.last && (!p.werk || p.werk === 'dragen' || p.werk === 'uitrusten') ? kiesDraag(f, p.last) : null, neer = p.werk === 'uitrusten' && dr?.wijze === 'schouder' ? zacht(p.meng ?? 1) : 0;
+    if ((G.klim || 0) < .5) { const Lf = f.lengte / 1.7, c0 = Math.cos(G.a), s0 = Math.sin(G.a), ligt = p.werk && ZIT[p.werk] ? mwS : 0; for (const v of G.voet) { const y0 = v.y; if (v.u >= 0 && G.grond) { const x = v.x - G.x, z = v.z - G.z; v.y = G.y + G.grond(x * c0 + z * s0, -x * s0 + z * c0) + (v.k || 0) * Math.sin(Math.PI * v.u) ** 2 * .9; } const q = .045 * Lf; vlek.voet({ ...v, x: v.x + Math.cos(v.a || 0) * q, z: v.z + Math.sin(v.a || 0) * q }, .20 * Lf, .105 * Lf, .85); v.y = y0; } vlek.zet(G.x, G.y, G.z, (G.h || 0) * c0, (G.h || 0) * s0, G.a, (.42 + .1 * ligt) * Lf, (.34 + .1 * ligt) * Lf, .30 + .3 * ligt); }
     mengBasis(G, p, f.lengte / 1.7); const C = G.fi * Math.PI * 2, sn = Math.cos(C - .35), fase = v => v.u >= 0 ? STAND + (1 - STAND) * v.u : v.q * STAND, fL = G.fi - Math.floor(G.fi), fR = (fL + .5) % 1, klein = basisNu.klein, hl = kl(G.h, -.8, .8) * ga, steil = Math.abs(hl), op = Math.max(0, hl), af = Math.max(0, -hl); let veer = 0;
     /* echt steil: dw = hoe ver het lijf dwars staat, dal = de kant van het dal (1 rechts), laag = zo steil dat de hand de grond zoekt; kl1, kl2 = steil klimmen: handen op de dijen, dan op de grond */
     const dw = Math.min(1, Math.abs(G.dw || 0) / 1.05) * zacht(ga * 5), dal = (G.dw || 0) < 0 ? 1 : 0, dz = dal ? 1 : -1, laag = dw * gl(.68, .92, -G.h), ga2 = zacht(ga * 2.4), kli = zacht(G.klim || 0), kl1 = Math.max(kli, ga2 * gl(.4, .62, G.h)), kl2 = Math.max(kli, ga2 * gl(.68, .92, G.h)), rots = Math.max(0, Math.min(1, (G.h - .8) / .5)) * kli;   // kli: klauteren met handen en voeten (levend.js)
@@ -378,6 +380,7 @@ export function maakFiguren({ max = 700, mens = 14, fijn = 1, mat, extra = {}, d
     if (p.groet) { const g = Math.min(1, p.groet); h.schL = h.schL * (1 - g) + 2.5 * g; h.elL = .5; h.spreidL = .3 + Math.sin(t * 9) * .25 * g; h.hoofdK = Math.max(0, Math.sin(t * 5)) * .15 * g; }
     const zb0 = p.werk === 'neer' ? mw : 0, hurk = p.werk === 'hurken' ? mw : 0, ZB = zb0 > 0 ? zitBenen(f, p.wz) : null, RP = { f, t, ZB, zit: zb0, hurk, bezig: p.bezig, bm: p.bezig ? zacht(p.bm ?? 1) : 0, bt: p.bt || 0, praat: p.praat || 0, zk: s.rechts ? 1 : 0 }; rustRomp(h, RP);
     if (p.kijk != null) h.hoofdD = p.kijk; if (p.blik) { const B = p.blik, d = -kl(B.hoek, -1.35, 1.35); h.hoofdD = mix(h.hoofdD, d, B.w); h.draai = (h.draai || 0) + d * .3 * B.w * (1 - ga * .6); h.hoofdK = mix(h.hoofdK, kl(-B.op, -.5, .6) + (ZB ? ZB.kp * zb0 * .62 : 0) - h.buig * .15 + (B.knik || 0), B.w); }
+    if (f.mantel && ga > 0) for (const k of ['schL', 'schR']) h[k] = mix(h[k], h[k] < 0 ? h[k] * .3 : h[k] * .75, ga);   // onder een mantel zwaait een arm minder, zeker naar achter
     // matrices; het bekken zakt zover als de benen het vragen: wie een grote pas zet, zakt vanzelf wat door
     const L = f.lengte / 1.7, br = f.breed, dik = (br - 1) * .035, zit = p.werk && ZIT[p.werk] ? mw : 0, ca = Math.cos(G.a), sa = Math.sin(G.a), grond = Math.atan(G.h), LM = BEEN_L[0] + BEEN_L[1] - .004;
     /* de voet rolt af van hiel naar teen (hoek uit de opname) en gaat in de zwaai langs de gemeten weg; de enkel volgt daaruit */
@@ -394,7 +397,7 @@ export function maakFiguren({ max = 700, mens = 14, fijn = 1, mat, extra = {}, d
     a.makeScale(br, 1, br).multiply(LZ.makeTranslation(0, -HEUP, 0)); LF.bot(li, BOT.bekken, tmp.multiplyMatrices(bekken, a)); LF.bot(li, BOT.buik, tmp.multiplyMatrices(LY, a)); LF.bot(li, BOT.borst, tmp.multiplyMatrices(romp, a));
     if (f.gordel && !nb && !f.tuniek) zet('gordel', tmp.multiplyMatrices(romp, a.makeScale(br * 1.02, 1, br * 1.02)), f.gordel);
     if (f.schort && !f.tuniek) zet('schort', tmp.multiplyMatrices(romp, a.makeScale(br, 1 - .85 * Math.max(zb0, hurk), br)), f.schort);
-    if (f.doek) zet('doek', lid(tmp, romp, 0, 0, 0, 0, 0, 0, br, 1, br), f.doek);
+    if (f.doek && !(nb && f.tuniek && f.hoofd === 'kap')) zet('doek', lid(tmp, romp, 0, 0, 0, 0, 0, 0, br, 1, br), f.doek);
     if (f.mantel && !nb) zet(f.tuniek && M.mantelN ? 'mantelN' : 'mantel', lid(tmp, romp, 0, 0, 0, -.06 * ga, 0, 0, br, 1, br), f.mantel);
     if (opRug) zet('stok', lid(tmp, romp, -.2, .3, 0, 0, .5, 0, 1, .85, 1), HOUT);
     if (f.rol === 'begeleider') zet('stok', lid(tmp, romp, -.2, .45, 0, 0, .35, 0, 1, .85, 1), LAT);   // de meetlat schuin op de rug
@@ -457,7 +460,7 @@ export function maakFiguren({ max = 700, mens = 14, fijn = 1, mat, extra = {}, d
     } else if (f.mee.includes('mand') && !p.werk && !p.last) zet('mand', lid(tmp, romp, .05, .02, -.28 * br, 0), MAND);
     if (nb) { const kn = (t + f.id * 1.37) % (3.1 + (f.id % 5) * .4), knip = kn < .22 ? Math.sin(kn / .22 * Math.PI) : 0; nabij.zet(nb, LF.data(), li * 16 * 12, { rok: rk + .1, hoed: dek === 'haar' || dek === 'haarLang' ? null : dek, grip, vaart: ga * Math.min(1.5, (G.v || 0) / 1.3), teen, knip, inspan: h.inspan || 0, blikx: Math.sin(t * .7 + f.id) > .4 ? -.14 : .04, bliky: 0 }); if (nb.eigen) LF.terug(); else LF.schaduw(li); }
   }
-  function eind() { nabij?.eind(); for (let i = n; i < was; i++) B.setVisibleAt(i, false); was = n; lijf.eind(); lijfN?.eind(); }
+  function eind() { nabij?.eind(); vlek.eind(); for (let i = n; i < was; i++) B.setVisibleAt(i, false); was = n; lijf.eind(); lijfN?.eind(); }
   return { group, lijf, nabij, mesh: B, begin, teken, eind, zet, lid, get aantal() { return n; } };
 }
 export { ROL, LAST as LASTKLEUR };
