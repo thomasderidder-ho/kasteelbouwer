@@ -33,3 +33,5 @@ dt{font-weight:600;margin-top:12px}#bronnen{margin-top:18px;font-size:15px}#bron
 @media (orientation:landscape) and (max-width:960px){:root{--breed:300px}#helling{font-size:15px;padding:4px 8px}}
 @media (prefers-reduced-motion:reduce){#laden{transition:none}}
 .dank{margin-top:24px;font-size:14px}
+#staat{font-weight:600;margin-top:4px}.weg:not(#laden){color:var(--zacht);font-weight:400!important}.vers{color:var(--stel);--k:var(--stel)}#alles small.weg{text-decoration:line-through}
+#afstand{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;align-items:center;margin-top:20px;padding-top:14px;border-top:1px solid var(--lijn);font-size:15px}#ver{font:inherit;font-size:16px;color:inherit;background:var(--veld);border:1px solid var(--lijn);border-radius:4px;min-height:44px;padding:6px 8px}#verT{grid-column:1/-1;color:var(--zacht)}

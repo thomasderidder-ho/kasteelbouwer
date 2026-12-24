@@ -95,3 +95,22 @@ table{border-collapse:collapse;font-variant-numeric:tabular-nums}td{padding:4px 
 /* de beslissing van de raad blijft zichtbaar, ook als de lijst langer is dan het scherm */
 #raad>.rij:last-child{position:sticky;bottom:-14px;margin:0 -16px -14px;padding:8px 16px 14px;background:var(--papier);z-index:1}
 @media(max-width:600px){#raad>.rij:last-child{bottom:-11px;margin:0 -12px -11px;padding:6px 12px 11px}}
+
+/* ---- spraak: alles wat een bewoner zegt is een lichte ballon met een staart (spraak.js, ballon.js) ---- */
+.spraak-wie{display:none}
+.stemmen{--stem:#fffbf0;--stemrand:#3a372f}
+.stemmen .spraak{display:grid;grid-template-columns:34px 1fr;gap:12px;align-items:end;justify-items:start}
+.stemmen .spraak-wie{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--stemrand);color:var(--stem);font-style:normal;box-shadow:0 1px 4px #0005}.stemmen .spraak-wie svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.stemmen .spraak-ballon{position:relative;background:var(--stem);color:var(--inkt);border-radius:17px 17px 17px 5px;padding:8px 14px 10px;line-height:1.25;box-shadow:0 1px 5px #0004;min-width:0}.stemmen .spraak-ballon>b,.stemmen .spraak-ballon .tekst b{display:block;font-size:14px;font-weight:600;color:var(--zacht)}
+.stemmen .spraak-ballon::before{content:"";position:absolute;left:-11px;bottom:5px;width:18px;height:17px;background:var(--stem);clip-path:path("M18 0C15 8 9 13 0 15 8 18 14 17 18 14Z")}
+.stemmen #feed>.spraak,.stemmen #feed .lijst .spraak{background:none;box-shadow:none;overflow:visible;border-radius:0}.stemmen #feed .spraak .tekst{padding:0;border-radius:0;min-height:0}.stemmen #feed .spraak button.tekst:hover{background:none;text-decoration:underline}.stemmen #feed .spraak .doen{margin:9px 0 2px}.stemmen #feed .spraak .doe{border-radius:9px;background:var(--blauw);border-color:var(--blauw);color:#fff;font-weight:600}
+.stemmen #feed .lijst{max-height:48vh;scrollbar-width:none;display:grid;box-shadow:none;gap:9px;padding:4px 6px 8px 0;background:none}.stemmen #feed .lijst h3{justify-self:start;margin:4px 0 0;padding:2px 9px;border-radius:5px;background:#26241fc4;color:#fff}.stemmen #feed .oud.nieuw .spraak-wie{background:var(--blauw)}
+.stemmen #zegt{background:var(--stem);border-radius:24px;padding:10px 19px 13px;font-size:17px;font-weight:500}.stemmen #zegt .staart,.stemmen #belang .staart{fill:var(--stem)}#zegtW{display:none}.stemmen #zegt:not(.ding) #zegtW{display:block}.stemmen :is(#zegtW,#belang small){font-size:14px;font-weight:600;color:var(--zacht)}.stemmen :is(#zegtW,#belang small) .spraak-wie{display:inline-grid;width:24px;height:24px;margin-right:7px;vertical-align:middle;box-shadow:none}.stemmen :is(#zegtW,#belang small) svg{width:16px;height:16px}
+.stemmen #zegt.ding{background:#211f1ce6;color:#f7f3e8;border-radius:8px}.stemmen #zegt.ding .staart{display:none}
+.stemmen #belang,.stemmen #belang::before{background:var(--stem)}.stemmen #belang{border-width:3px;border-radius:30px;padding:15px 20px 18px}.stemmen #belang::before{border-radius:27px}.stemmen #belang button{border-radius:14px}.stemmen #belang .staart{stroke-width:3}.stemmen #belang small{font-weight:600}
+.stemmen #labels span:not(.roep):not(.kant):not(.doel){background:#211f1cd0}
+/* iemand wil iets zeggen: een klein ballonnetje boven het hoofd */
+.stemmen #labels .roep{width:32px;height:28px;border-radius:14px;background:var(--stem);color:var(--inkt);border:0;box-shadow:0 1px 6px #0007;margin-top:-9px}.stemmen #labels .roep::after{content:"";position:absolute;left:9px;top:24px;width:14px;height:13px;background:inherit;clip-path:path("M1 0C3 5 3 9 1 13 8 11 12 6 13 0Z")}.stemmen #labels .roep.nood{background:var(--rood);color:#fff}
+/* wie spreekt gaat voor: bordjes onder de ballon wijken, en een open dagboek ligt boven de ballon */
+.stemmen .wb-bord.wijkt{opacity:0;pointer-events:none}.stemmen #links:has(.lijst){z-index:5}.stemmen:has(#feed .lijst) :is(#zegt,.wb-laag){opacity:0;pointer-events:none}
+.stemmen #feed .eerder{color:var(--inkt)}

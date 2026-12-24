@@ -12,5 +12,5 @@ for(let z=+van;z<=+tot;z++){let r=z*104729%2147483647;const rnd=()=>(r=(r*16807)
   for(const id of bel){const p=R.plannen.find(p=>p.id===id);if(p&&p.klaar==null&&!p.vernield)fout('beloofd niet af: '+p.soort+' nu'+R.nu+' '+(echt.has(id)?'':'(niet als belofte genoteerd)'),`z${z} ploeg${p.ploeg} ${p.gezet.filter(Boolean).length}/${p.gezet.length} `+JSON.stringify(p.voorraad))}
   for(const p of R.plannen)if(p.klaar==null&&!p.vernield&&p.gezet.some(Boolean)&&!(p.soort==='weide'&&R.nu===2))fout('begonnen en niet af: '+p.soort+' nu'+R.nu,`z${z} ploeg${p.ploeg} ${p.gezet.filter(Boolean).length}/${p.gezet.length}`);
   for(let i=0;i<30;i++)Q.stap(R,.1);pak();chk('avond');Q.verder(R);if(rnd()<.5)pak()}
- if(R.fase!=='raad')fout('geen raad '+R.fase,z);else{pak();Q.steen(R,0);for(let g=0;g<4;g++)if(rnd()<.5)Q.beloof(R,g,uit(R.plekken));Q.kiesPlek(R,uit(R.plekken));pak()}}
+ if(R.fase==='einde'&&R.welzijn.mislukt)pak();else if(R.fase!=='raad')fout('geen raad '+R.fase,z);else{pak();Q.steen(R,0);for(let g=0;g<4;g++)if(rnd()<.5)Q.beloof(R,g,uit(R.plekken));Q.kiesPlek(R,uit(R.plekken));pak()}}
 const druk=()=>{};console.log(boom,van,tot,'fouten:',M.size);for(const[k,v]of[...M].sort((a,b)=>b[1].n-a[1].n).slice(0,40))console.log(String(v.n).padStart(5),k,'|',v.v);
