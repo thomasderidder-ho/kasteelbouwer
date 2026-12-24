@@ -1,0 +1,4 @@
+const {R,B,land,KERN}=L; L.kamp('eik',0); L.leeg(); L.licht(0); const y=land.hoogte(R.kamp.x,R.kamp.z);L.zie({p:[R.kamp.x+12,y+12,R.kamp.z+14],k:[R.kamp.x,y,R.kamp.z],fov:34});R.fase='uitvoeren';
+const W=B.wild,V=B.vogels,K=B.klein;const M={};for(const [n,o] of [['wild',W],['klein',K],['vogels',V]]){const f=o.stap;M[n]=[];o.stap=function(...a){const t=performance.now();const r=f.apply(o,a);M[n].push(performance.now()-t);return r}}
+for(const [z,s] of [[4,4],[1,3],[1,1],[1,0]]){R.zaad=z;R.sz=s;R.t=.05;for(const n in M)M[n].length=0;for(let i=0;i<160;i++)L.licht(.03);const f=n=>{const q=[...M[n]].sort((a,b)=>a-b);return n+' med '+q[q.length>>1].toFixed(3)+' max '+q.at(-1).toFixed(1)};console.log('T',z,s,'dieren',W.dieren.length,f('wild'),f('klein'),f('vogels'),'gemeten',M.wild.length)}
+return [];

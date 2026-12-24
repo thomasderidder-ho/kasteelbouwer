@@ -1,0 +1,4 @@
+const {R,B,land,KERN}=L; L.kamp('eik',0); L.leeg(); L.licht(0); const W=B.wild,V=B.vogels,uit=[]; const T=[];
+const y=land.hoogte(R.kamp.x,R.kamp.z);L.zie({p:[R.kamp.x+12,y+12,R.kamp.z+14],k:[R.kamp.x,y,R.kamp.z],fov:34});
+for(let z=__a;z<__a+4;z++)for(let s=0;s<6;s++){R.zaad=z;R.sz=s;R.fase='uitvoeren';let v=0,n=0,a=0,mx=0,fout='';try{for(let u=0;u<=1;u+=.05){R.t=u;for(let i=0;i<8;i++)L.licht(.12);const D=W.dieren;if(D[0]?.d.soort==='vos')v=1;if(D[0]?.d.soort==='zwijn')n=D.length;if(V.lijst.some(b=>b.soort==='arend'))a=1;mx=Math.max(mx,(D.length?1:0)+(V.lijst.some(b=>b.soort==='arend')?1:0));if(D.some(b=>!isFinite(b.x+b.z)))fout='NaN'}}catch(e){fout=e.message}T.push([z,s,v?'vos':'',n?'zwijn'+n:'',a?'arend':'',W.plek?'woel':'',mx,fout].join(' '))}
+console.log('T',T.join(' | ')); return uit;

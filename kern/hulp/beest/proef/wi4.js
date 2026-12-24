@@ -1,0 +1,3 @@
+const {R,B,land,KERN}=L; L.kamp('eik',0); L.leeg(); L.licht(0); const W=B.wild;const y=land.hoogte(R.kamp.x,R.kamp.z);L.zie({p:[R.kamp.x+12,y+12,R.kamp.z+14],k:[R.kamp.x,y,R.kamp.z],fov:34});
+for(const [z,s] of [[1,3],[4,4],[1,0],[4,2]]){R.zaad=z;R.jaar=1;R.sz=s;R.fase='uitvoeren';const o=[];for(let u=0;u<=1.001;u+=.05){R.t=u;L.licht(.2);o.push(u.toFixed(1)+':'+(B.dag?.uur.toFixed(1))+' r'+B.weer?.regen+' n'+W.dieren.length)}console.log('T',z,s,'jaar',R.jaar,'Di',!!W.Di,o.join(' '));R.t=.12;L.licht(.1);for(const w of ['vos','zwijn'])try{console.log('T los',w,!!(w=='vos'?W.vos():W.zwijnen()))}catch(e){console.log('T fout',w,e.message)};W.stop()}
+return [];
