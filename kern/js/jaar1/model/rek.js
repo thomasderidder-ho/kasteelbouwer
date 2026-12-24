@@ -8,7 +8,7 @@ const X = [-2.08, -.62, .84, 2.1], Z = .43, HL = [.36, .9, 1.44], TOP = 2.24, OV
 /* delen in kamp.js: 4 palen, 6 x 2 halve leggers, 4 stukken dak */
 const vloer = grond => { let h = -9; for (const x of X) for (const z of [-Z, Z]) h = Math.max(h, grond(x, z)); return h - .04; };
 export function maakRek({ grond, zaad, fijn = 1 }) {
-  const b = new Bouw(grond, zaad), r = b.r, F = fijn >= 1, wr = q => b.wr(q), h0 = vloer(grond), y = q => h0 + q, G = (x, z, d = 0) => [x, grond(x, z) + d, z];
+  const b = new Bouw(grond, zaad, fijn), r = b.r, F = fijn >= 1, wr = q => b.wr(q), h0 = vloer(grond), y = q => h0 + q, G = (x, z, d = 0) => [x, grond(x, z) + d, z];
   /* palen: ingegraven, bovenaan een gaffel waar de ligger in rust */
   X.forEach((x, i) => { for (const j of [-1, 1]) { const d = i < 2 ? (j < 0 ? 0 : 3) : j < 0 ? 1 : 2; b.stuk(op(d)); b.kleur(.96, .92, .87); const z = j * Z; b.paal([x + wr(.03), grond(x, z) - .3, z + wr(.03)], [x, y(TOP - .06), z], .056, .046, { krom: .01, m: F ? 9 : 6 }); if (F) { for (const e of [-1, 1]) b.paal([x, y(TOP - .13), z], [x + wr(.02), y(TOP + .05), z + e * .085], .028, .02, { m: 5, n: 3 }); const a = r() * 6; b.kleur(1, .97, .92); b.steen(G(x + Math.cos(a) * .13, z + j * .1, .03), .2, .11, .15, { ry: a, hak: 4 }); } } });
   /* liggers, dwarshouten en schoren: zonder de schuine latten achteraan schuift het rek scheef */
@@ -41,7 +41,7 @@ const LAT = [[2.08, -.3], [2.08, .02], [2.08, .34], [1.42, -.16], [1.42, .2]];
 /* wat er op ligt: vakken = per plaats een soort eten of niets. Elke portie is een los stuk, zodat ze apart kan verdwijnen */
 const matje = (b, G, x0, z0, l, d, F, z) => { b.kleur(1.1, 1.04, .92); b.net(F ? 16 : 3, F ? 6 : 2, (u, v) => { const x = x0 + (u - .5) * l + .04 * Math.sin(v * 9 + z), q = z0 + (v - .5) * d + .06 * (u - .5); return G(x, q, .016 + .007 * (Math.sin(x * 7 + z) + Math.sin(q * 9))); }, 'mat', { uv: (u, v) => [u * l, v * d], om: true }); };
 export function maakWaren({ grond, zaad, fijn = 1, vakken, rek }) {
-  const b = new Bouw(grond, zaad + 5), F = fijn >= 1, wr = q => b.wr(q), h0 = rek ? vloer(grond) : 0, G = (x, z, d = 0) => [x, grond(x, z) + d, z];
+  const b = new Bouw(grond, zaad + 5, fijn), F = fijn >= 1, wr = q => b.wr(q), h0 = rek ? vloer(grond) : 0, G = (x, z, d = 0) => [x, grond(x, z) + d, z];
   if (!rek) for (let q = 0; q < 6; q += 2) { b.stuk(z => z.slice(q * 8, q * 8 + 16).some(Boolean)); matje(b, G, 0, -.85 + q * .44 + .2, 3.5, .94, F, zaad + q); }
   vakken.forEach((s, i) => { if (!s) return; b.stuk(z => z[i] === s); if (rek) { const l = i / 8 | 0, v = l / 3 | 0, kol = i % 4, rij = i % 8 >> 2; waar(b, s, i, [X[v] + .2 + kol * .355 + wr(.04), h0 + HL[l % 3] + .024, (rij ? -.2 : .2) + wr(.04)], F); } else { const q = i / 8 | 0, x = (i % 8 - 3.5) * .42 + (q & 1 ? .1 : -.04) + wr(.1); waar(b, s, i, G(x, -.85 + q * .44 + wr(.08), .024), F); } });
   const o = b.maak(), L = o.geo.attributes.aL; for (let i = 0; i < L.count; i++) L.setY(i, .55 + .45 * L.getY(i)); return o;   // potten vlak naast elkaar worden anders te donker om te herkennen
@@ -49,13 +49,13 @@ export function maakWaren({ grond, zaad, fijn = 1, vakken, rek }) {
 /* vis aan de latten: hoe voller de voorraad, hoe meer er hangt */
 export const VISMAX = 25;
 export function maakVis({ grond, zaad, fijn = 1 }) {
-  const b = new Bouw(grond, zaad + 6), r = b.r, F = fijn >= 1, wr = q => b.wr(q), h0 = vloer(grond);
+  const b = new Bouw(grond, zaad + 6, fijn), r = b.r, F = fijn >= 1, wr = q => b.wr(q), h0 = vloer(grond);
   for (let i = 0; i < VISMAX; i++) { const [y, z] = LAT[i % 5], n = (i / 5 | 0) * 2 % 5; b.stuk(q => i < q, { geenAO: true }); visPaar(b, [X[2] + .16 + n * .225 + (i % 5) * .02 + wr(.04), h0 + y + .02, z], Math.PI / 2 + wr(.6), .36 + r() * .14, { F }); }
   return b.maak();
 }
 /* de kisten van het schip bij de boom; vanaf de tweede lente is een deel leeg en weg */
 export function maakKisten({ grond, zaad, fijn = 1, nu }) {
-  const b = new Bouw(grond, zaad + 9), F = fijn >= 1, G = (x, z, d = 0) => [x, grond(x, z) + d, z]; b.stuk(() => true);
+  const b = new Bouw(grond, zaad + 9, fijn), F = fijn >= 1, G = (x, z, d = 0) => [x, grond(x, z) + d, z]; b.stuk(() => true);
   const laag = (x, z, r) => { const c = G(x, z); for (const i of [-r, r]) for (const j of [-r, r]) c[1] = Math.min(c[1], grond(x + i, z + j) + .02); return c; }, p = laag(-1.62, 1.15, .4); kist(b, p, .98, .52, .56, { ry: .4, F }); if (nu < 2) { kist(b, plus(p, [.05, .565, -.02]), .56, .3, .38, { ry: .62, F, deksel: 2, kl: [1, .92, .8] }); kist(b, laag(-.72, 1.75, .32), .74, .4, .48, { ry: -.5, F, deksel: 0, kl: [.92, .84, .72] }); const q = G(-.72, 1.75, .2); buidel(b, plus(q, [-.14, -.08, 0]), .15, .34, { F }); if (F) { b.kleur(1); b.bos(plus(q, [.05, .1, -.05]), plus(q, [.34, .28, .1]), .06, { n: 12, band: 1 }); } } vat(b, G(-2.42, .7), .24, .56, { F });
   if (F) { b.kleur(1); { const o = G(-1.75, 1.95, .018); b.buis(Array.from({ length: 121 }, (_, i) => { const a = i / 120 * 5.2 * 6.28318, l = i / 24 | 0; return plus(o, [Math.cos(a) * (.21 - .012 * (i % 48) / 24 + .006 * Math.sin(i)), l * .021 + .004 * Math.sin(i * 1.7), Math.sin(a) * (.19 - .012 * (i % 48) / 24)]); }), .013, { m: 5, laag: 'touw' }); } } pot(b, G(-2.35, 1.35, -.02), 'amfoor', .62, { klei: 0, deksel: 'stop', F }); pot(b, G(-2.62, 1.12, .02), 'amfoor', .58, { klei: 4, deksel: 'stop', scheef: .12, F });
   return b.maak();

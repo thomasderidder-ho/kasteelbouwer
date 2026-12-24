@@ -12,7 +12,7 @@ export function scherf(b, c, soort, h, { a = 0, y = .5, da = .6, dy = .15, rot =
   b.kleur(kl[0] * .82, kl[1] * .6, kl[2] * .52); b.net(m, 1, (u, v) => { const t = u * TAU, R = rand(t); return wand(Math.cos(t) * R, Math.sin(t) * R, v * d); }, 'leem', { uv: (u, v) => [u * 2, v * d], om: false });   // de breuk: ruwer en roder dan de buitenkant
 }
 export function maakScherven({ grond, zaad, fijn = 1 }) {
-  const b = new Bouw(grond, zaad), r = b.r, F = fijn >= 1, wr = q => b.wr(q), G = (x, z, d = 0) => [x, grond(x, z) + d, z]; b.stuk(() => true); const h = .74;
+  const b = new Bouw(grond, zaad, fijn), r = b.r, F = fijn >= 1, wr = q => b.wr(q), G = (x, z, d = 0) => [x, grond(x, z) + d, z]; b.stuk(() => true); const h = .74;
   /* omgewoelde aarde: een lage hoop die in de grond overgaat */
   b.kleur(1.05, 1, .95); b.net(F ? 48 : 14, F ? 13 : 4, (u, v, i) => { const a = -(i % (F ? 48 : 14)) / (F ? 48 : 14) * TAU, q = v * (1 + .3 * ruis3(Math.cos(a) * 1.8, Math.sin(a) * 1.8, zaad)), x = Math.cos(a) * q * .95, z = Math.sin(a) * q * .74; return G(x, z, .19 * (1 - v) ** 1.35 * (.7 + .5 * ruis3(x * 2.2, z * 2.2, zaad)) + (.04 * ruis3(x * 7, z * 7, zaad) + .02 * ruis3(x * 17, z * 17, 2)) * Math.min(1, (1 - v) * 1.6) - .025 * v * v); }, 'aarde', { om: true, uv: (u, v) => [Math.cos(u * TAU) * v * .9, Math.sin(u * TAU) * v * .7], k: (u, v) => 1 - .1 * ruis3(u * 20, v * 6, 3) });
   if (F) for (let i = 0; i < 80; i++) { const a = r() * TAU, q = Math.sqrt(r()) * 1.18, s = .014 + r() * r() * .045, t = .85 + r() * .4, c = G(Math.cos(a) * q, Math.sin(a) * q * .76, .11 * Math.max(0, 1 - q) ** 1.35 - s * .25); b.kleur(t, t * .96, t * .9); if (i % 8) b.draai(c, [[.001, -s * .3], [s, s * .2], [s * .8, s * .8], [.001, s]], { laag: 'aarde', m: 6, ruw: .5 }); else { b.kleur(1.12, 1.02, .86); b.steen(plus(c, [0, s * .3, 0]), s * 2.2, s * 1.1, s * 1.6, { ry: a, hak: 3, ruw: .1 }); } }
@@ -34,7 +34,7 @@ export function maakScherven({ grond, zaad, fijn = 1 }) {
 }
 /* de kruik onder de dakrand die het regenwater opvangt: een voorraadpot met wijde mond, stevig tussen stenen gezet, en een kan ernaast om te scheppen */
 export function maakKruik({ grond, zaad, fijn = 1 }) {
-  const b = new Bouw(grond, zaad), F = fijn >= 1, wr = q => b.wr(q), G = (x, z, d = 0) => [x, grond(x, z) + d, z]; b.stuk(() => true); const h = .78;
+  const b = new Bouw(grond, zaad, fijn), F = fijn >= 1, wr = q => b.wr(q), G = (x, z, d = 0) => [x, grond(x, z) + d, z]; b.stuk(() => true); const h = .78;
   pot(b, G(0, 0, -.06), 'voorraad', h, { klei: 1, F, verf: 0 }); const y = grond(0, 0) - .06 + h * .93, R = .235 * h; b.kleur(.42, .5, .55); b.net(F ? 16 : 7, 1, (u, v) => { const a = -u * TAU; return [Math.cos(a) * R * (1 - v), y, Math.sin(a) * R * (1 - v)]; }, 'pot', { uv: (u, v) => [Math.cos(u * TAU) * .02, Math.sin(u * TAU) * .02] });
   b.kleur(.95, .93, .9); for (let i = 0; i < 6; i++) { const a = i * 1.05 + wr(.3), s = .1 + b.r() * .08; b.steen(G(Math.cos(a) * .27, Math.sin(a) * .27, .025), s * 1.5, s, s * 1.2, { ry: a, hak: 2 }); }
   pot(b, G(.52, .2, -.02), 'kan', .34, { klei: 4, F, verf: 2 }); schep(b, G(-.42, .36, .012), F); return b.maak();
