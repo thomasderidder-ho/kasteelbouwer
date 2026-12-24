@@ -13,7 +13,7 @@ import { maakDorp, maakOogst, maakRotsen } from './dorp.js';
 import { maakGras } from './gras.js';
 import { maakGrof, maakWand } from './wand.js';
 import { SFEREN } from './sfeer.js';
-import { verkleur } from './corsica.js'; import { legPaden } from './paden.js'; if (CORSICA) verkleur(SFEREN);
+import { verkleur } from './corsica.js'; import { legPaden } from './paden.js'; if (CORSICA) verkleur(SFEREN); if (EILAND) (await import('./eilandflora.js')).eilandkleur();
 import { zetLeef } from './leefdata.js';
 import { KRUIDRIJK, maakVelden, maakKruid } from './kruidlaag.js';
 import { graafKuilen, KUIL } from './kuilen.js';
