@@ -6,7 +6,7 @@
 import { V, ruis3, klem, zacht, meng, lot } from '../../kern/js/jaar1/model/bouw.js';
 const { een, kruis, min, plus, dot } = V;
 /* e = afstand tot het vlak van het skelet, naar buiten. De leem ligt net achter het hout, het vlechtwerk zit midden in de balk */
-export const MAAT = { hoek: .2, stijl: .17, regel: .14, schoor: .13, dorpel: .2, plaat: .19, diep: .19, leem: -.034, dik: .05, tak: -.072, staak: .26 };
+export const MAAT = { hoek: .2, stijl: .17, regel: .14, schoor: .155, dorpel: .2, plaat: .19, diep: .19, leem: -.034, dik: .05, tak: -.072, staak: .26 };
 const N3 = (b, i) => [b.N[i * 3], b.N[i * 3 + 1], b.N[i * 3 + 2]], P3 = (b, i) => [b.P[i * 3], b.P[i * 3 + 1], b.P[i * 3 + 2]];
 /* vlak dat altijd met de goede kant naar buiten ligt, wat ook de volgorde van de punten is */
 export function vlak(b, p, q, r, s) { const n = N3(b, p), m = s === undefined ? kruis(min(P3(b, q), P3(b, p)), min(P3(b, r), P3(b, p))) : kruis(min(P3(b, r), P3(b, p)), min(P3(b, s), P3(b, q))); const om = dot(m, n) < 0; if (s === undefined) om ? b.drie(p, r, q) : b.drie(p, q, r); else om ? b.vier(p, s, r, q) : b.vier(p, q, r, s); }
@@ -27,7 +27,7 @@ export function ontwerp({ L, bot, top, open = [], zaad = 1, op = null, dorpel = 
     if (o) { if (o.v1 + .12 < kop(m)) { zet('regel', p, o.v1 + .065, q, o.v1 + .065, .13, { latei: 1 }); vak(p, q, () => o.v1 + .13, boven, { i }); } if (!o.deur && o.v0 - .12 > Y(m) + dh) { zet('regel', p, o.v0 - .055, q, o.v0 - .055, .11); vak(p, q, onder, () => o.v0 - .11, { i }); } continue; }
     const h = Math.min(kop(p), kop(q)) - Math.max(onder(p), onder(q)), hoek = i === 0 || i === st.length - 2, sch = schoren && hoek && q - p > .5 && q - p < 1.7 && h > 1.5; if (h > 1.35 && q - p > .3) { const y = Math.max(onder(p), onder(q)) + h * (sch ? .4 : .44) + (r() - .5) * .16, yy = y + (r() - .5) * .03, s = .5 * M.regel; zet('regel', p, y, q, yy, M.regel - r() * .02); const lijn = u => y + (yy - y) * (u - p) / (q - p);
       /* de schoor staat van de voet van de hoekstijl naar de plaat: hij houdt het skelet recht in de wind */
-      let sc = null; if (sch) { const a = i === 0 ? [p, y + s + .1] : [q, yy + s + .1], c = i === 0 ? [q - .13, kop(q - .13)] : [p + .13, kop(p + .13)]; sc = [a, c]; { const l = Math.hypot(c[0] - a[0], c[1] - a[1]), x = (c[0] - a[0]) / l * .075, y_ = (c[1] - a[1]) / l * .075; /* de tand loopt door tot onder de stijl en de plaat */ a[0] -= x; a[1] -= y_; c[0] += x; c[1] += y_; } zet('schoor', ...a, ...c, M.schoor, { buig: .03 + r() * .03 }); }
+      let sc = null; if (sch) { const a = i === 0 ? [p, y + s + .1] : [q, yy + s + .1], c = i === 0 ? [q - .13, kop(q - .13)] : [p + .13, kop(p + .13)]; sc = [a, c]; { const l = Math.hypot(c[0] - a[0], c[1] - a[1]), x = (c[0] - a[0]) / l * .075, y_ = (c[1] - a[1]) / l * .075; /* de tand loopt door tot onder de stijl en de plaat */ a[0] -= x; a[1] -= y_; c[0] += x; c[1] += y_; } zet('schoor', ...a, ...c, M.schoor, { buig: .012 + r() * .016 }); }
       vak(p, q, onder, u => lijn(u) - s, { i }); vak(p, q, u => lijn(u) + s, boven, { i, sc }); } else vak(p, q, onder, boven, { i }); }
   return { L, D, vakken: V_, st, y0, dh, H, Y, kop, ua, ub };
 }
