@@ -10,7 +10,7 @@
 export const SOORT = {
   ver:   { d: [12, 14.5, 17.5], el: [.15, .22, .3, .38, .47], u: .4, v: -.4, lucht: .24, diep: .34 },
   kring: { d: [9, 11, 13.5], el: [.13, .19, .26, .36, .5], u: .3, v: -.3, lucht: .2, diep: .26 },
-  dicht: { d: [4.8, 5.8, 7], el: [.1, .16, .24], u: .2, v: -.2, lucht: .18, diep: .12 },
+  dicht: { d: [5.8, 6.8, 7.8], el: [.12, .17, .24], u: .2, v: -.2, lucht: .18, diep: .12 },
 };
 /* storm: het hele kamp onder een laag stuk lucht, zodat je ziet welk zeil losslaat */
 SOORT.storm = { d: [15, 18, 22], el: [.2, .28, .38, .5], u: .22, v: -.24, lucht: .2, diep: .2 };
