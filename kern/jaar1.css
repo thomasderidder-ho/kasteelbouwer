@@ -259,3 +259,13 @@ body:has(#stormregel:not([hidden])) #knoppen{display:none!important}
 /* een nieuw icoontje leert eerst zijn woord */
 .stemmen .wb-bord.klein.leer>button{opacity:1}.stemmen .wb-bord.klein.leer b{display:block;font-size:15px;line-height:1.1;animation:leer .35s ease-out}@keyframes leer{from{opacity:0}}@media(prefers-reduced-motion:reduce){.stemmen .wb-bord.klein.leer b{animation:none}}
 .wb-lijst .wb-nodig li.loopt>button>i{background:var(--groen,#2f7d32)}.wb-lijst .wb-nodig li.loopt>button em{background:var(--blauw)}
+/* na het spelen als kind (24-12): ringen boven alles, geen balk over een open kaart, meelopen met de kinderen in beeld */
+#labels .roep{pointer-events:auto;cursor:pointer;z-index:3}#metkind,#naaravond{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(76px + var(--on))}
+#metkind:not([hidden])~#naaravond{bottom:calc(136px + var(--on))}#metkind,#naaravond{white-space:nowrap}
+body:has(#wijszin:not([hidden]),.wb-kaart:not([hidden]),.wb-lijst:not([hidden]),.raadt) :is(#metkind,#naaravond){display:none}
+@media(max-width:760px),(max-height:480px){body:has(.wb-kaart:not([hidden]),.wb-lijst:not([hidden])) :is(#wijszin,.wijs,#labels .roep){display:none!important}body:has(.wb-lijst:not([hidden])) #feed .lijst{display:none}}
+.wb-zeker li{display:flex;align-items:center;gap:10px}.wb-zeker li span{flex:1}.stemmen .wb-zeker .wb-laatweg{flex:none;min-height:40px;padding:0 12px;border-radius:8px;font-size:15px;background:#e4dfd1!important}
+
+/* startscherm: keuze van het eiland */
+.eilanden{display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:6px;margin:0 0 14px}.eilanden button{display:grid;gap:1px;text-align:left;padding:6px 10px;align-content:center}.eilanden b{font-size:16px}.eilanden small{font-size:13px;line-height:1.25;color:var(--zacht)}.eilanden button[aria-pressed=true]{background:var(--blauw);color:#fff}.eilanden button[aria-pressed=true] small{color:#fff}.eilanden .laadt{opacity:.5}.eilanden .bewaard b::after{content:'';display:inline-block;width:8px;height:8px;margin-left:6px;border-radius:50%;background:currentColor;vertical-align:middle}
+@media(max-height:480px){.eilanden{grid-template-columns:repeat(5,minmax(0,1fr))}.eilanden small{display:none}.eilanden button{text-align:center;padding:6px 4px}#voorin>.eilanden~.rij{position:sticky;bottom:-22px;padding:10px 0 22px;margin-bottom:-22px;background:var(--papier)}}

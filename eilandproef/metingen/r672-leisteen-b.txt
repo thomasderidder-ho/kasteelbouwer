@@ -1,0 +1,3 @@
+leisteen 672 jong leefbaar 7/10 ruim 7 ha 24.4 bron 4.8 ms 405.1 mis {"zaai":3} {"kleisteen+leien+naakt+rij":7,"1:kleisteen+leiplaten":7}
+leisteen 672 rijp leefbaar 4/10 ruim 4 ha 22.8 bron 4.7 ms 499.0 mis {"weide":4,"kamp":2} {"kleisteen+leien+naakt+rij":4,"1:kleisteen+leiplaten":4}
+leisteen 672 oud leefbaar 2/10 ruim 2 ha 18.5 bron 0.1 ms 1113.3 mis {"zomer":3,"weide":2,"zaai":4,"kamp":4} {"kleisteen+leien+naakt+rij":2,"1:kleisteen+leiplaten":2}

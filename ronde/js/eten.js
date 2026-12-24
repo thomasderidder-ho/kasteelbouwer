@@ -1,7 +1,7 @@
 // Wat je kan verzamelen en telen in het eerste jaar. Pure data: beeld.js tekent het, jaar.js rekent ermee.
 // Een plank is één seizoen eten voor iedereen.
 import { aard } from './aard.js';
-import { BOMEN, BUREN, BRONNEN, PLANTEN, KASTANJES, hoogte, helling, inBeek, binnen, strandVrij, langsKust } from './land.js';
+import { TEKST, BOMEN, BUREN, BRONNEN, PLANTEN, KASTANJES, hoogte, helling, inBeek, binnen, strandVrij, langsKust } from './land.js';
 
 // q = planken per persoon per seizoen, in de volgorde Grastijd..Bloeitijd (0 = dan niet te vinden). vol = zoveel mensen vinden genoeg; wie er meer stuurt, haalt weinig extra.
 export const VERZAMEL = {
@@ -17,6 +17,7 @@ export const VERZAMEL = {
   asperges: { naam: 'Wilde asperges', q: [0, 0, 0, 0, 0, .34], vol: 2, bezig: 'wilde asperges zoeken', zin: 'Dunne groene stengels. Ze groeien tussen de struiken.', zegt: 'Hier staat er één. Dan staan er meer.' },
   kaas: { naam: 'Melk en kaas', q: [0, 0, 0, 0, 0, .48], vol: 1, bezig: 'geiten melken', zin: 'De geiten geven nu melk. Eén mens kan ze melken.', zegt: 'Blijf eens stilstaan, geit!' },
 };
+if (TEKST.noot) Object.assign(VERZAMEL.kastanjes, TEKST.noot.eten);   // op een ander gesteente staan andere bomen, met evenveel eten
 export const verzamelNu = (R, sz = R.sz) => Object.keys(VERZAMEL).filter(k => VERZAMEL[k].q[sz] && (!VERZAMEL[k].kent || R.bekend(VERZAMEL[k].kent)));
 
 // Telen: per veld kies je één gewas. op = planken van een vol veld (42 m², of vol), werk = zaaitijd per stuk, arm = deel dat overblijft op zandgrond.

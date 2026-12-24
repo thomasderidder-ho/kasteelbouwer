@@ -1,6 +1,6 @@
 // De verzameling van de kinderen: kleine natuurschatten op een plank bij het vuur. Louter plezier: geen nut, geen melding, geen verplichting.
 // Elke uitstap kan er één opleveren. De plank groeit mee: eerst één, dan een tweede en een derde erachter.
-import { hoogte, helling, inBeek } from './land.js';
+import { TEKST, hoogte, helling, inBeek } from './land.js';
 import { erin, isLijn, langs } from './kamp.js';
 
 const G = 0, O = 1, D = 2, Z = 3, W = 4, B = 5;
@@ -23,6 +23,7 @@ export const SCHATTEN = [
   { id: 'schelp', sz: [G, O, D, B], naam: 'Een schelp met een rond gaatje', roep: 'In deze schelp zit een gaatje. Daar kan een touwtje door.', zin: 'Een zeeslak boorde dit gaatje. Zo kon ze het dier in de schelp opeten.', teken(b) { b.stof('wit'); for (let i = 0; i < 7; i++) { const a = -.75 + i * .25; b.blok(Math.sin(a) * .1, .06 + Math.cos(a) * .1, 0, .045, .2, .04, i % 2 ? 0xf1e4d2 : 0xdcb99a, 0, -a); } b.rond(0, .09, .03, .018, 0x3a332c, .018); } },
 ];
 export const schat = id => SCHATTEN.find(s => s.id === id);
+if (TEKST.noot) { const { kleur, hoed, ...w } = TEKST.noot.schat; Object.assign(schat('kastanje'), w, { teken(b) { b.stof('hout'); b.rond(0, .1, 0, .1, kleur, .1); b.rond(0, .19, 0, .06, kleur, .08); b.rond(0, .045, 0, .115, hoed, .05); } }); }
 
 export const PER_SEIZOEN = 1, SAMEN = 2; // zoveel vinden ze zelf, en zoveel als jij meegaat of hen ergens heen stuurt
 export function nieuweSchat(R, samen) { // wat ze op deze uitstap vinden, of null

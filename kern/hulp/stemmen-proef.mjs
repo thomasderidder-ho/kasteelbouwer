@@ -3,7 +3,7 @@ import { maakStemmen, STEM, HERHAAL } from '../js/jaar1/stemmen.js';
 import { PAK } from '../js/stemlijst.js';
 import { readFileSync } from 'node:fs';
 let z = 7; const rnd = () => (z = (z * 16807) % 2147483647) / 2147483647, MIN = +(process.argv[2] ?? 60), fout = [];
-for (const p in PAK) { const n = readFileSync(new URL(`../geluid/stemmen/${p}.mp3`, import.meta.url)).length, l = PAK[p].at(-1); if (l[2] + l[3] !== n) fout.push('pak klopt niet: ' + p); PAK[p].forEach(q => { if (!STEM[q[1]]) fout.push('onbekende soort ' + q[1]); }); }
+for (const p in PAK) { const n = readFileSync(new URL(`../geluid/stemmen/${p}.mp3`, import.meta.url)).length, l = PAK[p].at(-1); if (l[2] + l[3] !== n) fout.push('pak klopt niet: ' + p); PAK[p].forEach(q => { if (q[1][0] !== '!' && !STEM[q[1]]) fout.push('onbekende soort ' + q[1]); }); }
 function ronde(naam, sz, keuze, bewaar) {
   let t = 0; const klok = { t0: ronde.t ?? 0 }, S = maakStemmen(() => {}, () => 2, rnd, { nu: () => klok.t0 + t / 60, bewaar, aan: true }), R = { sz, samen: { stem: [] } }, ALLES = [], wie = Array.from({ length: 17 }, (_, i) => ({ x: (i % 5) * 2, z: i >> 2 }));
   for (; t < MIN * 60; t += .1) { for (const [soort, kans, van, tot, duur] of keuze) if (rnd() < kans * .1) { const w = van + Math.floor(rnd() * (tot - van)); R.samen.stem.push({ soort, wie: w, w: wie[w], duur: duur * (.8 + rnd() * .4) }); } S.stap(R, t, { x: 4, y: 6, z: 8 }); if (S.gehoord.length && S.gehoord.at(-1) !== ALLES.at(-1)) ALLES.push(S.gehoord.at(-1)); }

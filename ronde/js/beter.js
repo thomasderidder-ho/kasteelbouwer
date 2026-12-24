@@ -6,7 +6,7 @@ import { KUIL, wereld, langs, inloop, kantel, verband } from './kamp.js';
 // een = zo heet het in de lijst. nut = wat het oplevert, in één zin. staat = wat een bewoner erover zegt als het klaar is.
 export const BETER = {
   trap: { naam: 'Stenen trap', een: 'Een trap in de waterkuil', op: 'kuil', van: 1, nut: 'Met een trap raken we ook in de zomer bij het water. Water halen gaat ook sneller.', staat: 'Er is een stenen trap naar het water.' },
-  herstel: { naam: 'Zeilen herstellen', een: 'De losgewaaide zeilen herstellen', op: 'afdak', van: 3, nut: 'De palen staan er nog. We hangen het doek weer op, dan kan iedereen er weer slapen.', staat: '' },
+  herstel: { naam: 'Zeilen herstellen', een: 'De losgewaaide zeilen herstellen', op: 'afdak', van: 3, nut: 'De palen staan er nog. We hangen het zeil weer op. Dan kan je er weer slapen.', staat: '' },
   vast: { naam: 'Zeil vastzetten', een: 'Een slaapzeil vastzetten', op: 'afdak', van: 1, nut: 'We leggen zware stenen op de rand. Dan waait het zeil niet weg en blijft het er droger.', staat: 'De rand ligt vol stenen. Dit zeil waait niet weg.' },
   net: { naam: 'Hooi vastleggen', een: 'Touwen over het hooi', op: 'hooi', van: 2, tot: 2, nut: 'We hangen er stenen aan. Dan blaast de wind het hooi niet weg.', staat: 'De touwen houden het hooi op zijn plaats.' },
   stal: { naam: 'Geitenstal', een: 'Een stal in de geitenweide', op: 'weide', van: 3, tot: 4, nut: 'De geiten staan droog in de winter. Ze geven dan meer melk.', staat: 'De geiten staan droog in hun stal.' },

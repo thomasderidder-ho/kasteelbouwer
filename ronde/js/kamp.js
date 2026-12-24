@@ -6,10 +6,10 @@ import { BETER, HETBETER, WERKBETER, beterDelen } from './beter.js';
 
 export const SOORTEN = {
   weide: { naam: 'Geitenweide', van: 0, max: 1, gebaar: 'vlak', uitleg: 'Een omheining, zodat de geiten niet weglopen. Zet ze naast een van de kleinere bomen. Geiten hebben schaduw nodig.' },
-  afdak: { naam: 'Slaapzeil', van: 0, max: 4, gebaar: 'gebouw', b: 3.4, l: 3.6, bedden: 3, uitleg: 'Een zeil op twee palen. Er kunnen drie mensen droog onder slapen.' },
+  afdak: { naam: 'Slaapzeil', van: 0, max: 4, gebaar: 'gebouw', b: 3.4, l: 3.6, bedden: 3, uitleg: 'Een zeil op twee palen. Er kunnen drie mensen onder slapen.' },
   kuil: { naam: 'Waterkuil', van: 0, max: 1, gebaar: 'punt', uitleg: 'Een put waar water in komt te staan. Zet hem laag en dicht bij de beek. Daar moet je het minst diep graven.' },
   oever: { naam: 'Waterplaats', van: 0, max: 1, gebaar: 'direct', uitleg: 'Een stevige rand van stenen, met treden naar het water. Je zakt niet meer weg in de modder. Water halen gaat sneller.' },
-  rek: { naam: 'Voorraadrek', van: 1, max: 1, gebaar: 'gebouw', b: 1.9, l: 4.8, uitleg: 'Zes planken om eten op te bewaren. Op de grond bederft een deel van het eten. We hangen er ook vis te drogen, dan blijft ze langer goed.' },
+  rek: { naam: 'Voorraadrek', van: 1, max: 1, gebaar: 'gebouw', b: 1.9, l: 4.8, uitleg: 'Zes planken om eten op te bewaren. Op de grond wordt een deel van het eten slecht. We hangen er ook vis te drogen, dan blijft ze langer goed.' },
   schaduw: { naam: 'Schaduwzeil', van: 1, tot: 2, max: 1, gebaar: 'gebouw', b: 6, l: 6, uitleg: 'Een groot zeil op hoge palen. In augustus is het heel warm.' },
   hooi: { naam: 'Hooi maken', van: 1, tot: 1, max: 1, gebaar: 'gebouw', b: 3, l: 3, uitleg: 'Gras maaien en laten drogen. In de winter eten de geiten het op. Dan geven ze ook in de winter melk.' },
   mijt: { naam: 'Riet drogen', van: 1, max: 1, gebaar: 'gebouw', b: 2.2, l: 3.6, kent: 'riet', uitleg: 'Voor een dak heb je droog riet nodig. Hier ligt het te drogen, dicht bij het kamp.' },
@@ -18,7 +18,7 @@ export const SOORTEN = {
   akker: { naam: 'Akker', van: 3, tot: 3, max: 1, gebaar: 'vlak', uitleg: 'Zaai nu, en oogst volgend jaar. Het zaad dat overblijft, eten we op.' },
   moes: { naam: 'Zomerveld', van: 0, tot: 0, max: 1, gebaar: 'vlak', uitleg: 'Een groot veld met gierst, kikkererwten en kalebassen door elkaar. Zaai nu, en oogst in augustus.' },
   oogst: { naam: 'Oogsten', van: 9, max: 1, gebaar: 'vlak', uitleg: '' },
-  geul: { naam: 'Geul', van: 4, max: 3, gebaar: 'lijn', uitleg: 'Een smalle gracht boven de hut. Zo loopt het regenwater eromheen.' },
+  geul: { naam: 'Geul', van: 4, max: 3, gebaar: 'lijn', uitleg: 'Een smalle geul in de helling, boven de hut. Zo loopt het regenwater eromheen.' },
   palen: { naam: 'Palen voor het dorp', van: 4, max: 2, gebaar: 'gebouw', b: 2.4, l: 4.6, uitleg: 'Straks bouwen we een dorp. Daar hebben we lange palen voor nodig. In de winter kan je bomen het best omhakken. We nemen de palen mee naar het dorp.' },
   kring: { naam: 'Zitplaatsen', van: 5, max: 1, gebaar: 'direct', uitleg: 'Rond het vuur komen twaalf zitplaatsen. Daar beslissen jullie straks samen.' },
   muur: { naam: 'Stenen muurtje', van: 1, max: 3, gebaar: 'lijn', uitleg: 'Een muurtje aan de kant van de zee houdt de wind en de regen tegen.' },
@@ -59,10 +59,14 @@ export function langs(punten, stap) { // gelijke stappen langs een lijn: [x, z, 
 export function vanBoom(vorm, x, z) { // afstand van een punt tot de rand van een vlak
   const [lx, lz] = lokaal(vorm, x, z); return Math.hypot(Math.max(0, Math.abs(lx) - vorm.b / 2), Math.max(0, Math.abs(lz) - vorm.d / 2));
 }
+/* zo ver rond het kampvuur (m) staat er niets: daar zit iedereen, en ochtend en avond zijn daar te zien. Een muurtje, een geul en het schaduwzeil mogen wel */
+export const VUURPLEIN = 5;
+export const vanRand = (p, x, z) => { const [a, b] = maat(p), [lx, lz] = lokaal(p.vorm, x, z); return Math.hypot(Math.max(0, Math.abs(lx) - a / 2), Math.max(0, Math.abs(lz) - b / 2)); };
 export const buren = R => BUREN.filter(b => b.bij === R.boom);
 export function schaduwboom(R, vorm) { return buren(R).map(b => ({ ...b, d: vanBoom(vorm, b.x, b.z) })).sort((a, b) => a.d - b.d)[0]; } // de boom waar de omheining langs loopt
 const HOOG = new Set(['hut', 'rek', 'mijt', 'hooi', 'palen']);
 const telt = R => R.plannen.filter(p => !p.vernield);
+export const waterDragers = d => Math.max(0, Math.ceil((d - 14) / 32)); // zoveel mensen halen elke dag water als het d meter ver is
 /* waar we water halen: x en z op het droge, a = de richting naar het water, d = zoveel meter tot de rand */
 export function waterkant() { const { x, z } = BRONNEN[2]; for (let d = .4; d < 9; d += .2) for (let i = 0; i < 32; i++) { const a = i * .19635; if (inBeek(x + Math.sin(a) * d, z + Math.cos(a) * d)) return { x, z, a, d }; } return { x, z, a: 0, d: 1.5 }; }
 export const waterdiepte = (x, z) => klem(bovenWater(x, z) / 5.2, 0, 1) * klem(totBeek(x, z) / 26, .35, 1); // 0 = water vlak onder de grond, 1 = te diep
@@ -95,7 +99,7 @@ export function plekFout(soort, vorm, R, stil) { // stil: enkel zoeken naar een 
     if (soort !== 'schaduw' && Math.hypot(vorm.x - K.x, vorm.z - K.z) < 1.4 + Math.min(a, b) / 2) return 'Hier staat de oude boom.';
     if (soort !== 'weide' && buren(R).some(q => (q.id !== R.valboom?.id || !R.omgevallen) && Math.hypot(vorm.x - q.x, vorm.z - q.z) < 2.4 + Math.min(a, b) / 2)) return 'Te dicht bij een boom. Er kan een tak op vallen.'; if (R.stapel && Math.hypot(vorm.x - R.stapel.x, vorm.z - R.stapel.z) < 2 + Math.min(a, b) / 2) return 'Hier komt het brandhout.';
     if (soort === 'schaduw' && erin(p, R.vuur.x, R.vuur.z, 1.2)) return 'Niet boven het vuur. Het zeil kan branden.';
-    if (soort !== 'schaduw' && Math.hypot(vorm.x - R.vuur.x, vorm.z - R.vuur.z) < 1.6 + Math.min(a, b) / 2) return 'Te dicht bij het vuur.';
+    if (soort !== 'schaduw' && vanRand(p, R.vuur.x, R.vuur.z) < VUURPLEIN) return 'Te dicht bij het vuur. Hier zitten we samen.';
     if (soort === 'schaduw' && erin(p, K.x, K.z, .2)) return 'De stam van de oude boom staat in de weg.';
   }
   for (const q of telt(R)) {
@@ -191,12 +195,13 @@ function delenRuw(p, R) {
 }
 
 export const LADING = { steen: 7, knot: 13, twijg: 16, balk: 2, riet: 16, leem: 13, zeil: 6, stam: 5, gras: 2 };
+export const lading = (p, m) => LADING[m] * (m === 'steen' ? { muur: 2, oever: 3 }[p.soort] || 1 : 1); // aan het water liggen veel stenen; voor een muurtje rapen ze ook de losse stenen onderweg: zo kost het ongeveer de helft
 export const EZELLAST = { knot: 30, twijg: 40, balk: 10 }; // zoveel stukken brengt de ezel per keer
 export const BRAND = { mens: .12, ezel: .4, seizoen: [.5, .5, .5, 1, 2, 1] }; // brandhout, geteld in seizoenen: wat één keer dragen oplevert, en wat het vuur per seizoen opbrandt
 // Seconden werk per deel. Dit is de knop voor het evenwicht tussen werk en mensen: meet met automatische spelers (proef.mjs) voor je eraan draait.
-export const WERK = { oogst: 4.5, kuil: 2.4, oever: 3, mijt: 3.5, hooi: 6, klieven: 1.8, geul: 2.4, weide: 1.1, afdak: 1.6, hut: .6, rek: 4.5, schaduw: 9, kring: 9, palen: 9, veld: 1.25, rest: 2.2, ...WERKBETER };
+export const WERK = { oogst: 4.5, muur: .6, kuil: 2.4, oever: 3, mijt: 3.5, hooi: 6, klieven: 1.8, geul: 2.4, weide: 1.1, afdak: 1.6, hut: .6, rek: 4.5, schaduw: 9, kring: 9, palen: 9, veld: 1.25, rest: 2.2, ...WERKBETER };
 export const ZWAAR = 1.35; // alles samen zwaarder of lichter. Bij 1,35 krijgt wie alles wil ongeveer driekwart af, en wie enkel het nodige bouwt bijna alles.
-export const ZETTIJD = p => ZWAAR * (p.soort !== 'oogst' && p.gewas ? GEWASSEN[p.gewas].werk * WERK.veld : p.soort === 'oogst' ? WERK.oogst * Math.min(1, 10 / Math.max(1, p.delen?.length || 1)) : WERK[p.soort] || WERK.rest);
+export const ZETTIJD = p => ZWAAR * (p.soort !== 'oogst' && p.gewas ? GEWASSEN[p.gewas].werk * WERK.veld : p.soort === 'oogst' ? WERK.oogst * Math.min(1, 10 / Math.max(1, p.delen?.length || 1)) : (WERK[p.soort] || WERK.rest) * (p.licht ? .5 : 1));
 export const bedden = p => p.klaar != null && !p.vernield ? SOORTEN[p.soort].bedden || 0 : 0;
 export function werfpunt(p, R) { // waar het materiaal komt te liggen: aan de kant van het vuur
   if (SOORTEN[p.soort].gebaar === 'direct') { const d = p.delen[0] || p.vorm; return [d.x + 1.3, d.z + 1.3]; }

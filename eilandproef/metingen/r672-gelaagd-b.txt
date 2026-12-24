@@ -1,0 +1,3 @@
+gelaagd 672 jong leefbaar 10/10 ruim 10 ha 24.5 bron 2.1 ms 508.0 mis {} {"kalksteen+gewelf+kalkwit+rij":6,"1:raapsteen+plat":10,"kalksteen+gewelf+kalkwit+terras":4}
+gelaagd 672 rijp leefbaar 10/10 ruim 10 ha 23.4 bron 1.2 ms 583.4 mis {} {"kalksteen+gewelf+kalkwit+rij":5,"1:raapsteen+plat":10,"kalksteen+gewelf+kalkwit+terras":5}
+gelaagd 672 oud leefbaar 10/10 ruim 10 ha 20.1 bron 0.8 ms 1205.5 mis {} {"kalksteen+gewelf+kalkwit+rij":4,"1:raapsteen+plat":10,"kalksteen+gewelf+kalkwit+terras":6}

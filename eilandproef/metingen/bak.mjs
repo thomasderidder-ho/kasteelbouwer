@@ -1,0 +1,3 @@
+import zlib from 'zlib'; import fs from 'fs'; globalThis.__half=+process.argv[2]; const {reken,N}=await import('./js/land.js'); let t=performance.now(); const {H,vak}=reken();
+const D=new Int16Array(N*N); for(let j=0;j<N;j++)for(let i=0,v=0;i<N;i++){const q=Math.round(H[j*N+i]*200);D[j*N+i]=q-v;v=q;} const V=new Uint8Array(N*N*4); for(let c=0;c<4;c++)for(let k=0;k<N*N;k++)V[c*N*N+k]=vak[k*4+c];
+const u=zlib.deflateRawSync(Buffer.concat([Buffer.from(D.buffer),Buffer.from(V)]),{level:9}).toString('base64'); let l=0;for(const h of H)if(h>.3)l++; fs.writeFileSync('js/landdata'+process.argv[2]+'.js',"export const LAND='"+u+"';"); console.log(process.argv[2],N,'reken',Math.round(performance.now()-t),'ms kB',u.length/1024|0,'land ha',l/1e4);
