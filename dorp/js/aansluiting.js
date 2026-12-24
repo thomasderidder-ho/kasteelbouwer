@@ -1,0 +1,14 @@
+/* Waar twee daken, of een dak en een muur, elkaar raken, moet het water weg. Zelfde regels als op de detailtekening (/mnt/project-files/kasteel/dorp/details-daken.svg):
+   1 nok tegen een hogere gevel: platte stenen zitten in de gevel, hellen naar buiten en dekken de nok; is er meer dan .6 m, dan blijft het een open druipgang
+   2 zijgevel boven een lager dak: een druiplijst volgt dat dak, een hand hoger dan de bedekking
+   3 twee even hoge steendaken: een rij brede platen over de naad
+   4 schouw door het dak: een kraag van platte stenen, boven het dak in de schouw gemetseld */
+import { V } from '../../kern/js/jaar1/model/bouw.js'; import { klem, inVeelhoek } from './meet.js';
+export const GANG = .6, STEEK = .3, LIJST = .16;
+const plat = (b, c, l, d, o) => { const k = .8 + b.r() * .34; b.kleur(.6 * k, .62 * k, .66 * k); b.plank(c, l, .035 + b.r() * .014, d, { laag: 'steen', scheef: .25, ...o }); };
+/* 1. punten op de nok, 'weg' = de richting weg van het dal, dik = wat er op de latten ligt. geraakt(x, z) zegt of daar een hogere gevel staat */
+export function dekplaten(b, { nok, BB, weg, dik, geraakt, vloer }) { const n = Math.max(2, Math.round(BB / .44)); for (let i = 0; i < n; i++) { const p = nok((i + .5) / n); let d = null; for (let q = -.35; q <= 1.8; q += .05) if (geraakt(p[0] + weg[0] * q, p[2] + weg[2] * q, p[1] + dik + .15)) { d = q; break; } if (d === null) continue; if (d > GANG) { /* open druipgang: twee rijen platen die naar het midden hellen */ for (const [a, e] of [[.2, d / 2 + .1], [d / 2 + .1, d]]) { const m = (a + e) / 2, x = p[0] + weg[0] * m, z = p[2] + weg[2] * m; plat(b, [x, vloer(x, z) + .05, z], e - a, BB / n * .98, { ry: Math.atan2(-weg[2], weg[0]), rz: a > .3 ? .12 : -.12 }); } continue; } const l = d + .08 + STEEK, m = (d + .08 - STEEK) / 2, hel = .3; plat(b, [p[0] + weg[0] * m, p[1] + dik + .05 + l / 2 * hel, p[2] + weg[2] * m], l * 1.05, BB / n * 1.06, { ry: Math.atan2(-weg[2], weg[0]), rz: Math.atan(hel) }); } }
+/* 3. over de naad tussen twee daken */
+export function naadplaten(b, { op, LG, hel, weg }) { const n = Math.max(3, Math.round(LG / .38)); for (let i = 0; i < n; i++) { const p = op((i + .5) / n); plat(b, [p[0], p[1] + .02 + .012 * (i % 2), p[2]], LG / n * 1.22, .36 + b.wr(.08), { ry: Math.atan2(-weg[2], weg[0]), rz: Math.atan(hel) + .03 }); } }
+/* 4. rond de schouw. dak(q) = hoogte van de bedekking op q meter van het midden, bergop */
+export function kraag(b, { A, w, dd, R, weg, dak, hel }) { const S = Math.atan2(-weg[2], weg[0]), L = Math.atan2(-R[2], R[0]); for (const k of [-1, 1]) { const q = k * (dd + .05); plat(b, [A[0] + weg[0] * q, dak(q) + .1, A[1] + weg[2] * q], w * 2 + .3, .2, { ry: L }); plat(b, [A[0] + R[0] * k * (w + .05), dak(0) + .13, A[1] + R[2] * k * (w + .05)], dd * 2.3, .2, { ry: S, rz: Math.atan(hel) }); } }
