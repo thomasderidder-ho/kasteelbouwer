@@ -24,7 +24,7 @@ export const HULP = [
   { wat: 'asperges', knop: 'Help ons asperges plukken', doe: 'Tik op de asperges.', vraag: 'Hier groeien wilde asperges. Tik ze aan, dan plukken wij ze.', klaar: 'De mand is vol. Dat is extra eten.', eten: 'asperges' },
 ];
 
-const nieuwGroepje = i => ({ fase: 'thuis', doel: null, punt: null, s: 0, wacht: i ? 14 : 4, wasMee: true });
+const nieuwGroepje = i => ({ fase: 'thuis', doel: null, punt: null, s: 0, wacht: 4 });
 export const groepVan = (R, k) => groepen(R).findIndex(l => l.includes(R.kinderen.indexOf(k)));
 const naarHuis = (g, wacht) => { g.fase = 'thuis'; g.doel = g.punt = g.buit = null; g.zelf = false; g.s = g.zocht = 0; g.wacht = wacht; };
 export const plekVan = (R, g) => g.doel ? R.actief.get(g.doel) : g.punt;

@@ -114,3 +114,4 @@ Lokale server op deze map, dan `/` openen. Met `?nieuw` begin je zonder bewaard 
 - gebeurt(): wie dichtbij staat kijkt op, één zwaait. Dat gebeurt als een bouwwerk af is, als de verkenners thuiskomen en als iemand geladen langs zijn gezin komt.
 - klink(): zet een ogenblik klaar in R.samen.stem ({ soort, wie, w, duur }). Wie het spel tekent, maakt die lijst leeg (kern/js/jaar1/stemmen.js); zonder tekenaar stopt ze bij een dozijn.
 - Al het toeval gaat via samen(R).r(), zodat de rest van het jaar niet verandert door een praatje.
+- Gebruiken per seizoen en per moment van de dag: SEIZOEN en MOMENT bovenaan gezin.js. Nu leeg (alles gewoon); vul enkel in wat afwijkt, bijvoorbeeld SEIZOEN[4] = { ver: 15 } om de kinderen in de winter dicht bij het kamp te houden.

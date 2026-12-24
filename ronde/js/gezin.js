@@ -27,19 +27,26 @@ export function kindVertrekt(R, k, i, strand, dt) { // samen met zijn ouders naa
   if (staOp(k, dt)) return; k.avond = false; k.kijk = null; k.praat = 0; k.stil = loop(R.net, k, strand.x + .7 + (i % 3) * 1.4, strand.z + 2.8, dt, false, .8); if (k.stil) k.uit = true;
 }
 
+// ---- gebruiken: wat per seizoen en per moment van de dag anders kan ----
+/* mee = hoe lang een kind meegaat (1 = 16 tot 26 s, 0 = niet), ver = hoe ver van het kamp dat mag (m), wandel = hoe graag wie vrij is meewandelt, neurie = hoe vaak iemand neuriet.
+   SEIZOEN: volgorde Grastijd, Oogsttijd, Droge tijd, Zaaitijd, Wintertijd, Bloeitijd; MOMENT: ochtend, middag, namiddag, avond. Wat niet ingevuld is, volgt GEWOON; het moment gaat voor op het seizoen. */
+export const GEWOON = { mee: 1, ver: MEEVER, wandel: 1, neurie: 1 }, SEIZOEN = [{}, {}, {}, {}, {}, {}], MOMENT = { ochtend: {}, middag: {}, namiddag: {}, avond: {} };
+export const momentVan = R => { if (R.fase === 'avond') return 'avond'; const d = (R.t * 8) % 1; return d < .33 ? 'ochtend' : d < .66 ? 'middag' : 'namiddag'; }; // acht dagen per seizoen, zelfde klok als het geluid
+export const gebruik = (R, wat) => MOMENT[momentVan(R)][wat] ?? SEIZOEN[R.sz]?.[wat] ?? GEWOON[wat];
+
 // ---- naast iemand lopen of staan ----
 function ernaast(R, k, a, kant, dt, traag = 1) { const c = Math.cos(a.hoek), s = Math.sin(a.hoek), v = a.stil ? .25 : -.2, q = { x: a.x + c * kant * .85 + s * v, z: a.z - s * kant * .85 + c * v }, d = ver(k, q); return loop(R.net, k, q.x, q.z, dt, false, traag * (d > 5 ? 1.35 : d > 1.2 ? 1.15 : .95)); }
 
 // ---- een kind gaat mee met een ouder ----
 const LIEFST = { geit: 9, eten: 8, water: 6, sprokkel: 4, haal: 3, bouw: 2 }, KLEIN = new Set(['brand', 'twijg']), ZWAAR = new Set(['water', 'vis', 'vissen', 'balk', 'knot', 'stam', 'steen', 'leem', 'zeil', 'nat']);
-const kanMee = (R, a) => LIEFST[a.rol] && !a.uit && !a.kring && !a.zit && (a.rol !== 'bouw' || a.taak) && ver(a, R.kamp) < MEEVER;
-function ouder(R, k, i) { let b = null; R.wie.forEach((a, n) => { if (a.gezin !== KINDVAN[i] || !kanMee(R, a)) return; const d = ver(a, k); if (d > 50) return; const p = LIEFST[a.rol] - d * .08; if (!b || p > b.p) b = { p, n }; }); return b?.n ?? null; }
+const kanMee = (R, a) => LIEFST[a.rol] && !a.uit && !a.kring && !a.zit && (a.rol !== 'bouw' || a.taak) && ver(a, R.kamp) < gebruik(R, 'ver');
+function ouder(R, k, i) { let b = null; R.wie.forEach((a, n) => { if (a.gezin !== KINDVAN[i] || !kanMee(R, a)) return; const d = ver(a, k); if (d > 32) return; const p = LIEFST[a.rol] - d * .25; if (!b || p > b.p) b = { p, n }; }); return b?.n ?? null; }
 export function beginMee(R, g, nrs) { // geeft true als er iemand is om mee mee te gaan. Vindt één kind niemand, dan gaan ze samen
-  const l = nrs.map(i => ouder(R, R.kinderen[i], i)), een = l.find(n => n != null); if (een == null) return false; g.met = l.map(n => n ?? een); g.fase = 'mee'; g.s = 0; g.duur = 16 + samen(R).r() * 10; return true;
+  const lang = gebruik(R, 'mee'); if (!lang) return false; const l = nrs.map(i => ouder(R, R.kinderen[i], i)), een = l.find(n => n != null); if (een == null) return false; g.met = l.map(n => n ?? een); g.fase = 'mee'; g.s = g.op = 0; g.duur = (16 + samen(R).r() * 10) * lang; return true;
 }
 export const laatLos = kids => { for (const k of kids) { if (k.metWie == null) continue; k.metWie = null; k.doet = null; k.kijk = null; k.draagt = false; k.draagMat = null; } };
 export function meeStap(R, g, kids, dt) { // geeft false als het voorbij is
-  g.s += echt(R, dt); if (g.s > g.duur || g.s > 10 && R.hulp && !R.hulp.klaar) { laatLos(kids); return false; }
+  const e = echt(R, dt); g.op += e; if (kids.some(k => k.metWie != null && ver(k, R.wie[k.metWie]) < 4)) g.s += e; /* de tijd telt pas als ze er zijn */ if (g.s > g.duur || g.op > g.duur + 14 || g.s > 10 && R.hulp && !R.hulp.klaar) { laatLos(kids); return false; }
   for (const [n, k] of kids.entries()) {
     const nr = g.met[n], a = R.wie[nr]; if (!a || !kanMee(R, a) || ver(a, k) > 60) { laatLos(kids); return false; }
     k.metWie = nr; const samenMet = g.met[1 - n] === nr, er = ernaast(R, k, a, samenMet && n ? -1 : 1, dt); k.stil = er && a.stil; const mat = a.last?.mat; k.draagt = !!mat && !ZWAAR.has(mat); k.draagMat = k.draagt ? KLEIN.has(mat) ? 'twijg' : mat : null;
@@ -67,7 +74,7 @@ const ALLEEN = new Set(['water', 'sprokkel', 'haal', 'eten']);
 /* wie niets te doen heeft, wandelt mee met iemand die alleen gaat. Hoogstens één tegelijk; roept het werk, dan stopt het vanzelf (jaar.js vraagt elke halve seconde) */
 export function wandel(R, w, dt, nat) {
   const S = samen(R), L = w.loopt; if (!L) {
-    if (nat || R.fase !== 'uitvoeren' || R.t > .88 || S.wandelaar && S.wandelaar.loopt || (w.zin = (w.zin ?? 6 + S.r() * 14) - dt) > 0) return false; w.zin = 8 + S.r() * 12;
+    if (nat || R.fase !== 'uitvoeren' || R.t > .88 || S.wandelaar && S.wandelaar.loopt || (w.zin = (w.zin ?? 6 + S.r() * 14) - dt * gebruik(R, 'wandel')) > 0) return false; w.zin = 8 + S.r() * 12;
     const q = R.wie.filter(q => q !== w && ALLEEN.has(q.rol) && !q.maat && !q.uit && !q.kring && R.ezel.last == null && ver(q, w) < 18).sort((a, b) => (b.gezin === w.gezin ? 6 : 0) - (a.gezin === w.gezin ? 6 : 0) + ver(a, w) - ver(b, w))[0]; if (!q) return false; w.loopt = { q, tot: R.klok + 26 + S.r() * 16 }; S.wandelaar = w; return true; }
   const q = L.q; if (nat || R.klok > L.tot || R.t > .93 || q.kring || q.zit || q.uit || ver(q, w) > 40 || !ALLEEN.has(q.rol)) { w.loopt = null; return false; }
   if (staOp(w, dt)) return true; if (w.kring) ontspan(w); w.loopt = L; const er = ernaast(R, w, q, -1, dt); w.stil = er && q.stil; if (w.stil) { w.hoek = naar(w, q); if (!w.praatje) w.kijk = q; } else if (!w.praatje) w.kijk = null; return true;
@@ -96,6 +103,6 @@ function thuiskomst(R) { // wie geladen terugkomt, wordt gezien door zijn eigen 
 export function klink(R, soort, w, duur = 2) { const l = samen(R).stem ||= [], i = R.wie.indexOf(w); if (w.uit || l.length > 12) return; l.push({ soort, wie: i >= 0 ? i : 12 + R.kinderen.indexOf(w), w, duur }); }
 function stemmen(R, e) {
   const S = samen(R), avond = R.fase === 'avond'; for (const w of [...R.wie, ...R.kinderen]) { const p = w.praat > 0 && !w.uit; if (p && !w.sprak) klink(R, w.kind && !w.zit && !w.praatje ? 'spel' : avond && S.plan?.modus === 'al' ? 'vertel' : ['raad', 'einde'].includes(R.fase) ? 'raad' : 'praat', w, w.praatje ? w.praatje.half : 4); if (!p && w.sprak && w.zit && S.r() < .16) { const l = [...R.wie, ...R.kinderen].filter(q => q !== w && q.zit && !q.uit && q.bezig !== 'dutten' && q.rol !== 'ziek' && ver(q, w) < 5); if (l.length > 1) klink(R, 'lach', l[Math.floor(S.r() * l.length)], 1.5); } w.sprak = p; }
-  if ((S.neurie = (S.neurie ?? 20) - e) < 0) { S.neurie = 35 + S.r() * 40; const l = R.wie.filter(w => !w.uit && w.rol !== 'ziek' && !w.praat && !w.praatje && (w.zit && ['kleren', 'snijden', 'vlechten'].includes(w.bezig) || w.stil && w.doet === 'bukken')); if (l.length) klink(R, 'neurie', l[Math.floor(S.r() * l.length)], 7); }
+  if ((S.neurie = (S.neurie ?? 20) - e * gebruik(R, 'neurie')) < 0) { S.neurie = 35 + S.r() * 40; const l = R.wie.filter(w => !w.uit && w.rol !== 'ziek' && !w.praat && !w.praatje && (w.zit && ['kleren', 'snijden', 'vlechten'].includes(w.bezig) || w.stil && w.doet === 'bukken')); if (l.length) klink(R, 'neurie', l[Math.floor(S.r() * l.length)], 7); }
 }
 export function gezinnen(R, dt) { const e = echt(R, dt); if (R.fase === 'uitvoeren' || R.fase === 'plannen') { maten(R, e); thuiskomst(R); } kijkOp(R, e); stemmen(R, e); }
