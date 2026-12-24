@@ -290,7 +290,7 @@ const weideEerst = () => R.nu === 0 && !R.plannen.some(p => p.soort === 'weide')
 function handenBij() {
   const h = R.handen, vrij = Math.max(0, Q.ploegVrij(R)), post = h.posten.filter(p => !['verken', 'eten', 'haal'].includes(p.rol)), n = post.reduce((s, p) => s + p.n, 0); $('pegs').innerHTML = Array.from({ length: 12 }, (_, i) => PEG.replace('K', i < 12 - n - vrij ? 'vol' : i < 12 - n ? 'vrij' : 'bezet')).join('');
   $('handtekst').textContent = `${vrij ? `${mensen(vrij)} ${vrij > 1 ? 'zijn' : 'is'} nog vrij.` : 'Iedereen heeft werk.'}${wachtNog()}${post.length ? ` Elke dag nodig: ${post.map(p => `${p.n} om ${{ 'water halen': 'water te halen', 'geiten vasthouden': 'de geiten vast te houden', 'geiten zoeken': 'de geiten te zoeken', 'natte kleren drogen': 'natte kleren te drogen', 'brandhout zoeken': 'brandhout te zoeken', 'water wegscheppen': 'water weg te scheppen' }[p.tekst] || p.tekst}`).join(', ')}.` : ''}`;
-  const eerst = weideEerst(); $('begin').classList.toggle('eerst', eerst); $('begin').textContent = eerst ? 'Eerst de weide' : `Begin de ${Q.SEIZOENEN[R.sz].naam}`; tijd.zet('handen', { vrij: h.vrij, gepland: +gepland().toFixed(1), eten: +R.eten.toFixed(1), eters: R.eters }); bouwSoorten();
+  const eerst = weideEerst(); $('begin').classList.toggle('eerst', eerst); $('begin').textContent = eerst ? 'Eerst de weide' : 'Begin'; tijd.zet('handen', { vrij: h.vrij, gepland: +gepland().toFixed(1), eten: +R.eten.toFixed(1), eters: R.eters }); bouwSoorten();
 }
 const wachtNog = () => { // wat er bij Begin niet start, en waar wie vrij is zelf aan begint
   const zelf = Q.zelfBezig(R).map(q => q[0]), noem = l => som([...new Set(l.map(p => HET[p.soort]))]), l = Q.open(R).filter(p => !zelf.includes(p) && !Q.belofte(R, p).ok);
