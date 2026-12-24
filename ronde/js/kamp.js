@@ -8,7 +8,7 @@ export const SOORTEN = {
   weide: { naam: 'Geitenweide', van: 0, max: 1, gebaar: 'vlak', uitleg: 'Een omheining, zodat de geiten niet weglopen. Zet ze naast een van de kleinere bomen. Geiten hebben schaduw nodig.' },
   afdak: { naam: 'Slaapzeil', van: 0, max: 4, gebaar: 'gebouw', b: 3.4, l: 3.6, bedden: 3, uitleg: 'Een zeil op twee palen. Er kunnen drie mensen droog onder slapen.' },
   kuil: { naam: 'Waterkuil', van: 0, max: 1, gebaar: 'punt', uitleg: 'Een put waar water in komt te staan. Zet hem laag en dicht bij de beek. Daar moet je het minst diep graven.' },
-  rek: { naam: 'Voorraadrek', van: 1, max: 1, gebaar: 'gebouw', b: 1.6, l: 3.4, uitleg: 'Zes planken om eten op te bewaren. Op de grond bederft een deel van het eten. Opzij drogen we vis en vruchten, dan blijven ze langer goed.' },
+  rek: { naam: 'Voorraadrek', van: 1, max: 1, gebaar: 'gebouw', b: 1.9, l: 4.8, uitleg: 'Zes planken om eten op te bewaren. Op de grond bederft een deel van het eten.' },
   schaduw: { naam: 'Schaduwzeil', van: 1, tot: 2, max: 1, gebaar: 'gebouw', b: 6, l: 6, uitleg: 'Een groot zeil op hoge palen. In augustus is het heel warm.' },
   hooi: { naam: 'Hooi maken', van: 1, tot: 1, max: 1, gebaar: 'gebouw', b: 3, l: 3, uitleg: 'Gras maaien en laten drogen. In de winter eten de geiten het op. Dan geven ze ook in de winter melk.' },
   mijt: { naam: 'Riet drogen', van: 1, max: 1, gebaar: 'gebouw', b: 2.2, l: 3.6, kent: 'riet', uitleg: 'Voor een dak heb je droog riet nodig. Hier ligt het te drogen, dicht bij het kamp.' },
@@ -60,6 +60,7 @@ export function vanBoom(vorm, x, z) { // afstand van een punt tot de rand van ee
 }
 export const buren = R => BUREN.filter(b => b.bij === R.boom);
 export function schaduwboom(R, vorm) { return buren(R).map(b => ({ ...b, d: vanBoom(vorm, b.x, b.z) })).sort((a, b) => a.d - b.d)[0]; } // de boom waar de omheining langs loopt
+const HOOG = new Set(['hut', 'rek', 'mijt', 'hooi', 'palen']);
 const telt = R => R.plannen.filter(p => !p.vernield);
 export const waterdiepte = (x, z) => klem(bovenWater(x, z) / 5.2, 0, 1) * klem(totBeek(x, z) / 26, .35, 1); // 0 = water vlak onder de grond, 1 = te diep
 
@@ -86,16 +87,16 @@ export function plekFout(soort, vorm, R, stil) { // stil: enkel zoeken naar een 
   for (const k in STRUIK) { const q = R.oogst?.[k]; if (q && soort !== 'schaduw' && (isLijn(p) ? pt.some(([x, z]) => Math.hypot(x - q.x, z - q.z) < 1) : erin(p, q.x, q.z, 1.2))) return `Hier groeit ${STRUIK[k]}. Die hebben we nodig.`; }
   if (!isLijn(p)) {
     const h = pt.map(q => hoogte(...q)), val = Math.max(...h) - Math.min(...h), [a, b] = maat(p);
-    if (S.gebaar === 'gebouw' && val > 1.7) return 'Te steil.'; if (S.gebaar === 'vlak' && val > Math.max(a, b) * .24) return 'Te steil.';
+    if (S.gebaar === 'gebouw' && val > (soort === 'rek' ? 1 : 1.7)) return soort === 'rek' ? 'Te steil. Aan de lage kant kan niemand bij de planken.' : 'Te steil.'; if (S.gebaar === 'vlak' && val > Math.max(a, b) * .24) return 'Te steil.';
     if (soort !== 'schaduw' && Math.hypot(vorm.x - K.x, vorm.z - K.z) < 1.4 + Math.min(a, b) / 2) return 'Hier staat de oude boom.';
     if (soort !== 'weide' && buren(R).some(q => (q.id !== R.valboom?.id || !R.omgevallen) && Math.hypot(vorm.x - q.x, vorm.z - q.z) < 2.4 + Math.min(a, b) / 2)) return 'Te dicht bij een boom. Er kan een tak op vallen.'; if (R.stapel && Math.hypot(vorm.x - R.stapel.x, vorm.z - R.stapel.z) < 2 + Math.min(a, b) / 2) return 'Hier komt het brandhout.';
-    if (soort === 'schaduw' && erin(p, R.vuur.x, R.vuur.z, .6)) return 'Niet boven het vuur. Het zeil kan branden.';
-    if (soort !== 'schaduw' && Math.hypot(vorm.x - R.vuur.x, vorm.z - R.vuur.z) < 1.6 + Math.min(a, b) / 2) return 'Te dicht bij het vuur.';
+    if (soort === 'schaduw' ? erin(p, R.vuur.x, R.vuur.z, 1.2) : Math.hypot(vorm.x - R.vuur.x, vorm.z - R.vuur.z) < 1.6 + Math.min(a, b) / 2) return 'Te dicht bij het vuur.';
+    if (soort === 'schaduw' && erin(p, K.x, K.z, .2)) return 'De stam van de oude boom staat in de weg.';
   }
   for (const q of telt(R)) {
     if (SOORTEN[q.soort].op && soort !== 'schaduw' && q.op !== p.op && q.delen.some(d => isLijn(p) ? pt.some(([x, z]) => Math.hypot(x - d.x, z - d.z) < .6) : erin(p, d.x, d.z, .2))) return 'Hier staat al iets.';
     if (q.soort === 'schaduw' && soort !== 'schaduw' && !SOORTEN[soort].op && !isLijn(p) && q.delen.some(d => d.mat !== 'zeil' && d.sy > 3 && erin(p, d.x, d.z, .1))) return 'Hier staat een paal van het schaduwzeil.';
-    if (SOORTEN[q.soort].gebaar === 'direct' || (q.soort === 'schaduw') !== (soort === 'schaduw')) continue;
+    if (SOORTEN[q.soort].gebaar === 'direct' || (q.soort === 'schaduw') !== (soort === 'schaduw') && !HOOG.has(q.soort) && !HOOG.has(soort)) continue; // een slaapzeil past onder het schaduwzeil, een hut niet
     if (isLijn(q) || isLijn(p)) { const l = isLijn(p) ? p : q, v = l === p ? q : p; if (!isLijn(v) && langs(l.vorm.punten, 1).some(([x, z]) => erin(v, x, z, v.soort === 'hut' ? .5 : -.2))) return 'Hier staat al iets.'; continue; }
     if (overlap(p, q)) return 'Hier staat al iets.';
   }
@@ -151,9 +152,9 @@ function delenRuw(p, R) {
     for (let l = 0; l < 3; l++) for (const [x, z, a] of [[0, .8, 0], [.8, 0, 1.5708], [0, -.8, 0], [-.8, 0, 1.5708]]) zet(x, .16 + l * .3 - KUIL.diep - .55, z, a, 1.75, .27, .16, 'hout', 1 + l, { vast: hoogte(v.x, v.z), t: .5 }); zet(-1.9, .3, 0, 0, .2, 3.6, .2, 'hout', 5, { vast: hoogte(v.x, v.z), t: .4 }); return D;
   }
   if (p.soort === 'rek') {
-    const h0 = hoogte(v.x, v.z); for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) zet(i * 1.6, 1.6, j * .5, 0, .14, 3.5, .14, 'hout', 0);
-    for (let l = 0; l < 6; l++) for (const j of [-.28, .28]) zet(0, .45 + l * .52, j, 0, 3.4, .09, .42, 'hout', 1 + l, { vast: h0, t: .5 });
-    for (let i = 0; i < 4; i++) zet((i - 1.5) * .9, 3.45, 0, 0, .95, .14, 1.9, 'hout', 8, { vast: h0, rx: .12, t: .56 }); for (const j of [-1, 1]) zet(2.16, .9, j * .85, 0, .1, 2.1, .1, 'hout', 9); for (const x of [1.95, 2.37]) zet(x, 1.86, 0, 0, .07, .07, 2.1, 'hout', 9, { vast: h0 }); return D; // opzij twee stokken om vis te drogen
+    const h0 = hoogte(v.x, v.z); for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) zet(i * 2.08, 1.1, j * .43, 0, .12, 2.3, .12, 'hout', 0);
+    for (let l = 0; l < 6; l++) for (const j of [-.22, .22]) zet(l < 3 ? -1.35 : .11, .36 + l % 3 * .54, j, 0, 1.55, .06, .42, 'hout', 1 + l, { vast: h0, t: .5 });   // twee vakken van drie leggers, niet hoger dan een mens kan reiken
+    for (let i = 0; i < 4; i++) zet((i - 1.5) * 1.19, 2.75, 0, 0, 1.2, .95, 1.9, 'riet', 8, { vast: h0 }); return D;
   }
   if (p.soort === 'mijt') { for (const k of [-1.2, 1.2]) zet(k, .12, 0, 0, .2, .24, 2, 'hout', 0); for (let l = 0; l < 4; l++) for (let i = 0; i < 6 - l; i++) zet(0, .42 + l * .38, (i - (5 - l) / 2) * .38, 0, 3.3, .36, .36, 'riet', 1 + l); return D; }
   if (p.soort === 'palen') { for (const k of [-1.5, 1.5]) zet(k, .12, 0, 0, .2, .24, 2.2, 'hout', 0); for (let l = 0; l < 2; l++) for (let i = 0; i < 6 - l; i++) zet(wr(.3), .36 + l * .24, (i - (5 - l) / 2) * .28, 0, 4.2, .25, .26, 'hout', 1 + l, { t: .6 }); return D; }

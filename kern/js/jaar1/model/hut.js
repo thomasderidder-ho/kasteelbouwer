@@ -9,10 +9,11 @@ const L = 4.4, B = 3.8, WH = 1.55, NOK = 2.05, HX = L / 2, HZ = B / 2, OV = .46,
 const I0 = { paal: 0, vlecht: 6, leem: 19, spoor: 32, nok: 38, riet: 39, kap: 57 };
 const op = i => z => !!z[i], alle = (a, n) => z => { for (let i = a; i < a + n; i++) if (!z[i]) return false; return true; }, af = (z, k) => k;
 
+/* de vloer ligt net boven het hoogste stuk grond binnen de muren */
+export const vloerVan = grond => { let hoog = -9, laag = 9; for (let i = 0; i <= 8; i++) for (let j = 0; j <= 8; j++) { const h = grond((i / 8 - .5) * L, (j / 8 - .5) * B); hoog = Math.max(hoog, h); laag = Math.min(laag, h); } return { vl: hoog + .04, laag }; };
 export function maakHut({ grond, zaad, fijn = 1 }) {
   const b = new Bouw(grond, zaad), r = b.r, F = fijn >= 1, wr = q => b.wr(q);
-  /* vloer: net boven het hoogste stuk grond binnen de muren */
-  let hoog = -9, laag = 9; for (let i = 0; i <= 8; i++) for (let j = 0; j <= 8; j++) { const h = grond((i / 8 - .5) * L, (j / 8 - .5) * B); hoog = Math.max(hoog, h); laag = Math.min(laag, h); } const vl = hoog + .04, top = vl + WH;
+  const { vl, laag } = vloerVan(grond), top = vl + WH;
   const oplicht = x => .76 * Math.exp(-(Math.abs((x - DX) / .8) ** 3));                                       // de opgelichte dakrand boven de deur
   /* dakvlak: s = 0 aan de rand, 1 aan de nok; geeft hoogte en afstand tot de nok. Riet hangt licht door en is nooit strak */
   const zak = x => .05 * Math.cos(x / HX * 1.3) + .03 * ruis3(x * .9 + zaad, 3, 1), DZ = HZ + OV, RIJ = F ? 9 : 6;
