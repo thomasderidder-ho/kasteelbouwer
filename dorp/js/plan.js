@@ -1,6 +1,6 @@
 /* Het dorp als groeiend plan: zuivere rekenregels, zonder beeld. Uit het land (hoogte), een bron en een aanvoerweg volgen een plein, een hoofdstraat, zijstraten op de hoogtelijn,
    en daarna jaar na jaar huizen, kamers, erven en muren. Alles wat er staat heeft een jaar en een reden. Zelfde zaad en zelfde land = zelfde dorp, op elk toestel. */
-import { maakAkkers } from './akkers.js'; import { maakLoop, zwaar } from './levensloop.js'; import { maakGaard } from './gaard.js'; import { maakOmgeving } from './omgeving.js';
+import { maakAkkers } from './akkers.js'; import { maakLoop, zwaar } from './levensloop.js'; import { maakGaard } from './gaard.js'; import { maakOmgeving } from './omgeving.js'; import { dakvormen } from './dakvorm.js';
 import { klem, meng, glad, lot, afst, lengte, verdeel, strijk, lat, raakt, inVeelhoek, naarLijnstuk, midden, opp } from './meet.js';
 import { zoekRoute, rond } from '../../kern/js/padregels.js';
 export const MUUR = .55, DIEP = 4.6, STRAAT = 2.3, AS = 2.9;      // dikte van een muur, diepte van een kamer met één dakvlak, breedte van een steeg en van de hoofdstraat (m)
@@ -115,9 +115,10 @@ function groeiMet({ zaad = 3, tot = 30, ...land }) {
     /* daken: riet gaat een jaar of twaalf mee. Vanaf jaar 9 haalt het dorp steenplaten */
     for (const c of cellen) if (ploeg > 0 && !c.publiek && !c.aanbouw && c.dak.at(-1).soort === 'riet' && j - c.dak.at(-1).jaar >= 9 + c.id % 5) { /* platen wegen veel: ze komen pas als de muren van steen zijn */ if (j < bouw.plaat || !zwaar(c, j)) { const o = j - c.dak.at(-1).jaar; c.dak.push({ jaar: j, soort: 'riet', reden: `Het riet was na ${o} jaar op. ${bouw.plaat > tot ? 'Platte steen is hier te ver' : zwaar(c, j) ? 'De groeve met platte steen is er nog niet' : 'De muren zijn nog te licht voor steenplaten'}, dus weer ${bouw.dak}.` }); for (const q of cellen) if (q.achter === c.id) q.dak.push({ jaar: j, soort: 'riet', reden: '' }); ploeg--; continue; } c.dak.push({ jaar: j, soort: 'plaat', reden: `Het riet was ${j - c.dak.at(-1).jaar} jaar oud. Nu de muren van steen zijn, kunnen ze platen dragen: die gaan generaties mee en branden niet.` }); for (const q of cellen) if (q.achter === c.id) q.dak.push({ jaar: j, soort: 'plaat', reden: '' }); ploeg--; zeg(j, `Dak van steenplaten op huis ${huizen[c.huis].naam}`, c.dak.at(-1).reden, midden(c.hoek)); } }
   /* een stal zonder plaats voor een deur is geen stal */ for (const c of cellen) if (c.onder) { const [mx, mz] = midden([c.hoek[2], c.hoek[3]]), [a, b] = midden(c.hoek), l = afst([mx, mz], [a, b]); if (cellen.some(q => q !== c && q.achter !== c.id && [.35, .9].some(d => inVeelhoek(q.hoek, mx + (mx - a) / l * d, mz + (mz - b) / l * d)))) c.onder = null; }
+  const dakreden = dakvormen({ huizen, cellen, net, bouw, tot });
   const veld = maakAkkers({ net, cellen, tuinen, huizen, bron, vak, r: lot(zaad + 5), zeg, tot, omg });
   const gaard = maakGaard({ net, cellen, tuinen, akkers: veld.akkers, dors: veld.dors, bron, vak, r: lot(zaad + 9), zeg, tot, omg });
-  log.sort((a, b) => a.jaar - b.jaar); return { omg, vak, gvak, ...veld, gaard, net, terras, huizen, cellen, tuinen, publiek, log, tot, wacht, storm: loop.STORM };
+  log.sort((a, b) => a.jaar - b.jaar); return { omg, vak, gvak, ...veld, gaard, net, terras, dakreden, huizen, cellen, tuinen, publiek, log, tot, wacht, storm: loop.STORM };
 }
 /* het dorp van de proefpagina. bron en landing horen bij het land; plein en top zijn de keuze van de speler (Thomas, 24 dec: plaats en straten goed). Laat je plein en top weg, dan stelt omgeving.js zelf een plaats voor */
 export const PLEK = { bron: [80, -6], landing: [80, 86], plein: [69.5, -.5], top: [38, -14], woord: { riet: 'de riviermond' } };

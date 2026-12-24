@@ -1,0 +1,23 @@
+/* Welke vorm krijgt een dak? Keuze van Thomas (24 dec): aaneengesloten huizen op de helling houden één dakvlak, losse en bredere huizen krijgen een zadeldak.
+   Zuivere rekenregels, na het plan: plaats en straten veranderen er niet door. Een huis kan alleen een zadeldak dragen als het water aan beide lange kanten weg kan:
+   - geen ander huis vlak voor of achter de lange gevels (dan blijft er geen plaats voor een greppel)
+   - geen aanbouw onder het doorlopende dakvlak
+   - de dakrand aan de bergkant blijft boven de grond; zo nodig gaat de muur een paar lagen hoger, tot hoogstens OPMETS */
+import { klem, meng, midden, afst, inVeelhoek } from './meet.js'; import { zwaar } from './levensloop.js';
+export const BREED = 8, OVER = .28, GOOT = 1.05, VRIJ = .3, OPMETS = .75;
+const zelfde = (a, b, e = .3) => Math.abs(a - b) < e;
+export function dakvormen({ huizen, cellen, net, bouw, hel = 1, tot }) {
+  const waarom = {};
+  for (const h of huizen) { const K = h.cellen.filter(c => !c.aanbouw).sort((a, b) => a.jaar - b.jaar), A = K[0], ander = cellen.filter(c => c.huis !== h.id);
+    /* los: nooit een buur in de rij */ const los = !ander.some(q => q.straat === A.straat && q.zijde === A.zijde && !q.publiek && K.some(c => zelfde(q.s0, c.s1) || zelfde(q.s1, c.s0)));
+    /* breed: vanaf het jaar waarin de kamers samen breed genoeg zijn */ let breed = null; for (const c of K) { const G = K.filter(q => q.jaar <= c.jaar); if (Math.max(...G.map(q => q.s1)) - Math.min(...G.map(q => q.s0)) >= BREED) { breed = c.jaar; break; } }
+    const jaar = los ? A.jaar : breed; if (jaar === null) { waarom[h.id] = 'rij'; continue; }
+    if (h.cellen.some(c => c.aanbouw)) { waarom[h.id] = 'aanbouw'; continue; }
+    /* vrije strook langs beide lange gevels */ const raak = K.some(c => { const m = midden(c.hoek); return [[0, 1], [3, 2]].some(([i, j]) => [.1, .5, .9].some(u => { const p = [meng(c.hoek[i][0], c.hoek[j][0], u), meng(c.hoek[i][1], c.hoek[j][1], u)], e = [meng(c.hoek[3 - i][0], c.hoek[3 - j][0], u), meng(c.hoek[3 - i][1], c.hoek[3 - j][1], u)], l = afst(p, e); return [.3, .7, GOOT].some(d => { const x = p[0] + (p[0] - e[0]) / l * d, z = p[1] + (p[1] - e[1]) / l * d; return ander.some(q => afst(midden(q.hoek), m) < 16 && inVeelhoek(q.hoek, x, z)); }); })); }); if (raak) { waarom[h.id] = 'te dicht'; continue; }
+    /* dakrand boven de grond, aan beide kanten */ let op = 0; for (const c of K) for (const [i, j, k, l] of [[0, 1, 3, 2], [3, 2, 0, 1]]) for (const u of [0, .5, 1]) { const p = [meng(c.hoek[i][0], c.hoek[j][0], u), meng(c.hoek[i][1], c.hoek[j][1], u)], e = [meng(c.hoek[k][0], c.hoek[l][0], u), meng(c.hoek[k][1], c.hoek[l][1], u)], L = afst(p, e), g = net.zh(p[0] + (p[0] - e[0]) / L * .5, p[1] + (p[1] - e[1]) / L * .5); op = Math.max(op, g - c.vloer + VRIJ + OVER * hel - c.muur); } if (op > OPMETS) { waarom[h.id] = 'berg te hoog'; continue; }
+    h.zadel = { jaar, op: Math.ceil(op * 10) / 10, los }; waarom[h.id] = los ? 'los' : 'breed';
+    for (const c of K) { const v = c.dak.filter(d => d.jaar <= Math.max(jaar, c.jaar)).at(-1); if (!v) continue; const r = (los ? 'Het huis staat vrij: een zadeldak, dan loopt het water naar twee kanten en blijft de straatgevel laag.' : 'Het huis is nu breed genoeg voor een eigen zadeldak: twee korte dakvlakken in plaats van één hoog, en minder wind onder de rand.') + ' Achter de muur ligt een geplaveide greppel die het water rond het huis leidt.' + (h.zadel.op ? ' De muren zijn een paar lagen hoger, zodat de dakrand boven de berg blijft.' : ''); const nw = Math.max(jaar, c.jaar); if (v.jaar === nw) v.reden = [v.reden.replace(' Eén vlak, de hoge kant naar de berg.', ''), r].filter(Boolean).join(' '); else c.dak.splice(c.dak.indexOf(v) + 1, 0, { jaar: nw, soort: v.soort, reden: r }); } }
+  /* in de rij ligt het riet te vlak om lang droog te blijven: die daken gaan als eerste over op platen, zodra de groeve er is en de muren het dragen */
+  if (bouw.plaat <= tot) for (const c of cellen) { if (c.publiek || c.aanbouw || huizen[c.huis].zadel) continue; for (let j = Math.max(bouw.plaat, c.jaar + 1); j <= tot; j++) { const nu = c.dak.filter(d => d.jaar <= j).at(-1); if (nu.soort !== 'riet') break; if (j - nu.jaar < 3 || !zwaar(c, j)) continue; if ((c.id + j) % 2) continue; /* niet allemaal in hetzelfde jaar */ c.dak = [...c.dak.filter(d => d.jaar <= j), { jaar: j, soort: 'plaat', reden: 'In de rij ligt het dakvlak flauw, en op flauw riet blijft regen staan. Daarom gaan deze daken als eerste over op steenplaten.' }]; for (const q of cellen) if (q.achter === c.id) q.dak = [...q.dak.filter(d => d.jaar <= j), { jaar: Math.max(j, q.jaar), soort: 'plaat', reden: '' }]; break; } }
+  return waarom;
+}
