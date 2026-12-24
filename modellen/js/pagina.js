@@ -11,7 +11,7 @@ const OORD = lees('modellen-oordeel', {}), stand = { i: 0, versie: 0, schuin: fa
 const nu = () => ALLES[stand.i], sl = x => x.nieuw ? x.id + '-' + (x.ronde ?? 2) : x.id;   // een nieuwe versie krijgt een eigen oordeel; het oordeel over de vorige blijft bewaard
 
 /* waar een model staat: geschrapt, goedgekeurd, vernieuwd (nog te beoordelen), bijsturen of nog te maken */
-const staat = x => { const k = OORD[sl(x)]?.keuze; return OPGENOMEN[x.id] ? [OPGENOMEN[x.id], 'weg'] : GESCHRAPT.has(x.id) ? ['geschrapt', 'weg'] : k === 'goed' && x.nieuw ? ['goedgekeurd', 'goed'] : x.nieuw ? k ? ['jij: ' + NAAM[k].toLowerCase(), k] : ['vernieuwd, te bekijken', 'vers'] : ['nog te doen', 'leeg']; };
+const staat = x => { const k = OORD[sl(x)]?.keuze; return OPGENOMEN[x.id] ? [OPGENOMEN[x.id], 'weg'] : GESCHRAPT.has(x.id) ? ['geschrapt', 'weg'] : k === 'goed' && x.nieuw ? ['goedgekeurd', 'goed'] : x.nieuw ? k ? ['jij: ' + NAAM[k].toLowerCase(), k] : [x.eerste ? 'nieuw, te bekijken' : 'vernieuwd, te bekijken', 'vers'] : ['nog te doen', 'leeg']; };
 
 /* ---- bewaren: meteen in de browser, daarna in de databank van deze pagina; de nieuwste versie van een oordeel telt ---- */
 let db = null, dbUit = false; const bezig = new Set(), vuil = new Set(Object.keys(OORD).filter(k => OORD[k].open)), meld = t => { $('bewaard').textContent = t; };
@@ -37,10 +37,10 @@ function oordeel() {
   if (document.activeElement !== $('nota')) $('nota').value = o.nota ?? ''; let v = ''; if (x.nieuw) for (let r = (x.ronde ?? 2) - 1; r > 0 && !v; r--) v = OORD[r > 1 ? x.id + '-' + r : x.id]?.nota; $('vorige').textContent = v ? `Jouw opmerking bij de vorige versie: ${v}` : ''; meld(STAAT());
 }
 function fiche() {
-  const x = nu(); $('naam').textContent = x.naam; $('adviesK').textContent = x.nieuw ? 'Wat er veranderd is' : 'Mijn advies: '; $('advies').textContent = ADVIES[x.advies] ?? ''; $('advies').className = x.advies ?? ''; $('kort').textContent = x.kort; const [st, sk] = staat(x); $('staat').textContent = st[0].toUpperCase() + st.slice(1); $('staat').className = sk; $('gemeld').textContent = ''; $('open').textContent = x.open ?? '';
+  const x = nu(); $('naam').textContent = x.naam; $('adviesK').textContent = x.eerste ? 'Wat je ziet' : x.nieuw ? 'Wat er veranderd is' : 'Mijn advies: '; $('advies').textContent = ADVIES[x.advies] ?? ''; $('advies').className = x.advies ?? ''; $('kort').textContent = x.kort; const [st, sk] = staat(x); $('staat').textContent = st[0].toUpperCase() + st.slice(1); $('staat').className = sk; $('gemeld').textContent = ''; $('open').textContent = x.open ?? '';
   $('punten').replaceChildren(...x.punten.flatMap(([a, b]) => [el('dt', a), el('dd', b)]));
   $('bronnen').replaceChildren(...(x.bron ? [el('b', 'Geraadpleegd'), ...x.bron.map(k => { const a = el('a', BRON[k][0]); a.href = BRON[k][1]; a.target = '_blank'; a.rel = 'noopener'; return a; })] : [el('span', 'Oordeel op zicht en uit algemene bouwkennis, zonder bron.')])); $('bronnen').style.color = x.bron ? '' : 'var(--zacht)';
-  const V = x.nieuw ? [1] : VOORSTEL[x.id]; $('versie').replaceChildren(...(x.nieuw ? ['Vorige versie', 'Nieuwe versie'] : V ? ['Nu in het spel', ...V.map(q => q.naam)] : []).map((n, i) => { const b = el('button', n); b.setAttribute('aria-pressed', i === stand.versie); b.onclick = () => { stand.versie = i; toon(true); }; return b; })); $('boven').hidden = !V;
+  const V = x.eerste ? null : x.nieuw ? [1] : VOORSTEL[x.id]; $('versie').replaceChildren(...(x.nieuw && !x.eerste ? ['Vorige versie', 'Nieuwe versie'] : V ? ['Nu in het spel', ...V.map(q => q.naam)] : []).map((n, i) => { const b = el('button', n); b.setAttribute('aria-pressed', i === stand.versie); b.onclick = () => { stand.versie = i; toon(true); }; return b; })); $('boven').hidden = !V;
   $('helling').hidden = !x.m.soort || ['kring', 'rookrek', 'klieven'].includes(x.id); $('fiche').scrollTop = 0; oordeel(); telling();
 }
 const cm = v => v.toFixed(v < 1 ? 2 : 1).replace('.', ',');

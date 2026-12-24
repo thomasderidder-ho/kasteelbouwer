@@ -23,10 +23,24 @@ export const BRON = {
   hooi: ['Scythe Cymru: hooi met de hand', 'https://scythecymru.co.uk/hand-hay-making/'],
   vlieger1: ['My Best Kite: geschiedenis en verhoudingen', 'https://www.my-best-kite.com/diamond-kite.html'],
   vlieger2: ['KiteSoar: een eenvoudige vlieger maken', 'https://www.kitesoar.com/articles/04-how-to-make-a-simple-diamond-kite.shtml'],
+  plaat1: ['Guide toiture: gewicht van een dak van steenplaten', 'https://www.guide-toiture.com'],
+  plaat2: ['Tetti Nustrali: Corsicaanse daken van steenplaten', 'https://www.tetti-nustrali.com'],
   vlieger3: ['Wikipedia: diamond kite', 'https://en.wikipedia.org/wiki/Diamond_kite'],
 };
 const b = (id, o = {}) => ({ id, soort: id, ...o }), v = (id, op) => ({ id, soort: id, op }), d = (id, ding, o = {}) => ({ id, ding, ...o }), w = (id, o) => d(id, 'vondst', o);
+const g = (stuk, naam, kort, punten, bron) => ({ m: d('gevel-' + stuk, 'gevel', { stuk }), naam, nieuw: 1, eerste: 1, ronde: 1, kort, punten, bron });
 export const LIJST = [
+  { groep: 'Bouwmaterialen van het dorp (proef, nog niet in het spel)', L: [
+    g('skelet', 'Houtskelet in opbouw', 'Het eerste wat een gezin bouwt: stijlen, regels en schoren op een stenen voet, nog zonder vulling.', [['Constructie', 'De schoor in de hoek houdt het skelet recht in de wind. De stenen voet houdt het hout droog.']]),
+    g('leem', 'Leem op vlechtwerk, 14 jaar oud', 'Vlechtwerk van twijgen met aan elke kant 5 cm leem. Op plaatsen waar regen opspat, is de leem losgekomen.', [['Slijtage', 'Onderaan en bij de hoeken breekt de leem het eerst. Daar zie je het vlechtwerk.'], ['Zwak punt', 'De gaten lijken nog wat plat en de leem is te glad voor handwerk.']]),
+    g('plank', 'Planken, 12 jaar oud', 'Planken op de regels genageld, met een lat over elke naad. Het hout is grijs geworden.', [['Constructie', 'De lat dekt de naad af, zodat de plank kan krimpen zonder tocht.']]),
+    g('overgang', 'Oud en nieuw door elkaar', 'Een huis van 15 jaar dat stuk voor stuk hersteld is: een vak met verse planken, een vak met verse leem en twee stijlen met een nieuwe voet.', [['Waarom', 'Een storm slaat één vak stuk, niet het hele huis. De speler ziet dus waar en wanneer er gewerkt is.'], ['Zwak punt', 'De verse leem is nog een te egaal vlak.']]),
+    g('stal', 'Houten stal', 'Links een luik, in het midden een deur die half openstaat, rechts een staldeur in twee helften.', [['Deuren', 'De middelste deur draait op een houten stijl met een pin, zoals voor er een smid is. De andere hebben gesmede gehengen.'], ['Zwak punt', 'De ruimte achter de staldeur blijft donker en leeg.']]),
+    g('steen', 'Stenen muur met rieten dak', 'Graniet in lagen, met hoekblokken die om en om in beide muren grijpen. Rieten dak van 30 cm dik.', [['Constructie', 'De grootste stenen liggen onderaan en op de hoeken. Staande voegen lopen niet door.'], ['Voet', 'Het dak druipt af in een strook aarde en kiezels, en het onderste stuk van de muur is vuil van spatwater.']]),
+    g('naad', 'Muur die later verlengd is', 'Rechts van de naad het oude huis, grijs verweerd. Links het stuk dat er later bij kwam. In het oude deel is een raam dichtgezet.', [['Lezen', 'De oude hoekblokken blijven in de muur zitten en vormen een rechte naad.']]),
+    g('hoger', 'Muur die later opgehoogd is', 'Het onderste deel is 20 jaar oud, daarboven ligt een nieuw stuk voor een verdieping.', [['Lezen', 'De oude bovenrand van de muur blijft zichtbaar als een golvende lijn.']]),
+    g('steendak', 'Dak van steenplaten', 'Platen van 4 tot 7 cm dik op zwaar timmerwerk, met één herstelde plek. Komt pas als er een zware muur onder staat.', [['Gewicht', 'Met sneeuw ongeveer 365 kg per m², tegenover 130 voor riet. Dat is een eigen berekening; het gewicht van de platen komt uit de bronnen. Daarom dikkere sporen, dichter bij elkaar.'], ['Zwak punt', 'De rijen liggen nog te recht en de platen zijn te gelijk van vorm.']], ['plaat1', 'plaat2']),
+  ] },
   { groep: 'Vernieuwd', L: [
     { m: d('leemput', 'leemput'), naam: 'Leem steken aan de beek', nieuw: 1, ronde: 4, kort: 'Verder bijgestuurd: happen van de schop en aardlagen in de wand in plaats van plooien. Bijgestuurd na jouw opmerking: natte leem rond de put, en een talud dat niet overal even steil is.', punten: [
       ['Smurrie', 'Rond de put ligt natte leem die aan voeten en manden is blijven hangen, het dikst aan de lage kant waar iedereen loopt. Het gras errond is weggelopen.'], ['Talud', 'Op sommige plaatsen is de wand ingezakt en ligt hij schuin, elders staat hij nog recht met de happen van de schop erin.'], ['Bron', 'Ik vond geen goede foto van een kleine leemput. De vorm is mijn eigen redenering.']] },
