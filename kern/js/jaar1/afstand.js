@@ -13,9 +13,11 @@ export function maakAfstand(keien = []) {
         if (d < .02) { // wie samen stapt, loopt naast elkaar
           const h = Math.PI / 2 - (a.w.hoek || 0); dx = -Math.sin(h); dz = Math.cos(h); } else { dx /= d; dz /= d; } // op net dezelfde plek: naast elkaar, dwars op de looprichting
         const p = m - d, q = a.rust ? 0 : b.rust ? 1 : .5; a.px -= dx * p * q; a.pz -= dz * p * q; b.px += dx * p * (1 - q); b.pz += dz * p * (1 - q); }
+      /* een kind dat meegaat, stapt naast zijn ouder en niet erachter: enkel het kind schuift op */
+      R.kinderen.forEach((k, n) => { const a = k.metWie == null ? null : L.find(o => o.w === R.wie[k.metWie]), o = a && L.find(o => o.w === k); if (!o || a.w.stil || k.stil) return; const dx = o.x - a.x, dz = o.z - a.z, h = Math.PI / 2 - (a.w.hoek || 0); if (Math.hypot(dx, dz) > 2.8) return; const ander = R.kinderen.find((q, i) => i < n && q.metWie === k.metWie), z = ander ? -(U.get(ander)?.kant || 1) : o.u.kant ??= dx * -Math.sin(h) + dz * Math.cos(h) < 0 ? -1 : 1, m = .68 + (a.w.last || a.w.draagt ? .28 : 0); o.px += a.x - Math.sin(h) * z * m - Math.cos(h) * .1 - o.x; o.pz += a.z + Math.cos(h) * z * m - Math.sin(h) * .1 - o.z; o.paar = true; });
       for (const o of L) { const w = o.w; o.kei = false; if (o.rust || w.stil || w.halt > 0) continue; const h = Math.PI / 2 - (w.hoek || 0), c = Math.cos(h), n = Math.sin(h); let m = 0; for (const [kx, kz, kr] of keien) { const dx = kx - w.x, dz = kz - w.z; if (dx > 5 || dx < -5 || dz > 5 || dz < -5 || kr > 3) continue; const r = kr * .8 + .32, d = omKei(o.u[0] * -n + o.u[1] * c - (dx * -n + dz * c), dx * c + dz * n, r); if (Math.abs(d) > Math.abs(m)) m = d; } if (m) { o.px -= n * m * .8; o.pz += c * m * .8; o.kei = true; } }
       const op = Math.min(1, dt * 5), rug = Math.max(0, 1 - dt * .7);
-      for (const o of L) { const weg = o.paar ? 1 : rug; o.u[0] = (o.u[0] + o.px * op) * weg; o.u[1] = (o.u[1] + o.pz * op) * weg; const l = Math.hypot(...o.u), V = o.kei ? 2.2 : VER; if (l > V) { o.u[0] *= V / l; o.u[1] *= V / l; } }
+      for (const o of L) { const weg = o.paar ? 1 : rug; o.u[0] = (o.u[0] + o.px * op) * weg; o.u[1] = (o.u[1] + o.pz * op) * weg; const l = Math.hypot(...o.u), V = o.kei || o.paar && o.w.metWie != null ? 2.2 : VER; if (l > V) { o.u[0] *= V / l; o.u[1] *= V / l; } }
     },
   };
 }
