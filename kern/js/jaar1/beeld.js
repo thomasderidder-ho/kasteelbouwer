@@ -12,7 +12,7 @@ import { K as KERN } from '../kern.js';
 import { U, WOLK, LEEMGAT, GEULGAT } from '../stof.js';
 import { GLOED } from './model/bouw.js';
 import { maakHefboom } from './model/kuilwerk.js';
-import { maakVlieger } from './model/vlieger.js'; import { daal } from './model/natuurvond.js';
+import { maakNatuurdier } from './model/natuurdier.js'; import { maakVlieger } from './model/vlieger.js'; import { daal } from './model/natuurvond.js';
 import { maakKuil } from './kuil.js';
 import { avondstoelen } from '../../../ronde/js/avond.js';
 import { gloren } from '../../../ronde/js/gloren.js';
@@ -67,7 +67,7 @@ await laadMens(new URL('../../mens/', import.meta.url).href).catch(() => {});
 
 KERN.lod ??= maakLod(KERN.kwal); KERN.schaduwlaag ??= maakSchaduwlaag(KERN);
 /* rond een vondst staat geen struik of hoog gras: anders zoek je ernaar en zie je niets. Straal in meter */
-const OPEN = { scherf: .7, schildpad: 2.6, winterbron: 1.15,  kraanvogels: 6, schelp: .75, raapsteen: 1.2, meerpaal: 1, wilgeit: 1.6 };
+const OPEN = { scherf: .7, schildpad: 1.1, winterbron: 1.15,  kraanvogels: 6, schelp: .75, raapsteen: 1.2, meerpaal: 1, wilgeit: 1.6 };
 export function maakBeeld(canvas) {
   const groep = new THREE.Group(); sc.add(groep);
   const stof = maakStof(), vast = maakBak(groep, stof, { paal: 900, bos: 500, dak: 160, vlecht: 200, vlak: 120, steen: 500, klomp: 260, doek: 90, voor: 260, pluk: 320, kloof: 240, rest: 200 }), los = maakBak(groep, stof, { paal: 420, bos: 260, kloof: 160, steen: 520, doos: 900, klomp: 160, pluk: 260, rest: 90 }), { T, blok, rond } = los;
@@ -134,8 +134,8 @@ else if (vI.y < 1.5) { float n = texture2D(uRuis, vU * .13 + vec2(vI.z * 7., -uT
   const vuurIs = (x, y, z, brandt) => { vu.uV.value.set(x, y + .12, z, brandt); GLOED.value = Math.max(0, brandt); };
 
   const K = { x: STRAND.x, z: STRAND.z, yaw: .35, afst: 62, kantel: 0, dx: STRAND.x, dz: STRAND.z, dyaw: .35, dafst: 62, dkantel: 0, hoog: 0, dhoog: 0, volg: null };
-  let Vlieg = null; const HAND = new THREE.Vector3();
-  let Hef = null; const Dg = maakDingen({ KERN, blok, rond, T, K, mens: vreemd, geit, vuurIs, hef: (...a) => { if (!a.length || !NIEUW.aan) return Hef?.uit(); (Hef ??= maakHefboom(groep)).zet(...a); }, vlieg: (k, t) => { Vlieg ??= maakVlieger(groep); Vlieg.zet(k.x, k.z, k.hoek, 6.2, 7.6); const s = Math.sin(k.hoek), c = Math.cos(k.hoek); Vlieg.beeld(t, HAND.set(k.x + s * .2, g(k.x, k.z) + .78, k.z + c * .2), cam); } });
+  let Nd = null; const natuurdier = () => Nd ??= maakNatuurdier(groep, { fijn: KERN.lod?.toestel === 'licht' ? .5 : 1 }); let Vlieg = null; const HAND = new THREE.Vector3();
+  let Hef = null; const Dg = maakDingen({ KERN, blok, rond, T, K, mens: vreemd, geit, natuurdier, vuurIs, hef: (...a) => { if (!a.length || !NIEUW.aan) return Hef?.uit(); (Hef ??= maakHefboom(groep)).zet(...a); }, vlieg: (k, t) => { Vlieg ??= maakVlieger(groep); Vlieg.zet(k.x, k.z, k.hoek, 6.2, 7.6); const s = Math.sin(k.hoek), c = Math.cos(k.hoek); Vlieg.beeld(t, HAND.set(k.x + s * .2, g(k.x, k.z) + .78, k.z + c * .2), cam); } });
   const Vg = VOGELS ? maakAanwezig(KERN, g) : null; if (Vg) groep.add(Vg.groep);
   const Kd = KLEINAAN ? maakKlein({ KERN, hoogte: g }) : null; if (Kd) groep.add(Kd.groep); const Wi = WILD ? maakWild({ KERN, hoogte: g, grond, fijn, kaal: () => { B.vuil.grond = 1; } }) : null; if (Wi) groep.add(Wi.groep); /* hagedis, kikker, vlinder, hommel en jonge vis: enkel dichtbij */
 
