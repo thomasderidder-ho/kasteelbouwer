@@ -8,6 +8,7 @@ import { SOORTEN, isLijn, maat, wereld, erin, langs, KUIL } from '../../../ronde
 import { K as KERN } from '../kern.js';
 import { U, WOLK } from '../stof.js';
 import { maakKuil } from './kuil.js';
+import { GEZINSKLEUR, KINDVAN } from '../../../ronde/js/gezin.js';
 import { winterVuren, KLEIN } from '../../../ronde/js/vuren.js';
 import { L, ONB } from '../lucht.js';
 import { JAAR, G as SG } from '../seizoen.js';
@@ -44,7 +45,7 @@ export function maakBeeld(canvas) {
   /* twaalf herkenbare volwassenen, per gezin een beroep; de laatste twee zijn de verkenners */
   const ROL = [['visser', 34, 0], ['visser', 31, 1], ['visser', 58, 0], ['herder', 41, 0], ['herder', 37, 1], ['boer', 22, 1], ['bouwer', 45, 0], ['stapelaar', 39, 1], ['houthakker', 27, 0], ['drager', 33, 1], ['verkenner', 26, 0], ['verkenner', 24, 1]], LFT = [8, 9, 11, 6, 10];
   const modellen = maakModellen(groep, g, cam), kuil_ = maakKuil({ KERN, hoogte: g }), zak = kuil_.zak, grond = (x, z) => g(x, z) + zak(x, z);
-  const lijf = (soort, i, m = 1) => soort === 'mens' ? (() => { const f = i < 12 ? figuur({ rol: ROL[i][0], leeftijd: ROL[i][1], vrouw: ROL[i][2] }, i + 3) : figuur({ rol: 'kind', leeftijd: LFT[i - 12] }, i + 40); return { f, kast: maakKleerkast(f), gang: maakLevend(grond, gangMens(f)), werk: maakWissel(.5), gezel: maakGezel(f), last: maakWissel(.55) }; })() : (() => { const d = dier(soort, i + 2, m); return { d, gang: maakLevend(grond, gangVan(soort, d.s)), lig: maakWissel(1), zit: maakWissel(.7), slaap: maakWissel(2) }; })();
+  const lijf = (soort, i, m = 1) => soort === 'mens' ? (() => { const f = i < 12 ? figuur({ rol: ROL[i][0], leeftijd: ROL[i][1], vrouw: ROL[i][2] }, i + 3) : figuur({ rol: 'kind', leeftijd: LFT[i - 12] }, i + 40); f.gordel = f.gezinskleur = new THREE.Color(GEZINSKLEUR[i < 12 ? Math.floor(i / 3) : KINDVAN[i - 12]]); return { f, kast: maakKleerkast(f), gang: maakLevend(grond, gangMens(f)), werk: maakWissel(.5), gezel: maakGezel(f), last: maakWissel(.55) }; })() : (() => { const d = dier(soort, i + 2, m); return { d, gang: maakLevend(grond, gangVan(soort, d.s)), lig: maakWissel(1), zit: maakWissel(.7), slaap: maakWissel(2) }; })();
   const wezens = new Map(), van = (w, soort, i) => wezens.get(soort + i) ?? (wezens.set(soort + i, lijf(soort, i, w.m ?? 1)), wezens.get(soort + i));
   const WERK = { graven: 'graven', bukken: 'rapen', laden: 'rapen', hakken: 'hakken', bouwen: 'stapelen', vissen: 'wachten' }, LAST = { knot: 'takken', twijg: 'takken', brand: 'takken', gras: 'riet', riet: 'riet', water: 'water', vis: 'vis', vissen: 'vis', zeil: 'bagage', steen: 'steen', leem: 'leem', balk: 'stam', stam: 'stam' };
   const AF = maakAfstand(); let klokNu = 0, stap_ = .016, film = null, warm_ = .4, nat_ = 0;

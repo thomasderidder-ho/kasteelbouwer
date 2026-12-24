@@ -7,11 +7,11 @@
 import { inIets } from './ruimte.js';
 import { loop } from './wegen.js';
 import { isLijn, langs, erin } from './kamp.js';
+import { KINDVAN } from './gezin.js';
 import { samen, omheen, staOp, ontspan, gesprek, bezigheid, HOU, OPWERK, LIGT, kleine } from './samen.js';
 
 const TAU = Math.PI * 2, naar = (w, q) => Math.atan2(q.x - w.x, q.z - w.z), echt = (R, dt) => dt / Math.max(1, R.tempo || 1);
 const VROUW = new Set([1, 4, 5, 7, 9, 11]), OUD = new Set([2, 6]);
-export const KINDVAN = [0, 1, 2, 0, 1]; // bij welk gezin elk kind hoort
 export const avonds = R => ['avond', 'raad', 'einde'].includes(R.fase);
 const vrij = (R, x, z) => !(R.vol?.(x, z, .3) || inIets(R, { x, z }) || R.extra.some(b => Math.hypot(b.x - x, b.z - z) < (b.stapel ? 1.7 : .9)) || R.plannen.some(p => !p.vernield && p.soort !== 'schaduw' && p.soort !== 'kring' && (isLijn(p) ? langs(p.vorm.punten, 1).some(q => Math.hypot(q[0] - x, q[1] - z) < .5) : p.vorm.x != null && erin(p, x, z, .4))));
 

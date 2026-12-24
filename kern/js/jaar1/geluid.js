@@ -2,6 +2,7 @@
    start(), aan(v), krak(zwaar), stap(K, t, regen, storm, R, beeld), tik(afstand, hout, plek), toon(lijst). Vervangbaar.
    De mix (luisterpunt, zee, dichtbij en ver) zit in kern/js/geluid.js; hier wordt enkel gezegd waar de camera staat, waar ze naar kijkt en waar de kust loopt. G = voor tests. */
 import { maakGeluid as maak } from '../geluid.js';
+import { maakStemmen } from './stemmen.js';
 import { SLAGEN } from './onweer.js';   // zelfde lijst als het beeld: flits eerst, donder na afstand / 340 seconden
 import { golfslag } from '../kust/zee.js';
 import { K as KERN } from '../kern.js';
@@ -15,6 +16,7 @@ export function maakGeluid() {
   const p = (x, z, h = 1) => ({ x, y: Math.max(0, hoogte(x, z)) + h, z }), bij = d => oog ? { x: oog.x + Math.sin(d * 7) * d * .8, y: oog.y, z: oog.z + Math.cos(d * 7) * d * .8 } : null;
   /* mensen die hakken of graven: af en toe een slag, op de plek waar je ze ziet */
   const slag = new Map(); function werk(R, t) { if (R.fase !== 'uitvoeren') return; for (const w of R.wie) { if (w.doet !== 'hakken') continue; const v = slag.get(w) ?? 0; if (t < v) continue; slag.set(w, t + 1.5 + Math.random() * .5); G.klank((w.haal || w.last) === 'twijg' ? 'twijg' : 'bijl', p(w.x, w.z)); } }
+  const stem = maakStemmen((naam, o) => G.klank(naam, o), hoogte);
   function bronnen(R, storm, K, film) {
     const vuur = R.fase !== 'aankomst' && R.fase !== 'dagmars' && R.fase !== 'kiezen' && R.vuur; G.bron('zee', { soort: 'zee', ...(film ? { x: K.x, y: 0, z: K.z } : p(STRAND.x, STRAND.z, 0)), v: film ? 1.6 : 1 });
     BRONNEN.forEach((b, i) => { if (i === 2) G.bron('beek', { soort: 'beek', ...p(b.x, b.z, .3), v: R.sz === 2 ? .35 : R.sz === 4 || R.sz === 5 ? 1 : .7, stroom: R.sz === 4 ? .9 : .45 }); });
@@ -24,7 +26,7 @@ export function maakGeluid() {
     const z = R.plannen.find(q => q.soort === 'afdak' && q.klaar != null && !q.vernield)?.vorm; G.bron('zeil', z ? { soort: 'zeil', ...p(z.x, z.z, 1.5) } : null); G.bron('tent', z ? { soort: 'tent', ...p(z.x, z.z, 1.5) } : null);
   }
   return {
-    G, start() { if (!uit) G.start(); }, aan(v) { uit = !v; if (v) G.start(); G.volume(v ? 1 : 0); },
+    G, stem, start() { if (!uit) G.start(); }, aan(v) { uit = !v; if (v) G.start(); G.volume(v ? 1 : 0); },
     krak(zwaar) { zwaarT = T0; G.klank('kraak', bij(14)); if (zwaar) G.klank('val', { ...bij(14), over: 1.6 }); },
     tik(d, hout, q) { if (q) return void G.klank(q.mat === 'steen' ? 'stenen' : q.mat === 'riet' || q.mat === 'gras' ? 'riet' : q.mat === 'twijg' ? 'twijg' : q.mat === 'balk' || q.mat === 'knot' ? 'paal' : 'hout', { x: q.x, y: q.y, z: q.z, v: .8 }); G.klank('hout', { v: hout ? .22 : .34 }); },
     toon(l = [392, 523, 659]) { const ac = G.context; if (!ac || uit || !G.speelt) return; l.forEach((f, i) => { const n = ac.currentTime + i * .13, o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = f; g.gain.setValueAtTime(0, n); g.gain.linearRampToValueAtTime(.05, n + .02); g.gain.exponentialRampToValueAtTime(.0001, n + 1.1); o.connect(g).connect(ac.destination); o.start(n); o.stop(n + 1.2); }); },
@@ -34,7 +36,7 @@ export function maakGeluid() {
       if (R.fase === 'storm') { while (flits < SLAGEN.length && R.st > SLAGEN[flits].st) { const s = SLAGEN[flits++]; if (R.st - s.st < 1) G.donder(s.afst, { pan: Math.max(-.6, Math.min(.6, s.draai / 30)) }); } } else flits = 0;
       /* de film van de aankomst heeft zijn eigen ogenblikken: riemen, kiel op het zand, plons */
       const A = beeld.film, film_ = !!A; if (A) { if (film !== A.nr) { film = A.nr; filmT = A.t; } for (const [q, soort, x, z] of A.L.gebeurtenissen) if (q > filmT && q <= A.t) G.klank(soort, { x, y: .3, z }); filmT = A.t; }
-      werk(R, t); if (t - bijT < .3 && t > bijT) return; bijT = t; const w = beeld.weer ?? {}; bronnen(R, storm, film_ ? KERN.C : K, film_);
+      if (!A) stem.stap(R, t, c); werk(R, t); if (t - bijT < .3 && t > bijT) return; bijT = t; const w = beeld.weer ?? {}; bronnen(R, storm, film_ ? KERN.C : K, film_);
       G.zet({ seizoen: JAAR[R.sz], naar: JAAR[(R.sz + 1) % 6], t: Math.min(1, R.t || 0) * .5, uur: w.avond ? 20.3 : A ? 7 : 9 + 8 * ((R.t * 8) % 1), wind: w.wind ?? storm, regen: w.regen ?? (regen ? .5 : 0), sneeuw: w.sneeuw ?? 0, bos: .5 });
     },
   };

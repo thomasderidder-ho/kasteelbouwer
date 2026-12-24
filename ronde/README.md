@@ -106,3 +106,11 @@ Lokale server op deze map, dan `/` openen. Met `?nieuw` begin je zonder bewaard 
 
 - `hulp/scherm.mjs` opent `jaar1.html` met een eigen klok en geeft enkel wat zichtbaar en raakbaar is. `hulp/bot.mjs <type> <zaad> [breed hoog] [plek]` speelt als `ongeduldig`, `lezer`, `snuffelaar`, `kind`, `dwars` of `goed`, en schrijft per beurt een verslag met alles wat er te lezen was. Met `HERLAAD=1` bewaart en heropent de dwarsligger af en toe.
 - `hulp/apen.mjs <plek> <van> <tot>` doet hetzelfde op de regels zelf, met willekeurige keuzes, en kijkt na elke heropening of er niets veranderd is.
+
+## Gezinnen (js/gezin.js)
+- Vier gezinnen van drie volwassenen. STAM zegt wie wie is, KINDVAN bij welk gezin elk kind hoort, GEZINSKLEUR de kleur in gordel, hoofddoek en schouderdoek (zelfde als de steen op de raad).
+- Het groepje van twee kinderen gaat om beurten mee met iemand van het eigen gezin; het groepje van drie blijft dat van de speler. Vertrekt een gezin, dan gaan zijn kinderen mee en worden de groepjes opnieuw gemaakt (groepen).
+- Wie dezelfde kant uit gaat, stapt samen (maten). Wie niets te doen heeft, wandelt mee met iemand die alleen gaat (wandel).
+- gebeurt(): wie dichtbij staat kijkt op, één zwaait. Dat gebeurt als een bouwwerk af is, als de verkenners thuiskomen en als iemand geladen langs zijn gezin komt.
+- klink(): zet een ogenblik klaar in R.samen.stem ({ soort, wie, w, duur }). Wie het spel tekent, maakt die lijst leeg (kern/js/jaar1/stemmen.js); zonder tekenaar stopt ze bij een dozijn.
+- Al het toeval gaat via samen(R).r(), zodat de rest van het jaar niet verandert door een praatje.

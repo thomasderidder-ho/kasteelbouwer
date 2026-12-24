@@ -20,9 +20,9 @@ function keuze(f, T, werkt, regen) {
 const DELEN = ['arm', 'been', 'schoen', 'mantel', 'doek', 'hoofd'];
 function kleed(f, k) {
   const K = f.kleur, h = n => hash(f.id, n, 78), kies = (l, n) => C(l[Math.floor(h(n) * l.length)]), vast = !['haar', 'haarLang', 'strohoed'].includes(f.hoofd), broek = f.beenBloot ? kies(WINDSEL, 1) : K.been, been = k.been ? f.beenBloot ? K.been : K.huid.clone().multiplyScalar(.96) : broek;
-  const hoofdK = k.hoofd === f.hoofd ? K.hoofd : k.hoofd === 'strohoed' ? C('#cdb47a').multiplyScalar(.85 + .2 * h(5)) : k.hoofd.startsWith('haar') ? K.haar : vast ? K.hoofd : kies(k.hoofd === 'hoofddoek' ? DOEK : WOL, 6);
-  return { ...f, armBloot: k.arm, beenBloot: k.been, schoen: k.schoen, hoofd: k.hoofd, haarOnder: ['muts', 'strohoed', 'hoed'].includes(k.hoofd), mantel: k.mantel ? f.mantel || kies(WOL, 2) : null, doek: k.hoofd === 'kap' ? hoofdK.clone().multiplyScalar(.93) : k.doek ? kies(DOEK, 3) : null, /* een kap heeft een schouderstuk aan één stuk */
-    kleur: { ...K, onderarm: k.arm ? K.huid.clone() : K.romp.clone().multiplyScalar(.92), been, dij: been.clone().lerp(K.rok, f.rokLang > .5 ? .6 : 0), voet: k.schoen ? C('#4a3626').multiplyScalar(.85 + .3 * h(4)) : K.huid.clone().multiplyScalar(k.been ? .9 : .82), hoofd: hoofdK } };
+  const hoofdK = k.hoofd === f.hoofd ? K.hoofd : k.hoofd === 'strohoed' ? C('#cdb47a').multiplyScalar(.85 + .2 * h(5)) : k.hoofd.startsWith('haar') ? K.haar : vast ? K.hoofd : kies(k.hoofd === 'hoofddoek' ? DOEK : WOL, 6), gezin = f.gezinskleur && (k.hoofd === 'hoofddoek' || k.doek) ? f.gezinskleur : null; // hoofddoek en schouderdoek in de kleur van het gezin
+  return { ...f, armBloot: k.arm, beenBloot: k.been, schoen: k.schoen, hoofd: k.hoofd, haarOnder: ['muts', 'strohoed', 'hoed'].includes(k.hoofd), mantel: k.mantel ? f.mantel || kies(WOL, 2) : null, doek: k.hoofd === 'kap' ? hoofdK.clone().multiplyScalar(.93) : k.doek ? gezin || kies(DOEK, 3) : null, /* een kap heeft een schouderstuk aan één stuk */
+    kleur: { ...K, onderarm: k.arm ? K.huid.clone() : K.romp.clone().multiplyScalar(.92), been, dij: been.clone().lerp(K.rok, f.rokLang > .5 ? .6 : 0), voet: k.schoen ? C('#4a3626').multiplyScalar(.85 + .3 * h(4)) : K.huid.clone().multiplyScalar(k.been ? .9 : .82), hoofd: gezin && k.hoofd === 'hoofddoek' ? gezin : hoofdK } };
 }
 /* de kleerkast van één bewoner: geeft de figuur terug zoals hij er nu bij loopt. dicht = de camera kijkt van dichtbij: dan wacht het wisselen even */
 export function maakKleerkast(f) {
