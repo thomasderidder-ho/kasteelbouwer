@@ -64,7 +64,7 @@ function volgStap() { const K = beeld.K, k = $('volg'), venster = !$('schets').h
 function draaiBeeld(dx, dy) { const K = beeld.K, k = gebaar?.achter ? -1 : 1; K.dyaw -= dx * .006 * k; K.dkantel += dy * .004 * k; }
 const achter = y => { const K = beeld.K, m = beeld.scherm(K.x, Math.max(0, hoogte(K.x, K.z)) + 1.2 + (K.hoog || 0), K.z); return y < m.y; };
 function neemVast(x, y) { const K = beeld.K; if (!beeld.grijp || K.volg) return null; const W = beeld.grijp(x, y); if (W && K.traag) { K.traag = false; for (const k of ['x', 'z', 'afst', 'kantel', 'yaw', 'hoog']) K['d' + k] = K[k]; } return W; }
-function sleep(x, y, dx, dy) { const K = beeld.K; if (K.volg) return draaiBeeld(dx, dy); if (gebaar.W === undefined) gebaar.W = neemVast(gebaar.x ?? x, gebaar.y ?? y); if (!gebaar.W) return schuif(dx, dy); if (volgt) kijkTot = klok + 5; K.traag = false; beeld.houd(x, y, gebaar.W); }
+function sleep(x, y, dx, dy) { const K = beeld.K; if (K.volg) return draaiBeeld(dx, dy); if (gebaar.W === undefined) gebaar.W = neemVast(gebaar.x ?? x, gebaar.y ?? y); if (!gebaar.W) return schuif(dx, dy); if (volgt) kijkTot = klok + 5; K.traag = false; if (!beeld.houd(x, y, gebaar.W, Math.hypot(dx, dy) * K.afst / doek.clientHeight * 4 + .02)) { gebaar.W = undefined; schuif(dx, dy); } }
 function schuif(dx, dy) { const K = beeld.K; if (K.volg) return draaiBeeld(dx, dy); if (volgt) kijkTot = klok + 5; K.traag = false; K.dhoog = 0; const m = K.afst / doek.clientHeight * 1.05, s = Math.sin(K.yaw), c = Math.cos(K.yaw), u = -dx * m, v = -dy * m * 1.5; K.dx += u * c + v * s; K.dz += -u * s + v * c; }
 const zoom = f => { if (beeld.film) return beeld.film.zoom?.(f); /* in de aankomst kijkt de speler zelf rond */ beeld.K.dafst *= f; beeld.K.traag = false; if (volgt) kijkTot = klok + 5; tijd.tel('zoom'); };
 doek.addEventListener('pointerdown', e => {
@@ -96,7 +96,7 @@ const los = e => {
   if (g.wat === 'teken') eindGhost(); else if (g.leg) { const p = g.ver < 9 && beeld.raak(x, y); if (p) { startGhost(p); eindGhost(); } } else if (g.ver < 9 && g.knop === 0 && performance.now() - g.t < 500 && !dubbelTik(x, y, e)) tik(x, y);
 };
 doek.addEventListener('pointerup', los); doek.addEventListener('pointercancel', los); doek.addEventListener('contextmenu', e => e.preventDefault()); for (const g of ['mousedown', 'auxclick']) doek.addEventListener(g, e => { if (e.button === 1) e.preventDefault(); }); /* ingedrukt scrollwiel draait het beeld; de browser opent zijn eigen scrollstand niet */
-doek.addEventListener('wheel', e => { e.preventDefault(); if (e.ctrlKey || Math.abs(e.deltaY) >= Math.abs(e.deltaX)) { const [x, y] = px(e), W = beeld.film ? null : neemVast(x, y); zoom(Math.exp(klem(e.deltaY, -120, 120) * (e.ctrlKey ? .008 : .0016))); if (W) beeld.houd(x, y, W); /* het punt onder de muis blijft liggen */ } else beeld.K.dyaw += e.deltaX * .003; }, { passive: false });
+doek.addEventListener('wheel', e => { e.preventDefault(); if (e.ctrlKey || Math.abs(e.deltaY) >= Math.abs(e.deltaX)) { const [x, y] = px(e), W = beeld.film ? null : neemVast(x, y), voor = beeld.K.dafst; zoom(Math.exp(klem(e.deltaY, -120, 120) * (e.ctrlKey ? .008 : .0016))); if (W) beeld.houd(x, y, W, Math.abs(beeld.K.dafst - voor) * 1.6 + .05); /* het punt onder de muis blijft liggen */ } else beeld.K.dyaw += e.deltaX * .003; }, { passive: false });
 /* Knijpen of draaien aan het wiel boven een bordje of paneel: het spel zoomt, niet de pagina. iPhone luistert niet naar maximum-scale, dus houden we het gebaar zelf tegen. */
 { let was = 0; const d = e => Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
   addEventListener('touchstart', e => { was = e.touches.length === 2 ? d(e) : 0; if (was && e.cancelable) e.preventDefault(); }, { passive: false }); addEventListener('touchend', () => { was = 0; });
@@ -112,6 +112,13 @@ function toetsen(dt) { const h = k => k.some(q => toets.has(q)) ? 1 : 0, v = 620
 
 // ---- tikken: kijken van dichtbij, meelopen, vragen ----
 function raapStuk(i) { const af = raap(R, i); geluid.tik(3, true); tijd.tel('geholpen'); if (af) { geluid.toon([523, 659]); zeg(eersteKind(R, 1), HULP[R.nu].klaar); beeld.vuil.delen = 1; } }
+/* wat er te eten groeit, kan je zelf aantikken: is er al iemand, dan komt de kaart van dat werk; anders kan je er iemand heen sturen */
+function eetBij(x, y) { let b = null; for (const k of verzamelNu(R)) { const q = R.oogst?.[k]; if (!q || !R.gezien(q.x, q.z)) continue; const h = hoogte(q.x, q.z), s = beeld.scherm(q.x + (k === 'honing' ? .5 : 0), h + (k === 'honing' ? 2.1 : .8), q.z + (k === 'honing' ? .5 : 0)), d = Math.hypot(s.x - x, s.y - y); if (s.voor && d < klem(700 / s.d, 20, 60) && (!b || d < b.d)) b = { k, d }; } return b?.k; }
+function toonEten(k) {
+  const V = VERZAMEL[k], q = R.oogst[k], l = Q.verzamelt(R), plan = R.fase === 'plannen'; tijd.tel('eten aangetikt'); if (R.eters && l.includes(k) && (plan || k === R.wijze)) { if (k === R.wijze) return werken.open('eten', true); return zeg({ x: q.x, z: q.z, h: 2.4 }, `${V.naam}. Hier zoekt al iemand eten.`); }
+  const vrij = Q.ploegVrij(R) >= 1, kan = vrij || R.eters > 0, meer = vrij && !(R.eters && l.length >= 6);
+  zeg({ x: q.x, z: q.z, h: 2.4 }, `${V.naam}. ${V.zin.replace(' De anderen zoeken ander eten.', '')} ${kan ? 'Er is nog niemand.' : 'Er is nog niemand, en iedereen heeft al werk.'}`, kan ? () => { spreker = null; $('zegt').hidden = true; WERK.eten(meer ? 1 : 0, k, true); werken.open('eten', true); } : null, meer ? 'Stuur 1 mens' : 'Stuur wie al eten zoekt');
+}
 function tik(x, y) {
   if (kring && R.fase === 'raad') return kring.tik(x, y);
   tijd.tel('tik'); if (volgt) kijkTot = klok + 7; const g = beeld.raak(x, y);
@@ -129,6 +136,7 @@ function tik(x, y) {
   if (wie && volgt && wie.w !== volgt && R.fase !== 'dagmars') { tijd.tel('aangesproken'); return zeg(wie.w, W.bezigheid(R, wie.w)); } /* wie iemand volgt, blijft die volgen */
   if (wie) { if (!volgt && wie.w.kind && wie.w.doel && wie.w.bij && beeld.K.afst > 40) return beeld.naar(wie.w.x, wie.w.z, 16); volgen(wie.w); return; }
   if (g && R.fase === 'uitvoeren' && beeld.K.volg?.kind && groepVan(R, beeld.K.volg) === 0) { const u = stuurKinderen(R, g.x, g.z); tijd.tel('kinderen gestuurd'); if (!u) geluid.tik(5, true); return zeg(eersteKind(R), u || ['Goed, we gaan daar kijken!', 'Kom, die kant op!', 'Wie er eerst is!'][Math.floor(klok) % 3]); }
+  { const k = werken && ['plannen', 'uitvoeren'].includes(R.fase) && eetBij(x, y); if (k) return toonEten(k); }
   if (!g) return; const p = R.plannen.find(p => !p.vernield && p.soort !== 'schaduw' && (p.klaar == null || !SOORTEN[p.soort].op) && (isLijn(p) ? langs(p.vorm.punten, 1).some(q => Math.hypot(q[0] - g.x, q[1] - g.z) < 1.4) : erin(p, g.x, g.z, .8)));
   if (p && p.klaar == null && R.fase === 'plannen') return toonPlan(p); if (p && p.klaar != null) { if (!volgt && beeld.K.afst > 45) beeld.naar(g.x, g.z, 26); const [x, z] = midden(p); tijd.tel('bouwwerk'); return zeg({ x, z }, W.overBouw(R, p, p.soort === 'rek' ? planken(R.eten) : p.soort === 'kuil' ? kuiltekst() : ''), R.fase === 'plannen' && Object.keys(SOORTEN).some(k => SOORTEN[k].op === p.soort && Q.kanSoort(R, k)) ? () => { spreker = null; $('zegt').hidden = true; werken ? werken.lijst() : kies('beter'); } : null, 'Beter maken'); } if (!volgt && beeld.K.afst > 45) beeld.naar(g.x, g.z, 26);
 }
@@ -205,7 +213,7 @@ $('beterKlaar').onclick = () => { geluid.tik(5, true); kies(null); };
 // ---- wat het werkbord vraagt (bordjes en werklijst, als maakWerken er een geeft) ----
 const WERK = {
   klaar(naam) { tijd.tel(naam); geluid.tik(5, true); Object.assign(beeld.vuil, { planten: 1, delen: 1 }); handenBij(); },
-  eten(d, w) { R.eters = klem(R.eters + d, 0, 6); if (w) R.wijze = w; Q.verdeel(R); if (w) toonGroei(w); this.klaar(w || 'eten'); },
+  eten(d, w, hier) { R.eters = klem(R.eters + d, 0, 6); if (w) R.wijze = w; Q.verdeel(R); if (w && !hier) toonGroei(w); this.klaar(w || 'eten'); },
   hout(k, d) { Q.zetHaal(R, k, d); this.klaar('hout ' + k); },
   meehelp(aan) { Q.zetMeehelp(R, aan); this.klaar('verkenners'); },
   ploeg(p, d) { Q.zetPloeg(R, p, d); this.klaar(d > 0 ? 'mens erbij' : 'mens weg'); },
@@ -214,6 +222,7 @@ const WERK = {
   beter(k) { const u = Q.plan(R, k); if (u.fout) return; const [x, z] = midden(u.plan); this.klaar('beter ' + k); beeld.naar(x, z, 26); werken.volgende(u.plan); },
   plaats(k) { geluid.tik(5, true); werken.sluit(); kies(k); },
   ruimte() { margeBij(); },
+  volg(w) { werken.sluit(); volgen(w); },
   /* vrij bouwen: de voorvertoning staat in de wereld, het werkbord toont of het kan en waar het goed kan */
   vorm: k => { const g = GROOT[k]; return { x: R.kamp.x + 8, z: R.kamp.z + 6, hoek: 0, ...(g ? { b: g[0], d: g[1] } : {}) }; }, plekken: [],
   stand() {
