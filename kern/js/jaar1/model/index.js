@@ -5,7 +5,7 @@ import { PUT } from '../../stof.js';
 import { maakModelstof, ineens, OVER, OVER2, OVERV } from './bouw.js';
 import { maakLod } from '../../lod.js';
 import { K as KERN } from '../../kern.js';
-import { maakHut } from './hut.js';
+import { maakHut, vloerVan } from './hut.js';
 import { maakLuifel } from './luifel.js';
 import { maakZeil } from './zeil.js';
 import { maakMuur } from './muur.js';
@@ -104,6 +104,13 @@ export function maakModellen(groep, g0, cam, g = g0) {
   const zelfde = (a, b) => String(a).startsWith('gewas-') && a.slice(0, a.lastIndexOf('-')) === String(b).slice(0, String(b).lastIndexOf('-'));   // zelfde veld, andere groeistap
   const weg = q => { if (bezig?.q === q) bezig = null; for (const o of q.n) if (o) { groep.remove(o.mesh); o.geo.dispose(); } if (q.voet) { groep.remove(q.voet); q.voet.geometry.dispose(); } };
   NIEUW.werfplek = werfVorm;                                     // de kijkpagina richt er haar camera op
+  /* de bouwwerken waar je onder kan staan, met hun straal; het laagste stuk boven je hoofd per vakje van 20 cm, één keer berekend zolang er niets bij komt */
+  const ONDERDAK = { hut: 3.6, afdak: 3.8, luifel: 4.8, rek: 3.4, schaduw: 5.4, schuil: 2.6, stal: 6 }, CEL = .2;
+  const plafond = (q, o) => { const st = q.stand, sl = JSON.stringify([st[0], st[1]]), oud = q.plafond; if (oud?.sl === sl && oud.o === o) return oud; o.toon(...st); const R0 = ONDERDAK[q.p.soort], n = Math.ceil(2 * R0 / CEL), H = new Float32Array(n * n).fill(Infinity), G_ = new Float32Array(n * n), P = o.geo.attributes.position.array, I = o.geo.index.array, [ox, oy, oz, h] = o.plaats, v = q.v; let vloer = -Infinity; const mv = ([x, z]) => g(x, z);
+    if (q.p.soort === 'hut') vloer = vloerVan((x, z) => mv(wereld(v, x, z))).vl; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = (i + .5) * CEL - R0, c = (j + .5) * CEL - R0; G_[j * n + i] = Math.max(mv(wereld(v, a, c)), Math.abs(a) < 2.2 && Math.abs(c) < 1.9 ? vloer : -Infinity) + 1; }
+    const zet = (x, y, z) => { const i = Math.floor((x + R0) / CEL), j = Math.floor((z + R0) / CEL); if (i < 0 || j < 0 || i >= n || j >= n) return; const k = j * n + i; if (y > G_[k] && y < H[k]) H[k] = y; };
+    for (let t = 0; t < o.aantal; t += 3) { const a = I[t] * 3, b = I[t + 1] * 3, c = I[t + 2] * 3, m = Math.min(12, Math.ceil(Math.max(Math.hypot(P[a] - P[b], P[a + 1] - P[b + 1], P[a + 2] - P[b + 2]), Math.hypot(P[a] - P[c], P[a + 1] - P[c + 1], P[a + 2] - P[c + 2]), Math.hypot(P[c] - P[b], P[c + 1] - P[b + 1], P[c + 2] - P[b + 2])) / .12)); for (let u = 0; u <= m; u++) for (let w = 0; w <= m - u; w++) { const e = m ? u / m : 0, f = m ? w / m : 0, d = 1 - e - f; zet(P[a] * d + P[b] * e + P[c] * f, oy + P[a + 1] * d + P[b + 1] * e + P[c + 1] * f, P[a + 2] * d + P[b + 2] * e + P[c + 2] * f); } }
+    return q.plafond = { sl, o, n, H, vloer }; };
   const T = { er,
     vooraf(groep_) { const net = (...namen) => { const geo = new THREE.BufferGeometry(); for (const n of namen) geo.setAttribute(n, new THREE.BufferAttribute(new Float32Array(9), 3)); return geo; };
       for (const stof of Object.values(STOF)) { const m = new THREE.Mesh(net('position', 'normal', 'color'), stof); m.castShadow = m.receiveShadow = true; groep_.add(m); } groep_.add(new THREE.Mesh(net('position', 'color'), schaduwM)); },
@@ -125,6 +132,12 @@ export function maakModellen(groep, g0, cam, g = g0) {
     /* waar materiaal ligt of gewerkt wordt, groeit geen gras: [x, z, straal] */
     leemplek,
     open(R) { const l = [], bij = (v, L) => { for (const [a, c, e] of L) l.push([...wereld(v, a, c), e]); }; for (const p of [...losse(R), ...(NIEUW.aan ? R.plannen.filter(p => ['klieven', 'palen', 'hooi', 'mijt'].includes(p.soort) && p.gezet.some(Boolean)).map(p => ({ soort: p.soort, vorm: plek(p, R) })) : [])]) if (OPEN[p.soort] && p.vorm) bij(p.vorm, p.vorm.s > 1 ? [...OPEN.leemput, [-1.6, -1.6, 1.3], [-1.6, 0, 1.4], [-1.6, 1.6, 1.3], [-.2, -1.9, 1.2], [-.2, 1.9, 1.2]] : OPEN[p.soort]); return l; },
+    /* vrije hoogte op plaats (x, z), in meter: van de grond (in de hut: de vloer) tot het laagste stuk dak, doek, ligger of tak dat er boven hangt. Gemeten op het model zelf, dus ook juist bij een half afgewerkt
+       of scheef bouwwerk. Oneindig = niets boven je hoofd. Wat lager is dan 1 meter telt niet (huisraad, leggers). In een wand of paal geeft dit ongeveer 1 meter: daar kan niemand door.
+       Geeft { vrij, y, id, soort }; y = hoogte van dat laagste stuk in de wereld */
+    vrijeHoogte(x, z) { let best = { vrij: Infinity, y: Infinity, id: null, soort: null }; for (const [id, q] of er) { if (!ONDERDAK[q.p.soort] || q.wacht) continue; const o = q.n[0] || q.n[1]; if (!o || !q.stand) continue; const v = q.v, R0 = ONDERDAK[q.p.soort]; if (Math.hypot(x - v.x, z - v.z) > R0) continue; const k = plafond(q, o), [a, c] = lokaal(v, x, z); let y = Infinity; const i0 = Math.floor((a + R0) / CEL), j0 = Math.floor((c + R0) / CEL); for (let j = j0 - 1; j < j0 + 2; j++) for (let i = i0 - 1; i < i0 + 2; i++) if (i >= 0 && j >= 0 && i < k.n && j < k.n) y = Math.min(y, k.H[j * k.n + i]); if (y < best.y) best = { vrij: y - Math.max(g(x, z), Math.abs(a) < 2.2 && Math.abs(c) < 1.9 ? k.vloer : -Infinity), y, id, soort: q.p.soort }; } return best; },
     aantal() { let n = 0; for (const q of er.values()) for (const o of q.n) if (o?.mesh.visible && !o.schim) n += o.n / 3; return n; } };
   return T;
 }
+/* welke houding past bij een vrije hoogte, voor iemand van lengte l (meter): 'recht', 'half' (hoofd en schouders naar voren), 'diep' (plooi in de heup, hand op de knie) of 'niet' */
+export const houding = (vrij, l = 1.7) => vrij >= l + .07 ? 'recht' : vrij >= l * .82 ? 'half' : vrij >= l * .64 ? 'diep' : 'niet';
