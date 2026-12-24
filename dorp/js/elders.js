@@ -1,6 +1,6 @@
 /* Het dorp op een andere plaats: dorp.html?plek=vallei (of kloof, kust, kam), of op een van de vier andere speelbare eilanden: ?plek=kalk (of lei, lava, zand). Zet het land van zo'n plaats in de kaart van de kern, voor er iets op gebouwd wordt. Enkel voor de toets. */
 import * as THREE from 'three'; import { PLEKKEN } from './plekken.js'; import { speelEiland, SPEEL } from './eilanden.js'; import { PLAATSEN } from './plaatsen.js'; import { HALF, N } from '../../kern/js/land.js';
-const naam = new URLSearchParams(globalThis.location?.search ?? '').get('plek');
+const naam = globalThis.__plek ?? new URLSearchParams(globalThis.location?.search ?? '').get('plek');
 async function speel() { const e = await speelEiland(naam), p = PLAATSEN[naam]; return { ...e, ...p, stof: e.stofBij(p.plein), zaad: 3 }; }
 export const ELDERS = PLEKKEN[naam] ? await PLEKKEN[naam].land() : SPEEL.includes(naam) ? await speel() : null;
 export function zetElders(land) { const { H, nor, vak } = land, at = (i, j) => H[Math.min(N - 1, Math.max(0, j)) * N + Math.min(N - 1, Math.max(0, i))]; for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) H[j * N + i] = ELDERS.hoog(i - HALF, j - HALF);
