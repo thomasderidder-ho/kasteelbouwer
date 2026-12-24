@@ -2,7 +2,7 @@
    Decibel (dB): 3 dB zachter is net duidelijk, 6 dB zachter is de helft van de kracht, 10 dB zachter klinkt ongeveer half zo luid. */
 
 /* 1 HELE LAAG luider of zachter, in dB. 0 = zoals afgesteld, -3 = net duidelijk zachter. */
-export const LAAGDB = { wind: 0, zee: 0, beek: 0, vogels: 0, insecten: 0, vee: 0, vuur: 0, regen: 0, donder: 0, werk: 0, muziek: 0 };
+export const LAAGDB = { wind: 0, zee: 0, beek: 0, vogels: 0, insecten: 0, vee: 0, vuur: 0, regen: 0, donder: 0, werk: 0, muziek: 0, stemmen: 0 };
 
 /* 2 ELK GELUID: hoe luid (LUFS, een maat voor hoe luid het oor iets vindt) als je er met je aandacht bij bent. Hoger, dus dichter bij 0, is luider. */
 export const PEIL = { donder: -13, donderver: -19, boomval: -15, klief: -22, paal: -22, bijl: -23, kiel: -23, ezel: -24, stenen: -25, spade: -26, riem: -26, plons: -26, geiten: -26, hout: -27, riet: -29, twijg: -29, zeil: -28,
