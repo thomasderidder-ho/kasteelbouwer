@@ -1,0 +1,70 @@
+/* Struiken met een echt vertakt geraamte in de begroeiing (planten.js), op dezelfde manier als de boomkronen (kroon.js).
+   struikvorm.js blijft de enige plaats waar de groeivorm staat: zijn bollen, pluimen en takken worden hier niet als vlakken gebouwd maar als plan gelezen:
+     bol    uiteinden verdeeld over de buitenkant, met minder waar bollen in elkaar zitten
+     pluim  een scheut met zijtwijgjes tot aan de straal van de pluim
+     tak    begin van het houtwerk
+   Elk uiteinde zoekt dan de kortste weg langs bestaand hout naar de voet. Wat een tak draagt, bepaalt zijn dikte. Op elk uiteinde hangen enkele kaartjes met één twijg op ware grootte (bladeren.js, namen op ...tak).
+   Kleur per seizoen en het verre beeld lopen door via één kleurpunt per uiteinde (driehoek zonder oppervlakte). Vergelijken met vroeger: ?struikkroon=oud */
+import * as THREE from 'three';
+import { h2 } from './land.js';
+import { buizen } from './boomvorm.js';
+import { NAMEN } from './bladeren.js';
+const V = (...a) => new THREE.Vector3(...a), GULDEN = 2.39996, klem = v => Math.max(0, Math.min(1, v));
+const KEUZE = new URLSearchParams(globalThis.location?.search ?? '').get('struikkroon');
+export const STRUIKKROON = globalThis.__kruid && KEUZE !== 'oud';
+/* enkel wat nagekeken is, staat standaard aan; de rest is een eerste versie en verschijnt met ?struikkroon=alle */
+const AF = new Set(['arbousier']);
+/* twijg: tekening; kaart: halve kaartmaat in meter (de tekening is daarop gemaakt, dus hier zit de bladmaat in); dicht: uiteinden per m² bol; stap: afstand tussen zijtwijgjes op een pluim in kaartmaten;
+   op: hoe sterk een twijg zich opricht; bloei: deel van de uiteinden met bloem op bollen; bm: maat van het bloemkaartje; dik: dikte van een eindtwijg in meter */
+const SOORT = {
+  arbousier: { twijg: 'aardtak', kaart: .19, dicht: 17, op: .4, bloei: .12, bm: .4, dik: .0028 },
+  boomheide: { twijg: 'heidetak', kaart: .2, stap: .42, op: .8, bm: .8, dik: .0024 },
+  filaria: { twijg: 'filariatak', kaart: .15, dicht: 19, stap: .75, op: .55, dik: .003 },
+  sneeuwbal: { twijg: 'sneeuwtak', kaart: .18, dicht: 13, op: .3, dik: .0034 },
+  cytisus: { twijg: 'bremtak', kaart: .17, stap: .45, op: .55, bm: .7, dik: .0024 },
+  brem: { twijg: 'roedetak', kaart: .21, stap: .5, op: .95, bm: .62, dik: .0026 },
+  cistusr: { twijg: 'rozetak', kaart: .115, dicht: 34, op: .4, dik: .0024 },
+  cistus: { twijg: 'cistustak', kaart: .125, dicht: 30, stap: .55, op: .6, dik: .0022 },
+  wolfsmelk: { twijg: 'wolfstak', kaart: .125, dicht: 34, op: .5, bloei: .34, bm: .6, dik: .0042 },
+  braam: { twijg: 'braamtak', kaart: .17, dicht: 14, stap: .6, op: .3, dik: .0028 },
+  mastiek: { twijg: 'mastiektak', kaart: .14, dicht: 24, stap: .7, op: .4, bloei: .05, bm: .5, dik: .003 },
+  mirte: { twijg: 'mirtetak', kaart: .125, stap: .55, op: .75, bm: .6, dik: .0022 },
+  vuur: { twijg: 'pruiktak', kaart: .16, dicht: 17, op: .35, dik: .0034 },
+  vlam: { twijg: 'terptak', kaart: .2, dicht: 14, op: .3, dik: .0036 } };
+const van = naam => SOORT[naam.replace(/\d$/, '')];
+export const isStruik = naam => STRUIKKROON && !!van(naam) && (KEUZE === 'alle' || AF.has(naam.replace(/\d$/, '')));
+export const plan = () => ({ tak: [], bol: [], pluim: [], bloem: [] });
+
+function groei(naam, L, zaad) { const o = van(naam), R = (a, b) => h2(zaad * 23 + a, b + 11), K = [], uit = [], bollen = L.bol, w = Math.max(...bollen.map(b => Math.hypot(b.c.x, b.c.z) + b.r), .3);
+  const knoop = (p, ouder) => { K.push({ p, ouder, n: 0, weg: ouder < 0 ? 0 : K[ouder].weg + p.distanceTo(K[ouder].p) }); return K.length - 1; };
+  const dichtst = (q, mild = .3) => { let best = 0, kost = 1e9; for (let i = 0; i < K.length; i++) { const k = K[i]; if (L.tak.length && k.p.y < Math.min(.3, q.y * .6)) continue; const d = k.p.distanceTo(q), c = d * (1.25 - .45 * (q.y - k.p.y) / (d + .01)) + k.weg * mild; if (c < kost) { kost = c; best = i; } } return best; };
+  const lijn = (i, B, knik, stap = .13, eind = null) => { const A = K[i].p.clone(), l = A.distanceTo(B), n = Math.max(1, Math.round(l / stap)); for (let j = 1; j <= n; j++) { const t = j / n, p = eind ? A.clone().lerp(eind, t).lerp(eind.clone().lerp(B, t), t) : A.clone().lerp(B, t); if (j < n) p.add(V(R(K.length, 1) - .5, R(K.length, 2) - .5, R(K.length, 3) - .5).multiplyScalar(knik)); i = knoop(p, i); } return i; };
+  /* hout: de getekende takken; ontbreken die, dan één stammetje naar het hart van de grootste bollen. Elke stam begint een halve meter onder de grond, zodat hij op een helling niet zweeft */
+  knoop(V(0, -.12, 0), -1); const takken = L.tak.filter(t => t[0].y < .05); for (const [A, , B] of takken) lijn(knoop(V(A.x * 2.2, -.5, A.z * 2.2), -1), B, .07, .15, A.clone().lerp(B, .5).setY(B.y * .36)); for (const [A, , B] of L.tak) if (A.y >= .05) lijn(dichtst(A), B, .03, .12);
+  if (!L.tak.length) for (const b of bollen.slice(0, 7)) lijn(0, b.c.clone().setY(b.c.y - b.h * .2), .06, .12, V(b.c.x * .4, b.c.y * .4, b.c.z * .4));
+  /* pluimen: de as is een tak, met zijtwijgjes die naar de top toe korter worden en meer meelopen */
+  L.pluim.forEach(({ pt, r, bloei }, k) => { const as = new THREE.CatmullRomCurve3(pt), len = as.getLength(), stap = o.kaart * o.stap, n = Math.max(4, Math.round(len / stap)); let i = lijn(dichtst(pt[0]), pt[0], .03); for (let j = 1; j <= n; j++) { const t = j / n, p = as.getPoint(t), d = as.getTangent(t); i = knoop(p.clone().add(V(R(k, j) - .5, 0, R(k, j + 50) - .5).multiplyScalar(.03)), i); const a = j * GULDEN + k, u = V(Math.cos(a), 0, Math.sin(a)).addScaledVector(d, -V(Math.cos(a), 0, Math.sin(a)).dot(d)).normalize(), wijd = j === n ? 0 : r * (1.15 - t * .8) * (.45 + .6 * R(k * 40 + j, 4)), q = p.clone().addScaledVector(u, wijd).addScaledVector(d, wijd * .8), nn = u.clone().add(V(p.x, .25 * w, p.z).normalize()).normalize();
+      if (q.y < .03) q.y = .03; uit.push({ p: q, d: d.clone().multiplyScalar(.55 + .5 * o.op).addScaledVector(u, j === n ? 0 : .75).normalize(), n: nn, k: wijd > .05 ? null : i, bij: i, licht: klem(.35 + .55 * t + .15 * R(k * 40 + j, 5)), tros: k, bloem: bloei && R(k * 40 + j, 6) < bloei(t) * 1.15 }); } });
+  /* bollen */
+  bollen.forEach(({ c, r, h }, l) => { const n = Math.round(o.dicht * 12.6 * r * (r + h) / 2); for (let k = 0; k < n; k++) { const y = 1 - 2 * (k + .5) / n; if (y < -.75) continue; const a = k * GULDEN + l, q = Math.sqrt(1 - y * y), d = V(Math.cos(a) * q, y, Math.sin(a) * q), m = l * 300 + k, e = .7 + .32 * R(m, 2), p = V(c.x + d.x * r * e, c.y + d.y * h * e * (y < 0 ? .75 : 1), c.z + d.z * r * e); if (p.y < (L.tak.length ? .16 : .05)) continue; let diep = 0; bollen.forEach((b, i) => { if (i !== l) diep = Math.max(diep, 1 - Math.hypot((p.x - b.c.x) / b.r, (p.y - b.c.y) / b.h, (p.z - b.c.z) / b.r)); }); if (diep > .3 && R(m, 3) < .85) continue;
+      const nn = V(d.x / r, d.y / h, d.z / r).normalize(); uit.push({ p, d: d.clone().multiplyScalar(1 - o.op).add(V((R(m, 4) - .5) * .5, o.op, (R(m, 5) - .5) * .5)).normalize(), n: nn, k: null, licht: klem(.55 + .34 * y + .3 * (.5 - diep) * .6 + .18 * (R(m, 7) - .5)), tros: l, bloem: o.bloei && y > -.2 && R(m, 6) < o.bloei }); } });
+  uit.filter(q => q.k === null).map(q => ({ q, d: q.bij ?? Math.min(...K.map(k => k.p.distanceToSquared(q.p))) })).sort((a, b) => a.d - b.d).forEach(({ q }) => { const i = q.bij ?? dichtst(q.p), l = K[i].p.distanceTo(q.p); q.k = lijn(i, q.p, .02, .14, q.p.clone().addScaledVector(q.d, -Math.min(.25, l * .45))); });
+  /* knikken gladstrijken; dan de dikte: de doorsnede onder een splitsing is de som van wat erboven zit */
+  const kind = K.map(() => []); K.forEach((k, i) => { if (k.ouder >= 0) kind[k.ouder].push(i); }); for (let n = 0; n < 4; n++) K.map((k, i) => { if (k.ouder < 0 || !kind[i].length) return null; const m = V(); for (const c of kind[i]) m.add(K[c].p); return m.divideScalar(kind[i].length).add(K[k.ouder].p).multiplyScalar(.5); }).forEach((m, i) => { if (m) K[i].p.lerp(m, .5); });
+  for (const q of uit) for (let i = q.k; i >= 0; i = K[i].ouder) K[i].n++;
+  const straal = k => o.dik * Math.sqrt(Math.max(.6, k.n)) * (1 + .45 * Math.exp(-Math.max(0, k.p.y) * 6)), T = [], gedaan = new Set(), volg = i => { const p = [], r = []; if (K[i].ouder >= 0) { const u = K[K[i].ouder]; p.push(u.p.toArray()); r.push(Math.min(straal(u), straal(K[i]) * 1.4)); } while (i !== undefined) { gedaan.add(i); p.push(K[i].p.toArray()); r.push(straal(K[i])); i = kind[i].filter(c => K[c].n).sort((a, b) => K[b].n - K[a].n)[0]; } T.push({ p, r }); };
+  K.forEach((k, i) => { if (k.ouder >= 0 && k.n && !gedaan.has(i)) volg(i); });
+  /* losse bloemen uit het plan: aan het dichtste uiteinde, op de plaats waar ze getekend waren */
+  const bloemen = L.bloem.map(b => ({ p: b.c, n: b.n, r: b.r })); return { takken: T, uit, bloemen }; }
+
+export function maakStruik(naam, L, klaar, blad, stam, bloem, zaad = 3) { const o = van(naam), G = groei(naam, L, zaad), b = buizen({ takken: G.takken }, { stapel: 2 }), n = b.p.length / 3, U = [...G.uit.map(q => ({ p: q.p.clone().addScaledVector(q.d, o.kaart), licht: q.licht, tros: q.tros, t: q.bloem ? 100 : 255 })), ...G.bloemen.map(q => ({ p: q.p, licht: 1, tros: 0, t: 100 }))], e = U.length, p = new Float32Array((n + e * 3) * 3), k = new Uint8Array(p.length), t = new Uint8Array(n + e * 3);
+  for (let i = 0; i < n; i++) { const c = typeof stam === 'function' ? stam(b.p[i * 3 + 1]) : stam, v = (.55 + .35 * h2(Math.floor(b.u[i * 3] * 5), Math.floor(b.u[i * 3 + 1] * 5))) * (.7 + .3 * klem(b.p[i * 3 + 1] / .8)); for (let a = 0; a < 3; a++) { p[i * 3 + a] = b.p[i * 3 + a]; k[i * 3 + a] = Math.min(255, c[a] * v); } }
+  U.forEach((q, i) => { const v = q.t === 100 ? .9 + .2 * h2(i, 75) : (.64 + .5 * q.licht) * (.9 + .2 * h2(q.tros, zaad + 72)) * (.92 + .16 * h2(i, 71)), c = q.t === 100 ? bloem : blad; for (let j = 0; j < 3; j++) { const x = n + i * 3 + j; q.p.toArray(p, x * 3); for (let a = 0; a < 3; a++) k[x * 3 + a] = Math.min(255, c[a] * v); t[x] = q.t; } });
+  const s = klaar(naam, p, k, t, { struikkroon: { G, n, o } }); s.geo.attributes.normal.array.set(b.n, 0); return s; }
+
+/* kaartjes: de steel van de twijg zit op het uiteinde; de kaartjes van één uiteinde staan gekruist rond dezelfde twijg. Het licht volgt de bladmassa, met een deel van het kaartje zelf */
+export function struikKaarten(s, B1, vak, KOL, RIJ, fijn) { const { G, n, o } = s.struikkroon, [vx, vy] = vak(NAMEN.indexOf(o.twijg)), bv = vak(B1.bloem).map((v, a) => v - [vx, vy][a]), P = [], NO = [], UV = [], S0 = [], BL = [], bron = [], tint = [], per = fijn > 1.2 ? 3 : 2, R = (q, j) => h2(s.nr * 7 + q * 3 + 1, j), hoek = [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]];
+  const kaart = (hart, X, Y, nn, src, tt) => { for (const [x, y] of hoek) { P.push(X.x * x + Y.x * y, X.y * x + Y.y * y, X.z * x + Y.z * y); S0.push(hart.x, hart.y, hart.z); NO.push(nn.x, nn.y, nn.z); UV.push(10 + vx + (x * .5 + .5) / KOL, vy + (y * .5 + .5) / RIJ); BL.push(...bv); } bron.push(src); tint.push(tt); };
+  G.uit.forEach((q, i) => { const w0 = R(i, 3) * 3.14, src = n + i * 3, m = o.kaart * (.82 + .36 * R(i, 4)) * (fijn > 1.2 ? 1 : 1.12) * (q.bloem ? .5 + .5 * (o.bm || 1) : 1); for (let c = 0; c < per; c++) { const Y = q.d.clone().add(V(R(i, c + 5) - .5, R(i, c + 9) - .5, R(i, c + 13) - .5).multiplyScalar(.45)).normalize(), D = q.n.clone().addScaledVector(Y, -q.n.dot(Y)); if (D.lengthSq() < .02) D.set(Y.z, .01, -Y.x); D.normalize().applyAxisAngle(Y, c ? w0 * .4 + c * 3.14 / per : (R(i, 21) - .5) * .7); const X = Y.clone().cross(D).multiplyScalar(R(i, c + 29) < .5 ? m : -m), nn = q.n.clone().addScaledVector(D, .4 * Math.sign(D.dot(q.n) || 1)).normalize(); kaart(q.p.clone().addScaledVector(Y, m * .9), X, Y.multiplyScalar(m), nn, src, .82 + .36 * R(i, c + 33)); } });
+  G.bloemen.forEach((q, i) => { const m = q.r * 2.6, Y = V(R(i, 41) - .5, R(i, 42) - .5, R(i, 43) - .5).addScaledVector(q.n, -.0), D = q.n.clone(); Y.addScaledVector(D, -Y.dot(D)).normalize(); kaart(q.p.clone(), Y.clone().cross(D).multiplyScalar(m), Y.multiplyScalar(m), q.n, n + (G.uit.length + i) * 3, .9 + .2 * R(i, 44)); });
+  const g = new THREE.BufferGeometry(), zet = (k, v, m) => g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(v), m)); zet('position', P, 3); zet('hart', S0, 3); zet('normal', NO, 3); zet('uv', UV, 2); zet('bl', BL, 2); return { geo: g, bron, tint, n: P.length / 3 }; }
