@@ -19,7 +19,7 @@ const F = EILAND && globalThis.__kruid ? FLORA[EILAND.gesteente] : null;
 export const EILANDSOORTEN = F ? F.nieuw : [];
 
 /* regels en kleurklassen, na verrijk() in kruidlaag.js */
-export function eilandregels({ BOOM, HEESTER, KRUID, BLOEI, KLASSE, TINT, SPREID }) { if (!F) return;
+export function eilandregels({ BOOM, HEESTER, KRUID, BLOEI, KLASSE, TINT, SPREID, RUIL }) { if (!F) return; if (F.nieuw.includes('parasolden3')) RUIL.parasolden1 = [['parasolden3', 1]];   // de grote den op de kampplek
   Object.assign(KLASSE, { rozemarijn: 'altijd', kermeseik: 'altijd', tijm: 'struik' });
   Object.assign(BLOEI, { rozemarijn: { regen: .15, bloei: .55, groei: .15 }, tijm: { groei: .55, oogst: .15 } });
   Object.assign(TINT, { rozemarijn: { zaai: [.94, .98, .94], regen: [.88, .94, .92], oogst: [1, .98, .92], droog: [1, .96, .88] }, tijm: { zaai: [.96, .96, .88], regen: [.88, .9, .88], droog: [1.12, .98, .82] } });
