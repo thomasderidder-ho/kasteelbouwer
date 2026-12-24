@@ -66,12 +66,19 @@ export function werkplek(R, kids) { const l = R.wie.filter(a => !a.uit && a.rol 
 // ---- samen onderweg ----
 /* wie klaar is om te vertrekken, wacht even op wie hetzelfde doet en bijna klaar is. nog = hoeveel seconden de ander nog bezig is, of null */
 export function wachtOp(R, w, dt, zelfde) { w.geduld ??= GEDULD; if (w.geduld <= 0) return false; for (const q of R.wie) { if (q === w || !q.stil || q.uit || ver(q, w) > 7 || !zelfde(q)) continue; const nog = q.nog ?? 9; if (nog > .15 && nog < w.geduld) { w.geduld -= dt; return true; } } return false; }
-export const tred = w => w.maat ? w.maatF : 1; // iets trager of vlugger, zodat twee mensen gelijk lopen
+export const tred = w => w.halt > 0 ? 0 : (w.maat ? w.maatF : 1) * (w.schuld > 0 ? INHAAL : 1); // iets trager of vlugger, zodat twee mensen gelijk lopen
+const INHAAL = 1.18; // wie even stilstond om iets te zeggen, stapt daarna door tot de tijd is ingehaald: er raakt dus evenveel af
+const vrijeHand = w => !w.last && !w.draagt;
+/* nu en dan blijven twee die samen lopen even staan, naar elkaar gekeerd, terwijl de een iets uitlegt */
+function halt(R, w, m, e) {
+  w.haltT = (w.haltT ?? 9 + samen(R).r() * 12) - e; if (w.haltT > 0 || !vrijeHand(w) || !vrijeHand(m) || ver(w, m) > 2.2 || w.schuld > 0 || m.schuld > 0) return;
+  w.haltT = 20 + samen(R).r() * 18; const s = 2.6 + samen(R).r() * 1.4; w.halt = m.halt = s; if (w.praatje?.met === m) w.praatje.s = m.praatje.s = Math.max(w.praatje.s, s + .4); else praatje(R, w, m, s + 1.2);
+}
 const onderweg = w => !w.stil && !w.kring && !w.zit && !w.uit && !(w.op > 0);
-function maten(R, e) { // wie toevallig dezelfde kant uit gaat, loopt samen verder
-  const S = samen(R), W = R.wie; for (const w of W) { const m = w.maat; if (m && (!onderweg(w) || !onderweg(m) || m.maat !== w || ver(w, m) > 7 || Math.cos(w.hoek - m.hoek) < -.1)) { if (m.maat === w) m.maat = null; w.maat = null; } }
+function maten(R, e, dt) { // wie toevallig dezelfde kant uit gaat, loopt samen verder
+  const S = samen(R), W = R.wie; for (const w of W) { if (w.halt > 0) { w.halt -= e; w.schuld = (w.schuld || 0) + dt; if (w.zit || w.kring || w.uit || !w.maat) w.halt = 0; } else if (w.schuld > 0) w.schuld = w.stil ? 0 : w.schuld - dt * (INHAAL - 1); const m = w.maat; if (m && (!onderweg(w) || !onderweg(m) || m.maat !== w || ver(w, m) > 7 || !(w.halt > 0) && Math.cos(w.hoek - m.hoek) < -.1)) { if (m.maat === w) m.maat = null; w.maat = null; } }
   for (let i = 0; i < W.length; i++) { const a = W[i]; if (a.maat || !onderweg(a)) continue; for (let j = i + 1; j < W.length; j++) { const b = W[j]; if (b.maat || !onderweg(b) || ver(a, b) > 5.5 || Math.cos(a.hoek - b.hoek) < .75) continue; a.maat = b; b.maat = a; a.maatT = b.maatT = 1 + S.r() * 2; a.links = true; b.links = false; break; } }
-  for (const w of W) { const m = w.maat; if (!m) continue; const voor = Math.sin(m.hoek) * (w.x - m.x) + Math.cos(m.hoek) * (w.z - m.z); w.maatF = klem(1 - voor * .09, .86, 1.12); if (w.links && !w.praatje && !m.praatje && ver(w, m) < 3 && (w.maatT -= e) < 0) { w.maatT = 3 + S.r() * 6; S.r() < .5 ? praatje(R, w, m, 3 + S.r() * 3) : praatje(R, m, w, 3 + S.r() * 3); } }
+  for (const w of W) { const m = w.maat; if (!m) continue; const voor = Math.sin(m.hoek) * (w.x - m.x) + Math.cos(m.hoek) * (w.z - m.z); w.maatF = klem(1 - voor * .09, .86, 1.12); if (w.links && !w.praatje && !m.praatje && ver(w, m) < 3 && (w.maatT -= e) < 0) { w.maatT = 1.2 + S.r() * 3.2; S.r() < .5 ? praatje(R, w, m, 5 + S.r() * 5) : praatje(R, m, w, 5 + S.r() * 5); } if (w.links) halt(R, w, m, e); }
 }
 const ALLEEN = new Set(['water', 'sprokkel', 'haal', 'eten']);
 /* wie niets te doen heeft, wandelt mee met iemand die alleen gaat. Hoogstens één tegelijk; roept het werk, dan stopt het vanzelf (jaar.js vraagt elke halve seconde) */
@@ -80,7 +87,7 @@ export function wandel(R, w, dt, nat) {
     if (nat || R.fase !== 'uitvoeren' || R.t > .88 || S.wandelaar && S.wandelaar.loopt || (w.zin = (w.zin ?? 6 + S.r() * 14) - dt * gebruik(R, 'wandel')) > 0) return false; w.zin = 8 + S.r() * 12;
     const q = R.wie.filter(q => q !== w && ALLEEN.has(q.rol) && !q.maat && !q.uit && !q.kring && R.ezel.last == null && ver(q, w) < 18).sort((a, b) => (b.gezin === w.gezin ? 6 : 0) - (a.gezin === w.gezin ? 6 : 0) + ver(a, w) - ver(b, w))[0]; if (!q) return false; w.loopt = { q, tot: R.klok + 26 + S.r() * 16 }; S.wandelaar = w; return true; }
   const q = L.q; if (nat || R.klok > L.tot || R.t > .93 || q.kring || q.zit || q.uit || ver(q, w) > 40 || !ALLEEN.has(q.rol)) { w.loopt = null; return false; }
-  if (staOp(w, dt)) return true; if (w.kring) ontspan(w); w.loopt = L; const er = ernaast(R, w, q, -1, dt); w.stil = er && q.stil; if (w.stil) { w.hoek = naar(w, q); if (!w.praatje) w.kijk = q; } else if (!w.praatje) w.kijk = null; return true;
+  if (staOp(w, dt)) return true; if (w.kring) ontspan(w); w.loopt = L; if (w.halt > 0) return true; const er = ernaast(R, w, q, -1, dt); w.stil = er && q.stil; if (w.stil) { w.hoek = naar(w, q); if (!w.praatje) w.kijk = q; } else if (!w.praatje) w.kijk = null; return true;
 }
 
 // ---- opkijken als er iets gebeurt ----
@@ -98,6 +105,7 @@ const draaibaar = w => w.stil && !w.zit && !w.doet && !w.lig; // wie rechtstaat 
 function kijkOp(R, e) { // na alle andere regels: even boven wat iemand anders al keek
   { const L = [...R.wie, ...R.kinderen].filter(w => w.stil && !w.zit && !w.uit && w.doet === 'bukken'); for (const w of L) { const b = L.filter(q => q !== w && ver(q, w) < 2.6); if (!b.length) continue; const m = { x: (w.x + b.reduce((s, q) => s + q.x, 0)) / (b.length + 1), z: (w.z + b.reduce((s, q) => s + q.z, 0)) / (b.length + 1) }; if (ver(m, w) > .15) w.hoek = naar(w, m); } } // wie samen raapt, staat rond dezelfde plek, met het gezicht naar elkaar
   for (const w of [...R.wie, ...R.kinderen]) { if (!draaibaar(w) || w.uit) continue; if (w.praatje) w.hoek = naar(w, w.praatje.met); else if (!w.kijk && !w.opkijk && R.fase === 'uitvoeren') { const i = R.kinderen.indexOf(w), g = i < 0 ? w.gezin : KINDVAN[i], q = [...R.wie, ...R.kinderen].find((q, n) => q !== w && !q.uit && (n < 12 ? q.gezin : KINDVAN[n - 12]) === g && ver(q, w) < 3.2); if (q) w.hoek = naar(w, q); } } // wie even staat te wachten, staat niet met zijn rug naar zijn eigen gezin
+  for (const w of R.wie) if (w.halt > 0 && w.maat) w.hoek = naar(w, w.maat);
   for (const w of [...R.wie, ...R.kinderen]) { const o = w.opkijk; if (!o) continue; if ((o.wacht -= e) > 0) continue; if ((o.s -= e) < 0 || w.uit) { w.opkijk = null; w.kijk = null; w.riep = false; continue; } if (!w.praat) w.kijk = o.q; if (draaibaar(w)) w.hoek = naar(w, o.q); if (o.zwaai && !w.last) { w.groet = Math.max(w.groet || 0, .3); if ((o.zs = (o.zs || 0) + e) > 1.5) o.zwaai = false; } }
 }
 function thuiskomst(R) { // wie geladen terugkomt, wordt gezien door zijn eigen gezin
@@ -111,4 +119,4 @@ function stemmen(R, e) {
   const S = samen(R), avond = R.fase === 'avond'; for (const w of [...R.wie, ...R.kinderen]) { const p = w.praat > 0 && !w.uit; if (p && !w.sprak) klink(R, w.kind && !w.zit && !w.praatje ? 'spel' : avond && S.plan?.modus === 'al' ? 'vertel' : ['raad', 'einde'].includes(R.fase) ? 'raad' : 'praat', w, w.praatje ? w.praatje.half : 4); if (!p && w.sprak && w.zit && S.r() < .16) { const l = [...R.wie, ...R.kinderen].filter(q => q !== w && q.zit && !q.uit && q.bezig !== 'dutten' && q.rol !== 'ziek' && ver(q, w) < 5); if (l.length > 1) { const q = l[Math.floor(S.r() * l.length)]; q.lachT = 1.8; klink(R, 'lach', q, 1.5); } } w.sprak = p; }
   if ((S.neurie = (S.neurie ?? 20) - e * gebruik(R, 'neurie')) < 0) { S.neurie = 35 + S.r() * 40; const l = R.wie.filter(w => !w.uit && w.rol !== 'ziek' && !w.praat && !w.praatje && (w.zit && ['kleren', 'snijden', 'vlechten'].includes(w.bezig) || w.stil && w.doet === 'bukken')); if (l.length) klink(R, 'neurie', l[Math.floor(S.r() * l.length)], 7); }
 }
-export function gezinnen(R, dt) { const e = echt(R, dt); if (R.fase === 'uitvoeren' || R.fase === 'plannen') { maten(R, e); thuiskomst(R); } kijkOp(R, e); stemmen(R, e); }
+export function gezinnen(R, dt) { const e = echt(R, dt); if (R.fase === 'uitvoeren' || R.fase === 'plannen') { maten(R, e, dt); thuiskomst(R); } kijkOp(R, e); stemmen(R, e); }
