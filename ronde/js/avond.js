@@ -13,13 +13,17 @@ import { samen, omheen, staOp, ontspan, gesprek, bezigheid, HOU, OPWERK, LIGT, k
 const TAU = Math.PI * 2, naar = (w, q) => Math.atan2(q.x - w.x, q.z - w.z), echt = (R, dt) => dt / Math.max(1, R.tempo || 1);
 const VROUW = new Set([1, 4, 5, 7, 9, 11]), OUD = new Set([2, 6]);
 export const avonds = R => ['avond', 'raad', 'einde'].includes(R.fase);
-const vrij = (R, x, z) => !(R.vol?.(x, z, .3) || inIets(R, { x, z }) || R.extra.some(b => Math.hypot(b.x - x, b.z - z) < (b.stapel ? 1.7 : .9)) || R.plannen.some(p => !p.vernield && p.soort !== 'schaduw' && p.soort !== 'kring' && (isLijn(p) ? langs(p.vorm.punten, 1).some(q => Math.hypot(q[0] - x, q[1] - z) < .5) : p.vorm.x != null && erin(p, x, z, .4))));
+const RUIM = .78; // zoveel meter tussen twee mensen die zitten
+const vrij = (R, x, z) => !(R.vol?.(x, z, .3) || inIets(R, { x, z }) || R.extra.some(b => Math.hypot(b.x - x, b.z - z) < (b.stapel ? 1.7 : .9)) || R.plannen.some(p => !p.vernield && p.klaar == null && p.werf && Math.hypot(p.werf[0] - x, p.werf[1] - z) < 1.5) /* daar ligt het hout klaar */ || R.plannen.some(p => !p.vernield && p.soort !== 'schaduw' && p.soort !== 'kring' && (isLijn(p) ? langs(p.vorm.punten, 1).some(q => Math.hypot(q[0] - x, q[1] - z) < .5) : p.vorm.x != null && erin(p, x, z, .4))));
 
 // ---- wie waar zit ----
 function zitplan(R) {
   const S = samen(R), raad = R.fase !== 'avond', nr = (raad ? 'r' : 'a') + R.nu; if (S.plan?.nr === nr) return S.plan;
   const r = S.r, V = R.vuur, r0 = raad ? 3 : 2.2, r1 = raad ? 4.1 : 3.4, rij = [0, 1, 2, 3], stoel = []; for (let i = 3; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [rij[i], rij[j]] = [rij[j], rij[i]]; }
-  const zet = (f, wie, a, d, achter) => { let los = false; /* staat er een rek of een hut, dan schuift hij op langs het vuur */ for (let n = 0; n < 63; n++) { if (n === 62) n = 0, los = true; const A = a + (n % 2 ? 1 : -1) * Math.ceil(n / 2) * .1, x = V.x + Math.cos(A) * d, z = V.z + Math.sin(A) * d; if (los || vrij(R, x, z) && (!n || !stoel.some(q => Math.hypot(q.x - x, q.z - z) < .6))) { const q = { f, a: A, r: d, x, z, achter, wie }; stoel.push(q); return q; } } };
+  const zet = (f, wie, a, d, achter) => { // staat er iets, of zit er al iemand, dan schuift hij op langs het vuur of een rij naar achteren: wat het dichtst bij zijn eigen plaats is
+    let best = null, ruimst = null; for (let k = 0; k < 4; k++) for (let n = 0; n < 62; n++) { const e = (n % 2 ? 1 : -1) * Math.ceil(n / 2) * .1, D = d + k * .75, kost = Math.abs(e) * d + k * 1.1; if (best && kost >= best.kost) continue;
+      const A = a + e, x = V.x + Math.cos(A) * D, z = V.z + Math.sin(A) * D, los = Math.min(9, ...stoel.map(q => Math.hypot(q.x - x, q.z - z))); if (ruimst && los < RUIM && los <= ruimst.los || !vrij(R, x, z)) continue; const q = { f, a: A, r: D, x, z, achter: achter || k > 0, wie, kost, los }; if (los >= RUIM) best = q; else if (!ruimst || los > ruimst.los) ruimst = q; }
+    const q = best || ruimst || { f, a, r: d, x: V.x + Math.cos(a) * d, z: V.z + Math.sin(a) * d, achter, wie }; stoel.push(q); return q; };
   const a0 = r() * TAU, breed = (TAU - .5) / 4, honden = []; rij.forEach((f, n) => {
     const c = a0 + .5 + (n + .5) * breed, kids = raad ? [] : KINDVAN.map((g, k) => g === f && k !== 3 ? 12 + k : -1).filter(k => k > 0), groot = [f * 3, f * 3 + 1, f * 3 + 2], lui = f === 0 ? 0 : Math.floor(r() * 3), voor = groot.filter((_, k) => k !== lui); voor.splice(1, 0, ...kids);
     const stap = (raad ? .3 : .38) + r() * .05; voor.forEach((w, k) => zet(f, w, c + (k - (voor.length - 1) / 2) * stap + (r() - .5) * .07, r0 + r() * .4 - (w > 11 ? .12 : 0), false)); zet(f, groot[lui], c + (f === 0 ? .32 : (r() - .5) * .4), r1 + r() * .3, true); if (f === 0 && !raad) zet(f, 15, c - .38, 3.05, false); });

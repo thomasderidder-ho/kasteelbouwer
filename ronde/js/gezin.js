@@ -91,8 +91,10 @@ export function trek(R, i, kids, dt) { // de kinderen lopen erheen; geeft true z
   spelUit(R, i); let op = false; for (const k of kids) if (staOp(k, dt)) op = true; if (op) return true; const q = T.q;
   kids.forEach((k, n) => { const a = n / kids.length * 2.4 + 1; if (ver(k, q) < 2.6) { k.stil = true; k.hoek = naar(k, q); } else k.stil = loop(R.net, k, q.x + Math.cos(a) * 2, q.z + Math.sin(a) * 2, dt, false, 1.25); k.kijk = ver(k, q) < 9 ? q : null; if (k.stil && !k.riep) { k.riep = true; if (!n) klink(R, 'roep', k, 1); } }); return true;
 }
+const draaibaar = w => w.stil && !w.zit && !w.doet && !w.lig; // wie rechtstaat zonder werk, draait zich helemaal naar wie of wat hij aankijkt
 function kijkOp(R, e) { // na alle andere regels: even boven wat iemand anders al keek
-  for (const w of [...R.wie, ...R.kinderen]) { const o = w.opkijk; if (!o) continue; if ((o.wacht -= e) > 0) continue; if ((o.s -= e) < 0 || w.uit) { w.opkijk = null; w.kijk = null; w.riep = false; continue; } if (!w.praat) w.kijk = o.q; if (o.zwaai && !w.last) { w.groet = Math.max(w.groet || 0, .5); if (o.s < 1.2) o.zwaai = false; } }
+  for (const w of [...R.wie, ...R.kinderen]) if (w.praatje && draaibaar(w)) w.hoek = naar(w, w.praatje.met);
+  for (const w of [...R.wie, ...R.kinderen]) { const o = w.opkijk; if (!o) continue; if ((o.wacht -= e) > 0) continue; if ((o.s -= e) < 0 || w.uit) { w.opkijk = null; w.kijk = null; w.riep = false; continue; } if (!w.praat) w.kijk = o.q; if (draaibaar(w)) w.hoek = naar(w, o.q); if (o.zwaai && !w.last) { w.groet = Math.max(w.groet || 0, .5); if (o.s < 1.2) o.zwaai = false; } }
 }
 function thuiskomst(R) { // wie geladen terugkomt, wordt gezien door zijn eigen gezin
   const S = samen(R), T = R.tocht, kop = R.wie[11]; if (T?.fase === 'terug' && !T.gezien && !kop.uit && ver(kop, R.vuur) < 24) { T.gezien = true; gebeurt(R, 'thuis', kop, { straal: 30, roep: 'roep', kom: true }); }
