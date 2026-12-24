@@ -7,7 +7,7 @@ import { VAK, STAP } from './grond.js';
 import { maakKamer } from './huis.js';
 import { maakErf, maakStoep } from './spullen.js';
 import { groeiBomen } from './grot.js';
-import { maakMuren, maakStraat, maakPlein, maakWas, maakOven, maakKapel } from './buiten.js';
+import { keerRuns, maakKeer, maakMuren, maakStraat, maakPlein, maakWas, maakOven, maakKapel } from './buiten.js';
 const Q = new URLSearchParams(location.search), sc = K.sc, land = K.land; export const groep = new THREE.Group(); sc.add(groep);
 /* het grove land van de kern krijgt een gat waar het fijne dorpsterrein ligt */
 { const [x0, z0, x1, z1] = VAK; let weg = 0; K.grond.groep.traverse(o => { const g = o.geometry; if (!g?.index) return; const P = g.attributes.position.array, I = g.index.array, J = []; for (let i = 0; i < I.length; i += 3) { const a = I[i] * 3, b = I[i + 1] * 3, c = I[i + 2] * 3, x = (P[a] + P[b] + P[c]) / 3, z = (P[a + 2] + P[b + 2] + P[c + 2]) / 3; if (x > x0 && x < x1 && z > z0 && z < z1) { weg++; continue; } J.push(I[i], I[i + 1], I[i + 2]); } if (J.length !== I.length) g.setIndex(J); }); groep.userData.weg = weg; }
@@ -26,6 +26,7 @@ export function bouw(jaar, welke = () => true) { const t0 = performance.now(); f
   for (const c of D.cellen) if (!c.publiek && c.jaar <= jaar && welke(c)) { let k = null; const werf = c.jaar === jaar && jaar < D.tot; deel(f => k = maakKamer(c, D, { ...opt(f), werf }), { wat: 'kamer', c, na: d => { const s = !werf && maakStoep(k, opt(1)); if (s) d.extra = zetNeer(s, 'dicht'); } }); }
   const muren = (f, id) => maakMuren(D, { ...opt(f), enkel: id }).find(q => q.id === id); for (const t of [...D.tuinen, ...(jaar >= 5 ? [{ id: 900, soort: 'plein', hoek: D.net.pleinV.rand, jaar: 5 }] : [])]) if (t.jaar <= jaar && !(t.weg <= jaar)) { deel(f => muren(f, t.id), { wat: 'muur', t }); if (t.id < 900) for (let i = 0; i < 2; i++) M.push({ wat: i ? 'groen' : 'spul', t, o: mid(t.hoek), maak: f => f < 1 ? null : maakErf(t, D, opt(1)).find(q => q.soort === (i ? 'groen' : 'spul')), dr: [0, 0] }); }
   for (const s of D.net.straten) if (s.steen && s.steen <= jaar) for (let i = 0; i * 14 < s.lat.L - 1; i++) { const p = s.lat.punt(Math.min(s.lat.L, i * 14 + 7)); M.push({ wat: 'straat', s, o: [p[0], STAAT.T.op(...p), p[1]], maak: f => f < 1 ? null : maakStraat(s, D, { ...opt(1), enkel: i })[0], dr: [0, 0] }); }
+  for (const R of keerRuns(D, opt(1))) deel(f => maakKeer(R, D, opt(f)), { wat: 'keermuur', R });
   for (const [j, wat, f] of [[1, 'plein', maakPlein], [4, 'was', maakWas], [6, 'oven', maakOven], [16, 'kapel', maakKapel]]) if (jaar >= j) deel(q => f(D, opt(q)), { wat });
   /* rond het dorp is het struikgewas gekapt en begraasd, elk jaar wat verder; bomen blijven staan */ const pl = D.net.pleinV.m, kaal = (p, h) => { const d = Math.hypot(p.x - pl[0] + 5, p.z - pl[1] + 12), R = 12 + jaar * .85; return h < 3.2 && d < R * (1.05 + .35 * Math.sin(p.x * .31) * Math.sin(p.z * .27)) && Math.abs(Math.sin(p.x * 12.9 + p.z * 78.2) * 43758.5) % 1 < .93 - .5 * (d / R) ** 4; };
   if (K.planten) for (const p of K.planten.P) if (!p.dorp && p.x > VAK[0] && p.x < VAK[2] && p.z > VAK[1] && p.z < VAK[3]) { p.dy ??= p.y - STAAT.basis(p.x, p.z); p.y = STAAT.T.op(p.x, p.z) + p.dy; }
