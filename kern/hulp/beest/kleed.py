@@ -99,9 +99,9 @@ for i,g in enumerate(gs):
     c=g[0]-np.array([.022,1.,0]); c[:,1]=0
     if (g[1]*c).sum()<0: gs[i]=(g[0],-g[1],g[2],g[3][:,::-1],g[4])
 # onderhemd: de bovenrand van het oude lijfje, iets naar binnen
-R=DEEL['romp']; cr=P[R].mean(1); R=R[(cr[:,1]>1.27)&(cr[:,1]<1.432)&(np.abs(cr[:,2])<.047)&(cr[:,0]>.0)]; g=np.unique(R); m=-np.ones(len(P),int); m[g]=np.arange(len(g)); on=norm(P,DEEL['romp'])[g]; ov=P[g]
+R=DEEL['romp']; cr=P[R].mean(1); R=R[(cr[:,1]>1.27)&(cr[:,1]<1.432)&(np.abs(cr[:,2])<.085)&(cr[:,0]>.0)]; g=np.unique(R); m=-np.ones(len(P),int); m[g]=np.arange(len(g)); on=norm(P,DEEL['romp'])[g]; ov=P[g]
 if (on[:,0]*ov[:,0]).sum()<0: on=-on
-hs=np.array([hoog.find_nearest(Vector(p))[3] for p in ov]); ov=ov-on*.013; ov[:,1]-=.03*glad(.018,.045,np.abs(ov[:,2])); ov[:,0]-=.012*glad(.018,.045,np.abs(ov[:,2])); hemd=(ov,on,np.full(len(g),.75),m[R],np.full(len(g),24))
+hs=np.array([hoog.find_nearest(Vector(p))[3] for p in ov]); ov=ov-on*.013; ov[:,1]-=.018*glad(.03,.085,np.abs(ov[:,2])); ov[:,0]-=.010*glad(.03,.085,np.abs(ov[:,2])); hemd=(ov,on,np.full(len(g),.75),m[R],np.full(len(g),24))
 # botten en vormen: van de dichtste driehoek van het oude kledingstuk
 def bind(v,code,nr):
     delen={10:['romp','mouw'],11:['romp','mouw'],14:['rok'],15:['gordel','rok'],24:['romp']}[nr]; T=np.concatenate([DEEL[k] for k in delen]); PP=P.copy()
