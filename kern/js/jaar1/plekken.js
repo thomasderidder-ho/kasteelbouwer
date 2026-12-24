@@ -28,10 +28,15 @@ export const STRAND = { x: 86.5, z: 95.5 };   // verzamelpunt op droog zand, zel
 const K = [[111.3, 109], [104.3, 103], [99.3, 100], [96.3, 97], [93.8, 94], [93.2, 91], [92.7, 88], [92.2, 83.7], [91.2, 79.7], [90.8, 75.5], [89, 71], [85, 66.5], [83.3, 61], [88.8, 58], [91.3, 55], [96.8, 52], [101.3, 49], [106, 45.4], [112, 43], [119, 41]]; const NUL = 4;
 { let s = 0; K[NUL][2] = 0; for (let i = NUL - 1; i >= 0; i--) { s -= Math.hypot(K[i][0] - K[i + 1][0], K[i][1] - K[i + 1][1]); K[i][2] = s; } s = 0; for (let i = NUL + 1; i < K.length; i++) { s += Math.hypot(K[i][0] - K[i - 1][0], K[i][1] - K[i - 1][1]); K[i][2] = s; } }
 export const PUNTEN = {
-  kust: K, ruine: [122, -36], weide: [44, 60], dal: [-46, 44], rug: [112, -30], grot: [-34, -64], verder: [20, -20], dolfijn: [128, 84],
+  kust: K, ruine: [122, -36], weide: [44, 60], dal: [-46, 44], rug: [112, -30], grot: [-54.5, -28], verder: [20, -20], dolfijn: [128, 84],
   inham: [101, 47], visser: [100, 48.5], uitzicht: [72, 100, -2.2],
-  kijk: { keuze: [52, 48, 235, 205, -.55], kaart: [28, 20, 300, -.55], aankomst: [6, -2, 62, -.9], begin: [8, -4, 74] },
+  kijk: { keuze: [27, 16, 235, 200, -.55], keuzeStaand: [43, 20, 330, .8], kaart: [28, 20, 300, -.55], aankomst: [6, -2, 62, -.9], begin: [8, -4, 74] },
 };
+/* de grot: een groepje holtes in de granietwand van de rivierkloof, 35 m ten westen van de kurkeik. Uit = richting waarin de wand kijkt.
+   holtes: [opzij, hoogte, halve breedte, halve hoogte, diepte, vorm, 1 = de grote]; blokken: [opzij, afstand tot de wand, straal, platheid]; muur: [van, tot, hoogte] */
+export const GROT = { x: -57.5, y: 17, z: -27, uit: [.866, -.5],
+  holtes: [[0, 0, 3, 2.15, 5.2, 4.2, 1], [5.1, .9, 1.05, .75, 1.5, .4], [7.1, 2, .5, .4, .8, 2.1], [4.2, 2.9, .66, .42, .9, 3.3], [8.3, 1, .32, .27, .5, 5], [-4.9, 1.6, .55, .5, .8, 4.1], [6, 3.7, .3, .24, .45, 1]],
+  blokken: [[-1.7, .9, 1.25, .8], [1.4, .6, 1.3, .85], [-.2, 1.5, .95, .7], [3, 1, 1.3, .8], [-3.8, .7, .8, .7], [.6, 2.4, .7, .6], [4.7, 1.7, .55, .65], [-2.9, 2.2, .6, .6], [2.4, 2.4, .5, .6], [-1.2, 2.9, .4, .6], [5.6, .9, .7, .7], [1.9, 3.3, .35, .6]], muur: [-2.75, .5, .95] };
 /* bronnen per kampplek, gezocht op het echte land (plantenlijst, puin en oevers). balk = zware bomen, wilgen = twijgen aan het water */
 export const BRONPLEK = {
   eik: { steen: [-36, -62], hout: [0, -20], beek: [-29, 9], riet: [-25, 10], leem: [-24, 4], balk: [-26, -57], kastanjes: [-27, -48], wilgen: [[-24, 9], [-21, 12]] },
@@ -41,5 +46,5 @@ export const BRONPLEK = {
 /* andere woorden waar het land anders ligt dan in de grijze proef */
 export const TEKST = {
   riet: { zin: 'Aan de beek groeit veel riet. Daar maken we daken van.', waar: 'aan de beek' }, steen: { waar: 'onder de rotsen' }, inham: { waar: 'aan de noordkant van de baai, onder de klif' },
-  dal: { waar: 'in het westen, over de beek' }, rug: { waar: 'in het noordoosten, boven op de kaap' }, grot: { waar: 'in het noordwesten, aan de voet van de berg' }, kastanjes: { waar: 'in het koele bos' },
+  dal: { waar: 'in het westen, over de beek' }, rug: { waar: 'in het noordoosten, boven op de kaap' }, grot: { zin: 'Een holte in de rotswand. Het dak is zwart van oude rook. Hier hebben al eens mensen geslapen.', waar: 'in het westen, in de rotswand boven de rivier' }, kastanjes: { waar: 'in het koele bos' },
 };

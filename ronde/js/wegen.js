@@ -1,4 +1,6 @@
 // Lopen over het land: goedkoopste weg naar een doel, slijtage door gebruik, aangelegde paden.
+import { ernaast, schuif } from './ruimte.js';
+import * as LAND from './land.js';
 import { STAP, X0, Z0, NX, NZ, rasterHoogte as H, hoogte, zeeCel, beekCel, klem } from './land.js';
 
 const N = NX * NZ;
@@ -10,10 +12,11 @@ const BUUR = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, 1.414], [1, -
 export const KLIM = { mens: .85, hond: 1, geit: 1.7 };
 const KLAUTER = .78; // vanaf dit deel van de grens gaat het traag
 let dicht = null, nat = null, steil = null; // één keer opzoeken: waar niemand loopt, waar je door de beek stapt en hoe steil het is
-export function herzien() { dicht = Uint8Array.from({ length: N }, (_, k) => zeeCel(k)); nat = Float32Array.from({ length: N }, (_, k) => beekCel(k)); steil = Float32Array.from({ length: N }, (_, k) => { const x = celX(k), z = celZ(k); let m = 0; for (const [a, b] of [[0, 0], [.7, .7], [-.7, .7], [.7, -.7], [-.7, -.7]]) m = Math.max(m, Math.hypot(hoogte(x + a + .5, z + b) - hoogte(x + a - .5, z + b), hoogte(x + a, z + b + .5) - hoogte(x + a, z + b - .5))); return m; }); }
+let ruig = null; // waar een struik staat: daar loopt niemand door als het anders kan
+export function herzien() { ruig = new Uint8Array(N); for (const p of LAND.STRUIKEN || []) { const c = celVan(p.x, p.z); if (Math.hypot(celX(c) - p.x, celZ(c) - p.z) < 1.15) ruig[c] = 1; } dicht = Uint8Array.from({ length: N }, (_, k) => zeeCel(k)); nat = Float32Array.from({ length: N }, (_, k) => beekCel(k)); steil = Float32Array.from({ length: N }, (_, k) => { const x = celX(k), z = celZ(k); let m = 0; for (const [a, b] of [[0, 0], [.7, .7], [-.7, .7], [.7, -.7], [-.7, -.7]]) m = Math.max(m, Math.hypot(hoogte(x + a + .5, z + b) - hoogte(x + a - .5, z + b), hoogte(x + a, z + b + .5) - hoogte(x + a, z + b - .5))); return m; }); }
 herzien();
 export function nieuwNet() {
-  return { pad: new Uint8Array(N), blok: new Uint8Array(N), slijt: new Float32Array(N), velden: new Map() };
+  return { pad: new Uint8Array(N), blok: new Uint8Array(N), vol: new Uint8Array(N), muren: [], slijt: new Float32Array(N), velden: new Map() };
 }
 export const vergeet = net => net.velden.clear();
 
@@ -34,6 +37,8 @@ function maakVeld(net, doel, klim) { // vanuit het doel naar buiten rekenen: elk
       else if (steil[n] > KLAUTER * klim) w += d * STAP * 1.6; // klauteren: traag, dus enkel als het een flinke omweg spaart
       w *= net.pad[n] ? .62 : net.slijt[n] > .5 ? .85 : 1;
       if (net.blok[n]) w *= 9; // binnen de omheining: enkel wie er moet zijn
+      if (ruig[n] && !net.pad[n]) w *= 2.6;
+      if (net.vol[n]) w *= 12; // hier staat iets: eromheen
       w += nat[n];
       if (k + w < kost[n]) { kost[n] = k + w; volg[n] = c; op([k + w, n]); }
     }
@@ -62,19 +67,26 @@ export function staplek(x, z, klim = KLIM.mens) {
   for (let dj = -7; dj <= 7; dj++) for (let di = -7; di <= 7; di++) { const a = i + di, k = j + dj; if (a < 1 || k < 1 || a >= NX - 1 || k >= NZ - 1) continue; const n = k * NX + a; if (steil[n] > klim || dicht[n]) continue; const d = Math.hypot(celX(n) - x, celZ(n) - z) + Math.abs(H[n] - H[c]) * .8; if (!b || d < b[0]) b = [d, celX(n), celZ(n)]; }
   return b ? [b[1], b[2]] : [x, z];
 }
+// de plek op het droge vanwaar het samen met de rest van de weg het kortst is
+function droog(v, x, z) {
+  const c = celVan(x, z), i = c % NX, j = (c / NX) | 0; let b = -1, bd = 1e9;
+  for (let dj = -8; dj <= 8; dj++) for (let di = -8; di <= 8; di++) { const a = i + di, k = j + dj; if (a < 1 || k < 1 || a >= NX - 1 || k >= NZ - 1) continue; const n = k * NX + a; if (dicht[n] || v[n] < 0) continue; let d = Math.hypot(celX(n) - x, celZ(n) - z) * 1.5; if (d >= bd) continue; for (let q = n, r = 0; v[q] >= 0 && r++ < 400 && d < bd; q = v[q]) d += STAP; if (d < bd) { bd = d; b = n; } }
+  return b;
+}
 // één stap naar het doel; geeft true bij aankomst
 export function loop(net, w, x, z, dt, modder, traag = 1) {
-  const klim = w.klim || KLIM.mens; [x, z] = staplek(x, z, klim);
+  const klim = w.klim || KLIM.mens; [x, z] = staplek(x, z, klim); [x, z] = ernaast(net.muren, w, x, z);
   const dx = x - w.x, dz = z - w.z, d = Math.hypot(dx, dz);
   if (d < .25) { if (d > .01) w.hoek = Math.atan2(dx, dz); w.x = x; w.z = z; return true; } // wie een ander volgt, komt elke stap aan: ook dan kijkt hij waar hij heen gaat
   let tx = x, tz = z; const c = celVan(w.x, w.z);
   if (d > 4) {
     const v = veldNaar(net, x, z, klim); let n = v[c];
-    if (n >= 0) { if (Math.hypot(celX(n) - w.x, celZ(n) - w.z) < 1.3 && v[n] >= 0) n = v[n]; if (v[n] >= 0) n = v[n]; tx = celX(n) + (w.dx || 0); tz = celZ(n) + (w.dz || 0); }
+    if (n < 0 && dicht[c]) { const t = droog(v, w.x, w.z); if (t >= 0) { tx = celX(t); tz = celZ(t); } } // met de voeten in het water: eerst terug naar het droge, niet recht door de baai
+    if (n >= 0) { if (Math.hypot(celX(n) - w.x, celZ(n) - w.z) < 1.3 && v[n] >= 0) n = v[n]; if (v[n] >= 0) n = v[n]; for (let i = 0; i < 4 && net.vol[n] && v[n] >= 0; i++) n = v[n]; tx = celX(n) + (w.dx || 0); tz = celZ(n) + (w.dz || 0); }
   }
   const ex = tx - w.x, ez = tz - w.z, e = Math.hypot(ex, ez) || 1, m = celVan(w.x + ex / e * 2, w.z + ez / e * 2);
   const st = Math.min(e, snelheid(net, c, Math.abs(H[m] - H[c]) / STAP, w.last, modder) * (steil[c] > KLAUTER * klim ? .6 : 1) * traag * dt);
-  w.x += ex / e * st; w.z += ez / e * st; w.hoek = Math.atan2(ex, ez);
+  const [px, pz] = schuif(net.muren, w, w.x + ex / e * st, w.z + ez / e * st, tx, tz), qx = px - w.x, qz = pz - w.z; w.x = px; w.z = pz; if (Math.hypot(qx, qz) > .003) w.hoek = Math.atan2(qx, qz);
   if (w.cel !== c) { w.cel = c; if (!w.kind) net.slijt[c] = Math.min(1.6, net.slijt[c] + .022); }
   return d < .5;
 }

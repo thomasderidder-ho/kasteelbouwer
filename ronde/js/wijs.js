@@ -7,6 +7,8 @@ const STIJL = `.wijs{position:fixed;left:0;top:0;width:44px;height:44px;margin:-
 @keyframes wijs{50%{transform:scale(.72)}}@media (prefers-reduced-motion:reduce){.wijs i{animation:none}}
 #wijszin{position:fixed;left:50%;top:max(14px,env(safe-area-inset-top));transform:translateX(-50%);z-index:6;display:flex;gap:12px;align-items:center;max-width:calc(100vw - 150px);padding:8px 8px 8px 16px;background:#fffdf6;color:#2f2a22;border-radius:8px;box-shadow:0 2px 10px rgba(40,34,24,.28);font-size:16px;line-height:1.3}
 #wijszin[hidden]{display:none}#wijszin b{font-variant-numeric:tabular-nums}#wijszin button{flex:none;min-height:40px;padding:0 12px;border:1px solid #b9b09c;border-radius:6px;background:none;color:inherit;font:inherit;cursor:pointer}
+@media (max-width:1240px){#wijszin{top:calc(66px + env(safe-area-inset-top))}}
+@media (max-height:480px) and (min-width:601px){#wijszin{left:auto;right:calc(12px + env(safe-area-inset-right));transform:none;max-width:52vw;font-size:15px;padding:5px 6px 5px 12px}}
 @media (max-width:600px){#wijszin{top:auto;bottom:96px;width:calc(100vw - 32px);max-width:none;box-sizing:border-box;justify-content:space-between}}`;
 
 export function maakWijs({ beeld, stop }) {
@@ -14,10 +16,11 @@ export function maakWijs({ beeld, stop }) {
   const zin = Object.assign(document.createElement('div'), { id: 'wijszin', hidden: true }), tekst = document.createElement('span'), weg = Object.assign(document.createElement('button'), { textContent: 'Nu niet', type: 'button' }); weg.onclick = () => stop();
   tekst.setAttribute('aria-live', 'polite'); zin.append(tekst, weg); document.body.append(zin); const ringen = []; let was = '';
   const ver = (x, z) => Math.hypot(x - beeld.K.x, z - beeld.K.z);
+  const inBeeld = (x, y, z) => { const s = beeld.scherm(x, y, z); return s.voor && s.x > 10 && s.x < innerWidth - 10 && s.y > 60 && s.y < innerHeight - 90; }; // geen opdracht over iets dat buiten beeld ligt
   // wat ligt er nu dat je kunt aantikken, en kijkt de speler ernaar?
   function doelen(R) {
-    const H = R.hulp; if (H && !H.klaar && ver(H.x, H.z) < 14 && beeld.K.afst < 45) return { hulp: H, l: H.stuk.filter(s => !s[2]).map(([x, z]) => [x, hoogte(x, z) + .2, z]) };
-    return { l: (R.speur || []).filter(g => g.fase === 'kijk' && g.doel).map(g => plekVan(R, g)).filter(v => v && ver(v.x, v.z) < 16 && beeld.K.afst < 45).map(v => [v.x, v.y + .5, v.z]) };
+    const H = R.hulp; if (H && !H.klaar && !R.zoek && ver(H.x, H.z) < 30 && beeld.K.afst < 60 && H.stuk.some(s => !s[2] && inBeeld(s[0], hoogte(s[0], s[1]) + .2, s[1]))) return { hulp: H, l: H.stuk.filter(s => !s[2]).map(([x, z]) => [x, hoogte(x, z) + .2, z]) };
+    return { l: (R.speur || []).filter(g => g.fase === 'kijk' && g.doel).map(g => plekVan(R, g)).filter(v => v && ver(v.x, v.z) < 45 && beeld.K.afst < 80).map(v => [v.x, v.y + .5, v.z]) };
   }
   return { stap(R, mag) {
     const d = mag ? doelen(R) : { l: [] }; while (ringen.length < d.l.length) { const e = document.createElement('div'); e.className = 'wijs'; e.append(document.createElement('i')); document.body.append(e); ringen.push(e); }

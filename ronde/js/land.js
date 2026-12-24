@@ -97,10 +97,11 @@ export const totBeek = (x, z) => Math.abs(x - beekX(z));
 export const bovenWater = (x, z) => hoogte(x, z); // meter boven het water in de grond
 export const landing = (langs, op) => ({ x: STRAND.x + langs, z: STRAND.z - op }); // vanaf het verzamelpunt op het strand: langs het water, en landinwaarts
 export const strandpunt = (langs, op) => { const x = STRAND.x + langs; return { x, z: kust(x) - op }; }; // vanaf de waterlijn
+export const strandVrij = strandpunt; // het echte landschap ontwijkt hier de rotsblokken
 export const afstandZee = (x, z) => Math.abs(kust(x) - z);
 export const langsKust = (x, z) => x - STRAND.x;
 export const PUNT = {
-  inham: [-43, 60], visser: [-44, 61], dal: [76, -2], rug: [-84, 14], grot: [-14, -44], verder: [20, -20], schelp: [[27, -31], [4, -36]], wilgeit: [[-66, 8], [-70, -4]], raapsteen: [[-4, 26], [70, 22]], molensteen: [beekX(-6), -6],
+  inham: [-43, 60], visser: [-44, 61], dal: [76, -2], rug: [-84, 14], grot: [-14, -44], verder: [20, -20], schelp: [[27, -31], [4, -36]], wilgeit: [[-66, 8], [-70, -4]], raapsteen: [[-4, 26], [70, 22]],
   kraanvogels: [[76, 44], [96, 12]], bron: [[9, -4], [-24, 1]], sporen: [[38, -16], [-44, -6]], olijf: [[68, 8], [-18, 48]], dolfijn: [-14, 90], uitzicht: [-18, 57, 2.7], schildpad: [[4, 50], [-22, 46]], vuurvlieg: [[38, 26], [34, 44]],
 };
 export const KIJK = { keuze: [36, 0, 480, 185, 0], kaart: [6, -6, 172, 0], aankomst: [7, 11, 74, .1], begin: [12, 14, 80] }; // standpunten van de camera
@@ -121,3 +122,5 @@ export const PLANTEN = [];
     else if (k < .3 && s < .95 && vrij(x, z, 13)) { const g = fbm(x / 11 + 40, z / 11); if (g > .5) PLANTEN.push({ x, z, soort: r() < .13 ? 0 : 1, m: .6 + r() * .8, hoek: r() * 6.28 }); }
   }
 }
+
+export const visdammen = () => []; // plekken in de rivier waar gevist wordt achter een stenen dam; enkel in het echte landschap
