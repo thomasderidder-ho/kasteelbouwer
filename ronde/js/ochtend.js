@@ -37,7 +37,7 @@ const zet = (w, st, s) => { w.ocht.st = st; w.ocht.s = s; };
 /* geeft true zolang de ochtend over deze mens beslist */
 export function ochtend(R, w, dt) {
   const O = w.ocht; if (!O) return false; const r = samen(R).r; w.stil = true; w.doet = null; w.draagt = false; w.last = null; O.s -= dt; O.t = (O.t || 0) + dt;
-  if (haast(R)) { w.laat = (w.laat || 0) + dt; if (!O.vlug) { O.vlug = true; O.s = Math.min(O.s, r() * (O.st === 'slaapt' || O.st === 'binnen' ? 3 : 1)); if (O.wek) { if (O.wek.ocht) O.wek.ocht.gewekt = false; O.wek = null; w.bezig = null; w.praat = 0; } } }
+  if (haast(R)) { w.laat = (w.laat || 0) + dt; if (!O.vlug) { O.vlug = true; O.s = Math.min(O.s, r() * (O.st === 'slaapt' || O.st === 'binnen' ? 3 : 1)); if (O.st === 'wekt') { const k = O.wek; if (k?.ocht) k.ocht.gewekt = false; if (k?.kijk === w) { k.kijk = null; k.praat = 0; } return klaar(w); } } }
   if (O.st === 'binnen') { if (O.s > 0) return true; w.binnen = false; w.door = 5; w.bezig = null; zet(w, 'buiten', 9); return true; }
   if (O.st === 'buiten') { w.stil = loop(R.net, w, O.uit.x, O.uit.z, dt, false, .3); if (!w.stil && O.s > 0) return true; w.door = 0; w.stil = true; if (O.vlug) return klaar(w); w.hoek = naar(w, R.vuur); w.bezig = 'rekken'; zet(w, 'staat', REK); return true; }
   if (O.st === 'staat') { if (O.s > 0) return true; return klaar(w); }
