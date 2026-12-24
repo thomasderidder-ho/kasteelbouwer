@@ -129,3 +129,12 @@
 .stemmen .wb-bord.dringend>button{background:var(--rood);color:#fff;box-shadow:0 0 0 2px #fff,0 1px 8px #0008;scale:1;text-shadow:none}.stemmen .wb-bord.dringend small{color:#fff}.stemmen .wb-bord.dringend::after{background:var(--rood);opacity:1}.stemmen .wb-bord.dringend .wb-pop .vol svg{fill:#fff;stroke:#fff}
 .stemmen .tk{background:rgb(var(--nacht)/calc(.82 - .4*var(--v,0)))}.stemmen .tk::after{border-top-color:rgb(var(--nacht)/calc(.82 - .4*var(--v,0)))}.stemmen .tk.vast{background:#1f5f94}.stemmen .tk.vast::after{border-top-color:#1f5f94}.stemmen .tk.rand::after{border-top-color:#0000}
 .stemmen .loopt .tk{opacity:.85}
+
+/* de knoppen: één donkere plaat, enkel wat je bij het spelen nodig hebt; de rest achter Meer */
+#knoppen #bMeer{display:none}
+.bord.stemmen #knoppen{display:grid;width:auto;gap:0;padding:3px;border-radius:12px;background:rgb(var(--nacht)/.66);box-shadow:0 0 0 1px #fff2,0 1px 6px #0004;grid-template-columns:none;grid-auto-flow:row}
+.bord.stemmen #knoppen button{width:62px;height:50px;min-height:0;padding:3px 0;background:none;border:0;border-radius:9px;color:#f7f3e8;box-shadow:none}.bord.stemmen #knoppen span{font-size:13px}.bord.stemmen #knoppen button:hover,.bord.stemmen #knoppen #bMeer[aria-expanded=true]{background:#fff2}.bord.stemmen #knoppen #bGeluid[aria-pressed=false]{color:#f7f3e888}
+.stemmen #knoppen #bMeer{display:grid}.stemmen #knoppen:not(.meer) #bMeer~button{display:none}
+@media(min-width:760px),(max-height:480px){.bord.stemmen #knoppen{grid-auto-flow:column}.bord.stemmen #knoppen button{width:66px}}
+@media(max-height:480px){.bord.stemmen #knoppen button{height:44px}}
+.stemmen.film #knoppen,.stemmen.bord.plaatst #knoppen{display:none}
