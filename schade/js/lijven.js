@@ -2,6 +2,7 @@
    De grafische kaart zet de punten op hun plaats. Per beeld gaat dus enkel dat tabelletje naar de kaart, nooit het net zelf. Bruikbaar voor elk model uit bouw.js. */
 import * as THREE from 'three';
 import { maakModelstof, schaduw } from '../../kern/js/jaar1/model/bouw.js';
+import { NATTE } from './grondlap.js';
 const KOP = 'attribute float aLijf; uniform sampler2D uStand; vec4 gA, gQ, gC; vec3 draaiQ(vec3 v, vec4 q) { return v + 2. * cross(q.xyz, cross(q.xyz, v) + q.w * v); } void leesLijf() { gA = gQ = gC = vec4(0.); if (aLijf >= 0.) { int i = int(aLijf + .5) * 3; gA = texelFetch(uStand, ivec2(i, 0), 0); gQ = texelFetch(uStand, ivec2(i + 1, 0), 0); gC = texelFetch(uStand, ivec2(i + 2, 0), 0); } }\n';
 /* lijven = [{ van, tot (punten), c: [x, y, z] }] */
 export function maakLijven(geo, lijven) {
@@ -10,6 +11,8 @@ export function maakLijven(geo, lijven) {
   /* A.w = kleur (1 = gewoon), C.w = 0 oude lichtinval in de muur, 1 = lichtinval op de hoop */
   const basis = maakModelstof(), stof = basis.clone(); stof.onBeforeCompile = (sh, r) => { basis.onBeforeCompile(sh, r); sh.uniforms.uStand = uStand;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aEind;' + KOP).replace('#include <beginnormal_vertex>', 'vec3 objectNormal = aLijf < 0. ? normal : draaiQ(normal, gQ);').replace('#include <begin_vertex>', '#include <begin_vertex>\nif (aLijf >= 0.) transformed = gA.xyz + draaiQ(position - gC.xyz, gQ);').replace('vL = aL;', 'vL = aL; vL.y = mix(aL.y, aEind, gC.w);').replace('#include <color_vertex>', '#include <color_vertex>\nleesLijf(); if (aLijf >= 0.) vColor.rgb *= gA.w;'); };
+  const vorige = stof.onBeforeCompile; stof.onBeforeCompile = (sh, r) => { vorige(sh, r); Object.assign(sh.uniforms, NATTE);   /* natte steen: donkerder, met een glans van de lucht op de vlakken die omhoog kijken */
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uNatte; uniform vec3 uLuchtk;').replace('#include <opaque_fragment>', `{ float op = smoothstep(.2, .9, normalize(vN2).y * (gl_FrontFacing ? 1. : -1.)), fr = pow(1. - clamp(dot(normalize(cameraPosition - vW), normalize(vN2) * (gl_FrontFacing ? 1. : -1.)), 0., 1.), 3.); outgoingLight = mix(outgoingLight * mix(1., .72, uNatte), uLuchtk * .75, uNatte * vL.y * (.1 * op + .4 * fr * op) * (.5 + gHoog)); }\n#include <opaque_fragment>`); };
   stof.customProgramCacheKey = () => 'lijven';
   const diep = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide }); diep.onBeforeCompile = sh => { sh.uniforms.uStand = uStand; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + KOP).replace('#include <begin_vertex>', '#include <begin_vertex>\nleesLijf(); if (aLijf >= 0.) transformed = gA.xyz + draaiQ(position - gC.xyz, gQ);'); }; diep.customProgramCacheKey = () => 'lijvendiep';
   const zet = (i, p, q, kleur = 1, licht = 0) => { D.set(p, i * 12); D[i * 12 + 3] = kleur; D.set(q, i * 12 + 4); D[i * 12 + 11] = licht; T.needsUpdate = true; };
