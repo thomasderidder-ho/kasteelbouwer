@@ -1,10 +1,11 @@
 /* Proef schade: het echte landschap van jaar 1 met één muurtje, de grond erachter en drie bewoners. */
 import * as THREE from 'three';
+import { U } from '../../kern/js/stof.js';
 import '../../modellen/js/toneel.js';
 import { maakMuur } from '../../kern/js/jaar1/model/muur.js';
 import { maakLijven } from './lijven.js';
 import { rapen, dragen, leggen, TIL, ONDER } from './metsel.js';
-import { maakLap, NATTE } from './grondlap.js';
+import { maakLap, NATTE, WEERKAATS } from './grondlap.js';
 import * as WAAR from './plek.js';
 import { PLEK, lokaal, LIJN, ZAAD, LOS, LANG, Y0, POELBODEM, land, wereld, grond } from './plek.js';
 import { T, DELEN, lees, baanT, grondStand, NR, KLAP, DUW, klem, meng, zacht } from './verloop.js';
@@ -23,8 +24,12 @@ const lap = maakLap(KERN, WAAR); sc.add(lap.M); METING.punten = lap.punten; METI
 const KL = (() => { const g = new THREE.IcosahedronGeometry(1, 0), m = new THREE.MeshLambertMaterial({ color: new THREE.Color(.085, .063, .044) }), N = 220, M = new THREE.InstancedMesh(g, m, N), h = (i, k) => { const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); }, P = Array.from({ length: N }, (_, i) => { const w = KLAP[Math.floor(h(i, 0) * KLAP.length * .8)], x = w[2] + (h(i, 1) - .5) * .7, z = .1 + h(i, 2) * 1.3; return { t: w[0] + h(i, 3) * .3, x, z, y: .35 * h(i, 4), v: [(h(i, 5) - .5) * 1.3, .5 + 1.3 * h(i, 6), .5 + 1.5 * h(i, 7)], s: .009 + .05 * h(i, 8) ** 3 }; }), d = new THREE.Object3D(); M.castShadow = M.receiveShadow = true; plaats(M);
   return (bt, ruim, nu) => { P.forEach((p, i) => { const u = bt - p.t; if (u < 0 || h(i, 9) < ruim) d.scale.setScalar(0); else { const g0 = q => grond(p.x + p.v[0] * q, p.z + p.v[2] * q, eindGrond)[0]; let q = u; const y = q => g0(0) + p.y + p.v[1] * q - 4.9 * q * q; let lo = 0; for (let k = 0; k < 24 && lo < u; k++) { const e = k * .04; if (y(e) < g0(e)) break; lo = e; } q = Math.min(u, lo + .04); const x = p.x + p.v[0] * q, z = p.z + p.v[2] * q; d.position.set(x, Math.max(y(q), g0(q)) + p.s * .4 + (nu.werk ? grond(x, z, nu)[0] - g0(q) : 0), z); d.rotation.set(q * 9 + i, i, q * 7); d.scale.set(p.s * 1.3, p.s, p.s); } d.updateMatrix(); M.setMatrixAt(i, d.matrix); }); M.instanceMatrix.needsUpdate = true; M.visible = bt >= DUW - .2; }; })();
 /* ---- het water in de kom onder de scheur: een echt vlak water, zodat de oever vanzelf klopt ---- */
-const POEL = (() => { const g = new THREE.PlaneGeometry(5.4, 2.6).rotateX(-Math.PI / 2).translate(0, 0, -3.35), m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { ...NATTE, uK: { value: 0 }, uT: { value: 0 } }, vertexShader: 'varying vec3 vW; void main() { vec4 q = modelMatrix * vec4(position, 1.); vW = q.xyz; gl_Position = projectionMatrix * viewMatrix * q; }',
-  fragmentShader: 'varying vec3 vW; uniform vec3 uLuchtk; uniform float uK, uT; void main() { vec3 k = normalize(cameraPosition - vW); vec2 p = vW.xz * 9.; float r = sin(p.x + uT * 2.) * sin(p.y * 1.3 - uT * 1.6) * .5 + sin(p.x * 2.3 - p.y * 1.9 + uT * 3.) * .5, f = .04 + .96 * pow(1. - clamp(k.y + r * .05, 0., 1.), 3.); gl_FragColor = vec4(mix(vec3(.045, .036, .024), uLuchtk * uLuchtk * .6, f), uK * mix(.72, .96, f)); }' }), M = plaats(new THREE.Mesh(g, m)); M.castShadow = M.receiveShadow = false; M.frustumCulled = true; 
+const POEL = (() => { const g = new THREE.PlaneGeometry(5.4, 2.6, 54, 30).rotateX(-Math.PI / 2).translate(0, 0, -3.35), m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { ...NATTE, uRuis: U.uRuis, uK: { value: 0 }, uT: { value: 0 } }, vertexShader: 'attribute float aB; varying float vB; varying vec3 vW; void main() { vB = aB; vec4 q = modelMatrix * vec4(position, 1.); vW = q.xyz; gl_Position = projectionMatrix * viewMatrix * q; }',
+  fragmentShader: `varying vec3 vW; varying float vB; uniform sampler2D uRuis; uniform vec3 uLuchtk; uniform float uK, uT, uNatte; ${WEERKAATS}
+    void main() { float d = vW.y - vB; vec3 k = normalize(cameraPosition - vW), r1 = texture2D(uRuis, vW.xz * .55 + uT * .021).rgb, r2 = texture2D(uRuis, vW.xz * 1.3 - uT * .034).rgb, n = normalize(vec3((r1.r + r2.g - 1.) * mix(.028, .12, uNatte), 1., (r1.b + r2.r - 1.) * mix(.028, .12, uNatte)));
+      float f = .05 + .95 * pow(1. - clamp(dot(n, k), 0., 1.), 3.2); vec3 diep = mix(vec3(.1, .068, .04), vec3(.04, .034, .022), smoothstep(.02, .16, d)); gl_FragColor = vec4(mix(diep, weerkaats(n, k), clamp(f * 1.25, 0., 1.)), uK * smoothstep(0., .035, d) * mix(.62, .97, max(f, smoothstep(.03, .14, d))));
+      #include <colorspace_fragment>
+    }` }), M = plaats(new THREE.Mesh(g, m)); M.castShadow = M.receiveShadow = false; M.frustumCulled = true; { const P = g.attributes.position; g.setAttribute('aB', new THREE.BufferAttribute(Float32Array.from({ length: P.count }, (_, i) => Y0 + grond(P.getX(i), P.getZ(i), { duw: 1 })[0]), 1)); }
   return (t, g) => { const u = zacht(.35, 1, g.duw), weg = zacht(.05, .6, g.werk); M.visible = u > 0 && weg < 1; M.position.y = Y0 + POELBODEM - .08 + .19 * u - .05 * g.door - .2 * weg; m.uniforms.uK.value = zacht(0, .3, u) * (1 - zacht(.6, 1, weg)); m.uniforms.uT.value = t; }; })();
 /* ---- het herstel: twee mensen, elk vier ritten. Elke rit brengt één steen van de hoop naar zijn eigen plaats terug; de stenen eromheen volgen terwijl hij legt ---- */
 const h = (i, k) => { const s = Math.sin(i * 91.7 + k * 47.3) * 43758.5; return s - Math.floor(s) - .5; };
