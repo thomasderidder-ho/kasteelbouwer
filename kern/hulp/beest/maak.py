@@ -27,12 +27,12 @@ for _ in range(3): lv=lv-veld(lv)[:,None]*helling(lv)*.9
 deel=np.zeros(len(lf))
 # ---- oren: een blad met twee kanten ----
 def oor(s,ns=I['oor'][0],na=I['oor'][1]):
-    o=M.OOR; c0=A(*o['a']); d=o['d']; zij=nrm(np.cross(A(1,.1,.0),d)); voor=nrm(np.cross(d,zij)); kij=nrm(voor*.72+zij*np.sign(zij[2])*.69); dw=np.cross(d,kij); V=[];G=[]
+    o=M.OOR; c0=A(*o['a']); d=o['d']; zij=nrm(np.cross(A(1,.1,.0),d)); voor=nrm(np.cross(d,zij)); kij=nrm(voor*.72+zij*np.sign(zij[2])*.69) if o.get('kij') is None else nrm(o['kij']-d*(o['kij']@d)); dw=np.cross(d,kij); V=[];G=[]
     for i in range(ns):
-        u=i/(ns-1); b=o['b']*np.interp(u,[0,.12,.35,.6,.82,.95,1],[.62,.70,.95,1.0,.74,.34,.03]); op=np.interp(u,[0,.15,.4,1],[2.75,2.35,1.75,1.25]); R=b/np.sin(min(op,np.pi/2)) if op<np.pi/2 else b; c=c0+d*o['l']*(u-.07)-kij*.018*np.sin(u*2.6)
+        u=i/(ns-1); b=o['b']*np.interp(u,[0,.12,.35,.6,.82,.95,1],o.get('breed',[.62,.70,.95,1.0,.74,.34,.03])); op=np.interp(u,[0,.15,.4,1],o.get('hoek',[2.75,2.35,1.75,1.25])); R=b/np.sin(min(op,np.pi/2)) if op<np.pi/2 else b; c=c0+d*o['l']*(u-.07)-kij*o.get('boog',.018)*np.sin(u*2.6)
         for dik in(0,1):
             for j in range(na):
-                h=(j/(na-1)*2-1)*op; rr=R-dik*(.0035*(1-u*.6)*(1-(abs(j/(na-1)*2-1))**4)); V.append(c+dw*np.sin(h)*rr-kij*(np.cos(h)*rr-R*np.cos(min(op,1.57))*.8))
+                h=(j/(na-1)*2-1)*op; rr=R-dik*(o.get('dik',.0035)*(1-u*.6)*(1-(abs(j/(na-1)*2-1))**4)); V.append(c+dw*np.sin(h)*rr-kij*(np.cos(h)*rr-R*np.cos(min(op,1.57))*.8))
     q=lambda i,k,j:(i*2+k)*na+j; F=[];S=[]
     for i in range(ns-1):
         for j in range(na-1):
@@ -53,7 +53,15 @@ bpy.ops.wm.read_factory_settings(use_empty=True); me=bpy.data.meshes.new('m'); m
 bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=1.15,island_margin=.0035,area_weight=.3,correct_aspect=False); bpy.ops.object.mode_set(mode='OBJECT')
 def lees(me):
     n=len(me.polygons); P=np.zeros(len(me.vertices)*3,np.float32); me.vertices.foreach_get('co',P); P=P.reshape(-1,3); L=np.zeros(n*3,np.int32); me.loops.foreach_get('vertex_index',L); u=np.zeros(n*6,np.float32); me.uv_layers[0].data.foreach_get('uv',u); d=np.zeros(n,np.float32); me.attributes['deel'].data.foreach_get('value',d); b=np.zeros(len(P),np.int32); me.attributes['vb'].data.foreach_get('value',b); return P.astype(float),L.reshape(-1,3),u.reshape(-1,3,2),d,b
-P0,F0,UV0,D0,B0=lees(me); print('laag',len(F0))
+P0,F0,UV0,D0,B0=lees(me); 
+# oren krijgen hun eigen strook bovenaan het blad: elke oorkant een doorlopend vak, zodat geen smalle reep een verkeerde kleur oppikt
+UV0=UV0.copy(); UV0[...,1]*=.875; _ns,_na=I['oor']; _s0={1:len(lv),2:len(lv)+_ns*2*_na}
+for t_ in np.where(D0>=5)[0]:
+    rij_=[(F0[t_,h_]-_s0[B0[F0[t_,h_]]])%_na for h_ in range(3)]; rand_=len(set(rij_))==1   # de dunne rand tussen binnen- en buitenkant krijgt de kleur van de buitenkant
+    for h_ in range(3):
+        v_=F0[t_,h_]; b_=B0[v_]; r_=v_-_s0[b_]; j_=r_%_na; k_=0 if rand_ else (r_//_na)%2; i_=r_//_na//2; UV0[t_,h_]=((b_-1)*2+k_)*.25+.008+.234*i_/(_ns-1),.885+.105*j_/(_na-1)
+_q=UV0.astype(np.float32).ravel(); me.uv_layers[0].data.foreach_set('uv',_q)
+print('laag',len(F0))
 # ---- per beeldpunt: plaats in rust ----
 def raster(P,F,UV,D):
     pos=np.full((BLAD,BLAD,3),np.nan); nn=np.zeros((BLAD,BLAD,3)); dl=np.zeros((BLAD,BLAD)); vn=np.zeros_like(P); f=np.cross(P[F[:,1]]-P[F[:,0]],P[F[:,2]]-P[F[:,0]]); [np.add.at(vn,F[:,i],f) for i in range(3)]; vn=nrm(vn)

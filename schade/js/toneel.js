@@ -1,11 +1,11 @@
 /* Proef schade: het echte landschap van jaar 1 met één muurtje, de grond erachter en drie bewoners. */
 import * as THREE from 'three';
-import { U } from '../../kern/js/stof.js';
 import '../../modellen/js/toneel.js';
 import { maakMuur } from '../../kern/js/jaar1/model/muur.js';
 import { maakLijven } from './lijven.js';
 import { rapen, dragen, leggen, TIL, ONDER } from './metsel.js';
-import { maakLap, NATTE, WEERKAATS } from './grondlap.js';
+import { maakLap, NATTE } from './grondlap.js';
+import { maakWaterStof } from './water.js';
 import * as WAAR from './plek.js';
 import { PLEK, lokaal, LIJN, ZAAD, LOS, LANG, Y0, POELBODEM, land, wereld, grond } from './plek.js';
 import { T, DELEN, lees, baanT, grondStand, NR, KLAP, DUW, klem, meng, zacht } from './verloop.js';
@@ -24,13 +24,9 @@ const lap = maakLap(KERN, WAAR); sc.add(lap.M); METING.punten = lap.punten; METI
 const KL = (() => { const g = new THREE.IcosahedronGeometry(1, 0), m = new THREE.MeshLambertMaterial({ color: new THREE.Color(.085, .063, .044) }), N = 220, M = new THREE.InstancedMesh(g, m, N), h = (i, k) => { const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); }, P = Array.from({ length: N }, (_, i) => { const w = KLAP[Math.floor(h(i, 0) * KLAP.length * .8)], x = w[2] + (h(i, 1) - .5) * .7, z = .1 + h(i, 2) * 1.3; return { t: w[0] + h(i, 3) * .3, x, z, y: .35 * h(i, 4), v: [(h(i, 5) - .5) * 1.3, .5 + 1.3 * h(i, 6), .5 + 1.5 * h(i, 7)], s: .009 + .05 * h(i, 8) ** 3 }; }), d = new THREE.Object3D(); M.castShadow = M.receiveShadow = true; plaats(M);
   return (bt, ruim, nu) => { P.forEach((p, i) => { const u = bt - p.t; if (u < 0 || h(i, 9) < ruim) d.scale.setScalar(0); else { const g0 = q => grond(p.x + p.v[0] * q, p.z + p.v[2] * q, eindGrond)[0]; let q = u; const y = q => g0(0) + p.y + p.v[1] * q - 4.9 * q * q; let lo = 0; for (let k = 0; k < 24 && lo < u; k++) { const e = k * .04; if (y(e) < g0(e)) break; lo = e; } q = Math.min(u, lo + .04); const x = p.x + p.v[0] * q, z = p.z + p.v[2] * q; d.position.set(x, Math.max(y(q), g0(q)) + p.s * .4 + (nu.werk ? grond(x, z, nu)[0] - g0(q) : 0), z); d.rotation.set(q * 9 + i, i, q * 7); d.scale.set(p.s * 1.3, p.s, p.s); } d.updateMatrix(); M.setMatrixAt(i, d.matrix); }); M.instanceMatrix.needsUpdate = true; M.visible = bt >= DUW - .2; }; })();
 /* ---- het water in de kom onder de scheur: een echt vlak water, zodat de oever vanzelf klopt ---- */
-const POEL = (() => { const g = new THREE.PlaneGeometry(5.4, 2.6, 54, 30).rotateX(-Math.PI / 2).translate(0, 0, -3.35), m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { ...NATTE, uRuis: U.uRuis, uK: { value: 0 }, uT: { value: 0 } }, vertexShader: 'attribute float aB; varying float vB; varying vec3 vW; void main() { vB = aB; vec4 q = modelMatrix * vec4(position, 1.); vW = q.xyz; gl_Position = projectionMatrix * viewMatrix * q; }',
-  fragmentShader: `varying vec3 vW; varying float vB; uniform sampler2D uRuis; uniform vec3 uLuchtk; uniform float uK, uT, uNatte; ${WEERKAATS}
-    void main() { float d = vW.y - vB; vec3 k = normalize(cameraPosition - vW), r1 = texture2D(uRuis, vW.xz * .55 + uT * .021).rgb, r2 = texture2D(uRuis, vW.xz * 1.3 - uT * .034).rgb, n = normalize(vec3((r1.r + r2.g - 1.) * mix(.028, .12, uNatte), 1., (r1.b + r2.r - 1.) * mix(.028, .12, uNatte)));
-      float f = .05 + .95 * pow(1. - clamp(dot(n, k), 0., 1.), 3.2); vec3 diep = mix(vec3(.1, .068, .04), vec3(.04, .034, .022), smoothstep(.02, .16, d)); gl_FragColor = vec4(mix(diep, weerkaats(n, k), clamp(f * 1.25, 0., 1.)), uK * smoothstep(0., .035, d) * mix(.62, .97, max(f, smoothstep(.03, .14, d))));
-      #include <colorspace_fragment>
-    }` }), M = plaats(new THREE.Mesh(g, m)); M.castShadow = M.receiveShadow = false; M.frustumCulled = true; { const P = g.attributes.position; g.setAttribute('aB', new THREE.BufferAttribute(Float32Array.from({ length: P.count }, (_, i) => Y0 + grond(P.getX(i), P.getZ(i), { duw: 1 })[0]), 1)); }
-  return (t, g) => { const u = zacht(.35, 1, g.duw), weg = zacht(.05, .6, g.werk); M.visible = u > 0 && weg < 1; M.position.y = Y0 + POELBODEM - .08 + .19 * u - .05 * g.door - .2 * weg; m.uniforms.uK.value = zacht(0, .3, u) * (1 - zacht(.6, 1, weg)); m.uniforms.uT.value = t; }; })();
+const POEL = (() => { const g = new THREE.PlaneGeometry(5.4, 2.6, 54, 30).rotateX(-Math.PI / 2).translate(0, 0, -3.35), P = g.attributes.position, aW = new Float32Array(P.count * 4), y0 = POELBODEM - .08, m = maakWaterStof(); for (let i = 0; i < P.count; i++) aW.set([y0 - grond(P.getX(i), P.getZ(i), { duw: 1 })[0], 0, P.getX(i), P.getZ(i)], i * 4); g.setAttribute('aW', new THREE.BufferAttribute(aW, 4)); m.uniforms.uSnel.value = .12; m.uniforms.uSlib.value = .55;
+  const M = plaats(new THREE.Mesh(g, m)); M.castShadow = M.receiveShadow = false; M.frustumCulled = false; M.renderOrder = 2; M.position.y = Y0 + y0;
+  return (t, g) => { const u = zacht(.35, 1, g.duw), weg = zacht(.05, .6, g.werk); M.visible = u > 0 && weg < 1; m.uniforms.uPeil.value = .19 * u - .05 * g.door - .2 * weg; m.uniforms.uZicht.value = zacht(0, .3, u) * (1 - zacht(.6, 1, weg)); m.uniforms.uT.value = t; m.uniforms.uRegen.value = 1 - zacht(T.val - 3, T.val + 1, t); }; })();
 /* ---- het herstel: twee mensen, elk vier ritten. Elke rit brengt één steen van de hoop naar zijn eigen plaats terug; de stenen eromheen volgen terwijl hij legt ---- */
 const h = (i, k) => { const s = Math.sin(i * 91.7 + k * 47.3) * 43758.5; return s - Math.floor(s) - .5; };
 const I = L.map((_, i) => i).filter(i => weg[i]), pak = new Float32Array(n).fill(1e9), leg = new Float32Array(n).fill(1e9), RIT = 5, RITTEN = 4, HALF = (() => { const P = o.geo.attributes.position.array; return L.map(l => { let m = 0; for (let v = l.van; v < l.tot; v++) m = Math.max(m, Math.abs(P[v * 3] - l.c[0])); return klem(m, .09, .2); }); })(), kantVan = i => L[i].c[0] < -.1 ? 0 : 1; METING.stenen = I.length;
@@ -42,7 +38,7 @@ const ritten = [0, 1].map(w => { const V = I.filter(i => kantVan(i) === w).sort(
   return uit; });
 { const vanBoven = I.filter(i => leg[i] < 1e8 && !ritten.flat().some(q => q.i === i)).sort((a, b) => EIND[b][0][1] - land(EIND[b][0][0], EIND[b][0][2]) - EIND[a][0][1] + land(EIND[a][0][0], EIND[a][0][2])), op = vanBoven.map(i => leg[i]).sort((a, b) => a - b); vanBoven.forEach((i, k) => { pak[i] = op[k] - .9; }); }
 /* ---- de mensen: plaats en houding als functie van de klok ---- */
-const [A1, A2, A3] = R.wie, KIND = { x: -400, z: -400, stil: true, hoek: 0 }; R.kinderen = [KIND]; for (const w of R.wie.slice(3)) Object.assign(w, { x: -400, z: -400, stil: true, taak: null });
+const [A1, A2, A3] = R.wie, KIND = { x: -400, z: -400, stil: true, rustig: true, hoek: 0 }; R.kinderen = [KIND]; for (const w of R.wie.slice(3)) Object.assign(w, { x: -400, z: -400, stil: true, taak: null });
 const lerp = (a, b, u) => a.map((v, i) => v + (b[i] - v) * zacht(0, 1, u)), inWereld = p => { const [X, Z] = wereld(p[0], p[2]); return [X, Y0 + p[1], Z]; }, gedragen = new Map();
 /* de steen die nu onderweg is, zit tussen de twee handen */
 const houd = (i, pl, pr) => C => { const a = pl(C), b = pr(C), [x, z] = lokaal((a[0] + b[0]) / 2, (a[2] + b[2]) / 2); gedragen.set(i, [x, (a[1] + b[1]) / 2 - Y0 + HALF[i] * ONDER, z]); };

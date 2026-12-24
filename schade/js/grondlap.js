@@ -8,8 +8,6 @@ import { KUILGAT, U } from '../../kern/js/stof.js';
 import { klem } from '../../kern/js/jaar1/model/bouw.js';
 /* hoe nat alles is (regen), en de kleur van de lucht die erin weerspiegelt */
 export const NATTE = { uNatte: { value: 0 }, uLuchtk: { value: new THREE.Color('#aab4b4') } };
-/* wat stil water weerkaatst: de lucht, en daaronder een grillige donkere boomrand. Geen tweede tekening van het land nodig. */
-export const WEERKAATS = `vec3 weerkaats(vec3 n, vec3 k) { vec3 r = reflect(-k, n); r.y = abs(r.y); float az = atan(r.z, r.x), rand = .2 + .34 * (texture2D(uRuis, vec2(az * .55, .31)).g - .5) + .2 * (texture2D(uRuis, vec2(az * 2.3, .72)).r - .5), l = smoothstep(rand - .03, rand + .06, r.y); return mix(vec3(.03, .042, .018) * (.7 + .9 * texture2D(uRuis, vec2(az * 3., r.y * 3.)).b), uLuchtk * mix(.95, .42, uNatte) * mix(1.1, .8, r.y), l); }`;
 /* P = de plek: { GAT (cirkel waar de lap het land vervangt), VAK, wereld, lokaal, grond, Y0, voet(x, z) (donkere voet van een bouwwerk), bereik(eerst, groot) (welk deel nog kan bewegen) } */
 export function maakLap(KERN, { GAT, VAK, wereld, lokaal, grond, Y0, voet = () => 0, bereik }) {
   const nx = Math.round(2 * VAK.x / VAK.stap), nz = Math.round((VAK.z1 - VAK.z0) / VAK.stap), n = (nx + 1) * (nz + 1), pos = new Float32Array(n * 3), aA = new Float32Array(n * 4), aD = new Float32Array(n), ix = [], g = new THREE.BufferGeometry(); for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, b = a + 1, c = a + nx + 1; ix.push(a, c, b, b, c, c + 1); }
