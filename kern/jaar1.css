@@ -189,3 +189,9 @@
 .stemmen .wb-bord.klein .wb-pop{margin:0}.stemmen .wb-bord.klein :is(.wb-pop svg,.wb-leeg svg){width:11px;height:19px}.stemmen .wb-bord.klein .wb-pop i{width:11px}.stemmen .wb-bord.klein .wb-leeg{margin:0}.stemmen .wb-leeg svg{stroke-dasharray:none;stroke-width:1.6}
 .stemmen .wb-bord.klein>button::before{content:"";position:absolute;inset:-5px}
 .wb-lijst .wb-tip{color:var(--inkt);font-weight:600;padding-top:4px}
+/* geul en muurtje: groene zone waar het zin heeft, en twee grepen aan de uiteinden */
+.lijnzones{opacity:.3}.lijnzones .zone{stroke:#8fd06a;stroke-linecap:round}
+.lijngreep{position:fixed;left:0;top:0;width:46px;height:46px;min-height:0;padding:0;border:0;border-radius:50%;background:var(--blauw);color:#fff;display:grid;place-items:center;z-index:5;touch-action:none;cursor:grab;box-shadow:0 1px 6px #0007}.lijngreep[hidden]{display:none}.lijngreep:active{cursor:grabbing}.lijngreep svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+/* wat mag staat in dezelfde rijen als wat moet: teken, naam, één zin, knop rechts */
+.wb-nodig button>span{flex:1;min-width:0}.wb-lijst .wb-nodig em{flex:none;align-self:center;margin:0;min-width:76px;text-align:center}.wb-lijst .wb-mag i,.wb-lijst .wb-mag em{background:var(--blauw)}.wb-lijst .wb-mag i{font-size:17px;line-height:1}
+.wb-voorraad{display:block;position:relative;height:7px;margin-top:6px;border-radius:4px;background:#ddd7c8;overflow:visible;max-width:230px;white-space:nowrap;font-size:0}.wb-voorraad i{display:inline-block;height:7px;background:#5d5748;border-radius:4px}.wb-voorraad i.komt{background:var(--blauw)}.wb-voorraad u{position:absolute;top:-3px;width:2.5px;height:13px;margin-left:-2px;background:var(--inkt)}.wb-voorraad.kort{background:#f0c3b8}.wb-voorraad.kort u{background:var(--rood)}.wb-voorraad.zelf{background:#ddd7c8}.wb-kaart>.wb-voorraad{max-width:none;margin:2px 0 10px}

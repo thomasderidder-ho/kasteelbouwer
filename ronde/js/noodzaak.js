@@ -34,7 +34,7 @@ export function nodigNu(R) {
   if (R.nu === 5 && R.eten < OP) { const q = l.find(q => q.id === 'eten'); if (q && !q.klaar) { q.gevolg = 'Het eten is op. Vinden we dit seizoen niets, dan vertrekt iedereen met de boot.'; rang.eten = -2; } }
   const Z = R.welzijn, g = Z.dreigt.at(-1); if (g != null) { const q = l.filter(q => !q.klaar && (Z.reden[g] === 'honger' ? ['eten'] : ['slapen', 'herstel', 'hut']).includes(q.id)).sort((a, b) => rang[a.id] - rang[b.id])[0]; if (q && rang[q.id] > -2) { q.gevolg = `Gebeurt dit niet, dan vertrekken ${Q.GEZINNEN[g].naam.toLowerCase()} met de boot.`; rang[q.id] = -1; } }
   else if (Z.ziek.length) { const eten = Z.reden.includes('honger'), q = l.find(q => !q.klaar && (eten ? ['eten'] : ['slapen', 'herstel', 'hut']).includes(q.id)); if (q && rang[q.id] > -2) q.gevolg = `Er ${Z.ziek.length > 1 ? `zijn al ${Z.ziek.length} mensen` : 'is al één mens'} ziek. Wie lang ziek is, vertrekt.`; }
-  return l.sort((a, b) => rang[a.id] - rang[b.id]).slice(0, MAX);
+  return l.sort((a, b) => rang[a.id] - rang[b.id]).filter((q, i) => i < MAX || q.id === 'eten' || q.id === 'brand'); /* wat de verzamelaars moeten doen, valt nooit weg: anders staat er 'geregeld' terwijl er iets tekort is */
 }
 export const grootsteZorg = R => nodigNu(R).find(q => !q.klaar) || null; // nooit meer dan één tegelijk in beeld
 export function vrijeKeuze(R) { const n = new Set(nodigNu(R).map(q => q.soort || q.id)); return Object.keys(SOORTEN).filter(k => !n.has(k) && !['oogst', 'weide'].includes(k) && Q.kanSoort(R, k) && staat(R, k).length < (SOORTEN[k].max || 1)); } // mag, als er handen over zijn
