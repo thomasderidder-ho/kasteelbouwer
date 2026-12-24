@@ -67,7 +67,7 @@ await laadMens(new URL('../../mens/', import.meta.url).href).catch(() => {});
 
 KERN.lod ??= maakLod(KERN.kwal); KERN.schaduwlaag ??= maakSchaduwlaag(KERN);
 /* rond een vondst staat geen struik of hoog gras: anders zoek je ernaar en zie je niets. Straal in meter */
-const OPEN = { scherf: .7, schildpad: 2.6, winterbron: 2, sporen: 1.6, paddenstoel: 1.3, uitzicht: 1.8, kraanvogels: 6, schelp: 1.4, raapsteen: 1.2, meerpaal: 1, wilgeit: 1.6 };
+const OPEN = { scherf: .7, schildpad: 2.6, winterbron: 2, sporen: 1.6, paddenstoel: 1.3, uitzicht: 1.8, kraanvogels: 6, schelp: .75, raapsteen: 1.2, meerpaal: 1, wilgeit: 1.6 };
 export function maakBeeld(canvas) {
   const groep = new THREE.Group(); sc.add(groep);
   const stof = maakStof(), vast = maakBak(groep, stof, { paal: 900, bos: 500, dak: 160, vlecht: 200, vlak: 120, steen: 500, klomp: 260, doek: 90, voor: 260, pluk: 320, kloof: 240, rest: 200 }), los = maakBak(groep, stof, { paal: 420, bos: 260, kloof: 160, steen: 520, doos: 900, klomp: 160, pluk: 260, rest: 90 }), { T, blok, rond } = los;

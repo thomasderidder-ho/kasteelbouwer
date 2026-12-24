@@ -22,7 +22,7 @@ export function maakDingen({ KERN, blok, rond, T, K, mens, geit, vuurIs, vlieg, 
   // ---- details ----
   const vogel = (x, y, z, h, t, s = 1, g = .97) => { T('wit'); const f = Math.sin(t * 7) * .6; for (const k of [-1, 1]) blok(x + Math.cos(h) * k * .3 * s, y + Math.abs(f) * .1 * s, z - Math.sin(h) * k * .3 * s, h, .62 * s, .04 * s, .14 * s, g, 0, k * f); blok(x, y, z, h, .1 * s, .1 * s, .42 * s, g); };
   const V = {
-    schelp(v, t) { T('steen'); for (let i = 0; i < 6; i++) { const a = i * 1.1; blok(v.x + Math.cos(a) * .5, v.y + .35, v.z + Math.sin(a) * .4, a, 1, .8, .7, .6 + i * .02, .2); } T('wit'); for (let i = 0; i < 7; i++) rond(v.x - .3 + (i % 4) * .28, v.y + .8 - (i % 3) * .02, v.z + .3 + (i >> 2) * .3, .13, .96, .05); },
+    schelp(v, t) { if (NIEUW.aan) return; T('steen'); for (let i = 0; i < 6; i++) { const a = i * 1.1; blok(v.x + Math.cos(a) * .5, v.y + .35, v.z + Math.sin(a) * .4, a, 1, .8, .7, .6 + i * .02, .2); } T('wit'); for (let i = 0; i < 7; i++) rond(v.x - .3 + (i % 4) * .28, v.y + .8 - (i % 3) * .02, v.z + .3 + (i >> 2) * .3, .13, .96, .05); },
     geit(v, t) { geit(v.x, v.y, v.z, 1 + Math.sin(t * .3) * .8, t, 1.1, .92); },
     paal(v, t) { if (NIEUW.aan) return; T('hout'); blok(v.x, .7, v.z, .3, .5, 1.9, .5, .55, 0, .12); blok(v.x + .05, 1.25, v.z, .3, .56, .12, .56, .34, 0, .12); },
     puin(v, t) { if (NIEUW.aan) return; T('steen'); for (let i = 0; i < 16; i++) { const a = i * 2.4, d = .35 * Math.sqrt(i) * 1.1, x = v.x + Math.cos(a) * d * 1.6, z = v.z + Math.sin(a) * d; blok(x, hoogte(x, z) + .2 + (i < 5 ? .35 : 0), z, i, .75, .4, .5, .7 + (i % 5) * .03, i % 3 * .15); } },
