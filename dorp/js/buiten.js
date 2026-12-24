@@ -3,10 +3,10 @@ import { Bouw, V, ruis3 } from '../../kern/js/jaar1/model/bouw.js';
 import { gevel } from './gevel.js'; import { keerom, platen, profiel, topOp } from './huis.js';
 import { klem, meng, midden, afst, lot, inVeelhoek, naarRand, naarLijnstuk } from './meet.js';
 const { een, kruis } = V;
-const TN = [1, .99, .97]; const nieuw = (o, grond, zaad) => new Bouw((x, z) => grond(x + o[0], z + o[2]) - o[1], zaad), klaar = (b, o, x = {}) => { if (!b.I.length) return null; const m = keerom(b).maak(); m.o = o; return Object.assign(m, x); };
+let TN = [1, .99, .97]; const nieuw = (o, grond, zaad) => new Bouw((x, z) => grond(x + o[0], z + o[2]) - o[1], zaad), klaar = (b, o, x = {}) => { if (!b.I.length) return null; const m = keerom(b).maak(); m.o = o; return Object.assign(m, x); };
 
 /* ---- muren rond erven en tuinen. Per zijde: sla over wat al door een huis of een buurmuur gemaakt is ---- */
-export function maakMuren(D, { grond, jaar, fijn = 1, enkel = null }) {
+export function maakMuren(D, { grond, jaar, fijn = 1, enkel = null }) { TN = [1, .99, .97].map((v, i) => v * D.omg.steen[i]);
   const F = fijn >= 1, uit = [], P0 = D.net.pleinV, T = [...D.tuinen.filter(t => t.jaar <= jaar && !(t.weg <= jaar)), ...(jaar >= 5 ? [{ id: 900, soort: 'plein', hoek: P0.rand, vloer: P0.h, jaar: 5 }] : [])], C = D.cellen.filter(c => c.jaar <= jaar), gedaan = [];
   for (const t of T) { const m = midden(t.hoek), o = [m[0], t.vloer, m[1]], b = nieuw(o, grond, t.id * 13 + 3), r = lot(t.id * 77 + 5), DK = t.soort === 'erf' ? .4 : .45, n = t.hoek.length;
     /* zijden: 0 = d0 (straat of keermuur), 1 = s1, 2 = d1, 3 = s0 */

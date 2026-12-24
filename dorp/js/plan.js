@@ -118,7 +118,8 @@ function groeiMet({ zaad = 3, tot = 30, ...land }) {
   const dakreden = dakvormen({ huizen, cellen, net, bouw, tot });
   const veld = maakAkkers({ net, cellen, tuinen, huizen, bron, vak, r: lot(zaad + 5), zeg, tot, omg });
   const gaard = maakGaard({ net, cellen, tuinen, akkers: veld.akkers, dors: veld.dors, bron, vak, r: lot(zaad + 9), zeg, tot, omg });
-  log.sort((a, b) => a.jaar - b.jaar); return { omg, vak, gvak, ...veld, gaard, net, terras, dakreden, huizen, cellen, tuinen, publiek, log, tot, wacht, storm: loop.STORM };
+  log.sort((a, b) => a.jaar - b.jaar); const midden_ = [0, 1].map(i => huizen.reduce((s, h) => s + midden(h.cellen[0].hoek)[i], 0) / Math.max(1, huizen.length));
+  return { omg, vak, gvak, midden: midden_, ...veld, gaard, net, terras, dakreden, huizen, cellen, tuinen, publiek, log, tot, wacht, storm: loop.STORM };
 }
 /* het dorp van de proefpagina. bron en landing horen bij het land; plein en top zijn de keuze van de speler (Thomas, 24 dec: plaats en straten goed). Laat je plein en top weg, dan stelt omgeving.js zelf een plaats voor */
 export const PLEK = { bron: [80, -6], landing: [80, 86], plein: [69.5, -.5], top: [38, -14], woord: { riet: 'de riviermond' } };

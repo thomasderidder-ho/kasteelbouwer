@@ -43,5 +43,7 @@ export function maakOmgeving({ hoog, bron, landing, wind = WIND, gesteente = 'gr
   if (!bouw.vul.length) bouw.vul = ['plank'];
   const woorden = { aankomst: zee ? 'het strand' : 'de weg in het dal', zicht: zee ? 'de baai' : 'het dal', riet: 'de oever', rots: gesteente, ...woord };
   const kap = s => s[0].toUpperCase() + s.slice(1);
-  return { nood: [], ruimte, hoog, zh, val, helling, vlakte, luw, bol, bron, landing, wind: W, windstreek: windstreek(W), gesteente, zuur, stof: S, gezinnen, zee, droog, plein, voorstel, top, dal, op, steil, soort, rijen, veldBij, dors, gaard, vak, gvak, bouw, woord: woorden, kap, bijStreek, windstreek_: windstreek };
+  /* kleur van de losse steen in de buurt, tegenover het graniet van het eerste dorp (1, 1, 1). Eigen keuze op het oog, geen gemeten waarden */
+  const steen = { graniet: [1, 1, 1], kalk: [1.16, 1.15, 1.12], mergel: [1.14, 1.08, .96], leisteen: [.8, .86, .95], zandsteen: [1.14, 1, .82], basalt: [.62, .64, .68] }[gesteente] ?? [1, 1, 1];
+  return { nood: [], steen, ruimte, hoog, zh, val, helling, vlakte, luw, bol, bron, landing, wind: W, windstreek: windstreek(W), gesteente, zuur, stof: S, gezinnen, zee, droog, plein, voorstel, top, dal, op, steil, soort, rijen, veldBij, dors, gaard, vak, gvak, bouw, woord: woorden, kap, bijStreek, windstreek_: windstreek };
 }
