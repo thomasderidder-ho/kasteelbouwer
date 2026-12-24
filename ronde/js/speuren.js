@@ -1,6 +1,7 @@
 // Rondsnuisteren: de kinderen trekken er in twee groepjes op uit. Groep 0 (drie kinderen en een hond) zoekt de kleine details,
 // en gaat waar de speler hen heen stuurt. Groep 1 (twee kinderen) zoekt ook, en vraagt één keer per seizoen hulp bij iets kleins.
 // Alles is extra: wie niet meedoet, verliest niets.
+import { gebruik } from './gebruik.js';
 import { hoogte, klem, inBeek, STRAND } from './land.js';
 import { loop } from './wegen.js';
 import { erin, isLijn } from './kamp.js';
@@ -46,7 +47,7 @@ function groepje(R, g, i, dt, buiten) {
   const nrs = groepen(R)[i], kids = nrs.map(n => R.kinderen[n]); if (!kids.length) { g.fase = 'thuis'; return; } if (g.fase !== 'mee') laatLos(kids); const hond = i === 0 && buiten ? R.honden[1] : null, echt = dt / Math.max(1, R.tempo || 1); // bij een snel tempo blijven ze even lang staan, gemeten in kijktijd
   if (g.doel && !R.actief.has(g.doel)) naarHuis(g, 2.5);
   if (g.doel && R.gevonden[g.doel] != null) { if (g.fase !== 'kijk' || (g.na = (g.na ?? 16) - echt) < 0) { g.na = null; naarHuis(g, 2.5); } else g.s = 0; } // na de vondst blijven ze nog even staan, zodat je ziet wie het vond
-  if (buiten && regent(R) > .25) g.droogt = 5; const nat = buiten && g.droogt > 0 && (g.droogt -= dt) > 0; /* na de bui wachten ze nog even */ if (nat && g.fase !== 'thuis' && !(g.fase === 'heen' && g.punt && !g.zelf)) naarHuis(g, 2); // regen: eerst schuilen, behalve als jij hen ergens heen stuurde
+  if (buiten && regent(R) > .25) g.droogt = 5; const nat = buiten && g.droogt > 0 && (g.droogt -= dt) > 0 && R.sz !== 4; /* in de winter valt er sneeuw: dan blijven ze bij het vuur; na de bui wachten ze nog even */ if (nat && g.fase !== 'thuis' && !(g.fase === 'heen' && g.punt && !g.zelf)) naarHuis(g, 2); // regen: eerst schuilen, behalve als jij hen ergens heen stuurde
   if (g.schat && (g.fase === 'thuis' && Math.hypot(kids[0].x - R.vuur.x, kids[0].z - R.vuur.z) < 13 || R.fase === 'avond')) { legSchat(R, g.schat); g.schat = null; R.nieuws.push({ soort: 'schat' }); } // op de plank bij het vuur
   if (g.mee && R.fase === 'avond') afgeven(R, g, kids);
   if (g.mee && g.fase === 'thuis' && !nat && buiten) { // eerst het mandje naar de voorraad
@@ -57,9 +58,10 @@ function groepje(R, g, i, dt, buiten) {
     if (nat) { kids.forEach(k => { k.doel = null; k.bij = false; }); schuil(R, kids, i, hond, dt); g.wacht = Math.max(g.wacht, 1.5 + i); return; }
     kids.forEach(k => { k.doel = null; k.bij = false; }); speel(R, kids, i === 0 && !R.zoek && R.fase !== 'dagmars' && !R.honden[1].baas ? R.honden[1] : null, i, dt); if (!buiten || (g.wacht -= dt) > 0) return;
     if (i === 1 && R.hulp && !R.hulp.klaar) { g.fase = 'hulp'; return; }
+    if (gebruik(R).kluit && (R.t < .3 || R.t > .55 || g.winter === R.nu)) { g.wacht = 4; return; } g.winter = R.nu; /* in de winter: één tocht per groepje, midden op de dag; de rest van de tijd bij de warmte */
     if (i === 1 && !g.wasMee && R.t < .86 && beginMee(R, g, nrs)) { g.wasMee = true; return; } g.wasMee = false;
     if ((R.buit || []).filter(b => b.nu === R.nu && b.groep === i).length < PER_GROEP && !R.speur[1 - i].buit && R.t < .85) { const b = nieuweBuit(R); if (b) { g.buit = b; g.zelf = true; g.klein = 0; g.punt = { x: b.x, z: b.z }; g.fase = 'heen'; g.s = 0; return; } }
-    let l = vrij(R, R.speur[1 - i]); if (l.length > 1) l = l.filter(id => id !== g.vorig); if (!l.length || R.t > .93) { g.wacht = 6; return; } g.doel = g.vorig = l[Math.floor(R.r() * l.length)]; g.fase = 'heen'; g.s = 0;
+    let l = vrij(R, R.speur[1 - i]).filter(id => { const p = R.actief.get(id); return !p || Math.hypot(p.x - R.vuur.x, p.z - R.vuur.z) < gebruik(R).dwaal; }); if (l.length > 1) l = l.filter(id => id !== g.vorig); if (!l.length || R.t > .93) { g.wacht = 6; return; } g.doel = g.vorig = l[Math.floor(R.r() * l.length)]; g.fase = 'heen'; g.s = 0;
   }
   if (g.fase === 'mee') { // onderweg met hun ouders zien ze ook wat er ligt; daarna gaan ze meteen zelf op zoek
     const zien = g.s > 6 && R.t < .9 ? vrij(R, R.speur[1 - i]).find(id => { const q = R.actief.get(id); return Math.hypot(q.x - kids[0].x, q.z - kids[0].z) < 26; }) : null; if (zien) { laatLos(kids); naarHuis(g, 0); g.doel = g.vorig = zien; g.fase = 'heen'; return; }

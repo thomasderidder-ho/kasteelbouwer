@@ -5,6 +5,7 @@
 // VERLOOP Eerst eten en praten per gezin. Daarna steeds vaker één verteller voor iedereen (Wiessner 2014, PMC4191796: 's avonds bij het vuur zijn vier op de vijf lange gesprekken verhalen). De jongste valt naast het gezin in slaap.
 // VUUR    Nu en dan hurkt iemand van de eerste rij bij het vuur en port erin. Soms verhuist iemand naar een ander gezin.
 // RAAD    Zelfde regels in een ruimere kring, rechter op, kortere beurten. De kinderen spelen stil aan de rand (samen.js); één van hen komt soms meeluisteren.
+import { gebruik } from './gebruik.js';
 // ZITTEN  Rechtop op de knieën enkel op de raad: van ver lijkt dat op staan.
 import { inIets } from './ruimte.js';
 import { loop } from './wegen.js';
@@ -22,7 +23,7 @@ const vrij = (R, x, z) => !(R.vol?.(x, z, .45) || inIets(R, { x, z }) || R.extra
 // ---- wie waar zit ----
 function zitplan(R) {
   const S = samen(R), raad = R.fase !== 'avond', nr = (raad ? 'r' : 'a') + R.nu; if (S.plan?.nr === nr) return S.plan;
-  const r = S.r, V = R.vuur, r0 = raad ? 3 : 2.2, r1 = raad ? 4.1 : 3, rij = [0, 1, 2, 3], stoel = []; for (let i = 3; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [rij[i], rij[j]] = [rij[j], rij[i]]; }
+  const r = S.r, V = R.vuur, dicht = raad ? 1 : gebruik(R).dicht, r0 = raad ? 3 : 2.2 * dicht, r1 = raad ? 4.1 : 3 * dicht, rij = [0, 1, 2, 3], stoel = []; for (let i = 3; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [rij[i], rij[j]] = [rij[j], rij[i]]; }
   /* 's avonds verdeelt het kamp enkel de kant van het vuur waar plaats is: staat daar een zeil of een stapel, dan schuiven de gezinnen op, elk in zijn eigen stuk */
   const N = 126, ruim = []; if (!raad) for (let i = 0; i < N; i++) { const a = i * TAU / N; if ([2.25, 2.7].every(d => vrij(R, V.x + Math.cos(a) * d, V.z + Math.sin(a) * d))) ruim.push(a); }
   const start = Math.floor(r() * N), stuk = ruim.length > 40 ? (() => { let g = 0, j = 0; ruim.forEach((a, i) => { const d = (a - ruim[(i || ruim.length) - 1] + TAU) % TAU; if (d > g) { g = d; j = i; } }); if (g < .2) j = start % ruim.length; return u => ruim[(j + Math.max(0, Math.min(ruim.length - 1, Math.round(u * (ruim.length - 1))))) % ruim.length]; })() : null; // u van 0 tot 1 langs de vrije kant, te beginnen na het grootste gat
@@ -45,7 +46,9 @@ function zitplan(R) {
 }
 
 // ---- hoe iemand zit ----
-function kiesHouding(R, w, i, P, q, S) {
+const OPSNEEUW = { 4: 3, 5: 1, 7: 2, 8: 2 }; // in de winter ligt of leunt niemand in de sneeuw: achterover wordt een knie op, op een zij wordt knielen, op de rug of benen opzij wordt op de hielen (nummers van HOU)
+function kiesHouding(R, w, i, P, q, S) { const h = kiesHouding_(R, w, i, P, q, S); return R.sz === 4 || h === HOU.achterover || h === HOU.zijlig ? OPSNEEUW[h] ?? h : h; /* achterover en op een zij ogen van dichtbij nog als kruipen: weg tot die houdingen in kamp/rust.js beter zijn */ }
+function kiesHouding_(R, w, i, P, q, S) {
   const r = S.r, laat = w.av.t, kind = i > 11; if (i === 15 && laat > 45) return HOU.slapen; if (w.bz?.soort && w.bz.soort !== 'warmen') return kleine(r, VROUW.has(i) || kind ? [2, 8, 0, 8] : [0, 3, 2, 0], w.houding);
   if (kind) return kleine(r, laat > 60 ? [0, 8, 5, 8, 4] : [0, 8, 6, 0, 2], w.houding); if (P.raad) return kleine(r, q.achter ? [4, 0, 3, 1] : VROUW.has(i) ? [2, 8, 0, 1] : [0, 3, 1, 0, 6], w.houding);
   if (q.achter && Math.min(9, ...P.stoel.filter(u => u !== q && u.wie != null).map(u => Math.hypot(u.x - q.x, u.z - q.z))) < 1.2) return kleine(r, VROUW.has(i) ? [8, 2, 0] : [0, 3, 4], w.houding); // geen plaats om te liggen
@@ -57,7 +60,7 @@ export function avondkring(R, w, i, dt) { // i: 0 tot 11 volwassenen, 12 tot 16 
   const S = samen(R), P = zitplan(R), V = R.vuur, r = S.r; w.doet = null; w.draagt = false; w.last = null; if (w.kring) { staOp(w, dt); if (w.kring) ontspan(w); } if (w.av?.P !== P) { if (w.zit) { staOp(w, dt); return; } w.av = { P, t: 0, buiten: false, hs: 0 }; w.avond = false; } if (P.raad && w.av?.draag) { steenDrager(R, w, dt, V); return; } if (!w.avond && ![1, 3].includes(w.av.breng?.st) && staOp(w, dt)) { if (w.av.breng?.st === 2) w.bezig = 'reiken'; return; }
   const A = w.av, q = P.van.get(i); if (!q) { w.stil = true; return; } if (A.breng) { breng(R, w, i, q, dt); return; } const d = A.vuur > 0 ? 1.3 : q.r, X = V.x + Math.cos(q.a) * d, Z = V.z + Math.sin(q.a) * d;
   if (!w.avond) { // eerst buitenom tot achter zijn plaats, dan recht naar binnen
-    if (!A.buiten) { const R1 = Math.max(q.r + .9, 4.4), b = { x: V.x + Math.cos(q.a) * R1, z: V.z + Math.sin(q.a) * R1 }; if ((A.meet = (A.meet || 0) - dt) < 0) { if (A.toen && Math.hypot(w.x - A.toen.x, w.z - A.toen.z) < .6) A.recht = 14; A.toen = { x: w.x, z: w.z }; A.meet = 2; }
+    if ((A.zoek = (A.zoek || 0) + dt) > 28) A.buiten = true; /* staat er iets in de weg, dan recht erop af */ if (!A.buiten) { const R1 = Math.max(q.r + .9, 4.4), b = { x: V.x + Math.cos(q.a) * R1, z: V.z + Math.sin(q.a) * R1 }; if ((A.meet = (A.meet || 0) - dt) < 0) { if (A.toen && Math.hypot(w.x - A.toen.x, w.z - A.toen.z) < .6) A.recht = 14; A.toen = { x: w.x, z: w.z }; A.meet = 2; }
       if ((A.recht = (A.recht || 0) - dt) > 0 && Math.hypot(w.x - b.x, w.z - b.z) > 4) { w.stil = false; loop(R.net, w, b.x, b.z, dt, false, .6); return; } /* blijft hij achter een zeil hangen, dan zoekt hij zijn weg over de paden */
       let p = omheen(w, V, R1 - .1, b); const e = Math.hypot(w.x - V.x, w.z - V.z); if (e < R1 - .5 && p !== b) { const a = Math.atan2(w.z - V.z, w.x - V.x); p = { x: V.x + Math.cos(a) * R1, z: V.z + Math.sin(a) * R1 }; } w.stil = false; if (loop(R.net, w, p.x, p.z, dt, false, Math.hypot(w.x - b.x, w.z - b.z) > 14 ? .8 : .45) && p === b) A.buiten = true; return; }
     { const p = P.raad && Math.abs(Math.sin((Math.atan2(w.z - V.z, w.x - V.x) - q.a) / 2)) > .3 ? omheen(w, V, 1.7, { x: X, z: Z }) : null; /* wie al voor zijn plaats staat, stapt er recht naartoe */ w.stil = loop(R.net, w, p ? p.x : X, p ? p.z : Z, dt, false, P.raad ? .55 : .3) && (!p || p.x === X && p.z === Z); } if (!w.stil) { A.draai = 0; return; } w.hoek = naar(w, V); if ((A.draai = (A.draai || 0) + dt) < .6) return; w.avond = true; A.hs = 0; A.nieuw = true; if (A.t === 0) A.eet = !P.raad && (!q.achter || r() < .4) ? 22 + r() * 25 : 0; }
@@ -100,4 +103,5 @@ export function avondpraat(R, dt) {
   if ((P.vuurT -= e) < 0) { P.vuurT = 45 + r() * 40; const m = hier.filter(([i, q]) => i < 12 && !q.achter && !wie(i).hond && !(wie(i).av.eet > 0) && !wie(i).praat); if (m.length && !hier.some(([i]) => wie(i).av.vuur > 0)) { const w = wie(m[Math.floor(r() * m.length)][0]); staOp(w, dt); w.av.vuur = 15 + r() * 10; w.av.buiten = true; w.avond = false; } }
   if (!P.raad && (P.ruilT -= e) < 0) { P.ruilT = 45 + r() * 40; const m = hier.filter(([i, q]) => i < 12 && i !== 2 && q.achter && wie(i).houding !== HOU.slapen), s = P.stoel.filter(q => q.wie == null); if (m.length && s.length) { const [i, oud] = m[Math.floor(r() * m.length)], q = s.sort((a, b) => Math.hypot(a.x - oud.x, a.z - oud.z) - Math.hypot(b.x - oud.x, b.z - oud.z))[0], w = wie(i); oud.wie = null; q.wie = i; P.van.set(i, q); w.avond = false; w.av.buiten = false; staOp(w, dt); } }
 }
+export const avondstoelen = R => zitplan(R).stoel.filter(q => q.wie != null); // voor de camera: waar straks iedereen zit
 export const hondAvond = (R, i) => zitplan(R).honden[i];

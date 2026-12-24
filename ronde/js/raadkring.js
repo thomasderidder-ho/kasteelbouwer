@@ -27,7 +27,7 @@ export function maakRaadkring({ beeld, geluid, tel, vlieg, klaar, bewaar }) {
   const raad = () => Q.raadOordeel(R, R.wijs), waaromBoot = g => BOOT[R.welzijn.reden[g]] || BOOT.nat;
   function open(r) {
     R = r; R.raadUit = null; if (!R.beloftes.length) R.wijs = null;  fase = 'kring'; wie = null; weg = false; t = 0; wacht = []; R.stenen = waarSteen(); document.body.classList.add('raadt'); doos.hidden = false; $('raad').className = 'kring';
-    if (R.raadHoek == null) { const w = beeld.uitzicht(R, R.vuur.x, R.vuur.z, 17, 'dal', -.05); R.raadHoek = vrijeKant(R, w, beeld.hinder(R, R.vuur.x, R.vuur.z, 17, w, .5, 1)); legStenen(R); } bal.forEach((b, g) => { b.op = 0; b.na = .8 + g * .55; }); zeg(); naarKring(true); teken();
+    if (R.raadHoek == null) { const w = beeld.stand?.(R, R.vuur.x, R.vuur.z, 'kring')?.yaw ?? beeld.uitzicht(R, R.vuur.x, R.vuur.z, 17, 'dal', -.05); R.raadHoek = vrijeKant(R, w, beeld.hinder(R, R.vuur.x, R.vuur.z, 17, w, .5, 1)); legStenen(R); } bal.forEach((b, g) => { b.op = 0; b.na = .8 + g * .55; }); zeg(); naarKring(true); teken();
   }
   function sluit() { doos.hidden = $('raad').hidden = true; document.body.classList.remove('raadt'); $('raad').className = ''; R.spreekt = null; R.naarJou = false; }
   function naarKring(eerst) { const h = R.raadHoek, d = 1.1; beeld.naar(R.vuur.x + Math.sin(h) * d, R.vuur.z + Math.cos(h) * d, innerWidth < innerHeight ? 19 : 15.5, h, .5); if (eerst) beeld.K.traag = true; }

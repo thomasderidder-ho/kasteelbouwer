@@ -58,6 +58,9 @@ export function langs(punten, stap) { // gelijke stappen langs een lijn: [x, z, 
 export function vanBoom(vorm, x, z) { // afstand van een punt tot de rand van een vlak
   const [lx, lz] = lokaal(vorm, x, z); return Math.hypot(Math.max(0, Math.abs(lx) - vorm.b / 2), Math.max(0, Math.abs(lz) - vorm.d / 2));
 }
+/* zo ver rond het kampvuur (m) staat er niets: daar zit iedereen, en ochtend en avond zijn daar te zien. Een muurtje, een geul en het schaduwzeil mogen wel */
+export const VUURPLEIN = 5;
+export const vanRand = (p, x, z) => { const [a, b] = maat(p), [lx, lz] = lokaal(p.vorm, x, z); return Math.hypot(Math.max(0, Math.abs(lx) - a / 2), Math.max(0, Math.abs(lz) - b / 2)); };
 export const buren = R => BUREN.filter(b => b.bij === R.boom);
 export function schaduwboom(R, vorm) { return buren(R).map(b => ({ ...b, d: vanBoom(vorm, b.x, b.z) })).sort((a, b) => a.d - b.d)[0]; } // de boom waar de omheining langs loopt
 const HOOG = new Set(['hut', 'rek', 'mijt', 'hooi', 'palen']);
@@ -92,7 +95,7 @@ export function plekFout(soort, vorm, R, stil) { // stil: enkel zoeken naar een 
     if (soort !== 'schaduw' && Math.hypot(vorm.x - K.x, vorm.z - K.z) < 1.4 + Math.min(a, b) / 2) return 'Hier staat de oude boom.';
     if (soort !== 'weide' && buren(R).some(q => (q.id !== R.valboom?.id || !R.omgevallen) && Math.hypot(vorm.x - q.x, vorm.z - q.z) < 2.4 + Math.min(a, b) / 2)) return 'Te dicht bij een boom. Er kan een tak op vallen.'; if (R.stapel && Math.hypot(vorm.x - R.stapel.x, vorm.z - R.stapel.z) < 2 + Math.min(a, b) / 2) return 'Hier komt het brandhout.';
     if (soort === 'schaduw' && erin(p, R.vuur.x, R.vuur.z, 1.2)) return 'Niet boven het vuur. Het zeil kan branden.';
-    if (soort !== 'schaduw' && Math.hypot(vorm.x - R.vuur.x, vorm.z - R.vuur.z) < 1.6 + Math.min(a, b) / 2) return 'Te dicht bij het vuur.';
+    if (soort !== 'schaduw' && vanRand(p, R.vuur.x, R.vuur.z) < VUURPLEIN) return 'Te dicht bij het vuur. Hier zitten we samen.';
     if (soort === 'schaduw' && erin(p, K.x, K.z, .2)) return 'De stam van de oude boom staat in de weg.';
   }
   for (const q of telt(R)) {
