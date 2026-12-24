@@ -218,15 +218,16 @@ function haalHout(R, w, dt) {
 const meest = p => p.delen.length > 40 ? 6 : 4;
 export const nodig = (R, p) => Math.max(1, Math.ceil(raming(R, p).handen - ZWAARTE.speling)); // altijd naar boven: het getal op de kaart moet kloppen
 export const vraagtBalk = p => Math.max(0, p.delen.reduce((q, d, i) => q + (d.mat === 'balk' && !p.gezet[i] && !p.wacht?.has(i)), 0) - (p.voorraad.balk || 0) - (p.onderweg?.balk || 0)); // wat onderweg is of net geplaatst wordt, telt mee
+const opRij = (R, l) => R.eerst == null ? l : [...l].sort((a, b) => (b.id === R.eerst) - (a.id === R.eerst)); // het plan met de vlag 'Eerst dit' gaat bij Begin voor, dus ook in de raming
 const tekort = (R, p) => { // hoeveel mensen, welk materiaal (nog niet gevonden) en hoeveel balken er ontbreken
   const n = p.ploeg || 0, mist = raming(R, p).mist.filter(m => m !== 'balk'), vol = p.gewas ? 1 : nodig(R, p); let balk = vraagtBalk(p); // een veld is af met één mens: ze zaaien zoveel ze kunnen
-  if (balk) { let er = ligt(R, 'balk') + Math.floor(houtSchatting(R, 'balk', R.haal.balk) * .8); for (const q of R.plannen) { if (q === p) break; if (q.klaar == null && !q.vernield && !q.later && q.ploeg) er -= vraagtBalk(q); } balk = Math.max(0, balk - Math.max(0, er)); }
+  if (balk) { let er = ligt(R, 'balk') + Math.floor(houtSchatting(R, 'balk', R.haal.balk) * .8); for (const q of opRij(R, R.plannen)) { if (q === p) break; if (q.klaar == null && !q.vernield && !q.later && q.ploeg) er -= vraagtBalk(q); } balk = Math.max(0, balk - Math.max(0, er)); }
   const mensen = Math.max(0, vol - n); return { mensen, mist, balk, goed: !mensen && !mist.length && !balk, klein: n > 0 && !mist.length && mensen <= 1 && balk <= 4 };
 };
 // Goodwill (R.moed, 0 tot 3): bij een klein tekort werken de bewoners langer door, één keer per goodwill. Een seizoen zonder extra werk geeft er terug, behalve als niemand eten haalde en de voorraad klein is.
 export function belofte(R, p) { // { ok, extra, nee, mensen, mist, balk }: ok = af op het einde van dit seizoen; extra = enkel als ze langer doorwerken; nee = dat zouden ze kunnen, maar ze willen niet meer
   const t = tekort(R, p); if (t.goed || !t.klein) return { ...t, ok: t.goed, extra: false, nee: false };
-  let over = R.moed; for (const q of open(R)) { if (q === p) break; if (q.later || !q.ploeg) continue; const u = tekort(R, q); if (!u.goed && u.klein) over--; } return { ...t, ok: over > 0, extra: over > 0, nee: over <= 0 };
+  let over = R.moed; for (const q of opRij(R, open(R))) { if (q === p) break; if (q.later || !q.ploeg) continue; const u = tekort(R, q); if (!u.goed && u.klein) over--; } return { ...t, ok: over > 0, extra: over > 0, nee: over <= 0 };
 }
 export function zelfBezig(R) { // wie bij Begin nog vrij is, begint zelf aan het eerste werk dat nog mensen zoekt: [[plan, erbij]]
   let v = ploegVrij(R) - open(R).reduce((s, p) => { const m = !p.later && raming(R, p).mist[0]; return s + (m && zoektNaar(R, m) ? nodig(R, p) : 0); }, 0); /* wie straks bouwt wat op riet wacht, begint niet aan iets anders */ const l = []; for (const p of open(R)) { if (p.later || v < 1) continue; const t = tekort(R, p); if (t.mensen && t.mensen <= v && !t.mist.length && !t.balk) { l.push([p, t.mensen]); v -= t.mensen; } } return l;
