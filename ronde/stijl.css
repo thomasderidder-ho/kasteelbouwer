@@ -127,7 +127,7 @@ table{border-collapse:collapse;font-variant-numeric:tabular-nums}td{padding:4px 
 .stemmen :is(#tempo,#rond){background:rgb(33 32 28/.78);color:#f7f3e8;border-radius:12px;box-shadow:0 1px 6px #0004}.stemmen #tempo b{color:#d8d2c2}.stemmen #tempo input{accent-color:#8cc4ef}
 .stemmen #feed .eerder{background:rgb(33 32 28/.78);border:0;color:#f7f3e8;border-radius:9px;font-size:15px;min-height:36px}.stemmen #feed .eerder i{background:#8cc4ef;color:#211f1c}
 .stemmen #kop{left:calc(8px + env(safe-area-inset-left,0px));top:calc(8px + env(safe-area-inset-top,0px));padding:6px 14px 6px 8px;border-radius:12px;background:rgb(33 32 28/.66);color:#f7f3e8;text-shadow:none;gap:10px}.stemmen #kop :is(p,svg){color:inherit}.stemmen #kop h1{font-size:23px}.stemmen #ring{width:40px;height:40px}
-@media(max-width:600px){.stemmen #kop{right:auto;max-width:calc(100vw - 92px)}}
+@media(max-width:600px),(max-height:480px){.stemmen #kop{right:auto;max-width:calc(100vw - 92px)}}
 .stemmen #labels .kant{background:#211f1ce6;color:#f7f3e8;border:0;border-radius:6px}
 /* rijen met een teken (rijen.js): seizoensverslag en uitleg */
 .rijen{list-style:none;margin:0!important;padding:0!important;display:grid;gap:11px}.rij1{display:grid;grid-template-columns:36px 1fr;gap:11px;align-items:center;--k:#8a8478}.rij1.moet{--k:var(--rood)}.rij1.goed{--k:#3c7a2c}.rij1.weet{--k:var(--blauw)}.rij1>i{width:36px;height:36px;border-radius:50%;background:var(--k);display:grid;place-items:center}.rij1 svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}

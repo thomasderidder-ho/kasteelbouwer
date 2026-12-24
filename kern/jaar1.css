@@ -195,3 +195,7 @@
 /* wat mag staat in dezelfde rijen als wat moet: teken, naam, één zin, knop rechts */
 .wb-nodig button>span{flex:1;min-width:0}.wb-lijst .wb-nodig em{flex:none;align-self:center;margin:0;min-width:76px;text-align:center}.wb-lijst .wb-mag i,.wb-lijst .wb-mag em{background:var(--blauw)}.wb-lijst .wb-mag i{font-size:17px;line-height:1}
 .wb-voorraad{display:block;position:relative;height:7px;margin-top:6px;border-radius:4px;background:#ddd7c8;overflow:visible;max-width:230px;white-space:nowrap;font-size:0}.wb-voorraad i{display:inline-block;height:7px;background:#5d5748;border-radius:4px}.wb-voorraad i.komt{background:var(--blauw)}.wb-voorraad u{position:absolute;top:-3px;width:2.5px;height:13px;margin-left:-2px;background:var(--inkt)}.wb-voorraad.kort{background:#f0c3b8}.wb-voorraad.kort u{background:var(--rood)}.wb-voorraad.zelf{background:#ddd7c8}.wb-kaart>.wb-voorraad{max-width:none;margin:2px 0 10px}
+/* één teken per werk, hetzelfde op het land en in de lijst */
+.wb-ico{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;display:block;width:22px;height:22px}.wb-teken{flex:none;display:grid;place-items:center;width:28px;height:28px}
+.stemmen .wb-bord>button{padding-left:7px}.stemmen .wb-bord.klein>button{min-height:38px;padding:4px 9px 4px 7px;gap:5px}.stemmen .wb-bord.klein u{width:34px;margin:0}.wb-lijst .wb-mag i{width:34px;height:34px}.wb-mag .wb-ico{width:21px;height:21px}.wb-lijst .wb-mag button{align-items:center}
+@media(max-height:480px){.stemmen #kop{right:auto}}
