@@ -1,6 +1,6 @@
 /* Het land onder het dorp voor één jaar: straten, vloeren, erven en terrassen als vlakken in de helling. Een sprong in hoogte valt altijd binnen de dikte van een muur. */
 import { klem, meng, glad, inVeelhoek, naarRand } from './meet.js'; import { akkerhoogte, gewas } from './akkers.js';
-export const VAK = [12, -60, 108, 36], STAP = .25;
+export const VAK = [12, -80, 108, 36], STAP = .25;
 export function maakTerrein(D, basis, jaar = D.tot) {
   const [x0, z0, x1, z1] = VAK, B = Math.round((x1 - x0) / STAP) + 1, H = Math.round((z1 - z0) / STAP) + 1, G = new Float32Array(B * H), soort = new Uint8Array(B * H);
   for (let j = 0; j < H; j++) for (let i = 0; i < B; i++) G[j * B + i] = basis(x0 + i * STAP, z0 + j * STAP);
@@ -14,6 +14,8 @@ export function maakTerrein(D, basis, jaar = D.tot) {
   /* akkers en dorsvloer. soort: 6 = bewerkt, 8 = braak dit jaar, 7 = de vloer zelf */
   for (const a of D.akkers) if (a.jaar <= jaar) { const s = gewas(a, jaar) === 'braak' ? 8 : 6; doos(a.hoek, .3, (x, z, k) => { const in_ = inVeelhoek(a.hoek, x, z); if (!in_ && !(a.trap && naarRand(a.hoek, x, z) < .3 && Math.abs(a.lat.plaats(x, z)[2]) < .32)) return; G[k] = akkerhoogte(a, x, z, N[k]); if (in_) soort[k] = s; }); }
   if (D.dors.jaar <= jaar) { const { m, r, h } = D.dors; doos([m], r + 2.6, (x, z, k) => { const d = Math.hypot(x - m[0], z - m[1]), w = 1 - glad(r + .5, r + 2.5, d); if (w > 0) G[k] = meng(G[k], h, w); if (d < r) soort[k] = 7; }); }
+  /* het drooghuisje staat op een vlak gemaakte plek */
+  { const h = D.gaard?.hut; if (h && h.jaar <= jaar) doos(h.hoek, 1.6, (x, z, k) => { const in_ = inVeelhoek(h.hoek, x, z), d = in_ ? 0 : naarRand(h.hoek, x, z), w = 1 - glad(.35, 1.6, d); if (w > 0) G[k] = meng(G[k], h.vloer - .06, w); if (in_) soort[k] = 5; }); }
   /* een erf loopt door tot tegen de gevel van het huis, zonder randje aarde ertussen */
   for (const t of D.tuinen) if (t.jaar <= jaar && !(t.weg <= jaar)) { const C = D.cellen.filter(c => c.jaar <= jaar && Math.abs(c.hoek[0][0] - t.hoek[0][0]) < 16 && Math.abs(c.hoek[0][1] - t.hoek[0][1]) < 16); doos(t.hoek, .35, (x, z, k) => { if ((inVeelhoek(t.hoek, x, z) || naarRand(t.hoek, x, z) < .3) && C.some(c => (inVeelhoek(c.hoek, x, z) || naarRand(c.hoek, x, z) < .45))) { G[k] = t.vloer; if (!soort[k]) soort[k] = 3; } }); }
   for (const c of D.cellen) if (c.jaar <= jaar) doos(c.hoek, 0, (x, z, k) => { if (inVeelhoek(c.hoek, x, z) && naarRand(c.hoek, x, z) > .27) { G[k] = vloerOnder(c, jaar); soort[k] = 5; } });

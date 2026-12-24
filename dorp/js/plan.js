@@ -1,6 +1,6 @@
 /* Het dorp als groeiend plan: zuivere rekenregels, zonder beeld. Uit het land (hoogte), een bron en een aanvoerweg volgen een plein, een hoofdstraat, zijstraten op de hoogtelijn,
    en daarna jaar na jaar huizen, kamers, erven en muren. Alles wat er staat heeft een jaar en een reden. Zelfde zaad en zelfde land = zelfde dorp, op elk toestel. */
-import { maakAkkers, veldwegen } from './akkers.js'; import { VAK as AKKERVAK } from './grond.js';
+import { maakAkkers, veldwegen } from './akkers.js'; import { maakGaard } from './gaard.js'; import { VAK } from './grond.js'; const AKKERVAK = [12, -60, 108, 36]; /* verder dan dit draagt niemand mest en graan */
 import { klem, meng, glad, lot, afst, lengte, verdeel, strijk, lat, raakt, inVeelhoek, naarLijnstuk, midden, opp } from './meet.js';
 import { zoekRoute, rond } from '../../kern/js/padregels.js';
 export const MUUR = .55, DIEP = 4.6, STRAAT = 2.3, AS = 2.9;      // dikte van een muur, diepte van een kamer met één dakvlak, breedte van een steeg en van de hoofdstraat (m)
@@ -103,6 +103,7 @@ export function groei({ hoog, bron, landing, plein, top, vak, zaad = 3, tot = 30
     for (const c of cellen) if (ploeg > 0 && !c.publiek && !c.aanbouw && c.dak.at(-1).soort === 'riet' && j >= 9 && j - c.dak.at(-1).jaar >= 9 + c.id % 5 && !['stal', 'berging'].includes(c.nut)) { c.dak.push({ jaar: j, soort: 'plaat', reden: `Het riet was ${j - c.dak.at(-1).jaar} jaar oud. Steenplaten gaan generaties mee en branden niet.` }); for (const q of cellen) if (q.achter === c.id) q.dak.push({ jaar: j, soort: 'plaat', reden: '' }); ploeg--; zeg(j, `Dak van steenplaten op huis ${huizen[c.huis].naam}`, c.dak.at(-1).reden, midden(c.hoek)); } }
   /* een stal zonder plaats voor een deur is geen stal */ for (const c of cellen) if (c.onder) { const [mx, mz] = midden([c.hoek[2], c.hoek[3]]), [a, b] = midden(c.hoek), l = afst([mx, mz], [a, b]); if (cellen.some(q => q !== c && q.achter !== c.id && [.35, .9].some(d => inVeelhoek(q.hoek, mx + (mx - a) / l * d, mz + (mz - b) / l * d)))) c.onder = null; }
   const veld = maakAkkers({ net, cellen, tuinen, huizen, bron, vak: AKKERVAK, r: lot(zaad + 5), zeg, tot });
-  log.sort((a, b) => a.jaar - b.jaar); return { ...veld, net, terras, huizen, cellen, tuinen, publiek, log, tot, wacht };
+  const gaard = maakGaard({ net, cellen, tuinen, akkers: veld.akkers, dors: veld.dors, bron, vak: VAK, r: lot(zaad + 9), zeg, tot });
+  log.sort((a, b) => a.jaar - b.jaar); return { ...veld, gaard, net, terras, huizen, cellen, tuinen, publiek, log, tot, wacht };
 }
 export const PLEK = { bron: [80, -6], landing: [80, 86], plein: [69.5, -.5], top: [38, -14], vak: [20, -60, 118, 60] };
