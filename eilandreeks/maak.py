@@ -148,6 +148,8 @@ def maak(e):
     str_=glad(.5,.61,bk)*e.get('strand',1)*glad(26,9,nd.gaussian_filter(np.maximum(h,0),4));lim=.5+D*.075+.0022*D*D;h=np.where(~zee,np.minimum(h,h*(1-str_)+np.minimum(h,lim)*str_),h)
     Dz=nd.distance_transform_edt(zee)*C;h=np.where(zee,-.6-np.minimum(26,Dz*.09*(1.6-bk)),np.maximum(h,.5))
     M=M_;p=np.percentile(h[M],99.97);sc=T/p;h=np.where(h>0,h*(1+(sc-1)*glad(2,22,h)),h);h=glij(h,S['talud']*(.75+.7*ruis(s+17,120,3)),7)
+    f_=f"paden/{e['id']}.npz"   # opgangen die plekken.py nodig vond
+    if os.path.exists(f_): h=np.where(zee,h,np.load(f_)['h'])
     return cijfers(e,S,h,zee,M,str_,D,s)
 def cijfers(e,S,h,zee,M,str_,D,s):
     hv,rec,o,A=stroom(h,zee,C);A=A.reshape(N,N);hg=nd.gaussian_filter(h,1.);gz,gx=np.gradient(hg,C);steil=np.hypot(gx,gz);l=~zee
@@ -159,6 +161,7 @@ def cijfers(e,S,h,zee,M,str_,D,s):
     if 'steen2' in e: S2=STEEN[e['steen2'][0]];w_,g_=e['steen2'][1:];m2=glad(g_+14,g_-14,X+(ruis(s+50,150,3)-.5)*150) if w_=='west' else glad(g_+3,g_-3,h+(ruis(s+50,150,3)-.5)*12)
     vocht=np.clip(nat*.75+.1+.55*np.exp(-(dalD/28)**2)*(.5+nat)+.22*np.clip(-gz,-.6,.6)*-1*0+.35*np.clip(gz*1.2,-.45,.45)-.5*glad(.5,1.,steil)+(ruis(s+20,120,4)-.5)*.75*(1-.7*(nat<.2))+(.75*np.exp(-(nd.distance_transform_edt(A<e.get('oase',1e9))*C/26)**2))-.35*glad(60,8,D)*(1-.6*str_),0,1)
     rots=np.clip(glad(S['kaal'],S['kaal']+.32,steil+(ruis(s+21,28,3)-.5)*.5)+(e.get('rots',S['rots'])*(1-m2)+m2*(STEEN[e['steen2'][0]]['rots'] if 'steen2' in e else 0))*glad(.5,.62,ruis(s+22,58,4)+.0),0,1)
+    np.savez_compressed(f"uit/{e['id']}.npz",h=h,zee=zee,M=M,strand=str_,D=D,A=A,drem=drem,vocht=vocht,rots=rots)
     vlak=l&(steil<.14)&(h>2.5)&(D>18)&(rots<.4);bouw=l&(steil<.4)&(h>3)&(D>14)
     uit=dict(lengte=round(max(w)),breedte=round(min(w)),ha=round(opp/1e4),top=round(float(h[M].max())),gem=round(float(h[M].mean())),vlak=round(100*vlak.sum()/M.sum()),steil=round(100*(steil[M]>.5).mean()),verh=round(float(h[M].max())/math.sqrt(opp),3))
     # dorpen: beste plek(ken) bij water, matige helling, niet te ver van een strand

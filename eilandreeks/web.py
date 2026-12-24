@@ -6,4 +6,6 @@ for e in REEKS:
 if any(e['id']=='m2' for e in REEKS):
     for l in L:
         if l['id']=='m2': l['steen']='Kalk op leisteen'
+P=json.load(open('uit/plekken.json'))
+for l in L: q=P[l['id']];l['aanleg']=q['aanleg'];l['dorp']=q['dorp'];l['bereik']=q['landklim'];l['mis']=q['mis']
 json.dump(L,open('web/lijst.json','w'),ensure_ascii=False,indent=0)
