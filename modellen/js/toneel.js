@@ -67,12 +67,13 @@ export const T = { model: null, n: 0, N: 0, plan: null, maten: null, delen: [] }
 const doos = L => { let a = [1e9, 1e9, 1e9], b = [-1e9, -1e9, -1e9]; for (const d of L) { const c = Math.abs(Math.cos(d.ry)), s = Math.abs(Math.sin(d.ry)), kx = Math.abs(Math.cos(d.rx)), sx = Math.abs(Math.sin(d.rx)), ey = d.sy * kx + d.sz * sx, ez = d.sz * kx + d.sy * sx, ex = d.sx, w = (ex * c + ez * s) / 2, v = (ex * s + ez * c) / 2; a = [Math.min(a[0], d.x - w), Math.min(a[1], d.y - ey / 2), Math.min(a[2], d.z - v)]; b = [Math.max(b[0], d.x + w), Math.max(b[1], d.y + ey / 2), Math.max(b[2], d.z + v)]; } return [a, b]; };
 export function zet(m, { schuin = false, sz = 1, voorstel = 0, houd = false } = {}) {
   const vorigeN = houd ? T.n / (T.N || 1) : 1, start = m.start ?? {};
-  Object.assign(R, { plannen: [], extra: [], eten: 0, hout: 0, mand: {}, fase: 'uitvoeren', t: 0, sz: m.sz ?? sz, stenen: null, plekken: null }); R.nu = R.sz; delete R.vind.leem; R.actief.clear(); R.kinderen = []; VLIEG.uit();
+  Object.assign(R, { plannen: [], extra: [], eten: 0, hout: 0, mand: {}, fase: 'uitvoeren', t: m.t ?? 0, sz: m.sz ?? sz, stenen: null, plekken: null }); R.nu = R.sz; delete R.vind.leem; R.actief.clear(); R.kinderen = []; VLIEG.uit();
   if (m.sz == null && m.id === 'kisten') R.nu = 0;
   let p = null, q = null;
   if (m.soort) {
     if (m.id === 'klieven') { const { vorm } = zoekPlek('hut', false); R.stapel = { x: vorm.x, z: vorm.z }; R.val = vorm.hoek; R.hout = 3; }
-    if (m.op) { const h = zoekPlek(m.op, schuin); const host = zetPlan(m.op, h.vorm); bak(host); p = zetPlan(m.soort, null, host); }
+    if (m.soort === 'oogst') { const h = zetPlan('moes', zoekPlek('moes', schuin).vorm); bak(h); p = Q.maakPlan(R, 'oogst', { ...h.vorm }, h.gewas); R.volgnr++; R.plannen.unshift(p); }
+    else if (m.op) { const h = zoekPlek(m.op, schuin); const host = zetPlan(m.op, h.vorm); bak(host); p = zetPlan(m.soort, null, host); }
     else p = zetPlan(m.soort, SOORTEN[m.soort].gebaar === 'direct' ? null : zoekPlek(m.soort, schuin).vorm);
     if (m.soort === 'rek' && !NIEUW.aan) vorigRek(p);
     if (voorstel) { const v = VOORSTEL[m.id][voorstel - 1].maak(p); p.delen = v; p.gezet = new Array(v.length).fill(false); }
