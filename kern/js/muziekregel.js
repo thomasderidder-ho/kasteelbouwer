@@ -11,7 +11,7 @@
    speel     zoveel seconden is er muziek, zwijg = daarna zoveel seconden niets
    dof       hoogste tonen in Hz: lager is warmer en verder weg */
 /* één knop voor alles: 1 = zoals hieronder, 2 = dubbel zo vaak een instrument, .5 = half zo vaak. En hoe luid de muziek is in het spel (LUFS, dichter bij 0 is luider). */
-export const VAAK = 1, MUZIEKPEIL = -29;
+export const VAAK = 1, MUZIEKPEIL = -33;
 
 export const THEMA = {
   // het eerste licht en het plannen: de gekozen muziek zoals ze is
