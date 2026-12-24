@@ -14,6 +14,7 @@ const rond5 = m => Math.round(m / 5) * 5, boven = (x, z, r) => { let h = -9, b =
 export function plekRaad(R) {
   const l = [], zet = (w, soort, zin, waarom, p) => Q.kanSoort(R, soort) && !er(R, soort) && l.push({ w, soort, zin, waarom, x: p.x, z: p.z });
   const kuil = af(R, 'kuil')[0], A = aard(R);
+  if (R.nu === 3) zet(5, 'akker', 'Zaai het zaad op een akker.', 'Nu zaaien geeft volgend jaar graan. Zaaien we niet, dan eten we het zaad op.', R.kamp); // enkel in dit seizoen, en makkelijk te vergeten
   if (kuil) { const s = helling(kuil.vorm.x, kuil.vorm.z).s; if (s > .1) zet(3 + s, 'trap', 'Maak een stenen trap naar de waterkuil.', 'De kuil ligt op een helling. De rand is steil en nat.', kuil.vorm); }
   if (!er(R, 'kuil') && R.nu < 4) { const m = Q.waterBron(R).d, g = R.natteGrond; if (g) zet(4, 'kuil', 'Graaf een waterkuil waar de grond nat is.', 'De kinderen vonden daar natte grond. Het water zit er niet diep.', g); else if (m > 24) zet(2.5, 'kuil', 'Graaf een waterkuil dicht bij het kamp.', `Het water is ${rond5(m)} meter ver. Iemand loopt elke dag heen en weer.`, R.kamp); }
   if (A.wind && R.nu > 0) zet(3.2, 'muur', 'Bouw een muurtje tegen de wind.', 'Hier hoog boven de zee waait het altijd. Het vuur brandt er sneller door.', R.kamp);

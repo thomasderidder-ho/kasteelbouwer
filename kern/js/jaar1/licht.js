@@ -1,5 +1,5 @@
 /* Jaar 1: het licht van de belangrijke momenten. Los onderdeel: beeld.js roept het aan na het gewone seizoenslicht.
-   BASIS is de rustige correctie die altijd meeloopt, per seizoen. MOMENT is een volledige belichting voor een kort stuk: de aankomst, de avond aan het eind van elk seizoen, de storm, de winterpiek en de raad.
+   BASIS is de rustige correctie die altijd meeloopt, per seizoen (hemel en licht = maal het seizoen: bij lage zon ligt het kamp in de schaduw, en ook dan moet je kunnen plannen). MOMENT is een volledige belichting voor een kort stuk: de aankomst, de avond aan het eind van elk seizoen, de storm, de winterpiek en de raad.
    Thomas, 23 december: elk seizoen en elk moment een eigen licht dat past bij het standpunt, niet te verzadigd, kampvuur niet rood of oranje, winterpiek koud en grauw maar niet de hele winter, laaghangende mistbanken.
 
    Eén moment aanpassen = één regel hieronder. Kleuren in sRGB.
@@ -15,7 +15,7 @@ import { L, MOMENT as M } from '../lucht.js';
 import { uurVan, zonnestand, ochtend, avondval, dagVan } from '../../../ronde/js/dag.js';
 export const BASIS = {   // verz = maal het seizoen
   groei: { verz: .78, toon: [.28, .16, .05], bank: [.010, 3, .56] }, oogst: { verz: .82, toon: [.3, .14, .05], bank: [0, 3, .6] }, droog: { verz: .84, toon: [.3, .14, .06], bank: [0, 3, .6] },
-  zaai: { verz: .74, toon: [.32, .2, .07], bank: [.016, 3.5, .52] }, regen: { verz: .86, toon: [.3, .2, .07], bank: [.010, 3.5, .54] }, bloei: { verz: .8, toon: [.32, .2, .07], bank: [.014, 3, .54] } };
+  zaai: { hemel: 1.75, licht: 1.3, verz: .74, toon: [.26, .2, .05], bank: [.016, 3.5, .52] }, regen: { verz: .86, toon: [.3, .2, .07], bank: [.010, 3.5, .54] }, bloei: { hemel: 1.35, licht: 1.15, verz: .8, toon: [.32, .2, .07], bank: [.014, 3, .54] } };
 export const MOMENTEN = {
   /* ---- het begin van elke dag: hier plant de speler, dus het kamp moet leesbaar blijven, ook in de winter ---- */
   /* Grastijd: dauw en dalmist, zilvergroen, de zon net over de heuvel */
@@ -72,7 +72,7 @@ export function maakMomentlicht(K) {
       if (n && n !== naam) { if (w < .02 || stil) nu.set(RIJ[n]); if (!DAGS.test(n)) { zonBij(MOMENTEN[n], x, z, az); keer++; } naam = n; }
       if (naam) { const e = stil ? 1 : 1 - Math.exp(-dt * 1.4), q = RIJ[naam]; for (let i = 0; i < nu.length; i++) nu[i] += (q[i] - nu[i]) * e; } const wil = n ? k : 0; w = stil ? wil : w + Math.max(-dt / 2.2, Math.min(dt / 2.6, wil - w)); if (!n && w < .001) { naam = null; w = 0; }
       const s = BASIS[sleutel], u2 = K.beeld.u2, v = glad(w), o = i => nu[NC + i], toon = M.uTrap.value, bank = M.uBank.value;
-      toon.set(...s.toon); bank.set(...s.bank); M.uVrij.value.set(r * .55, r * 1.5, .85); u2.uVerz.value *= s.verz; vuurS = .16; M.uKoel.value.set('#6f8296'); { /* de zon springt naar haar nieuwe plaats terwijl ze even gedoofd is, zo schuift er geen bergschaduw over het beeld */ const b = v > .5 && !DAGS.test(naam) ? naam + keer : ''; if (b !== bron) { zs = stil ? 0 : zs - dt / 1.3; if (zs <= 0) { bron = b; richt.copy(doelR); zs = stil ? 1 : 0; } } else zs = Math.min(1, zs + dt / 1.8); }
+      toon.set(...s.toon); bank.set(...s.bank); M.uVrij.value.set(r * .55, r * 1.5, .85); u2.uVerz.value *= s.verz; u2.uLicht.value *= s.licht ?? 1; if (s.hemel) { hemel.intensity *= s.hemel; U.uHemel.value.multiplyScalar(s.hemel); } vuurS = .16; M.uKoel.value.set('#6f8296'); { /* de zon springt naar haar nieuwe plaats terwijl ze even gedoofd is, zo schuift er geen bergschaduw over het beeld */ const b = v > .5 && !DAGS.test(naam) ? naam + keer : ''; if (b !== bron) { zs = stil ? 0 : zs - dt / 1.3; if (zs <= 0) { bron = b; richt.copy(doelR); zs = stil ? 1 : 0; } } else zs = Math.min(1, zs + dt / 1.8); }
       let hz = 30; if (dag) { /* de zon loopt haar echte baan; bij het begin en het einde bepaalt het moment hoe hoog het licht staat */ const [h, a] = zonnestand(dag.sz, uurVan(dag.sz, dag.dag)), kn = naam + Math.round(x / 9) + Math.round(z / 9); if (MOMENTEN[naam]?.schijf && kn !== kimN) { /* een zon die je moet zien, staat net boven de heuvel */ kimN = kn; kimH = 3; const y0 = K.land.op(x, z) + 6; for (let s = 20; s < 230; s += 8) kimH = Math.max(kimH, Math.atan2(K.land.op(x + Math.sin(a * RAD) * s, z - Math.cos(a * RAD) * s) + 3 - y0, s) / RAD + 1.6); kimH = Math.min(12, kimH); }
         const hm = MOMENTEN[naam]?.schijf ? Math.max(kimH, o(22)) : o(22), hl = mix(Math.max(3, h), DAGS.test(naam) ? hm : Math.max(3, h), v) * RAD; hz = h; dagAz = a; dagR.set(Math.sin(a * RAD) * Math.cos(hl), Math.sin(hl), -Math.cos(a * RAD) * Math.cos(hl)); if (!bron) U.uZon.value.copy(dagR);
         const w = glad((h - 14) / 26), l = 1 - glad((h - 2) / 14); K.zon.color.lerp(WIT, .55 * w).lerp(LAAG, .3 * l); K.zon.intensity *= (.35 + .65 * glad((h + 4) / 10)) * (1 + .08 * w); U.uZonK.value.copy(K.zon.color).multiplyScalar(K.zon.intensity * .32); }

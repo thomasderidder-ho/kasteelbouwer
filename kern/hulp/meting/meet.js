@@ -1,0 +1,41 @@
+/* Meetpagina van jaar 1: speelt vanzelf een stuk van elk seizoen en van de storm, en bewaart hoe vlot dat ging. Duurt hoogstens twee minuten.
+   Per moment twee cijfers: kost = hoe lang het toestel echt werkt aan één beeld (tekenen en wachten tot de grafische kaart klaar is), rit = de tijd tussen twee beelden terwijl de camera draait, dus wat je ziet.
+   Er wordt niets over de persoon bewaard: enkel het soort toestel, de grafische kaart en de cijfers. */
+const T0 = performance.now(), EINDE = 112000, KORT = !!window.__kort, el = i => document.getElementById(i), zeg = t => { el('mStand').textContent = t; }, raf = () => new Promise(r => requestAnimationFrame(r)), wacht = ms => new Promise(r => setTimeout(r, ms));
+const r1 = v => +v.toFixed(1), M = window.__M = { versie: 1, spel: window.__bouw, wanneer: new Date().toISOString(), momenten: {} }; let db;
+const ua = navigator.userAgent, toestel = /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) ? 'iPad' : /Android/.test(ua) ? 'Android' : /Mac/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'pc' : 'ander', browser = /Edg\//.test(ua) ? 'Edge' : /Firefox/.test(ua) ? 'Firefox' : /Chrome|CriOS/.test(ua) ? 'Chrome' : /Safari/.test(ua) ? 'Safari' : 'ander';
+async function bewaar() { try { db ??= await Promise.race([window.claude?.use?.('db'), wacht(8000).then(() => null)]); if (db) { await db.doc('metingen/' + M.wanneer.replace(/[:.]/g, '-')).set(JSON.parse(JSON.stringify(M))); M.bewaard = true; } } catch (e) { M.dbFout = String(e).slice(0, 200); } }
+const balk = v => { el('mBalk').style.width = Math.min(100, v * 100) + '%'; };
+let weg = 0; document.addEventListener('visibilitychange', () => { if (document.hidden) { weg++; M.onderbroken = weg; } });
+const RIJEN = [ // naam, stand, afstand van de camera, wat er getoond wordt
+  ['Grastijd', 'werk0', 26], ['Oogsttijd', 'werk1', 26], ['Droge tijd', 'werk2', 26], ['Zomerstorm', 'storm', 26], ['Zaaitijd', 'werk3', 26], ['Wintertijd', 'werk4', 26], ['Mensen van dichtbij', 'werk4', 8], ['Hele kamp van ver', 'werk4', 70], ['Bloeitijd', 'werk5', 26], ['Avond bij het vuur', 'avond5', 20]];
+
+async function speel() {
+  zeg('Het spel laadt.'); balk(.03);
+  const t0 = performance.now(); await import('./js/kern.js'); const t1 = performance.now(); await import('./js/scherm.js'); while (!window.PROEF || (el('laden') && el('laden').style.opacity !== '0')) await wacht(20);
+  const K = window.K, P = window.PROEF, B = P.beeld, ren = K.ren, gl = ren.getContext(), info = ren.info, px = new Uint8Array(4), di = gl.getExtension('WEBGL_debug_renderer_info');
+  M.laden = { kern: Math.round(t1 - t0), speelbaar: Math.round(performance.now() - t0), stappen: { ...window.__tijden } }; M.toestel = { soort: toestel, browser, kaart: String(gl.getParameter(di ? di.UNMASKED_RENDERER_WEBGL : gl.RENDERER)).slice(0, 120) }; M.kwaliteit = K.kwal; M.beeldpunten = [ren.domElement.width, ren.domElement.height]; M.shaders = { bijStart: info.programs.length };
+  await bewaar(); el('voor').hidden = true; const standen = await (await fetch('./staten.json')).json(), klaar = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+  const fout = e => { (M.fouten ??= []).length < 5 && M.fouten.push(String(e.message || e).slice(0, 160)); }; addEventListener('error', fout); addEventListener('unhandledrejection', e => fout(e.reason));
+  /* kost: een seconde lang beelden na elkaar, telkens wachten tot de kaart klaar is. De bewaking staat stil, zodat elk toestel hetzelfde tekent */
+  async function kost(ms) { window.__vast = 1; const a = [], j = [], tri = [], e = performance.now() + ms; let v = performance.now(); klaar(); while (performance.now() < e && a.length < 240) { const t = performance.now(); P.stap(Math.min(.05, (t - v) / 1000)); v = t; const u = performance.now(); klaar(); const w = performance.now(); a.push(w - t); j.push(u - t); tri.push(info.render.triangles); if (a.length % 12 === 0) await raf(); if (KORT && a.length > 5) break; }
+    const o = a.slice().sort((x, y) => x - y); return { midden: r1(o[o.length >> 1]), gemiddeld: r1(a.reduce((x, y) => x + y, 0) / a.length), traag: r1(o[Math.floor(o.length * .95)]), code: r1(j.reduce((x, y) => x + y, 0) / j.length), driehoeken: Math.round(tri.reduce((x, y) => x + y, 0) / tri.length), meest: Math.max(...tri), opdrachten: info.render.calls }; }
+  async function rit(ms) { window.__vast = 0; const a = [], e = performance.now() + ms; let v = await raf(); while (performance.now() < e) { B.K.dyaw += .006; P.stap(Math.min(.1, .016)); const t = await raf(); a.push(t - v); v = t; if (KORT && a.length > 3) break; } window.__vast = 1; const o = a.slice().sort((x, y) => x - y); return { beeldenPerSeconde: r1(1000 * a.length / a.reduce((x, y) => x + y, 0)), midden: r1(o[o.length >> 1]), traag: r1(o[Math.floor(o.length * .95)]), langste: Math.round(o.at(-1)), haperingen: a.filter(x => x > 50).length, druk: K.lod?.druk, scherpte: ren.getPixelRatio() }; }
+  const kijk = (R, afst) => { const [x, z] = afst < 12 ? (w => [w.x, w.z])(R.wie.find(w => !w.uit && Math.hypot(w.x - R.vuur.x, w.z - R.vuur.z) < 40) || R.vuur) : [R.vuur.x, R.vuur.z], y = B.vrijeHoek(R, x, z, afst, .6); Object.assign(B.K, { volg: null, x, dx: x, z, dz: z, afst, dafst: afst, yaw: y, dyaw: y, hoog: 0, dhoog: 0, kantel: 0, dkantel: 0 }); };
+  let nu = '', n = 0; const pr0 = ren.getPixelRatio();
+  for (const [naam, stand, afst] of RIJEN) {
+    if (performance.now() - T0 > EINDE - 9000) { (M.overgeslagen ??= []).push(naam); continue; }
+    zeg(`${naam}. Laat dit venster vooraan staan.`); balk(.15 + .8 * n++ / RIJEN.length); const p0 = info.programs.length, t = performance.now();
+    if (stand !== nu) { P.begin({ R: structuredClone(standen[stand]), S: {}, T: undefined }); nu = stand; } for (const s of ['voor', 'brief', 'blad', 'schets']) if (el(s)) el(s).hidden = true; K.lod?.zetDruk(0); kijk(window.PROEF.R, afst);
+    window.__vast = 1; for (let i = 0; i < 3; i++) { P.stap(.016); await raf(); } const wissel = Math.round(performance.now() - t); for (const e = performance.now() + (KORT ? 0 : 900); performance.now() < e;) { P.stap(.016); await raf(); }
+    const m = M.momenten[naam] = { wissel, kost: await kost(1100), rit: await rit(3200), nieuweShaders: info.programs.length - p0 };
+    if (stand === 'werk4' && afst === 26 && K.schaduwlaag) { K.schaduwlaag.aan = false; m.zonderSchaduwlaag = await kost(900); K.schaduwlaag.aan = true; K.lod.zetDruk(1); for (const e = performance.now() + (KORT ? 0 : 2600); performance.now() < e;) { P.stap(.05); await raf(); } m.volleDruk = await kost(900); K.lod.zetDruk(0); }
+    if (n === 5) bewaar(); if (ren.getPixelRatio() !== pr0) M.scherpteGezakt = true;
+  }
+  M.geheugen = { js: performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1e6) : null, netten: info.memory.geometries, beelden: info.memory.textures }; M.shaders.opHetEinde = info.programs.length; M.schaduwlaag = K.schaduwlaag && { ...K.schaduwlaag.tel }; M.duur = Math.round((performance.now() - T0) / 1000); M.af = true;
+}
+(async () => { try { await speel(); } catch (e) { M.fout = String(e.stack || e).slice(0, 600); } await bewaar(); balk(1); document.body.classList.add('gemeten');
+  const s = Object.entries(M.momenten).map(([k, m]) => `<tr><td>${k}</td><td>${Math.round(m.rit.beeldenPerSeconde)}</td><td>${String(m.kost.midden).replace('.', ',')} ms</td></tr>`).join('');
+  zeg(M.fout ? 'De meting is gestopt door een fout. De cijfers tot daar zijn ' + (M.bewaard ? 'bewaard.' : 'niet bewaard.') : M.bewaard ? 'Klaar. De cijfers zijn bewaard, je hoeft niets door te sturen.' : 'Klaar, maar bewaren lukte niet. Kopieer de cijfers en plak ze in de chat.'); if (M.onderbroken) el('mStand').textContent += ' Het venster stond even niet vooraan: meet liefst nog eens.';
+  el('mTabel').innerHTML = `<thead><tr><th>Laden ${M.laden ? String(r1(M.laden.speelbaar / 1000)).replace('.', ',') + ' s' : ''}</th><th>beelden per seconde</th><th>werk per beeld</th></tr></thead><tbody>${s}</tbody>`; el('mKnoppen').hidden = false; })();
+el('mKopie').onclick = async e => { const t = JSON.stringify(M); try { await navigator.clipboard.writeText(t); e.target.textContent = 'Gekopieerd'; } catch { const a = el('mRuw'); a.hidden = false; a.value = t; a.select(); } }; el('mWeer').onclick = () => location.reload();

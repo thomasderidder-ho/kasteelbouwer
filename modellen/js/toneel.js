@@ -9,6 +9,7 @@ import * as Q from '../../ronde/js/jaar.js';
 import { figuur } from '../../kern/js/kamp/figuur.js';
 import { VOORSTEL } from './voorstel.js';
 import { maakVlieger } from './vlieger.js';
+import { NIEUW } from '../../kern/js/jaar1/model/index.js';
 
 let vorige = 0, klok = 0, eerste = true;
 const canvas = document.getElementById('doek'), B = maakBeeld(canvas), cam = KERN.cam;
@@ -36,11 +37,15 @@ function zoekPlek(soort, schuin) {
     const c = Math.cos(hoek), s = Math.sin(hoek), vorm = S.gebaar === 'lijn' ? { punten: [-1, -.33, .33, 1].map(k => [x + c * k * 3.6 + s * k * k * .7, z - s * k * 3.6 + c * k * k * .7]) } : { x, z, hoek, ...VORM[soort] };
     if (plekFout(soort, vorm, R)) continue;
     const [a, b] = S.gebaar === 'lijn' ? [7, 1] : maat({ soort, vorm }), H = [[1, 1], [1, -1], [-1, -1], [-1, 1]].map(([i, j]) => hoogte(...wereld({ x, z, hoek }, i * a / 2, j * b / 2))), val = Math.max(...H) - Math.min(...H);
+    if (S.gebaar === 'lijn' && [-4, -2, 0, 2, 4].some(k => [-2, 0, 2].some(j => { const [px, pz] = wereld({ x, z, hoek }, k, j); return Math.abs(hoogte(px + 1, pz) - hoogte(px - 1, pz)) + Math.abs(hoogte(px, pz + 1) - hoogte(px, pz - 1)) > 1.05; }))) continue;   // geen rand van een klif
     const boom = Math.min(...[R.kamp, ...BUREN.filter(b => b.bij === 'eik')].map(q => Math.hypot(q.x - x, q.z - z))), punt = (schuin ? (S.gebaar === 'lijn' && val > 1.8 ? -val : val) * 8 : -val * 8) + Math.min(boom, 9) * .25 - Math.max(0, d - 20) * .08;
     if (!best || punt > best.punt) best = { punt, vorm, val };
   }
   [R.plannen, R.extra] = oud; bewaard.set(sl, best); return best;
 }
+
+/* de vorige versie van het rek had andere maten: die staan niet meer in de spelregels */
+function vorigRek(p) { const v = p.vorm, h0 = hoogte(v.x, v.z), D = []; const zet = (lx, y, lz, sx, sy, sz, vast, o) => { const [x, z] = wereld(v, lx, lz); D.push({ x, z, y: (vast ? h0 : hoogte(x, z)) + y, ry: v.hoek || 0, rx: 0, rz: 0, sx, sy, sz, t: .5, laag: 0, mat: 'hout', ...o }); }; for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) zet(i * 1.6, 1.6, j * .5, .14, 3.5, .14); for (let l = 0; l < 6; l++) for (const j of [-.28, .28]) zet(0, .45 + l * .52, j, 3.4, .09, .42, 1); for (let i = 0; i < 4; i++) zet((i - 1.5) * .9, 3.45, 0, .95, .14, 1.9, 1, { rx: .12 }); p.delen = D; }
 
 /* ---- een model neerzetten ---- */
 const bak = p => { p.gezet.fill(true); p.klaar = p.begonnen = 0; };
@@ -67,6 +72,7 @@ export function zet(m, { schuin = false, sz = 1, voorstel = 0, houd = false } = 
     if (m.id === 'klieven') { const { vorm } = zoekPlek('hut', false); R.stapel = { x: vorm.x, z: vorm.z }; R.val = vorm.hoek; R.hout = 3; }
     if (m.op) { const h = zoekPlek(m.op, schuin); const host = zetPlan(m.op, h.vorm); bak(host); p = zetPlan(m.soort, null, host); }
     else p = zetPlan(m.soort, SOORTEN[m.soort].gebaar === 'direct' ? null : zoekPlek(m.soort, schuin).vorm);
+    if (m.soort === 'rek' && !NIEUW.aan) vorigRek(p);
     if (voorstel) { const v = VOORSTEL[m.id][voorstel - 1].maak(p); p.delen = v; p.gezet = new Array(v.length).fill(false); }
     const [a, b] = doos(p.delen), gr = R.plannen.length > 1 ? doos(R.plannen.flatMap(o => o.delen)) : [a, b]; q = { x: (gr[0][0] + gr[1][0]) / 2, z: (gr[0][2] + gr[1][2]) / 2, h: gr[1][1] - hoogte((gr[0][0] + gr[1][0]) / 2, (gr[0][2] + gr[1][2]) / 2), r: Math.hypot(gr[1][0] - gr[0][0], gr[1][2] - gr[0][2]) / 2 };
   } else q = voorstel && m.id === 'vlieger' ? DING.vlieger(m, voorstel) : DING[m.ding](m);
@@ -82,7 +88,7 @@ export function zet(m, { schuin = false, sz = 1, voorstel = 0, houd = false } = 
 function plekMens(q, a) { if (VLIEG.S.aan) { const h = VLIEG.S.hoek, s = Math.sin(h), c = Math.cos(h); return [VLIEG.S.x - s * .9 + c * .9, VLIEG.S.z - c * .9 - s * .9]; } if (T.model.id === 'kuil' || T.model.op === 'kuil') return [q.x + Math.sin(a) * 4.9, q.z + Math.cos(a) * 4.9]; const L = R.plannen.flatMap(p => p.delen); for (let d = VOORSTEL[T.model.id] ? q.r * .85 : .7; d < 14; d += .15) { const x = q.x + Math.sin(a) * d, z = q.z + Math.cos(a) * d; if (L.length ? L.every(e => Math.hypot(e.x - x, e.z - z) > .45 + Math.min(1.9, Math.max(e.sx, e.sz) / 2 * .8)) : d > q.r + .35) return [x, z]; } return [q.x + q.r + 1, q.z]; }
 export function stadium(n) {
   const p = T.plan; T.n = n; if (!p) return; for (let i = 0; i < p.delen.length; i++) p.gezet[i] = i < n; p.begonnen = 0; p.klaar = n >= p.delen.length ? 0 : null; T.deel = p.delen[Math.min(n, p.delen.length) - 1];
-  const k = T.model; if (k.id === 'rek' && p.klaar != null) { R.eten = 5; R.mand = { vissen: 1, kaas: 1, vijgen: .8, honing: .6, kastanjes: .8, schip: .8 }; } else if (k.id === 'rek') R.eten = 0;
+  const k = T.model; if (k.soort === 'rek' && p.klaar != null) { R.eten = k.eten ?? 5; R.mand = { vissen: 1, kaas: 1, vijgen: .8, honing: .6, gierst: .8, bramen: .4, schip: .4 }; } else if (k.soort === 'rek') R.eten = 0;
   B.vuil.delen = B.vuil.plannen = 1;
 }
 /* maten van het bouwwerk in zijn eigen richting, uit de stukken zelf */
@@ -103,7 +109,7 @@ canvas.addEventListener('contextmenu', e => e.preventDefault());
 const schuif = (dx, dy) => { const k = O.r * .0013, c = Math.cos(O.az), s = Math.sin(O.az), m = (T.q?.r || 2) + 3; O.x = klem(O.x - c * dx * k, T.q.x - m, T.q.x + m); O.z = klem(O.z + s * dx * k, T.q.z - m, T.q.z + m); O.y = klem(O.y + dy * k, hoogte(O.x, O.z), hoogte(O.x, O.z) + 7); };
 canvas.addEventListener('pointermove', e => { const v = vinger.get(e.pointerId); if (!v) return; const dx = e.clientX - v[0], dy = e.clientY - v[1]; v[0] = e.clientX; v[1] = e.clientY; if (vinger.size === 1) { if (v[2] === 2 || e.shiftKey) schuif(dx, dy); else draai(-dx * .008, dy * .006); } else if (vinger.size === 2) { const [a, b] = [...vinger.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]), m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; if (knijp) { zoom(knijp[0] / d); schuif(m[0] - knijp[1], m[1] - knijp[2]); } knijp = [d, ...m]; } });
 canvas.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(klem(e.deltaY, -120, 120) * .0016)); }, { passive: false });
-export const draai = (a, e) => { O.az += a; O.el = klem(O.el + e, T.q?.op ? -1.2 : -.05, 1.45); }, zoom = f => { O.r = klem(O.r * f, 1.3, 45); };
+export const draai = (a, e) => { O.az += a; O.el = klem(O.el + e, T.q?.op ? -1.2 : -.05, 1.45); }, zoom = f => { O.r = klem(O.r * f, 1.3, 80); };
 
 
 export function beeld(nu) {
