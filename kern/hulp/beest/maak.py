@@ -53,7 +53,14 @@ bpy.ops.wm.read_factory_settings(use_empty=True); me=bpy.data.meshes.new('m'); m
 bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=1.15,island_margin=.0035,area_weight=.3,correct_aspect=False); bpy.ops.object.mode_set(mode='OBJECT')
 def lees(me):
     n=len(me.polygons); P=np.zeros(len(me.vertices)*3,np.float32); me.vertices.foreach_get('co',P); P=P.reshape(-1,3); L=np.zeros(n*3,np.int32); me.loops.foreach_get('vertex_index',L); u=np.zeros(n*6,np.float32); me.uv_layers[0].data.foreach_get('uv',u); d=np.zeros(n,np.float32); me.attributes['deel'].data.foreach_get('value',d); b=np.zeros(len(P),np.int32); me.attributes['vb'].data.foreach_get('value',b); return P.astype(float),L.reshape(-1,3),u.reshape(-1,3,2),d,b
-P0,F0,UV0,D0,B0=lees(me); print('laag',len(F0))
+P0,F0,UV0,D0,B0=lees(me); 
+# oren krijgen hun eigen strook bovenaan het blad: elke oorkant een doorlopend vak, zodat geen smalle reep een verkeerde kleur oppikt
+UV0=UV0.copy(); UV0[...,1]*=.875; _ns,_na=I['oor']; _s0={1:len(lv),2:len(lv)+_ns*2*_na}
+for t_ in np.where(D0>=5)[0]:
+    for h_ in range(3):
+        v_=F0[t_,h_]; b_=B0[v_]; r_=v_-_s0[b_]; j_=r_%_na; k_=(r_//_na)%2; i_=r_//_na//2; UV0[t_,h_]=((b_-1)*2+k_)*.25+.008+.234*i_/(_ns-1),.885+.105*j_/(_na-1)
+_q=UV0.astype(np.float32).ravel(); me.uv_layers[0].data.foreach_set('uv',_q)
+print('laag',len(F0))
 # ---- per beeldpunt: plaats in rust ----
 def raster(P,F,UV,D):
     pos=np.full((BLAD,BLAD,3),np.nan); nn=np.zeros((BLAD,BLAD,3)); dl=np.zeros((BLAD,BLAD)); vn=np.zeros_like(P); f=np.cross(P[F[:,1]]-P[F[:,0]],P[F[:,2]]-P[F[:,0]]); [np.add.at(vn,F[:,i],f) for i in range(3)]; vn=nrm(vn)
