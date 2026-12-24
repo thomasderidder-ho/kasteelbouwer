@@ -240,7 +240,9 @@ body:has(#stormregel:not([hidden])) #knoppen{display:none!important}
 .wb-plek span small{display:block;font-size:12.5px;line-height:1;opacity:.8}.wb-kies .wb-kost{margin:0 0 0 7px}.wb-kies [aria-pressed=true] .wb-kost svg{fill:#fff}
 .stemmen .wb-bord.klein.rust>button{opacity:.62}.stemmen .wb-bord.klein.rust>button:hover,.stemmen .wb-bord.klein.rust>button:focus-visible{opacity:1}
 .lijnpijlen text{font:600 17px var(--letter,inherit);font-family:inherit;fill:#fffdf6;text-anchor:middle;paint-order:stroke;stroke:#211f1ccc;stroke-width:4px;stroke-linejoin:round}
-#bladin .les{font-size:18px;margin:0 0 10px;padding:8px 12px;border-radius:9px;background:#fbe9e4}
+#bladin .les{font-size:18px;margin:0 0 10px;padding:9px 13px;border-radius:9px;background:var(--rood);color:#fff}
+/* enkel de belofte en de hoofdknop zijn blauw: de tip en 'Ga kijken' blijven stil */
+.rstrook.stil{--k:#6d675b;font-weight:500}#raad.kring .rkijk{background:rgb(33 32 28/.66);color:#f7f3e8;box-shadow:none;font-weight:500}
 /* iets ontbreekt: eerst dit, dan bouwen. En het aantal vrije werkers blijft overal staan */
 .wb-stap>i u{position:absolute;left:-13px;bottom:-5px;height:20px;min-width:20px;padding:0 5px;border-radius:10px;display:flex;align-items:center;gap:2px;background:var(--blauw);color:#fff;font:600 14px/20px inherit;font-family:inherit;font-style:normal;text-decoration:none;box-shadow:0 0 0 2px var(--papier,#f7f3e8)}.wb-stap>i u.nul{background:#6d675b}.wb-stap>i u svg{width:7px;height:12px;fill:#fff;stroke:none}
 .wb-over{display:inline-flex!important;align-items:center;gap:6px;font-size:15px;font-weight:600;color:var(--blauw);line-height:1.2}.wb-over .wb-kost{margin:0;flex-wrap:nowrap}.wb-over .wb-kost svg{fill:var(--blauw)}.wb-over.nul{color:var(--zacht);font-weight:400}.wb-kaart h2 .wb-over{display:flex!important;margin-top:2px}
@@ -249,3 +251,8 @@ body:has(#stormregel:not([hidden])) #knoppen{display:none!important}
 .wb-lijst .wb-nodig li:has(>.wb-eerstknop),.wb-lijst .wb-nodig li:has(>.wb-twee){flex-wrap:wrap;display:flex}.wb-lijst .wb-nodig li:has(>.wb-eerstknop)>button:first-child{flex:1 1 100%}
 .wb-kaart>.wb-eerstknop,.wb-kaart>.wb-twee{width:auto;margin:2px 13px!important}
 .wb-plaats .wb-wie{display:flex;flex-wrap:wrap;gap:4px 16px;font-style:normal;margin-top:5px}.wb-plaats .wb-wie>span{margin:0}
+.stemmen .wb-lijst .wb-wijs em.rustig{background:#e4eef6;color:#1f5f94}
+.wijs.veel{width:46px!important;height:46px!important;margin:-23px 0 0 -23px!important}.wijs.veel i{background:#0005!important}
+.stemmen .wb-voet.stap #begin.wb-begin.wacht,.stemmen .wb-voet.stap #begin.wb-begin.eerst{background:none!important}
+/* liggende telefoon: is iedereen bezig, dan staat 'wie komt helpen' meteen in beeld */
+@media(max-height:480px){.wb-lijst:has(.wb-leen) .wb-moet,.wb-lijst li:has(+.wb-leenrij) small,.wb-lijst li:has(>.wb-leen) small:not(.wb-leen small),.wb-lijst li:has(+.wb-leenrij) .wb-keuze,.wb-lijst li:has(>.wb-leen)>.wb-keuze{display:none!important}.wb-lijst:has(.wb-leen) .wb-kop{padding-bottom:0}.wb-lijst .wb-leen{margin-top:0}}
