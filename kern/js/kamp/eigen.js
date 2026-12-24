@@ -2,7 +2,8 @@
    De keuze volgt uit wie iemand is (oud, kind, man of vrouw), wat hij vasthoudt en of er een rand naast hem is; het ogenblik van wisselen uit zijn eigen maat. Zo zijn twee buren nooit elkaars kopie of in de pas.
    Kost: enkel bij een wissel wordt naar de buren gekeken. */
 import { hash, zacht } from './handen.js';
-const klem = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), LIJST = new Map();
+const klem = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+export const LIJST = new Map();
 /* groep: houdingen die op afstand op elkaar lijken tellen half als dezelfde */
 export function kiesEigen(soort, id, x, z, t, keuzes, duur, groep = k => k) { let L = LIJST.get(soort); if (!L) LIJST.set(soort, L = new Map()); let q = L.get(id); const vers = !q || Math.abs(t - q.t) > 2 || !keuzes.includes(q.nr);
   if (!q) L.set(id, q = { nr: -1, n: 0, tot: 0 }); q.x = x; q.z = z; q.t = t;
