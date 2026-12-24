@@ -13,17 +13,21 @@ const WAARDE = {
   weide: (q, R) => { const k = Math.max(0, vanBoom(q.vorm, R.kamp.x, R.kamp.z)); return [-q.s * 60 - k * .35, [vlak(q.s), k < 8 ? 'dicht bij het kamp' : k > 16 ? 'ver van het kamp' : 'niet ver van het kamp']]; },
   kuil: q => { const w = waterdiepte(q.x, q.z); return [-w * 26 - q.d * .3, [w < .42 ? 'Het water zit niet diep' : w < .75 ? 'In de zomer weinig water' : 'Het water zit diep', q.d < 18 ? 'dicht bij het kamp' : q.d > 28 ? 'ver om te dragen' : '']]; },
   akker: q => { const w = totBeek(q.x, q.z); return [-q.s * 60 - w * .12 - q.d * .15 + Math.min(q.b, 7) * .5, [vlak(q.s), w < 14 ? 'dicht bij de beek' : q.b > 6 ? 'veel zon' : '']]; },
-  droogrek: q => [Math.min(q.b, 9) * 1.2 - q.d * .3 - q.s * 15, [q.b > 6 ? 'Veel zon' : q.b > 3.5 ? 'Een beetje schaduw' : 'Veel schaduw', bij(q.d)]],
+  zon: q => [Math.min(q.b, 9) * 1.2 - q.d * .3 - q.s * 15, [q.b > 6 ? 'Veel zon' : q.b > 3.5 ? 'Een beetje schaduw' : 'Veel schaduw', bij(q.d)]],
   bank: q => { const u = uitzicht(q.x, q.z); return [u * 2 - q.d * .15 - q.s * 12, [u > 1.2 ? 'Hoog, je kijkt ver' : u > .3 ? 'Een beetje hoger' : 'Lager gelegen', bij(q.d)]]; },
   slapen: q => [-q.s * 80 - q.d * .3, [vlak(q.s), bij(q.d)]],
 };
-Object.assign(WAARDE, { moes: WAARDE.akker, mijt: WAARDE.droogrek, hooi: WAARDE.droogrek, afdak: WAARDE.slapen, hut: WAARDE.slapen, rek: WAARDE.slapen, schaduw: WAARDE.slapen, palen: WAARDE.slapen });
+Object.assign(WAARDE, { moes: WAARDE.akker, mijt: WAARDE.zon, hooi: WAARDE.zon, afdak: WAARDE.slapen, hut: WAARDE.slapen, rek: WAARDE.slapen, schaduw: WAARDE.slapen, palen: WAARDE.slapen });
+/* plekken die een melding noemde en die voor dit werk dienen */
+export const vondstenVoor = (R, soort) => soort === 'kuil' && R.natteGrond ? [{ ...R.natteGrond, tekst: 'Natte grond, gevonden door de kinderen' }] : [];
 export function goedePlekken(R, soort, vormOp) {
   const S = SOORTEN[soort], W = WAARDE[soort]; if (!W || S.gebaar === 'lijn' || S.gebaar === 'direct') return [];
-  const ver = soort === 'kuil' ? 44 : 33, r = S.gebaar === 'vlak' ? 4 : 2.4, groot = [...PLANTEN.filter(p => !p.soort && af(p, R.kamp.x, R.kamp.z) < ver + 12), ...buren(R), R.kamp], L = [];
+  const ver = soort === 'kuil' ? 44 : 33, r = S.gebaar === 'vlak' ? soort === 'moes' ? 6 : 4 : 2.4, groot = [...PLANTEN.filter(p => !p.soort && af(p, R.kamp.x, R.kamp.z) < ver + 12), ...buren(R), R.kamp], L = [];
   for (let x = R.kamp.x - ver; x <= R.kamp.x + ver; x += 2) for (let z = R.kamp.z - ver; z <= R.kamp.z + ver; z += 2) { if (af(R.kamp, x, z) > ver) continue; const vorm = vormOp({ x, z }); if (plekFout(soort, vorm, R)) continue;
-    const [punt, woorden] = W({ x, z, vorm, s: schuin(x, z, r), d: af(R.vuur, x, z), b: Math.min(...groot.map(p => af(p, x, z))) }, R); L.push({ x, z, hoek: vorm.hoek, punt, tekst: woorden.filter(Boolean).join(', ') }); }
+    const [punt, woorden] = W({ x, z, vorm, s: schuin(x, z, r), d: af(R.vuur, x, z), b: Math.min(...groot.map(p => af(p, x, z))) }, R); L.push({ x, z, hoek: vorm.hoek, punt, tekst: woorden.filter(Boolean).join(', '), /* een nadeel dat je best eerst ziet */ let: /Schuine|weinig water|zit diep|Veel schaduw|Lager|ver /.test(woorden.join(' ').replace('niet ver', '')) }); }
   L.sort((a, b) => b.punt - a.punt); const uit = [], los = S.gebaar === 'vlak' ? 9 : 7, vrij = q => uit.every(u => af(u, q.x, q.z) > los);
+  /* noemde iemand een plek voor dit werk, dan staat die hier altijd bij, en eerst (vaste regel, Thomas 24-12) */
+  for (const v of vondstenVoor(R, soort)) { const vorm = vormOp(v), q = plekFout(soort, vorm, R) ? L.filter(q => af(q, v.x, v.z) < 8).sort((a, b) => af(a, v.x, v.z) - af(b, v.x, v.z))[0] : { x: v.x, z: v.z, hoek: vorm.hoek, punt: 0 }; if (q && vrij(q)) uit.push({ ...q, tekst: v.tekst, let: false, vondst: true }); }
   for (const q of L) if (uit.length < 3 && vrij(q) && uit.every(u => u.tekst !== q.tekst)) uit.push(q);
   for (const q of L) if (uit.length < 2 && vrij(q)) uit.push(q); return uit;
 }

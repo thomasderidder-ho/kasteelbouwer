@@ -13,7 +13,7 @@ export function maakKuil({ KERN, hoogte }) {
   let V = null;
   const g = new THREE.BufferGeometry(), n = (RIJ + 1) * STRAAL, pos = new Float32Array(n * 3), aA = new Float32Array(n * 2), ix = [];
   for (let i = 0; i < RIJ; i++) for (let j = 0; j < STRAAL; j++) { const a = i * STRAAL + j, b = i * STRAAL + (j + 1) % STRAAL; ix.push(a, b, a + STRAAL, b, b + STRAAL, a + STRAAL); }
-  g.setIndex(ix); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aA', new THREE.BufferAttribute(aA, 2));   // aA: hoeveel open aarde, hoe nat
+  g.setIndex(ix); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('aA', new THREE.BufferAttribute(aA, 2));   // aA: hoeveel open aarde, hoe nat
   const mat = KERN.grond.mat.clone(), basis = KERN.grond.mat.onBeforeCompile; mat.customProgramCacheKey = () => 'waterkuil'; mat.onBeforeCompile = (sh, ren) => { basis(sh, ren);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aA; varying vec2 vA;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvA = aA;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vA;').replace('distance(vW.xz, uGat.xy) < uGat.z || ', '').replace('vec3 g = gk.rgb * gk.rgb;', `vec3 g = gk.rgb * gk.rgb;

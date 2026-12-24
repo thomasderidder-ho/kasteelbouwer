@@ -23,13 +23,14 @@
   <button id="bKaart"><svg viewBox="0 0 24 24"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/></svg><span>Kaart</span></button>
   <button id="bBoek"><svg viewBox="0 0 24 24"><path d="M5 4h12a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2zM5 17a2 2 0 0 1 2-1h12M9 8h6M9 11h4"/></svg><span>Schetsen</span></button>
   <button id="bNota"><svg viewBox="0 0 24 24"><path d="M5 19l1-4L16 5l3 3L9 18zM14 7l3 3"/></svg><span>Notitie</span></button>
+  <button id="bMeer" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M5 12h.1M12 12h.1M19 12h.1" stroke-width="4"/></svg><span>Meer</span></button>
   <button id="bGeluid" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6M18.500 6.500a8 8 0 0 1 0 11"/></svg><span>Geluid</span></button>
   <button id="bVol" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span>Groot</span></button>
   <button id="bHulp"><svg viewBox="0 0 24 24"><path d="M9 9a3 3 0 1 1 4.500 2.600c-1 .600-1.500 1.200-1.500 2.400M12 17.500v.100M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0"/></svg><span>Uitleg</span></button>
 </nav>
 <button id="volg" hidden>Verder volgen</button>
 <button id="verderop" class="groot" hidden>Verder</button>
-<div id="zegt" hidden><p id="zegtT"></p><button id="vraag" hidden>Wat stel je voor?</button></div>
+<div id="zegt" hidden><small id="zegtW"></small><p id="zegtT"></p><button id="vraag" hidden>Wat stel je voor?</button></div>
 
 <section id="brief" hidden></section>
 <section id="raad" hidden></section>
@@ -43,12 +44,12 @@
 </section>
 <button id="handvat" hidden aria-label="Sleep om te draaien" title="Sleep om te draaien (of toets R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12a7 7 0 1 1-2.300-5.200M17 3v4h-4"/></svg></button>
 <div id="keur" hidden><p id="keurtekst"></p><div id="gewas" hidden></div><div><button id="neen">Annuleer</button><button id="draai">Draai</button><button id="ja" class="groot">Zet hier</button></div></div>
-<label id="tempo" hidden><span>rustig</span><input id="tempoS" type="range" min="0" max="6" step="1" value="2" aria-label="Tempo van het seizoen"><span>vlug</span><b id="tempoT"></b></label>
+<label id="tempo" hidden><span class="tred" title="rustig"><svg viewBox="0 0 32 22" aria-hidden="true"><path d="M5 15c0-7 5-11 10.500-11S26 8 26 15zM26 13c1-3 5-3 5 0 0 2-2 2.500-5 2M9 15v4M21 15v4M5 15l-3 1.500M12 5l3 10M19 5l-3 10"/></svg></span><input id="tempoS" type="range" min="0" max="4" step="0.01" value="2" aria-label="Tempo van het seizoen"><span class="tred" title="vlug, zolang je vasthoudt"><svg viewBox="0 0 32 22" aria-hidden="true"><path d="M3 13c2-5 9-6 14-4 2-3 6-4 9-2 3 1 4 4 3 5-2 2-5 1-7 2-1 3-4 3-6 3H8c-3 0-5-2-5-4zM23 6C20 4 17 2 14 2c1 3 4 5 7 5M9 17l-4 3M18 17l4 3"/></svg></span><b id="tempoT"></b></label>
 
 <section id="schets" hidden><img id="schetsB" alt=""><div><h2 id="schetsT"></h2><p id="schetsZ"></p><p id="schetsG"></p></div><button id="schetsX" aria-label="Sluiten">Verder</button></section>
 <section id="blad" hidden><div id="bladin"></div></section>
 <section id="voor" hidden><div id="voorin"></div></section>
-<template id="makers"><h3>Met dank aan</h3><p class="klein">Gang van de mensen: opnames van de CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu, met steun van NSF EIA-0196217). Lichaam, huid en haar: MakeHuman. Geluid via Wikimedia Commons: <a href="https://commons.wikimedia.org/wiki/File:Oceanwavescrushing.ogg" target="_blank" rel="noopener">golven op kiezel</a> (Luftrum, CC BY 3.0), <a href="https://commons.wikimedia.org/wiki/File:Campfire_sound_ambience.ogg" target="_blank" rel="noopener">kampvuur</a> (Glaneur de sons, CC BY 3.0), <a href="https://commons.wikimedia.org/wiki/File:Cicada_orni.ogg" target="_blank" rel="noopener">cicaden aan de Hérault</a> (DavidDelon, publiek domein), <a href="https://commons.wikimedia.org/wiki/File:Herd_of_goats_bleating.ogg" target="_blank" rel="noopener">kudde geiten</a> (stephan (PDSounds), publiek domein), <a href="https://commons.wikimedia.org/wiki/File:Turdus_merula_(06_02_16).ogg" target="_blank" rel="noopener">merel</a> (Tak, CC BY 2.5), <a href="https://commons.wikimedia.org/wiki/File:XC707075_-_European_Herring_Gull_-_Larus_argentatus.mp3" target="_blank" rel="noopener">zilvermeeuw, Normandië</a> (Sonothèque ADVL, CC0), <a href="https://commons.wikimedia.org/wiki/File:Tonitrus.ogg" target="_blank" rel="noopener">donder in de verte, Finland</a> (Mysid, publiek domein). De opnames zijn ingekort en bewerkt.</p></template>
+<template id="makers"><h3>Met dank aan</h3><p class="klein">Gang van de mensen: opnames van de CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu, met steun van NSF EIA-0196217). Lichaam, huid en haar: MakeHuman. De geluidsopnames zijn ingekort en bewerkt.</p></template>
 <script>window.__corsica = window.__kust = window.__jaar1 = window.__spel = window.__hand = window.__kruid = true; window.__sleutel = 'eerste-jaar-1'</script>
 <script type="module">await import('./kern/js/kern.js'); await import('./ronde/js/scherm.js');</script>
 </body></html>

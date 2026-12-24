@@ -37,7 +37,7 @@ const VRAAG = {
   eten: R => R.eten < 1 && R.t < .85 && R.eters < 6 && R.handen.vrij > 2 && { wie: 0, naam: 'Een visser', tekst: 'Ons eten is bijna op. Moet er iemand extra eten zoeken?', keuzes: [['Ja, stuur iemand mee', () => extra(R, () => { R.eters++; })], ['Nee, bouw verder', () => {}]] },
   hout: R => R.hout <= 0 && !R.haal.brand && R.t < .8 && R.handen.vrij > 2 && { wie: 5, naam: 'Een bouwer', tekst: 'We hebben geen brandhout meer. Moet er iemand hout halen in het bos?', keuzes: [['Ja, haal hout', () => extra(R, () => { R.haal.brand++; })], ['Nee, raap takken bij het kamp', () => {}]] },
   balk(R) {
-    const p = R.t > .3 && R.t < .8 && Q.houtNodig(R).balk && !Q.ligt(R, 'balk') && !R.haal.balk && R.plannen.find(p => p.klaar == null && !p.later && !p.vernield && p.delen.some((d, i) => d.mat === 'balk' && !p.gezet[i]));
+    const p = R.t > .3 && R.t < .8 && !Q.ligt(R, 'balk') && !R.haal.balk && R.plannen.find(p => p.klaar == null && !p.later && !p.vernield && p.belofte === R.nu && Q.vraagtBalk(p) > 0);
     return p && { wie: 4, naam: 'Een bouwer', tekst: `Er zijn geen balken meer. Wat doen we met ${{ hut: 'de hut' }[p.soort] || SOORTEN[p.soort].naam.toLowerCase()}?`, keuzes: [['Haal balken', () => extra(R, () => { R.haal.balk++; })], ['Later afmaken', () => { p.later = true; }]] };
   },
 };
