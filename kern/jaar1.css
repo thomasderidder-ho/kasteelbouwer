@@ -98,3 +98,5 @@
 .wb-nodig li{gap:6px}.wb-nodig .wb-keuze{align-self:flex-start;padding-top:4px}.wb-nodig .wb-keuze button{display:block;width:40px;min-width:40px;height:40px;min-height:40px;padding:0;border-radius:50%}.wb-nodig .wb-keuze b{flex:none;width:26px}
 @media(max-width:480px){.wb-stappen .wb-stap{padding-left:5px;padding-right:3px}.wb-stap b{font-size:14px;letter-spacing:-.02em}.wb-stap b i{margin-right:1px;font-size:12px}}
 @media(max-height:480px){.wb-lijst{top:66px;max-height:calc(100% - 130px)}}
+@media(max-width:480px){.wb-stappen .wb-stap{flex:1 1 auto;min-width:0}.wb-voet.stap #begin.wb-begin{flex:0 1 78px}}
+@media(max-width:385px){.wb-stappen .wb-stap{padding-left:4px;padding-right:2px}.wb-stap b i{display:none}.wb-stap small{font-size:13px}.wb-voet.stap #begin.wb-begin{flex-basis:70px;font-size:14px}}
