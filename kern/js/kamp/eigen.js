@@ -28,11 +28,11 @@ export function bankHanden(B, f, t, z, w, KNIE, RU, y, bij) { const nr = BANK.in
     dij = (k, u, g = .22) => { const s = k ? 1 : -1, [P, K] = KNIE[k]; D(k, [mm(P[0], K[0], u), mm(P[1], K[1], u) + dik, mm(P[2], K[2], u) - s * .015], [.85, -.2, -s * (.25 + .25 * hash(f.id, k, 8))], [0, -1, 0], g); }, knie = (KNIE[0][1][0] + KNIE[1][1][0]) / 2, kh = (KNIE[0][1][1] + KNIE[1][1][1]) / 2;
   if (nr === 0) { dij(0, .82 + .1 * hash(f.id, 1)); dij(1, .66 + .2 * hash(f.id, 2)); }
   else if (nr === 1) for (const k of [0, 1]) { const s = k ? 1 : -1; D(k, [knie + .13 + .02 * k, kh + .05 + .025 * k + tik, s * .022], [.5, -.5, -s * .75], [-.4, -.1, -s], .55, [-.2, -1, s * .55]); }
-  else if (nr === 2) { D(bu, [.10, y + .16, z * .37], [.85, -.1, z * .35], [0, -1, 0], .55, [-.5, .1, z]); dij(bi, .7); }
+  else if (nr === 2) { D(bu, [.10, y + .16, z * .37], [.85, -.1, z * .35], [0, -1, 0], .55, [-.6, -.5, z * .6]); dij(bi, .7); }
   else if (nr === 3) for (const k of [0, 1]) { const s = k ? 1 : -1; D(k, [.165 + .025 * (k === bu ? 1 : 0), .19 + .035 * (k === bu ? 1 : -1), -s * .085], [-.2, .1, -s], [-1, 0, 0], .35, [.3, -.8, s * .7], RU.r); }
   else if (nr === 4) { D(bu, [.088, .014, z * .02], [.12, .8, -z * .5], [-.7, .4, -z * .2], .55, [.35, -1, z * .3], RU.h); const [P, K] = KNIE[bu]; D(bi, [mm(P[0], K[0], .75), mm(P[1], K[1], .75) + dik + .02, mm(P[2], K[2], .75)], [.3, -.05, z], [0, -1, 0], .3); }
-  else if (nr === 5) for (const k of [0, 1]) { const s = k ? 1 : -1; D(k, [-.20, y - .05, s * .25], [-.6, -.1, s * .6], [0, -1, 0], .06, [-.8, .1, s * .5]); }
-  else if (nr === 6) { D(bu, [-.16, y - .03, z * .27], [-.4, -.1, z], [0, -1, 0], .12, [-.7, .2, z]); dij(bi, .55); }
+  else if (nr === 5) for (const k of [0, 1]) { const s = k ? 1 : -1; D(k, [-.20, y - .05, s * .25], [-.6, -.1, s * .6], [0, -1, 0], .06, [-.9, -.35, s * .4]); }
+  else if (nr === 6) { D(bu, [-.16, y - .03, z * .27], [-.4, -.1, z], [0, -1, 0], .12, [-.8, -.4, z * .6]); dij(bi, .55); }
   else if (nr === 7) for (const k of [0, 1]) { const s = k ? 1 : -1; D(k, [knie * .55 + .10, y + .20 + .03 * k, s * .10], [.5, .1, -s * .9], [-.8, -.2, -s * .3], .4, [-.4, -.7, s * .8]); }
   else for (const k of [0, 1]) { const s = k ? 1 : -1; D(k, [knie * .55 + .03 * k, y + .115 + .03 * k + tik * .4, s * .03], [.55, -.15, -s * .9], [-.1, -1, 0], .45); } }
 /* de deining: het bekken gaat met de bank mee, het bovenlijf komt later en veert terug, het hoofd blijft zo goed als recht. Iedereen heeft een eigen gewicht, dus een eigen maat. hel = [voor, rechts] */
