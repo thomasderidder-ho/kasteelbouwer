@@ -35,7 +35,7 @@ export const momentVan = R => { if (R.fase === 'avond') return 'avond'; const d 
 export const gebruik = (R, wat) => MOMENT[momentVan(R)][wat] ?? SEIZOEN[R.sz]?.[wat] ?? GEWOON[wat];
 
 // ---- naast iemand lopen of staan ----
-function ernaast(R, k, a, kant, dt, traag = 1) { const c = Math.cos(a.hoek), s = Math.sin(a.hoek), v = a.stil ? .25 : -.2, q = { x: a.x + c * kant * .85 + s * v, z: a.z - s * kant * .85 + c * v }, d = ver(k, q); return loop(R.net, k, q.x, q.z, dt, false, traag * (d > 5 ? 1.35 : d > 1.2 ? 1.15 : .95)); }
+function ernaast(R, k, a, kant, dt, traag = 1) { const c = Math.cos(a.hoek), s = Math.sin(a.hoek), v = a.stil ? .25 : -.2, q = { x: a.x + c * kant * .85 + s * v, z: a.z - s * kant * .85 + c * v }, d = ver(k, q); if (a.stil && k.stil && d < 1.2) return true; /* wie er is, blijft staan, anders twijfelt hij bij elke stap opnieuw */ return loop(R.net, k, q.x, q.z, dt, false, traag * (d > 5 ? 1.35 : d > 1.2 ? 1.15 : .95)); }
 
 // ---- een kind gaat mee met een ouder ----
 const LIEFST = { geit: 9, eten: 8, water: 6, sprokkel: 4, haal: 3, bouw: 2 }, KLEIN = new Set(['brand', 'twijg']), ZWAAR = new Set(['water', 'vis', 'vissen', 'balk', 'knot', 'stam', 'steen', 'leem', 'zeil', 'nat']);
