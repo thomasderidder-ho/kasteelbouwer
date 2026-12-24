@@ -177,7 +177,7 @@ export const LIJST = [
       ['Constructie', 'Ongeveer 45 cm diep. Planken achter ingeslagen paaltjes houden de aarde tegen.'],
       ['Aarde', 'De uitgegraven aarde ligt als een dijkje aan de lage kant. Zo loopt overtollig water niet alsnog naar de hut. Waar het pad oversteekt, is het dijkje open.'],
       ['Bron', 'Ik vond geen bruikbare foto. Dit komt uit jouw beschrijving en algemene kennis.']], maat: 'Ongeveer 70 cm breed. ' },
-    { m: { ...b('geul', { el: .5 }), id: 'geul-oud', yaw: 1.75, sz: 6 }, naam: 'Geul, een jaar later', nieuw: 1, kort: 'Nieuw, na jouw opmerking: gras en varens groeien over de rand, het hout wordt grijs en het gereedschap is weg.', punten: [
+    { m: { ...b('geul', { el: .5 }), id: 'geul-oud', yaw: 1.75, sz: 5 }, naam: 'Geul, een jaar later', nieuw: 1, kort: 'Nieuw, na jouw opmerking: gras en varens groeien over de rand, het hout wordt grijs en het gereedschap is weg.', punten: [
       ['Verloop', 'Het dichtgroeien duurt twee seizoenen. De geul blijft werken, enkel het uitzicht verandert.']] }
   ] },
   { groep: 'Slapen en schuilen', L: [
