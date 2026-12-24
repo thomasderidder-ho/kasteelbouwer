@@ -106,7 +106,7 @@ export const LIJST = [
     { m: b('bank'), naam: 'Zitbank', nieuw: 1, kort: 'Opnieuw gemaakt: drie dunne, kromme stammetjes samengebonden, op twee stapeltjes breuksteen.', punten: [
       ['Constructie', 'De touwen houden de drie stammetjes bij elkaar, zodat ze niet uit elkaar rollen. De stenen liggen plat gestapeld, de onderste zitten in de grond.'],
       ['Maat', 'Het zitvlak ligt op ongeveer 45 cm.']] },
-    { m: w('meerpaal', { r: 2, h: 1.6 }), naam: 'Oude meerpaal', nieuw: 1, ronde: 4, kort: 'Verder bijgestuurd: het hout is grijs verweerd, de kop is met lange splinters afgebroken en het zand loopt zonder rand over in het strand.', punten: [
+    { m: w('meerpaal', { r: 2, h: 1.6 }), naam: 'Oude meerpaal', nieuw: 1, ronde: 4, kort: 'Verder bijgestuurd: het hout is minder oranje, de kop is met lange splinters afgebroken en het zand loopt zonder rand over in het strand.', punten: [
       ['Zand', 'Het zand uit de kuil ligt als een lage wal errond, het hoogst aan de luwe kant. De rand is nat en donker, en er blijft wat zeewier hangen.'],
       ['Verwering', 'Droogscheuren over de hele lengte, een versleten groef waar de touwen zaten, en aangroei onderaan.'],
       ['Referentie', 'Twee foto\'s van oude palen op een strand: hobbelig zand, een verzakking rond de voet, grijs verweerd hout. De plas staat niet op die foto\'s, die is mijn eigen redenering.'],
