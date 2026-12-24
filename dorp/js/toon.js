@@ -1,6 +1,6 @@
 /* Zet het dorp van een gekozen jaar in het echte landschap. */
 import * as THREE from 'three';
-import { K } from '../../kern/js/kern.js';
+import { K } from '../../kern/js/kern.js'; import { MOMENT } from '../../kern/js/lucht.js';
 import { maakModelstof, OVER } from '../../kern/js/jaar1/model/bouw.js';
 import { STAAT, zetJaar, bebouwd, verfPaden } from './staat.js';
 import { VAK, STAP } from './grond.js'; import { inVeelhoek, klem } from './meet.js'; import { ruis3 } from '../../kern/js/jaar1/model/bouw.js';
@@ -20,7 +20,9 @@ export const M = []; const STOF = { vast: maakModelstof('vast'), dicht: maakMode
 /* gras tegen de muren kleurt mee met het seizoen; zo vaak wordt er gestookt */
 const GRAS = { zaai: [.5, .52, .34], regen: [.5, .5, .36], bloei: [.5, .6, .32], groei: [.52, .62, .31], oogst: [.78, .68, .36], droog: [.86, .7, .4] }, VUUR = { regen: 1, bloei: .7, zaai: .7 };
 const LOOF = { groei: [.33, .5, .15], bloei: [.42, .6, .2], oogst: [.3, .43, .14], droog: [.38, .43, .16], zaai: [.8, .46, .13] }; let kaalNu = false, nuS = 'groei';
-export function seizoen(n) { if (n !== nuS) { nuS = n; herAkker(); } kaalNu = !LOOF[n]; for (const q of ['loof', 'loofver', 'loofvast']) { STOF[q].color.setRGB(...(LOOF[n] ?? LOOF.groei)); STOF[q].visible = !kaalNu; } for (const d of M) if (d.wat === 'loof') for (const m of [d.ver, d.dicht]) if (m) m.castShadow = !kaalNu; K.ren.shadowMap.needsUpdate = true; STOF.gras.color.setRGB(...(GRAS[n] ?? GRAS.groei)); stook(VUUR[n] ?? .35); kleed(n); werkSeizoen(n); } seizoen('groei');
+/* contrast en koele schaduw per seizoen: het dorp ligt van ver, zonder dit wordt het vlak */
+const TOON = { zaai: [.5, .22, .1], regen: [.55, .1, .1], bloei: [.5, .2, .1], groei: [.6, .22, .1], oogst: [.62, .24, .1], droog: [.55, .24, .1] };
+export function seizoen(n) { MOMENT.uTrap.value.set(...(TOON[n] ?? TOON.groei)); if (n !== nuS) { nuS = n; herAkker(); } kaalNu = !LOOF[n]; for (const q of ['loof', 'loofver', 'loofvast']) { STOF[q].color.setRGB(...(LOOF[n] ?? LOOF.groei)); STOF[q].visible = !kaalNu; } for (const d of M) if (d.wat === 'loof') for (const m of [d.ver, d.dicht]) if (m) m.castShadow = !kaalNu; K.ren.shadowMap.needsUpdate = true; STOF.gras.color.setRGB(...(GRAS[n] ?? GRAS.groei)); stook(VUUR[n] ?? .35); kleed(n); werkSeizoen(n); } seizoen('groei');
 { const oud = K.zetSfeer; K.zetSfeer = n => { oud(n); seizoen(n); }; }
 /* van dichtbij steen per steen, van ver hetzelfde volume met metselwerk als beeld. OVER = waar het fijne model helemaal opgelost is */
 export const VER = { vol: 105, midden: 38, licht: 24 }; OVER.value = +Q.get('over') || VER[K.kwal] || 38; const wacht = [];
