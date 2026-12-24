@@ -6,7 +6,7 @@ from scipy.ndimage import gaussian_filter1d as gf
 nu,nv=300,64; r=np.random.default_rng(9)
 # doorsnede per hoogte: halve breedte (z), diepte achter en voor, hoekigheid
 y_=np.linspace(1.452,.60,400); vloei=lambda L,s=14: gf(ip(y_,L),s,mode='nearest')
-BZ=vloei([(1.452,.088),(1.44,.105),(1.42,.150),(1.395,.200),(1.36,.243),(1.30,.268),(1.1,.292),(.85,.325),(.60,.352)],8); BA=vloei([(1.452,.080),(1.42,.110),(1.36,.142),(1.25,.168),(1.05,.196),(.80,.240),(.60,.275)],10); BV=vloei([(1.452,.080),(1.42,.098),(1.36,.120),(1.25,.146),(1.05,.165),(.80,.185),(.60,.205)],10)
+BZ=vloei([(1.452,.088),(1.44,.105),(1.42,.150),(1.395,.200),(1.36,.243),(1.30,.268),(1.1,.302),(.85,.352),(.60,.372)],8); BA=vloei([(1.452,.080),(1.42,.110),(1.36,.142),(1.25,.168),(1.05,.196),(.80,.240),(.60,.275)],10); BV=vloei([(1.452,.080),(1.42,.098),(1.36,.120),(1.25,.146),(1.05,.178),(.80,.215),(.60,.232)],10)
 # u: -1 rechter voorrand .. 0 rug .. 1 linker voorrand ; de opening: speld op y 1.36, daaronder wijkt de rand
 open_=lambda s: np.radians(ip(-s,[(0,2.),(-.10,3.),(-.17,20.),(-.30,38.),(-.55,46.),(-1.,54.)]))
 s=np.linspace(0,1,nv+1); u=np.linspace(-1,1,nu+1); U,S=np.meshgrid(u,s)
