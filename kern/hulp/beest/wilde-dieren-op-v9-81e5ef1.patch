@@ -1,7 +1,7 @@
 From 3f240e4b513f1d914acbff69c4c84e55ab7a1bb5 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 24 Dec 2026 13:18:56 +0000
-Subject: [PATCH 01/10] Kleine dieren: hagedis, boomkikker, vlinder, hommel en
+Subject: [PATCH 01/11] Kleine dieren: hagedis, boomkikker, vlinder, hommel en
  jonge vis (uit met ?klein=0)
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
@@ -269,7 +269,7 @@ index 0000000..687371d
 From e4c31e48d7d0bbe523ac3886ac7a5b5fa3f54475 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 24 Dec 2026 14:35:32 +0000
-Subject: [PATCH 02/10] Steenarend zweeft hoogstens twee keer per jaar boven de
+Subject: [PATCH 02/11] Steenarend zweeft hoogstens twee keer per jaar boven de
  kam; zeldzaam.js houdt alle getallen voor wilde dieren
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
@@ -401,7 +401,7 @@ index 0000000..d92ff2b
 From 24d4d2676099478e83e9516c4557abb7d21621b5 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 24 Dec 2026 14:38:26 +0000
-Subject: [PATCH 03/10] Forel in de rivier, zeldzame sprong in zee, en minder
+Subject: [PATCH 03/11] Forel in de rivier, zeldzame sprong in zee, en minder
  kleine dieren tegelijk (getallen in zeldzaam.js)
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
@@ -566,7 +566,7 @@ index 0000000..76fd2e7
 From c5517d921627cbce03807c04d9d694abb513e2bd Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 24 Dec 2026 14:44:03 +0000
-Subject: [PATCH 04/10] Vos en everzwijnen, zeldzaam en op afstand, met
+Subject: [PATCH 04/11] Vos en everzwijnen, zeldzaam en op afstand, met
  omgewoelde grond onder de eiken (uit met ?wild=0)
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
@@ -781,7 +781,7 @@ index 686b82c..1b85dd6 100644
 From 465527e7db83743a9c5f2c7abd917a6fd21668e1 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 24 Dec 2026 14:46:39 +0000
-Subject: [PATCH 05/10] Arend glijdt weg als het seizoen omslaat
+Subject: [PATCH 05/11] Arend glijdt weg als het seizoen omslaat
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01EMzyLwYssva4qyqThpizSP
@@ -809,7 +809,7 @@ index af8284a..f7b02e8 100644
 From f0b7eb35ffa8d495f2812754cfd97991bad035a0 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 24 Dec 2026 14:52:36 +0000
-Subject: [PATCH 06/10] Forel herkenbaar en op de echte waterspiegel, druppels
+Subject: [PATCH 06/11] Forel herkenbaar en op de echte waterspiegel, druppels
  bij de sprong, arend altijd fijn getekend
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
@@ -914,7 +914,7 @@ index 630eb11..930b425 100644
 From e08143a3ae3f003713674b914bab98e26a18a04b Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 24 Dec 2026 17:31:25 +0000
-Subject: [PATCH 07/10] Forel dekkender in het heldere rivierwater van versie 9
+Subject: [PATCH 07/11] Forel dekkender in het heldere rivierwater van versie 9
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01EMzyLwYssva4qyqThpizSP
@@ -942,7 +942,7 @@ index 0476458..2543b73 100644
 From c35fbd701ca31be031c489df438da04cad87feaf Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 24 Dec 2026 17:42:14 +0000
-Subject: [PATCH 08/10] Vos en everzwijn: kop, oog, oren, vacht en poten
+Subject: [PATCH 08/11] Vos en everzwijn: kop, oog, oren, vacht en poten
  opnieuw; twee fouten hersteld die het beeld konden stilleggen
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
@@ -1030,7 +1030,7 @@ index 1b85dd6..1f9e5c6 100644
 From 7158e685334f14cd6e8ddc362cd469415efa86d9 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 24 Dec 2026 17:49:14 +0000
-Subject: [PATCH 09/10] Vos en everzwijnen kiezen een open plek die je vanuit
+Subject: [PATCH 09/11] Vos en everzwijnen kiezen een open plek die je vanuit
  het kamp ziet; gras weg waar ze gewoeld hebben
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
@@ -1118,7 +1118,7 @@ index 83410f0..e8ee458 100644
 From 60d3119bc68d26c7f8f2b72595d3a77b868c84c1 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 24 Dec 2026 17:53:30 +0000
-Subject: [PATCH 10/10] Vos draagt de kop laag, rustigere vacht, stompere
+Subject: [PATCH 10/11] Vos draagt de kop laag, rustigere vacht, stompere
  snuit, ronde kop voor de biggen
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
@@ -1213,6 +1213,97 @@ index 1f9e5c6..0fccadc 100644
      /* voorpoten */
      for (let i = 0; i < 2; i++) { const b = 6 + i * 4, z = m.z * (i ? 1 : -1), H3 = VO[i], e = M[1].elements, tr = (x, y, zz) => [e[0] * x + e[4] * y + e[8] * zz + e[12], e[1] * x + e[5] * y + e[9] * zz + e[13], e[2] * x + e[6] * y + e[10] * zz + e[14]]; const S = tr(V.S[0] + (H3[0] - V.H[0]) * (d.soort === 'hond' ? .36 : .26), V.S[1], z * .8);   // het schouderblad draait mee met de poot
        const l1 = len(V.S, V.E), l2 = len(V.E, V.C), l3 = len(V.C, V.F), pv = [V.F[0] - V.H[0], V.F[1] - V.H[1]], ps = lees(KOOTV, H3.F) * H3.amp * (1 + .35 * last * H3.w), kn = Math.max(.02, lees(KNIEV, H3.F) * H3.amp * (1 + .25 * op) + .02), le = Math.sqrt(l2 * l2 + l3 * l3 + 2 * l2 * l3 * Math.cos(kn)); const q0 = rol(pv[0], pv[1], ps), F = [H3[0] + q0[0], H3[1] + q0[1], H3[2]]; { const dd = hyp(F[0] - S[0], F[1] - S[1]), R = l1 + le - .003 * H, kort = .56 * R, d2 = -minz(-minz(dd, R, .008 * H), -kort, .03 * H); if (F[1] > S[1] - .3 * R) F[1] = S[1] - .3 * R; F[0] = S[0] + (F[0] - S[0]) * d2 / dd; F[1] = S[1] + (F[1] - S[1]) * d2 / dd; }
+-- 
+2.43.0
+
+
+From 464a90a945135b64c1bed45c78f3fcae7a145b3e Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 17:59:25 +0000
+Subject: [PATCH 11/11] Vos en zwijn: donkere flankvlekken weg, lichter in de
+ schaduw, modellen klaargezet bij het laden
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01EMzyLwYssva4qyqThpizSP
+---
+ kern/js/jaar1/wild/index.js |  3 ++-
+ kern/js/kamp/lijf.js        |  2 +-
+ kern/js/kamp/viervoeter.js  | 12 ++++++------
+ 3 files changed, 9 insertions(+), 8 deletions(-)
+
+diff --git a/kern/js/jaar1/wild/index.js b/kern/js/jaar1/wild/index.js
+index 113a933..315d9cf 100644
+--- a/kern/js/jaar1/wild/index.js
++++ b/kern/js/jaar1/wild/index.js
+@@ -13,6 +13,7 @@ const klem = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), hoek = d => Math.
+ export function maakWild({ KERN, hoogte, grond, fijn = 1, kaal = () => {} }) {
+   const groep = new THREE.Group(), P = KERN.planten?.P ?? [], S = KERN.planten?.S ?? []; let Di = null, L = [], gezien = '', t = 0, R = null, plek = null, geulen = [], kluit = null, vlek = null, sleutel = '';
+   const maak = () => { if (Di) return; Di = maakDieren({ max: { vos: 1, zwijn: 6 }, fijn: Math.max(.8, fijn * 1.15) }); groep.add(Di.groep); };
++  maak(); /* al bij het laden: zo wordt alles vooraf klaargezet en hapert het niet als er een dier verschijnt */
+   const nieuw = (soort, s, k, extra = {}) => { const d = { soort, id: L.length + 3, s, kleur: kl(k), kleur2: kl('#c9a877'), bont: 0, zaad: L.length * 1.7, rond: 0, ...extra }, B = { d, s, gang: maakLevend(grond, gangVan(soort, s)), v: 0, wil: 0, eet: 0, blik: 0, a: 0, x: 0, z: 0, t: 0, doe: 'loop' }; L.push(B); return B; };
+   const mensen = () => [...(R.wie ?? []), ...(R.kinderen ?? []), ...(R.honden ?? [])].filter(q => !q.uit), dichtst = (x, z) => { let b = null, d = 1e9; for (const m of mensen()) { const e = Math.hypot(m.x - x, m.z - z); if (e < d) { d = e; b = m; } } return [d, b]; };
+   const kan = (x, z) => hoogte(x, z) > 1 && totBeek(x, z) > 1.5 && helling(x, z).s < .62 && !boom(x, z);
+@@ -30,7 +31,7 @@ export function maakWild({ KERN, hoogte, grond, fijn = 1, kaal = () => {} }) {
+     else { vlek?.eind(); geulen = []; } kaal(); }
+   /* ---- komen ---- */
+   function vos() { maak(); const k = R.kamp, a0 = lot(R.zaad, R.sz, 'vos') * 6.28; buurt(k.x, k.z); rond(k.x, k.z, 60); let best = null, bs = 1e9; for (let i = 0; i < 30; i++) { const a = a0 + i * .42, r = 24 + (i % 4) * 4, x = k.x + Math.cos(a) * r, z = k.z + Math.sin(a) * r; if (!kan(x, z) || dichtst(x, z)[0] < 19) continue; for (const w of [1, -1]) { const h = a + w * 1.75; let n = r * .03; for (const [u, g] of [[0, .6], [5, 1], [9, 1.4], [13, .8]]) { const X = x + Math.cos(h) * u, Z = z + Math.sin(h) * u; n += (kan(X, Z) ? Math.min(3, dicht(X, Z, 3)) : 3) * g; if (n > bs) break; } if (n < bs) { bs = n; best = { x, z, a: h, w }; } } } if (!best) return null; const b = nieuw('vos', 1, '#7c5133', { bont: 0 }); Object.assign(b, best, { plan: [['loop', 5, 1.5], ['snuf', 2.6, 0], ['loop', 3, 1.0], ['kijk', 3.4, 0], ['loop', 4, 1.5], ['kijk', 2, 0], ['weg', 14, 3.6]] }); return b; }
+-  function zwijnen(wat) { maak(); if (!plek) return null; buurt(plek.x, plek.z); if (dichtst(plek.x, plek.z)[0] < 17) return null; const groot = wat ? wat === 'groot' : lot(R.zaad, R.jaar, R.sz, 'zeug') < .45, x = plek.x + 1.5, z = plek.z + 1, a = lot(R.sz, R.zaad) * 6.28; const M = nieuw('zwijn', groot ? 1.22 : 1, groot ? '#463c33' : '#54463a', { rond: groot ? .02 : 0, kleur2: kl('#6a5a48') }); Object.assign(M, { x, z, a, groot }); if (!groot) for (let i = 0; i < 4 + Math.floor(lot(R.zaad, 'big') * 2); i++) { const b = nieuw('zwijn', .33 + .03 * lot(i, 'g'), '#6b5540', { bont: 1, kleur2: kl('#a48d64') }); Object.assign(b, { x: x - Math.cos(a) * (.7 + i * .3), z: z - Math.sin(a) * (.7 + i * .3) + (i % 2 ? .4 : -.4), a, moeder: M, n: i }); } return M; }
++  function zwijnen(wat) { maak(); if (!plek) return null; buurt(plek.x, plek.z); if (dichtst(plek.x, plek.z)[0] < 17) return null; const groot = wat ? wat === 'groot' : lot(R.zaad, R.jaar, R.sz, 'zeug') < .45, x = plek.x + 1.5, z = plek.z + 1, a = lot(R.sz, R.zaad) * 6.28; const M = nieuw('zwijn', groot ? 1.22 : 1, groot ? '#4d4238' : '#56483a', { rond: groot ? .02 : 0, kleur2: kl('#6a5a48') }); Object.assign(M, { x, z, a, groot }); if (!groot) for (let i = 0; i < 4 + Math.floor(lot(R.zaad, 'big') * 2); i++) { const b = nieuw('zwijn', .33 + .03 * lot(i, 'g'), '#64523f', { bont: 1, kleur2: kl('#95835f') }); Object.assign(b, { x: x - Math.cos(a) * (.7 + i * .3), z: z - Math.sin(a) * (.7 + i * .3) + (i % 2 ? .4 : -.4), a, moeder: M, n: i }); } return M; }
+   /* ---- bewegen: koers in radialen, x = cos, z = sin ---- */
+   function stuur(b, wil, v, dt, draai = 3) { let k = wil; for (const d of [0, .5, -.5, 1, -1, 1.6, -1.6, 2.4]) { k = wil + d; const s = Math.max(.9, v * .5); if (kan(b.x + Math.cos(k) * s, b.z + Math.sin(k) * s)) break; } b.a += klem(hoek(k - b.a), -draai * dt, draai * dt); b.v += klem(v - b.v, -4 * dt, 3.2 * dt); if (b.v > .02) { b.x += Math.cos(b.a) * b.v * dt; b.z += Math.sin(b.a) * b.v * dt; } }
+   function stapVos(b, dt) { b.t += dt; const [d, m] = dichtst(b.x, b.z); if (d < 15 && b.plan.length && b.plan[0][0] !== 'weg') { b.plan = [['weg', 16, 5]]; b.t = 0; b.van = m; } const p = b.plan[0]; if (!p) { b.klaar = true; return; } const naarKamp = Math.atan2(R.kamp.z - b.z, R.kamp.x - b.x); if (p[0] === 'loop') stuur(b, b.a + Math.sin(t * .8) * .25, p[2], dt, 1.6); else if (p[0] === 'weg') stuur(b, b.van ? Math.atan2(b.z - b.van.z, b.x - b.van.x) : naarKamp + Math.PI - b.w * .5, p[2], dt, 4); else stuur(b, b.a, 0, dt); b.eet += ((p[0] === 'snuf' ? 1 : 0) - b.eet) * Math.min(1, dt * 3); b.blik += ((p[0] === 'kijk' ? klem(hoek(naarKamp - b.a), -1.5, 1.5) : 0) - b.blik) * Math.min(1, dt * 4.5); if (b.t > p[1]) { b.t = 0; b.plan.shift(); } }
+diff --git a/kern/js/kamp/lijf.js b/kern/js/kamp/lijf.js
+index 09f32c4..a5e06e2 100644
+--- a/kern/js/kamp/lijf.js
++++ b/kern/js/kamp/lijf.js
+@@ -19,7 +19,7 @@ export function maakHuid({ botten, prims, buizen, plukken = [], k: K0 = .02, soe
+     for (let i = 0; i + 1 < n; i++) for (let j = 0; j < m; j++) { const a = ring[i][j], q = ring[i][(j + 1) % m], c = ring[i + 1][(j + 1) % m], d = ring[i + 1][j]; ix.push(a, q, c, a, c, d); }
+     for (const [i, s] of [[0, -1], [n - 1, 1]]) if (b.dicht !== false) { const c = op(as[i][0].toArray(), as[i][1].toArray().map(v => v * s)); for (let j = 0; j < m; j++) s > 0 ? ix.push(ring[i][j], ring[i][(j + 1) % m], c) : ix.push(ring[i][(j + 1) % m], ring[i][j], c); } }
+   /* haarplukken: één driehoek die over de huid ligt, met het licht van de huid */
+-  for (const q of plukken) { const L = prims.filter(p => q.veld.includes(p.naam)), a = V(q.a), d = V(q.b).sub(a), o = V(q.dwars ?? [1, 0, 0]).normalize().multiplyScalar(q.w), e = .003, f = (x, y, z) => veld(L, K0, a.x + x, a.y + y, a.z + z), n = V([f(e, 0, 0) - f(-e, 0, 0), f(0, e, 0) - f(0, -e, 0), f(0, 0, e) - f(0, 0, -e)]).normalize().toArray(), t = q.tint ?? 1, w0 = [a.clone().add(o), a.clone().sub(o), a.clone().add(d)].map((p, i) => punt(L, K0, p.x, p.y, p.z, q.deel ?? 0, i === 2 ? t * 1.12 : t, n)); const s = w0[0] * 4; for (let i = 1; i < 3; i++) for (let j = 0; j < 4; j++) { B[w0[i] * 4 + j] = B[s + j]; W[w0[i] * 4 + j] = W[s + j]; } ix.push(...w0); }
++  for (const q of plukken) { const L = prims.filter(p => q.veld.includes(p.naam)), a = V(q.a), d = V(q.b).sub(a), o = V(q.dwars ?? [1, 0, 0]).normalize().multiplyScalar(q.w), e = .003, f = (x, y, z) => veld(L, K0, a.x + x, a.y + y, a.z + z), n = V([f(e, 0, 0) - f(-e, 0, 0), f(0, e, 0) - f(0, -e, 0), f(0, 0, e) - f(0, 0, -e)]).normalize().toArray(), t = q.tint ?? 1, w0 = [a.clone().add(o), a.clone().sub(o), a.clone().add(d)].map((p, i) => punt(L, K0, p.x, p.y, p.z, q.deel ?? 0, i === 2 ? t * 1.12 : t, n)); const s = w0[0] * 4; for (let i = 1; i < 3; i++) for (let j = 0; j < 4; j++) { B[w0[i] * 4 + j] = B[s + j]; W[w0[i] * 4 + j] = W[s + j]; } /* voorkant naar buiten, anders keert het licht om en staat de pluk er als donkere vlek */ const fn = o.clone().multiplyScalar(-2).cross(d.clone().sub(o)); ix.push(...(fn.x * n[0] + fn.y * n[1] + fn.z * n[2] < 0 ? [w0[1], w0[0], w0[2]] : w0)); }
+   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('aBot', new THREE.Uint8BufferAttribute(B, 4)); g.setAttribute('aGew', new THREE.Uint8BufferAttribute(W.map(v => Math.round(v * 255)), 4, true)); g.setAttribute('aDeel', new THREE.Float32BufferAttribute(D, 2)); g.setIndex(ix); return g; }
+ 
+ /* voegt een los rooster toe (een rok, een mantel): punten met eigen gewichten */
+diff --git a/kern/js/kamp/viervoeter.js b/kern/js/kamp/viervoeter.js
+index 0fccadc..ef78795 100644
+--- a/kern/js/kamp/viervoeter.js
++++ b/kern/js/kamp/viervoeter.js
+@@ -22,9 +22,9 @@ export const BOUWPLAN = {
+   /* wilde dieren, enkel op afstand te zien (jaar1/wild): vos met schofthoogte ±38 cm en een lange dikke staart; everzwijn als zeug, ±68 cm, met zware voorhand, korte hals en een lange wigvormige kop. Eigen inschatting uit algemene kennis */
+   vos: { z: .046, zA: .046, voor: { S: [.165, .305], E: [.11, .235], C: [.12, .115], F: [.115, .034], H: [.145, 0] }, achter: { P: [-.18, .335], K: [-.105, .23], T: [-.23, .135], F: [-.21, .034], H: [-.178, 0] }, dik: [.038, .023, .0145, .0125, .0155], dikA: [.056, .034, .0155, .0125, .0155],
+     romp: [[[.12, .315, 0], [.02, .318, 0], .078, .074, .78, 'romp'], [[.155, .335, 0], [.05, .338, 0], .069, .068, .76, 'borst'], [[-.02, .328, 0], [-.165, .342, 0], .068, .064, .8, 'bekken'], [[-.165, .342, 0], [-.2, .325, 0], .062, .048, .84, 'bekken'], [[.178, .312, 0], [.155, .275, 0], .046, .04, .85, 'borst']], as: [[-.24, .335, 0], [-.19, .338, 0], [-.07, .33, 0], [.055, .322, 0], [.155, .32, 0], [.212, .325, 0]],
+-    nek: [[.155, .36, 0], [.205, .402, 0], [.234, .428, 0]], nekR: [.068, .057, .047], nekPlat: .88, kop: [[.252, .458, 0], [.290, .449, 0], [.352, .417, 0], [.388, .404, 0]], kopR: [.040, .043, .0175, .0115], kopPlat: 1.02, oog: [.318, .4525, .012, .0074], oor: { a: [.250, .487, .027], b: [.243, .566, .045], r: .0262 }, staart: [[-.235, .345, 0], [-.33, .3, 0], [-.45, .245, 0], [-.565, .232, 0]], staartR: [.024, .044, .05, .014], cel: .0105 },
+-  zwijn: { z: .088, zA: .082, voor: { S: [.27, .47], E: [.19, .335], C: [.205, .175], F: [.2, .06], H: [.225, 0] }, achter: { P: [-.27, .5], K: [-.18, .335], T: [-.325, .21], F: [-.3, .06], H: [-.275, 0] }, dik: [.092, .047, .0235, .0185, .0225], dikA: [.115, .058, .0245, .0185, .0225],
+-    romp: [[[.16, .45, 0], [-.1, .44, 0], .185, .175, .74, 'romp'], [[.23, .5, 0], [.05, .51, 0], .165, .165, .66, 'borst'], [[-.1, .47, 0], [-.27, .49, 0], .155, .135, .76, 'bekken'], [[-.27, .49, 0], [-.33, .45, 0], .13, .09, .82, 'bekken'], [[.33, .45, 0], [.27, .38, 0], .11, .09, .84, 'borst']], as: [[-.4, .47, 0], [-.31, .48, 0], [-.13, .455, 0], [.08, .455, 0], [.28, .47, 0], [.39, .47, 0]],
++    nek: [[.155, .36, 0], [.205, .402, 0], [.234, .428, 0]], nekR: [.068, .057, .047], nekPlat: .88, kop: [[.252, .458, 0], [.290, .449, 0], [.352, .417, 0], [.388, .404, 0]], kopR: [.040, .043, .0175, .0115], kopPlat: 1.02, oog: [.318, .4525, .012, .0074], oor: { a: [.250, .487, .027], b: [.243, .566, .045], r: .0262 }, staart: [[-.235, .345, 0], [-.33, .3, 0], [-.45, .245, 0], [-.565, .232, 0]], staartR: [.034, .044, .05, .014], cel: .0105 },
++  zwijn: { z: .088, zA: .082, voor: { S: [.27, .47], E: [.19, .335], C: [.205, .175], F: [.2, .06], H: [.225, 0] }, achter: { P: [-.27, .5], K: [-.18, .335], T: [-.325, .21], F: [-.3, .06], H: [-.275, 0] }, dik: [.092, .047, .0235, .0185, .0225], dikA: [.128, .068, .0265, .0195, .0225],
++    romp: [[[.16, .45, 0], [-.1, .44, 0], .185, .175, .74, 'romp'], [[.23, .505, 0], [.05, .515, 0], .178, .172, .70, 'borst'], [[-.1, .47, 0], [-.27, .49, 0], .155, .135, .76, 'bekken'], [[-.27, .49, 0], [-.33, .45, 0], .13, .09, .82, 'bekken'], [[.33, .45, 0], [.27, .38, 0], .11, .09, .84, 'borst']], as: [[-.4, .47, 0], [-.31, .48, 0], [-.13, .455, 0], [.08, .455, 0], [.28, .47, 0], [.39, .47, 0]],
+     nek: [[.27, .5, 0], [.355, .502, 0], [.425, .5, 0]], nekR: [.170, .142, .112], nekPlat: .7, kop: [[.475, .492, 0], [.545, .452, 0], [.67, .37, 0], [.745, .325, 0]], kopR: [.096, .087, .053, .043], kopPlat: .74, oog: [.572, .482, .025, .0105], oor: { a: [.470, .570, .050], b: [.440, .692, .088], r: .040 }, staart: [[-.405, .5, 0], [-.44, .41, 0], [-.445, .33, 0]], staartR: [.014, .009, .012], hoorn: [[.662, .336, .028], [.684, .350, .046], [.684, .372, .050], [.676, .384, .049]], hoornR: .0068, cel: .019 },
+ };
+ const HOND = s => s === 'hond' || s === 'vos';
+@@ -49,7 +49,7 @@ function bouwHuid(soort, fijn) { const m = BOUWPLAN[soort], prims = [], buizen =
+   if (soort === 'vos') { const V = ['romp', 'borst', 'nek', 'boven', 'kop']; pluk(34, 1, (i, s, h) => { const x = mix(-.2, .17, h(1)), y = mix(.262, .33, h(2) ** 1.4), z = s * mix(.030, .060, glad(.262, .32, y)); return { a: [x, y, z], b: [x - .030 - .012 * h(3), y - .020 - .010 * h(4), z + s * .004], w: .015, veld: V, deel: 0, tint: .82 + .3 * h(5) }; }); pluk(22, 4, (i, s, h) => { const u = h(1), x = mix(.165, .235, u), y = mix(.345, .43, h(2)), z = s * (.040 + .012 * h(3)); return { a: [x, y, z], b: [x - .040, y - .034 - .012 * h(4), z + s * .012], w: .017, veld: V, deel: 0, tint: .8 + .35 * h(5) }; }); pluk(16, 2, (i, s, h) => { const u = h(1), x = mix(.19, .235, u), y = mix(.30, .405, u), z = s * .034 * h(2); return { a: [x, y, z], b: [x - .006, y - .040 - .012 * h(3), z + s * .006], w: .016, veld: V, deel: 0, tint: .9 + .2 * h(5) }; }); pluk(9, 3, (i, s, h) => { const u = i / 8, x = mix(.272, .298, h(1)), y = mix(.418, .455, u); return { a: [x, y, s * .037], b: [x - .040 - .012 * h(1), y - .020 - .014 * h(3), s * (.058 + .010 * h(4))], w: .017, veld: V, deel: 0, tint: .95 + .15 * h(5) }; }); }
+   if (soort === 'zwijn') { const V = ['romp', 'borst', 'nek', 'boven', 'kop']; pluk(74, 1, (i, s, h) => { const x = mix(-.34, .34, h(1)), y = mix(.315, .585, h(2)), z = s * (.139 - (x < -.12 ? .012 : 0) - 3.1 * (y - .45) ** 2); return { a: [x, y, z], b: [x - .048 - .02 * h(3), y - .034 - .02 * h(4), z + s * .016], w: .013, veld: V, deel: 0, tint: .7 + .75 * h(5) ** 2 }; }); pluk(20, 2, (i, s, h) => { const x = mix(.44, .55, h(1)), y = mix(.36, .47, h(2)); return { a: [x, y, s * .062], b: [x - .045, y - .035 - .02 * h(3), s * (.078 + .01 * h(4))], w: .017, veld: V, deel: 0, tint: 1.05 + .5 * h(5) }; }); }
+   if (soort === 'hond') for (let i = 0; i < 16; i++) { const t = i / 15, j = Math.min(2, t * 3 | 0), f = t * 3 - j, a = [0, 1].map(c => mix(m.staart[j][c], m.staart[j + 1][c], f)); plukken.push({ a: [a[0], a[1], .008 * (i % 2 ? 1 : -1)], b: [a[0] - .035 + .05 * t, a[1] - .045 + .02 * t, 0], w: .014, dwars: [.7, .7, 0], veld: ['staart'], deel: 0, tint: .9 }); }
+-  if (soort === 'zwijn') { const K = [[-.22, .612], [.05, .668], [.25, .662], [.395, .626], [.47, .590], [.535, .538]]; for (let i = 0; i < 120; i++) { const t = i / 119 * 4.98, q = t | 0, f = t - q, x = mix(K[q][0], K[q + 1][0], f), y = mix(K[q][1], K[q + 1][1], f) - .014, l = .7 + .5 * Math.sin(Math.min(1, i / 94) * 3.1); plukken.push({ a: [x, y, .03 * (h2(i, 2) - .5)], b: [x - .046 * l, y + (.030 + .028 * h2(i, 3)) * l, .035 * (h2(i, 4) - .5)], w: .010, tint: .8 + .5 * h2(i, 7), dwars: [.8, .5, 0], veld: ['romp', 'borst', 'nek', 'boven', 'kop'], deel: 3 }); } }
++  if (soort === 'zwijn') { const K = [[-.22, .612], [.05, .686], [.25, .682], [.395, .626], [.47, .590], [.535, .538]]; for (let i = 0; i < 120; i++) { const t = i / 119 * 4.98, q = t | 0, f = t - q, x = mix(K[q][0], K[q + 1][0], f), y = mix(K[q][1], K[q + 1][1], f) - .014, l = .7 + .5 * Math.sin(Math.min(1, i / 94) * 3.1); plukken.push({ a: [x, y, .03 * (h2(i, 2) - .5)], b: [x - .046 * l, y + (.030 + .028 * h2(i, 3)) * l, .035 * (h2(i, 4) - .5)], w: .010, tint: .8 + .5 * h2(i, 7), dwars: [.8, .5, 0], veld: ['romp', 'borst', 'nek', 'boven', 'kop'], deel: 3 }); } }
+   if (soort === 'vos') for (let i = 0; i < 46; i++) { const t = .15 + .85 * i / 45, j = Math.min(2, t * 3 | 0), f = t * 3 - j, c = i * 2.4, r = mix(m.staartR[j], m.staartR[j + 1], f) * .8, a = [mix(m.staart[j][0], m.staart[j + 1][0], f), mix(m.staart[j][1], m.staart[j + 1][1], f) + r * Math.cos(c), r * Math.sin(c)]; plukken.push({ a, b: [a[0] - .055, a[1] - .012 + .014 * Math.cos(c), a[2] * 1.35], w: .02, dwars: [0, -Math.sin(c), Math.cos(c)], veld: ['staart'], deel: 0, tint: .92 }); }
+   return maakHuid({ botten: BOTTEN, prims, buizen, plukken, k: m.cel, soepel: m.cel * 1.3 }); }
+ 
+@@ -62,10 +62,10 @@ const VACHTGL = { ezel: HAAR.replace('SCH', '1.') + `float buik = smoothstep(.72
+   geit: HAAR.replace('SCH', '1.6') + `float vlek = smoothstep(-.02, .05, texture2D(uRuis, vec2(r.x * .55 + vZ * 3.1, r.y * .6 + vZ + r.z * .5)).r - 1. + vK1.a); k = mix(k, vK1.rgb, vlek * step(vD.x, .5)); k = mix(k, k * .55, smoothstep(.2, .05, r.y) * .7); k = mix(k, k * .5, smoothstep(.02, .006, abs(r.z)) * step(.6, r.y) * step(r.x, .3) * .6); k = mix(k, k * .4, smoothstep(.026, .012, distance(r.xy, vec2(.59, .65))));` + SLOT.replace('HOEF', 'mix(vec3(.05, .042, .035), vec3(.2, .16, .11), step(.8, r.y) * (.5 + .5 * sin(length(r.xy - vec2(.33, .88)) * 210.)))').replace('MAAN', 'mix(vK0.rgb, vK1.rgb, .4) * .85'),
+   hond: HAAR.replace('SCH', '1.8') + `float bring = smoothstep(.35, .7, texture2D(uRuis, vec2(r.x * 5.5 + r.y * 1.4, r.y * 1.1 + abs(r.z) * .6) + vZ).b) * smoothstep(.34, .24, r.x) * step(.1, r.y); k = mix(k, k * .4, bring * vK1.a * .5); float wit = max(smoothstep(.31, .27, r.y - .05 * ruis) * smoothstep(.12, .17, r.x) * step(.2, r.y), smoothstep(.05, .035, r.y)); k = mix(k, vec3(.7, .64, .55), wit * .8); k = mix(k, k * .3, smoothstep(.39, .43, r.x) * .8); if (r.x > .468) k = vec3(.02); if (vD.x > 4.5) k *= .6;` + SLOT.replace('HOEF', 'k * .5').replace('MAAN', 'k'),
+   /* vos: ros, witte keel, wang en staartpunt, zwarte kousen en oorrug */
+-  vos: WILD + `k *= .70 + .55 * streep; k = mix(k, k * 1.35 + vec3(.03, .015, .004), smoothstep(.7, .95, streep) * .3); k = mix(k, vec3(.13, .075, .045) * (.7 + .6 * streep), smoothstep(.350, .385, r.y - .02 * ruis) * smoothstep(.2, .08, r.x) * .45); vec3 w = vec3(.72, .67, .59) * (.78 + .3 * streep); float wit = max(smoothstep(.335, .295, r.y - .05 * ruis + .02 * streep) * smoothstep(.12, .17, r.x) * step(.22, r.y), smoothstep(-.505, -.53, r.x + .03 * ruis)); wit = max(wit, smoothstep(.262, .285, r.x) * smoothstep(.012, -.002, r.y - .4385 + (r.x - .29) * .40 + .012 * (streep - .5)) * step(.36, r.y)); wit = max(wit, smoothstep(.275, .25, r.y) * step(abs(r.x), .2) * step(.24, r.y) * .5); k = mix(k, w, wit); k = mix(k, vec3(.028, .022, .02) * (.7 + .6 * streep), smoothstep(.2, .13, r.y + .04 * ruis) * step(-.36, r.x)); /* donkere veeg van oog naar neus, ooglid, mond */ k = mix(k, k * .6, smoothstep(.024, .008, distance(r.xy, vec2(.328, .447))) * .7 * step(vD.x, .5));  k = mix(k, vec3(.02), smoothstep(.0020, .0004, abs(r.y - .3955 - (.39 - r.x) * .26 - 3.2 * pow(max(0., .352 - r.x), 1.6))) * smoothstep(.322, .345, r.x) * step(r.x, .392) * .7); k = mix(k, vec3(.015), smoothstep(.0135, .0115, distance(r.xy, vec2(.3995, .4085))) * step(vD.x, .5)); if (vD.x > 4.5) { k = mix(vK0.rgb * (.75 + .3 * streep), vec3(.03, .024, .02), smoothstep(.500, .545, r.y)); k = mix(k, vec3(.50, .43, .34) * (.7 + .5 * streep), smoothstep(.002, .010, r.x - mix(.262, .246, smoothstep(.49, .566, r.y))) * .8 * smoothstep(.555, .53, r.y)); }` + SLOT.replace('k *= .84 + .32 * streep;', '').replace('HOEF', 'vec3(.03, .025, .02)').replace('MAAN', 'k') + OOG('.318', '.4525', '.0078', 'vec3(.22, .105, .02)', '.40'),
++  vos: WILD + `k *= .70 + .55 * streep; k = mix(k, k * 1.35 + vec3(.03, .015, .004), smoothstep(.7, .95, streep) * .3); k = mix(k, vec3(.13, .075, .045) * (.7 + .6 * streep), smoothstep(.350, .385, r.y - .02 * ruis) * smoothstep(.2, .08, r.x) * .45); vec3 w = vec3(.72, .67, .59) * (.78 + .3 * streep); float wit = max(smoothstep(.322, .272, r.y - .06 * ruis + .03 * streep) * smoothstep(.11, .20, r.x) * step(.22, r.y), smoothstep(-.505, -.53, r.x + .03 * ruis)); wit = max(wit, smoothstep(.262, .285, r.x) * smoothstep(.012, -.002, r.y - .4385 + (r.x - .29) * .40 + .012 * (streep - .5)) * step(.36, r.y)); wit = max(wit, smoothstep(.275, .25, r.y) * step(abs(r.x), .2) * step(.24, r.y) * .5); k = mix(k, w, wit); k = mix(k, vec3(.028, .022, .02) * (.7 + .6 * streep), smoothstep(.2, .13, r.y + .04 * ruis) * step(-.36, r.x)); /* donkere veeg van oog naar neus, ooglid, mond */ k = mix(k, k * .6, smoothstep(.024, .008, distance(r.xy, vec2(.328, .447))) * .7 * step(vD.x, .5));  k = mix(k, vec3(.02), smoothstep(.0020, .0004, abs(r.y - .3955 - (.39 - r.x) * .26 - 3.2 * pow(max(0., .352 - r.x), 1.6))) * smoothstep(.322, .345, r.x) * step(r.x, .392) * .7); k = mix(k, vec3(.015), smoothstep(.0135, .0115, distance(r.xy, vec2(.3995, .4085))) * step(vD.x, .5)); if (vD.x > 4.5) { k = mix(vK0.rgb * (.75 + .3 * streep), vec3(.03, .024, .02), smoothstep(.500, .545, r.y)); k = mix(k, vec3(.50, .43, .34) * (.7 + .5 * streep), smoothstep(.002, .010, r.x - mix(.262, .246, smoothstep(.49, .566, r.y))) * .8 * smoothstep(.555, .53, r.y)); }` + SLOT.replace('k *= .84 + .32 * streep;', '').replace('HOEF', 'vec3(.03, .025, .02)').replace('MAAN', 'k') + OOG('.318', '.4525', '.0078', 'vec3(.22, .105, .02)', '.40'),
+   /* everzwijn: donkere borstels, grijzer aan de wang; vK1.a = hoe sterk een big gestreept is, vK1.rgb = de lichte streep */
+   zwijn: WILD + `k *= mix(.92, 1.1, vK1.a) * (.75 + .75 * streep); k = mix(k, k * 2. + .012, smoothstep(.62, .85, streep) * .5 * (1. - vK1.a)); k = mix(k, k * .4, smoothstep(.30, .16, r.y)); k = mix(k, k * .7, smoothstep(.56, .64, r.y) * step(r.x, .44)); /* wang en snuit grijzer, een donkere streep van oog naar neus */ float kopj = smoothstep(.44, .52, r.x); k = mix(k, k * 1.75 + .014, kopj * smoothstep(.10, .03, distance(r.xy, vec2(.575, .405))) * (1. - vK1.a)); k = mix(k, k * .5, kopj * smoothstep(.02, .008, abs(r.y - .482 + (r.x - .572) * .72)) * step(.572, r.x) * .8); k = mix(k, k * .45, smoothstep(.024, .012, distance(r.xy, vec2(.572, .482))) * step(vD.x, .5)); float mond = smoothstep(.0045, .001, abs(r.y - .318 - (.70 - r.x) * .42)) * step(.60, r.x) * step(r.x, .735); k = mix(k, vec3(.012), mond * .8);
+-    float baan = smoothstep(-.1, .8, sin((r.y + .03 * sin(r.x * 6.) + .012 * ruis) * 62.)) * (.45 + .55 * streep) * smoothstep(.22, .42, texture2D(uRuis, r.xy * vec2(2.6, .7) + vZ).b + .12) * step(.3, r.y) * smoothstep(.46, .36, r.x) * step(-.42, r.x); k = mix(k, mix(k * .62, vK1.rgb * (.75 + .3 * streep), baan * .8), vK1.a * step(vD.x, .5)); if (r.x > .760) { k = vec3(.085, .058, .052); k *= 1. - .85 * smoothstep(.011, .006, distance(vec2(r.y, abs(r.z)), vec2(.325, .013))); } if (vD.x > 4.5) k = mix(k * .55, k * 1.5, smoothstep(.62, .69, r.y));` + SLOT.replace('k *= .84 + .32 * streep;', '').replace('HOEF', 'mix(vec3(.03, .026, .023) * (1. - .7 * smoothstep(.004, .0015, abs(abs(r.z) - .085)) * step(r.y, .05)), mix(vec3(.55, .5, .4), vK0.rgb * .7, vK1.a), step(.3, r.y))').replace('MAAN', 'mix(vK0.rgb * .62, vK0.rgb, vK1.a)') + OOG('.572', '.482', '.0098', 'vec3(.045, .022, .01)', '.35') };
++    float baan = smoothstep(-.1, 1., sin((r.y + .03 * sin(r.x * 6.) + .020 * ruis + .010 * streep) * 68.)) * (.45 + .55 * streep) * smoothstep(.22, .42, texture2D(uRuis, r.xy * vec2(2.6, .7) + vZ).b + .12) * step(.3, r.y) * smoothstep(.46, .36, r.x) * step(-.42, r.x); k = mix(k, mix(k * .62, vK1.rgb * (.75 + .3 * streep), baan * .8), vK1.a * step(vD.x, .5)); if (r.x > .760) { k = vec3(.15, .105, .09); k *= 1. - .85 * smoothstep(.011, .006, distance(vec2(r.y, abs(r.z)), vec2(.325, .013))); } if (vD.x > 4.5) k = mix(k * .55, k * 1.5, smoothstep(.62, .69, r.y));` + SLOT.replace('k *= .84 + .32 * streep;', '').replace('HOEF', 'mix(vec3(.03, .026, .023) * (1. - .7 * smoothstep(.004, .0015, abs(abs(r.z) - .085)) * step(r.y, .05)), mix(vec3(.55, .5, .4), vK0.rgb * .7, vK1.a), step(.3, r.y))').replace('MAAN', 'mix(vK0.rgb * .62, vK0.rgb, vK1.a)') + OOG('.572', '.482', '.0098', 'vec3(.045, .022, .01)', '.35') };
+ 
+ /* ---------- de gang per soort: paslengte van een hele cyclus bij snelheid v (in lichaamsmaat), steun, hoogte, volgorde. Poten: 0 LV, 1 RV, 2 LA, 3 RA ---------- */
+ const STAPV = [.75, .25, 0, .5].map(v => (1 - v) % 1), DRAF = [.5, 0, 0, .5].map(v => (1 - v) % 1), GALOP = [.45, .6, 0, .12].map(v => (1 - v) % 1);
 -- 
 2.43.0
 
