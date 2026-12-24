@@ -42,6 +42,8 @@ import { schaduwboom } from '../../../ronde/js/kamp.js';
 import { maakLevend, maakWissel } from './levend.js';
 import { KLEIN as KLEINAAN } from './klein/aan.js';
 import { maakKlein } from './klein/index.js';
+import { WILD } from './wild/aan.js';
+import { maakWild } from './wild/index.js';
 import { maakKudde, KUDDE_AAN } from './kudde.js';
 import { maakDingen } from './dingen.js';
 import { maakKlussen } from './klussen.js';
@@ -122,7 +124,7 @@ else if (vI.y < 1.5) { float n = texture2D(uRuis, vU * .13 + vec2(vI.z * 7., -uT
   let Vlieg = null; const HAND = new THREE.Vector3();
   let Hef = null; const Dg = maakDingen({ KERN, blok, rond, T, K, mens: vreemd, geit, vuurIs, hef: (...a) => { if (!a.length || !NIEUW.aan) return Hef?.uit(); (Hef ??= maakHefboom(groep)).zet(...a); }, vlieg: (k, t) => { Vlieg ??= maakVlieger(groep); Vlieg.zet(k.x, k.z, k.hoek, 6.2, 7.6); const s = Math.sin(k.hoek), c = Math.cos(k.hoek); Vlieg.beeld(t, HAND.set(k.x + s * .2, g(k.x, k.z) + .78, k.z + c * .2), cam); } });
   const Vg = VOGELS ? maakAanwezig(KERN, g) : null; if (Vg) groep.add(Vg.groep);
-  const Kd = KLEINAAN ? maakKlein({ KERN, hoogte: g }) : null; if (Kd) groep.add(Kd.groep); /* hagedis, kikker, vlinder, hommel en jonge vis: enkel dichtbij */
+  const Kd = KLEINAAN ? maakKlein({ KERN, hoogte: g }) : null; if (Kd) groep.add(Kd.groep); const Wi = WILD ? maakWild({ KERN, hoogte: g, grond, fijn }) : null; if (Wi) groep.add(Wi.groep); /* hagedis, kikker, vlinder, hommel en jonge vis: enkel dichtbij */
 
   // ---- bouwwerken ----
   let val = []; const VAL = .45, OPAF = new Set(['klieven']), vliegt = [];
@@ -270,7 +272,7 @@ else if (vI.y < 1.5) { float n = texture2D(uRuis, vU * .13 + vec2(vI.z * 7., -uT
       camera(dt); lodBij(dt); const w = weer(R, t, dt); boomVooraf(R, dt); boomBij(R, t, w); if (valt.size) valBij(); if (val.length) B.vuil.delen = 1; if (B.vuil.planten) plantenBij(R); if (B.vuil.delen || B.vuil.gewas) { putBij(R); delenBij(R); } if (B.vuil.plannen) { plannenBij(R); B.vuil.planten = 1; } else B.vuil.planten = 0; B.vuil.delen = B.vuil.plannen = B.vuil.gewas = 0; nevelBij(R, dt); if (modellen.kies(R)) KERN.vuil = true;
       if (film?.loopt) { film.stap(dt); if (film.loopt) { los.begin(); Fi.nabij?.zetOog(cam); Fi.begin(); Di.begin(); vuurIs(0, -50, 0, 0); film.teken(); Vg?.stap(R, dt, { weer: B.weer, wie: [] }); ONB.uOnb.value = 0; { const D = KERN.D; ML.leg('aankomst', 1 - .65 * zacht(2.5, 6, film.fase), { sleutel: JAAR[KERN.J.a], az: 118, x: STRAND.x, z: STRAND.z, r: D.r, dt, meteen: film.nr === 0 }); ML.vuur({ y: -50 }, t); } los.eind(); Fi.eind(); Di.eind(); if (teller++ % (licht ? 4 : 2) === 0) ren.shadowMap.needsUpdate = true; B.js = performance.now() - j0; KERN.stap(performance.now()); return; } }
       AF.stap(R, dt); Ku?.stap(R, dt, g0 => { const u = AF.van(g0); return [g0.x + u[0], g0.z + u[1]]; }); leunt = new Map(R.kinderen.filter(k => k.zit && k.avond && k.tegen).map(k => [k.tegen, k])); zeilen = R.plannen.filter(p => p.soort === 'afdak' && !p.vernield && p.delen.some((d, i) => d.mat === 'zeil' && p.gezet[i])); KL.begin(R, dt, t); los.begin(); los_ = 0; Ad.begin(zacht(.36, .16, warm_)); Fi.nabij?.zetOog(cam); Fi.begin(); Di.begin(); vuurIs(0, -50, 0, 0); { const b = R.samen?.bal; if (b) { T('zeil'); rond(b.x, b.y, b.z, .055, .055, .055, 1.6); } } const weg = leeg(R); weg || R.wie.forEach((q, i) => q.uit || mens(q, i)); bootBij(R, dt); terugBij(R, dt); if (!weg) { R.kinderen.forEach((k, i) => k.uit || mens(k, 12 + i, { zwaai: k.bij && Math.sin(t * .9 + i * 2) > .4 })); R.geiten.forEach((g0, i) => { const v = Ku ? Ku.van(g0) : g0, q = KL.dier(g0, v), [, m] = beest(q, 'geit', i, t, { eet: q.stil && q === v && !q.boven ? zacht(-.2, .3, Math.sin(t * .23 + i * 1.7)) : q.melk ? .75 * zacht(.1, .5, Math.sin(t * .9)) : 0, blik: q.melk ? .75 * zacht(.2, .7, Math.sin(t * .9 + 2.4)) : 0 } /* wie gemolken wordt, snuffelt en kijkt om */, g0); KL.naDier(g0, m); }); R.honden.forEach((q, i) => { const [B, m] = beest(q, 'hond', i, t, { eet: q.snuffel ? 1 : 0 }), k = R.samen?.stok; if (k && (k.bek ? k.bek === q : i === 0)) { T('hout'); if (k.bek) { const p = T3.set(.44, .5, 0).applyMatrix4(m.kop).applyMatrix4(m.root); blok(p.x, p.y, p.z, Math.PI - (Math.PI / 2 - q.hoek), .025, .025, .42, .75); } else blok(k.x, k.y, k.z, k.draai * .3, .025, .025, .42, .75, k.draai); } }); ezel(R.ezel, t); }
-      T('hout'); for (const p of stronken) blok(p.x, g(p.x, p.z) + .16, p.z, p.hoek, .3 * (p.m || 1), .4, .3 * (p.m || 1), .56); if (Vlieg && !R.actief.has('vlieger')) Vlieg.uit(); Dg.teken(R, t, storm); Vg?.stap(R, dt, { dag: B.dag, weer: B.weer }); Kd?.stap(R, dt, { dag: B.dag, weer: B.weer }); vliegBij(t); los.eind(); KL.eind(); Ad.eind(); Fi.eind(); Di.eind();
+      T('hout'); for (const p of stronken) blok(p.x, g(p.x, p.z) + .16, p.z, p.hoek, .3 * (p.m || 1), .4, .3 * (p.m || 1), .56); if (Vlieg && !R.actief.has('vlieger')) Vlieg.uit(); Dg.teken(R, t, storm); Vg?.stap(R, dt, { dag: B.dag, weer: B.weer }); Kd?.stap(R, dt, { dag: B.dag, weer: B.weer }); Wi?.stap(R, dt, { dag: B.dag, weer: B.weer }); vliegBij(t); los.eind(); KL.eind(); Ad.eind(); Fi.eind(); Di.eind();
       if (teller++ % (K.afst > 100 ? 12 : licht ? 4 : 2) === 0) ren.shadowMap.needsUpdate = true; kleinVuur(R, t); ML.vuur(vu.uV.value, t); B.js = performance.now() - j0; KERN.stap(performance.now()); },
   };
   /* shaders vooraf: alles wat nu bestaat, plus de stoffen die pas later in beeld komen (mensen van dichtbij, bouwwerken) */
@@ -280,5 +282,5 @@ else if (vI.y < 1.5) { float n = texture2D(uRuis, vU * .13 + vec2(vI.z * 7., -uT
   const VO = maakVooraf(KERN); B.vooraf = async () => { const tijdelijk = new THREE.Group(); Fi.nabij?.vooraf(tijdelijk); modellen.vooraf(tijdelijk); return VO.warm(sc, tijdelijk); };
   /* en de aankomst: enkel nodig bij een nieuw spel, dus klaargezet terwijl het voorblad openstaat */
   B.aankomstVooraf = R => { filmBij(R); film.L.maakAllesNat(); return VO.warm(film.L.groep, Fi.group, Di.groep); };
-  B.warm = VO.warm; B.kern = KERN; B.klussen = KL; B.vogels = Vg; B.klein = Kd; B.wezens = wezens; B.modellen = modellen; B.boom = () => boom; return B;
+  B.warm = VO.warm; B.kern = KERN; B.klussen = KL; B.vogels = Vg; B.klein = Kd; B.wild = Wi; B.wezens = wezens; B.modellen = modellen; B.boom = () => boom; return B;
 }
