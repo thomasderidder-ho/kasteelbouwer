@@ -1,5 +1,5 @@
 /* Jaar 1: niemand staat in een ander. De regels sturen twee mensen soms naar dezelfde plek; het beeld schuift ze dan rustig een halve meter uit elkaar. De regels zelf merken daar niets van. */
-const NIETS = [0, 0], DWARS = { mens: .37, kind: .29, hond: .27, geit: .36, ezel: .62 }, VER = 1.1, NAAST = .95, TUSSEN = 1.5, RAAP = 1.4; /* twee die samen stappen; twee paren onder elkaar; en wie samen raapt */
+const NIETS = [0, 0], DWARS = { mens: .37, kind: .29, hond: .27, geit: .36, ezel: .62 }, VER = 1.3, NAAST = 1.1, TUSSEN = 1.9, RAAP = 1.4; /* twee die samen stappen; twee paren onder elkaar; en wie samen raapt */
 export function maakAfstand() {
   const U = new WeakMap(); let L = [];
   return {
