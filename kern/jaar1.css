@@ -163,3 +163,9 @@
 @media(max-width:600px){.raadt #knoppen{grid-auto-flow:column}}
 @media(prefers-reduced-motion:reduce){.rb.hop,.nieuw .kerfstok{animation:none}}
 @media(min-width:760px) and (min-height:481px){.raadt #knoppen{display:flex!important;width:auto!important}.raadt #knoppen button{width:52px!important}}
+/* met de nieuwe ballonnen (klasse stemmen): zelfde kleur en ronding als wat bewoners elders zeggen, en ruimte voor de staart */
+.stemmen .rb{background:var(--stem);border-radius:24px;box-shadow:0 1px 6px #0005}.stemmen .rb:hover{background:#fff}.stemmen .rb .staart{fill:var(--stem)}.stemmen .rb:hover .staart{fill:#fff}
+.stemmen.raadt #knoppen #bGeluid,.stemmen.raadt #knoppen #bVol{display:grid!important}
+.rlijst .pas svg{background:var(--rood)}
+@media(max-width:600px){.bord.stemmen.raadt #knoppen{grid-auto-flow:column}.bord.stemmen.raadt #knoppen button{width:54px}}
+@media(max-height:480px){.bord.stemmen.raadt #knoppen{display:none}}
