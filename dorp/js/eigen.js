@@ -2,9 +2,9 @@
 import { V, ruis3 } from '../../kern/js/jaar1/model/bouw.js'; import { klem, meng, inVeelhoek, naarRand } from './meet.js';
 const { een } = V;
 
-/* de textuur is die van leem: deze tint maakt er kalkwit van */ const WIT = [1.5, 1.95, 2.9];
+/* de textuur is die van leem: deze tint maakt er kalkwit van */ const WIT = [1.7, 2.2, 3.15];
 /* een gepleisterd vlak: net over f(u, v), wit met grijze regenstrepen */
-export function pleister(b, nu, nv, f, uv, { vuil = 1, zaad = 1 } = {}) { b.kleur(...WIT); b.net(nu, nv, (u, v, i, j) => f(u, v, i, j), 'smeer', { uv, k: (u, v) => { const [x, y] = uv(u, v); return 1 - vuil * .2 * klem(.35 + ruis3(x * .7 + zaad, y * .7, 3) + .5 * ruis3(x * 2.3, y * 1.1, zaad)); } }); }
+export function pleister(b, nu, nv, f, uv, { vuil = 1, zaad = 1 } = {}) { b.kleur(...WIT); b.net(nu, nv, (u, v, i, j) => f(u, v, i, j), 'smeer', { uv: (u, v) => uv(u, v).map(q => q * .43), k: (u, v) => { const [x, y] = uv(u, v); return 1 - vuil * .2 * klem(.35 + ruis3(x * .7 + zaad, y * .7, 3) + .5 * ruis3(x * 2.3, y * 1.1, zaad)); } }); }
 /* gewelf over de lengte van een ruimte. H = vier hoeken (voor links, voor rechts, achter rechts, achter links), h0 = aanzet, h1 = pijl */
 export function gewelf(b, H, h0, h1, F) { const LB = Math.hypot(H[1][0] - H[0][0], H[1][1] - H[0][1]), LK = Math.hypot(H[2][0] - H[1][0], H[2][1] - H[1][1]), n = F ? 18 : 8, m = F ? 14 : 3; pleister(b, n, m, (u, v) => { const a = Math.PI * (1 - u), q = .5 + Math.cos(a) * .47, z = meng(.03, .97, v), x = meng(meng(H[0][0], H[1][0], q), meng(H[3][0], H[2][0], q), z), y = meng(meng(H[0][1], H[1][1], q), meng(H[3][1], H[2][1], q), z); return [x, h0 - .02 + Math.sin(a) * h1 + (F ? .02 * ruis3(x * .9, a * 2, y * .9) : 0), y]; }, (u, v) => [u * LB * 1.5, v * LK], { zaad: 5 }); }
 /* platte dakvloer met een lage koepel erop; een goot rondom, want het water is voor de put */

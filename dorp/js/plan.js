@@ -128,4 +128,4 @@ function groeiMet({ zaad = 3, tot = 30, ...land }) {
   return { omg, vak, gvak, midden: midden_, ...veld, gaard, net, terras, dakreden, huizen, cellen, tuinen, publiek, log, tot, wacht, storm: loop.STORM };
 }
 /* het dorp van de proefpagina. bron en landing horen bij het land; plein en top zijn de keuze van de speler (Thomas, 24 dec: plaats en straten goed). Laat je plein en top weg, dan stelt omgeving.js zelf een plaats voor */
-export const PLEK = { bron: [80, -6], landing: [80, 86], plein: [69.5, -.5], top: [38, -14], blok: 99, woord: { riet: 'de riviermond' } };
+export const PLEK = { bron: [80, -6], landing: [80, 86], plein: [69.5, -.5], top: [38, -14], blok: 99, vast: true, woord: { riet: 'de riviermond' } };
