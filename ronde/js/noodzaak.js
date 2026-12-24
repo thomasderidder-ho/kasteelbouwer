@@ -6,7 +6,8 @@
 // Zuivere regels, geen scherm: het werkbord en de proefspelers lezen hetzelfde.
 import * as Q from './jaar.js';
 import { SOORTEN, stukkeZeilen } from './kamp.js';
-import { OP, mensen, slaapt } from './welzijn.js';
+import { mensen, slaapt } from './welzijn.js';
+import { ZWAARTE } from './zwaarte.js';
 
 export const MAX = 4;
 const staat = (R, s) => R.plannen.filter(p => p.soort === s && !p.vernield), komt = (R, s) => staat(R, s).filter(p => p.klaar == null && (Q.belofte(R, p).ok && p.ploeg > 0 || Q.komtVanzelf(R, p)));
@@ -26,7 +27,7 @@ export function nodigNu(R) {
   const bed = beddenStraks(R), stuk = stukkeZeilen(R).length;
   if (R.nu === 0) { if (Q.slaapplaats(R) < 6) zet('slapen', 'Twee slaapzeilen', 'Anders slaapt bijna iedereen zonder dak.', bed >= 6, plan(R, 'afdak'), 'Begin met één zeil en hang de rest later op.'); }
   else if ((R.nu === 1 || R.nu === 2 && !R.stormGeweest) && Q.slaapplaats(R) < M && staat(R, 'afdak').length < 5) zet('slapen', `Slaapzeil voor ${M - Q.slaapplaats(R)} mensen`, 'Wie na de zomer nog zonder dak slaapt, wordt ziek.', bed >= M, plan(R, 'afdak'), 'Doe de rest na de zomer, met een hut.'); // ook in de Droge tijd: een los zeil dat wegwaait, is daarna snel weer opgehangen
-  if ((R.nu === 1 || R.nu === 2 && !R.stormGeweest) && Q.kanSoort(R, 'rek') && !staat(R, 'rek').some(p => p.klaar != null)) zet('rek', 'Een voorraadrek', 'Op de grond bederft een deel van ons eten.', komt(R, 'rek').length, plan(R, 'rek'), 'Zoek elk seizoen wat meer eten.');
+  if ((R.nu === 1 || R.nu === 2 && !R.stormGeweest) && Q.kanSoort(R, 'rek') && !staat(R, 'rek').some(p => p.klaar != null)) zet('rek', 'Een voorraadrek', 'Op de grond wordt een deel van ons eten slecht.', komt(R, 'rek').length, plan(R, 'rek'), 'Zoek elk seizoen wat meer eten.');
   if (R.nu === 2 && !R.stormGeweest && Q.slaapplaats(R) >= M) { const los = staat(R, 'afdak').filter(p => p.klaar != null).length - staat(R, 'vast').length, k = komt(R, 'vast').length; if (los > 0 && staat(R, 'vast').filter(p => p.klaar != null).length < 2) { const heb = k + staat(R, 'vast').filter(p => p.klaar != null).length, doel = Math.min(2, staat(R, 'afdak').length); zet('storm', doel > 1 ? `Slaapzeilen vastzetten: ${Math.min(heb, doel)} van ${doel}` : 'Het slaapzeil vastzetten', 'Er komt een storm. Losse zeilen kunnen wegwaaien. Je zet één zeil per keer vast.', heb >= doel, plan(R, 'vast'), 'Hang alles na de storm weer op.'); } }
   if (R.nu >= 3 && stuk && Q.slaapplaats(R) < M) zet('herstel', 'De losgewaaide zeilen ophangen', 'Wie zonder dak slaapt, wordt ziek. Wie lang ziek is, vertrekt.', komt(R, 'herstel').length || bed >= M, plan(R, 'herstel'), 'Bouw een hut in de plaats.');
   if (R.nu === 3 && !staat(R, 'hut').some(p => p.klaar != null) || R.nu === 4 && (Q.slaapplaats(R) + 3 * stuk < M || !staat(R, 'hut').some(p => p.klaar != null))) zet('hut', 'Een hut voor de winter', 'Onder een zeil worden mensen nat. Dan moet er elke dag iemand kleren drogen.', komt(R, 'hut').length, plan(R, 'hut'), 'Zet de slaapzeilen vast met stenen. Dat is minder werk.');
@@ -35,7 +36,7 @@ export function nodigNu(R) {
   if (R.nu >= 3 && !stuk && Q.slaapplaats(R) < M && staat(R, 'afdak').length < SOORTEN.afdak.max && Q.kanSoort(R, 'afdak')) zet('slapen', `Een slaapplaats voor nog ${M - Q.slaapplaats(R)} mensen`, 'Wie zonder dak slaapt, wordt ziek. Wie lang ziek is, vertrekt.', bed >= M, plan(R, 'afdak'), 'Bouw een hut in de plaats.');
   if (R.nu === 4 && !staat(R, 'muur').some(p => p.klaar != null) && Q.kanSoort(R, 'muur')) { const n = slaapt(R).filter(q => q === 'zeil').length - komt(R, 'hut').length; if (n > 0) zet('muur', 'Een muurtje tegen de regen', 'Onder een los zeil worden mensen nat en ziek. Een muurtje houdt de regen tegen.', komt(R, 'muur').length, plan(R, 'muur'), 'Bouw nog een hut.'); }
   const rang = { storm: 0, herstel: 1, slapen: R.nu > 2 ? .5 : 2, eten: etenStraks(R) < .5 ? 0 : 3, weide: R.nu ? 4 : 1, hut: 2.5, muur: 2.7, balk: 5, brand: 6, rek: 7 }; // wat nog niet geregeld is, eerst
-  if (R.nu === 5 && R.eten < OP) { const q = l.find(q => q.id === 'eten'); if (q && !q.klaar) { q.gevolg = 'Het eten is op. Vinden we dit seizoen niets, dan vertrekt iedereen met de boot.'; rang.eten = -2; } }
+  if (R.nu === 5 && R.eten < ZWAARTE.voorjaar) { const q = l.find(q => q.id === 'eten'); if (q && !q.klaar) { q.gevolg = 'Er is bijna geen eten meer. Vinden we dit seizoen niets, dan vertrekt iedereen met de boot.'; rang.eten = -2; } }
   for (const q of l) if (!q.klaar) { const e = eerstNood(R, q.soort ?? R.plannen.find(p => 'p' + p.id === q.naar)?.soort); if (e) q.eerst = e; }
   const Z = R.welzijn, g = Z.dreigt.at(-1); if (g != null) { const q = l.filter(q => !q.klaar && (Z.reden[g] === 'honger' ? ['eten'] : ['slapen', 'herstel', 'hut']).includes(q.id)).sort((a, b) => rang[a.id] - rang[b.id])[0]; if (q && rang[q.id] > -2) { q.gevolg = `Gebeurt dit niet, dan vertrekken ${Q.GEZINNEN[g].naam.toLowerCase()} met de boot.`; rang[q.id] = -1; } }
   else if (Z.ziek.length) { const eten = Z.reden.includes('honger'), q = l.find(q => !q.klaar && (eten ? ['eten'] : ['slapen', 'herstel', 'hut']).includes(q.id)); if (q && rang[q.id] > -2) q.gevolg = `Er ${Z.ziek.length > 1 ? `zijn al ${Z.ziek.length} mensen` : 'is al één mens'} ziek. Wie lang ziek is, vertrekt.`; }
