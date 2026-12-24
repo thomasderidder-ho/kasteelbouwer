@@ -13,6 +13,7 @@ const plus = (a, b, f = 1) => [a[0] + b[0] * f, a[1] + b[1] * f, a[2] + b[2] * f
 export const BOUW = {
   kurkeik: { vork: .27, voet: .05, stammen: 1, knik: .62, stap: .2, dicht: 17, macht: 2.35, schotels: (r, H, R) => krans(r, H, R, 11, [.4, .97], .35, .52, .16) },
   steeneik: { vork: .2, voet: .034, stammen: 2, knik: .42, stap: .19, dicht: 17, macht: 2.4, schotels: (r, H, R) => krans(r, H, R, 15, [.3, .95], .42, .72, .04) },
+  amandel: { vork: .24, voet: .034, stammen: 1, knik: .4, stap: .17, dicht: 17, macht: 2.35, schotels: (r, H, R) => krans(r, H, R, 11, [.42, .95], .38, .62, .1) },
   kastanje: { vork: .25, voet: .046, stammen: 1, knik: .36, stap: .25, dicht: 9, macht: 2.35, schotels: (r, H, R) => krans(r, H, R, 15, [.32, .95], .44, .78, .05) },
 };
 /* bladmassa's verdeeld over een koepel: onderaan breed, bovenaan smal, met een gulden hoek ertussen; `los` schuift ze willekeurig */

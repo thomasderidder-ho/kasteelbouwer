@@ -38,7 +38,7 @@ export const BLOEI_RIJK = {
   mirte: { oogst: .2 }, braam: { oogst: .22 }, affodil: { bloei: .75, groei: .3 }, nieskruid: { regen: .25, bloei: .8, groei: .3 }, vingerhoed: { groei: .2, oogst: .9 }, zeeajuin: { droog: 1 }, rus: {}, polgras: {}, filaria: {}, toorts: { groei: .15, oogst: .8, droog: .1 }, distel: { groei: .1, oogst: .75 },
   pkussen: { groei: .12 }, pkussenb: { groei: .12 }, kussen: {}, jeneverbes: {} };
 /* eigen kleurverloop, boven op de klasse: in de herfst grijs en groen in plaats van geel, zodat roest en rood van enkele soorten eruit springen */
-export const TINT = {
+export const TINT = { amandel: { zaai: [2.7, 1.95, .75], bloei: [1.3, 1.45, .8], groei: [1.25, 1.4, .85], oogst: [1.1, 1.2, .8], droog: [1.35, 1.25, .8], regen: [1.6, 1.2, .7] },
   taxus: { zaai: [.92, 1, .88], regen: [.86, .94, .86], bloei: [.94, 1.02, .86], groei: [1.05, 1.14, .9], oogst: [.98, 1.04, .88], droog: [.94, 1, .86] },   // blijft het hele jaar groen; in de winter het donkerst
 
   cistus: { zaai: [.98, .96, .86], regen: [.84, .84, .8], droog: [1.08, .94, .78] }, cistusr: { zaai: [1, .93, .84], regen: [.86, .82, .78], droog: [1.12, .92, .76] },

@@ -19,8 +19,9 @@ export const BUREN = PLEKKEN.flatMap(p => BIJ[p.id].map(([x, z], i) => ({ id: p.
 const h2 = (a, b) => { const q = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return q - Math.floor(q); };
 export function nietOpen(x, z, ho, r) { for (const p of PLEKKEN) { const dx = x - p.x, dz = z - p.z, d = Math.hypot(dx, dz) - r * .6; if (d > 38) continue; const a = Math.atan2(dx, dz), rand = 31 + 3.5 * Math.sin(a * 3 + p.x) + 2.5 * Math.sin(a * 5 + p.z), los = h2(Math.floor(x / 3.5) + 91, Math.floor(z / 3.5) + 17); if (ho > 3 ? d < rand : d < 13 || (d < rand - 5 && los > .16)) return true; } return false; }
 /* zoals de planten ze tekenen: [soort, x, z, maat], altijd vooraan in de lijst */
-const VORM = { eik: ['kurkeik1', 1.75, 'kurkeik2', 1.05], den: ['zeeden1', 1.35, 'zeeden1', .85], kurk: ['steeneik1', 1.8, 'steeneik1', 1.1] };
+const AMANDEL = 2, VORM = { eik: ['kurkeik1', 1.75, 'kurkeik2', 1.05], den: ['zeeden1', 1.35, 'zeeden1', .85], kurk: ['steeneik1', 1.8, 'steeneik1', 1.1] };
 export const VASTE = [...PLEKKEN.map(p => [VORM[p.id][0], p.x, p.z, VORM[p.id][1]]), ...BUREN.map((b, i) => [VORM[b.bij][2], b.x, b.z, VORM[b.bij][3] * (1 + (i % 3 - 1) * .06)])];
+/* één buurboom per kamp is een oude amandel: aan hem lees je het seizoen af (bloesem, blad, geel, kaal) */ if (globalThis.__kruid && !/kroon=oud/.test(globalThis.location?.search ?? '')) VASTE.forEach((v, i) => { if (i > 2 && i % 3 === AMANDEL) { v[0] = 'amandel1'; v[3] = 1.12 + .05 * (i % 2); } });
 /* het stuk land waar de regels mee rekenen: x van, z van, x tot, z tot */
 export const DOMEIN = [-150, -112, 134, 170];
 export const STRAND = { x: 86.5, z: 95.5 };   // verzamelpunt op droog zand, zelfde punt als in kust/baai.js
