@@ -103,7 +103,7 @@ export function trek(R, i, kids, dt) { // de kinderen lopen erheen; geeft true z
 }
 const draaibaar = w => w.stil && !w.zit && !w.doet && !w.lig; // wie rechtstaat zonder werk, draait zich helemaal naar wie of wat hij aankijkt
 function kijkOp(R, e) { // na alle andere regels: even boven wat iemand anders al keek
-  { const S = samen(R), N = S.na; if (N && (N.wacht -= e) < 0) { S.na = null; if (ver(N.a, N.b) < 6 && !N.a.uit && !N.b.uit) { praatje(R, N.a, N.b, 5.5); N.a.praatje.pauze = N.b.praatje.pauze = true; N.a.opkijk = N.b.opkijk = null; for (const w of [N.a, N.b]) if (!w.stil && vrijeHand(w)) w.halt = 3.6; } } }
+  { const S = samen(R), N = S.na; if (N && (N.wacht -= e) < 0) { S.na = null; if (ver(N.a, N.b) < 6 && !N.a.uit && !N.b.uit) { praatje(R, N.a, N.b, 5.5); N.a.praatje.pauze = N.b.praatje.pauze = true; N.a.opkijk = N.b.opkijk = null; for (const w of [N.a, N.b]) if (vrijeHand(w)) w.halt = 5.2; } } }
   if (R.fase === 'uitvoeren' || R.fase === 'plannen') { const al = [...R.wie, ...R.kinderen]; for (const q of al) { /* wie zit of werkt, kijkt even op als er iemand vlak langs komt */
     if (q.zit || q.uit || q.stil || q.lig || (q.gezien = (q.gezien ?? 0) - e) > 0) continue; const w = al.find(w => w !== q && w.stil && !w.uit && !w.lig && !w.praatje && !w.praat && !w.opkijk && w.metWie == null && w.rol !== 'ziek' && w.bezig !== 'dutten' && ver(w, q) < 3.4 && !((w.opT2 || 0) > R.klok)); if (!w) continue;
     q.gezien = 3 + samen(R).r() * 4; w.opT2 = R.klok + 10; w.opkijk = { q, wacht: .1, s: 1.3 + samen(R).r(), zwaai: false }; } }
