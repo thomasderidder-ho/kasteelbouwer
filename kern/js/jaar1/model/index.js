@@ -21,11 +21,14 @@ import { maakKuilwerk, maakTrap } from './kuilwerk.js';
 import { weideStap, maakStal } from './weide.js';
 import { veldStap, gewasStap, oogstStap } from './veld.js';
 import { maakGeul } from './geul.js';
+import { maakDruip, randen } from './druip.js';
+import { G as SNEEUW } from '../../seizoen.js';
 import { winterVuren } from '../../../../ronde/js/vuren.js';
 import { maakWerf, maakSchuil, WERFMAT } from './werf.js';
 import { natWerk } from '../../../../ronde/js/jaar.js';
 import { BRONNEN } from '../../../../ronde/js/land.js';
 import { wereld, langs, lokaal, erin, isLijn, buren, maat, midden, inloop } from '../../../../ronde/js/kamp.js';
+const zacht_ = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 export const NIEUW = { aan: true };                              // de kijkpagina kan de vorige versie tonen
 const MODEL = { hut: 1, afdak: 1, muur: 1, schaduw: 1, luifel: 1, vast: 2, rek: 1, klieven: 1, palen: 1, kring: 1, bank: 1, mijt: 1, hooi: 1, net: 2, geul: 1, kuil: 1, trap: 1, weide: 1, stal: 1, moes: 1, akker: 1, oogst: 1 };            // 2 = zit in het model van een ander bouwwerk
 export const heeftModel = p => NIEUW.aan && !!MODEL[p.soort];
@@ -111,7 +114,12 @@ export function maakModellen(groep, g0, cam, g = g0) {
     const zet = (x, y, z) => { const i = Math.floor((x + R0) / CEL), j = Math.floor((z + R0) / CEL); if (i < 0 || j < 0 || i >= n || j >= n) return; const k = j * n + i; if (y > G_[k] && y < H[k]) H[k] = y; };
     for (let t = 0; t < o.aantal; t += 3) { const a = I[t] * 3, b = I[t + 1] * 3, c = I[t + 2] * 3, m = Math.min(12, Math.ceil(Math.max(Math.hypot(P[a] - P[b], P[a + 1] - P[b + 1], P[a + 2] - P[b + 2]), Math.hypot(P[a] - P[c], P[a + 1] - P[c + 1], P[a + 2] - P[c + 2]), Math.hypot(P[c] - P[b], P[c + 1] - P[b + 1], P[c + 2] - P[b + 2])) / .12)); for (let u = 0; u <= m; u++) for (let w = 0; w <= m - u; w++) { const e = m ? u / m : 0, f = m ? w / m : 0, d = 1 - e - f; zet(P[a] * d + P[b] * e + P[c] * f, oy + P[a + 1] * d + P[b + 1] * e + P[c + 1] * f, P[a + 2] * d + P[b + 2] * e + P[c + 2] * f); } }
     return q.plafond = { sl, o, n, H, vloer }; };
-  const T = { er,
+  /* regenwater van daken en zeilen: per bouwwerk één keer berekend zolang het niet verandert, hoogstens één per beeld */
+  const DRUIPT = { ...ONDERDAK, werf: 0, rek: 0 }, druip = maakDruip(groep); let druipT = 0;
+  function druipBij() { const L = [], wie = []; let werk = 1; for (const [id, q] of er) { const R0 = DRUIPT[q.p.soort]; if (!R0 || q.wacht || !q.stand) continue; const d = Math.hypot(cam.position.x - q.v.x, cam.position.z - q.v.z); if (d > 45) continue; const o = q.n[1] || q.n[0]; if (!o) continue; const st = q.stand, sl = JSON.stringify([st[0], st[1]]); if (q.druip?.sl !== sl) { if (!werk) continue; werk = 0; o.toon(...st); const [ox, oy, oz, h] = o.plaats, c = Math.cos(h), s = Math.sin(h), w = (x, z) => [ox + x * c + z * s, oz - x * s + z * c]; q.druip = { sl, L: randen(o.geo.attributes.position.array, o.geo.index.array, o.aantal, (x, z) => g(...w(x, z)) - oy, R0 + .8).map(([x, y, z, b, k]) => { const [X, Z] = w(x, z); return [X, y + oy, Z, b + oy, k]; }) }; q.nieuw = true; } L.push(...q.druip.L); wie.push(id + q.druip.sl.length + q.druip.L.length + q.druip.L[0]?.[1]); } druip.vul(L, wie.join('|')); }
+  const T = { er, druip,
+    /* elk beeld: W = het weer (regen, sneeuw), hoog = hoogte van de plek in beeld */
+    weer(W, dt, hoog) { const wit = zacht_(-6, 5, hoog + 3 - SNEEUW.uLijn.value), regen = Math.min(1, (W.regen || 0) * 1.6); if (regen > .01 || wit > .05 || druip.uniforms.uNat.value > .01) { if ((druipT -= dt) < 0) { druipT = .25; druipBij(); } } if (druip.zet(regen, wit, (W.sneeuw || 0) > .3, dt)) KERN.vuil = true; },
     vooraf(groep_) { const net = (...namen) => { const geo = new THREE.BufferGeometry(); for (const n of namen) geo.setAttribute(n, new THREE.BufferAttribute(new Float32Array(9), 3)); return geo; };
       for (const stof of Object.values(STOF)) { const m = new THREE.Mesh(net('position', 'normal', 'color'), stof); m.castShadow = m.receiveShadow = true; groep_.add(m); } groep_.add(new THREE.Mesh(net('position', 'color'), schaduwM)); },
     bij(R) { const nog = new Set(); if (NIEUW.aan) for (const p of R.plannen) { if (MODEL[p.soort] !== 1 || !p.gezet.some(Boolean) || !plek(p, R)) continue; nog.add(p.id); const sl = JSON.stringify(plek(p, R)) + rondom(p, R) + (jarenOud(p, R) || ''); let q = er.get(p.id); if (q && q.sl !== sl) { weg(q); q = null; } if (!q) er.set(p.id, q = { sl, p, n: [], voet: voet(p, plek(p, R)) }); q.p = p; q.v = plek(p, R); const vast = p.soort === 'afdak' ? R.plannen.find(o => o.soort === 'vast' && o.op === p.id && !o.vernield) : null; const net_ = p.soort === 'hooi' ? R.plannen.find(o => o.soort === 'net' && o.op === p.id && !o.vernield) : null; q.stand = [p.gezet, p.klaar != null && !p.vernield, { net: net_?.gezet, vast: vast?.gezet, hout: R.hout / 3 }]; q.nieuw = true; }

@@ -34,7 +34,7 @@ export function maakRek({ grond, zaad, fijn = 1 }) {
     /* snijblok voor de vis, met een mes, en een mand die wacht */
     { const p = G(1.62, 1.12); b.kleur(1, .95, .88); b.paal(plus(p, [0, -.05, 0]), plus(p, [0, .46, 0]), .19, .18, { m: 12, n: 3, krom: 0 }); b.kleur(.55, .57, .6); b.plank(plus(p, [-.03, .478, .05]), .15, .006, .028, { ry: .5 }); b.kleur(.8, .7, .58); b.plank(plus(p, [.09, .482, -.015]), .1, .02, .022, { ry: .5 }); b.kleur(1); b.mand(G(2.1, 1.0), .22, .26); } b.kleur(1); 
     for (let i = 0; i < 3; i++) { b.kleur(1, .95, .88); const x = X[0] + .3 + i * .1; b.paal(G(x, -1.12 - i * .04, -.05), [x + .1 + wr(.2), y(1.75 + i * .1), -Z - .09], .026, .02, { m: 6, krom: .01 }); } }
-  return b.maak();
+  return b.droog(3, ['riet'], 1.5).maak();
 }
 /* latten waar de vis aan hangt: [hoogte, diepte] */
 const LAT = [[2.08, -.3], [2.08, .02], [2.08, .34], [1.42, -.16], [1.42, .2]];
@@ -44,14 +44,14 @@ export function maakWaren({ grond, zaad, fijn = 1, vakken, rek }) {
   const b = new Bouw(grond, zaad + 5, fijn), F = fijn >= 1, wr = q => b.wr(q), h0 = rek ? vloer(grond) : 0, G = (x, z, d = 0) => [x, grond(x, z) + d, z];
   if (!rek) for (let q = 0; q < 6; q += 2) { b.stuk(z => z.slice(q * 8, q * 8 + 16).some(Boolean)); matje(b, G, 0, -.85 + q * .44 + .2, 3.5, .94, F, zaad + q); }
   vakken.forEach((s, i) => { if (!s) return; b.stuk(z => z[i] === s); if (rek) { const l = i / 8 | 0, v = l / 3 | 0, kol = i % 4, rij = i % 8 >> 2; waar(b, s, i, [X[v] + .2 + kol * .355 + wr(.04), h0 + HL[l % 3] + .024, (rij ? -.2 : .2) + wr(.04)], F); } else { const q = i / 8 | 0, x = (i % 8 - 3.5) * .42 + (q & 1 ? .1 : -.04) + wr(.1); waar(b, s, i, G(x, -.85 + q * .44 + wr(.08), .024), F); } });
-  const o = b.maak(), L = o.geo.attributes.aL; for (let i = 0; i < L.count; i++) L.setY(i, .55 + .45 * L.getY(i)); return o;   // potten vlak naast elkaar worden anders te donker om te herkennen
+  const o = b.maak(), L = o.geo.attributes.aL; for (let i = 0; i < L.count; i++) { L.setY(i, .55 + .45 * L.getY(i)); if (rek && L.getZ(i) <= 0) L.setZ(i, -2); /* onder het dak van het rek */ } return o;   // potten vlak naast elkaar worden anders te donker om te herkennen
 }
 /* vis aan de latten: hoe voller de voorraad, hoe meer er hangt */
 export const VISMAX = 25;
 export function maakVis({ grond, zaad, fijn = 1 }) {
   const b = new Bouw(grond, zaad + 6, fijn), r = b.r, F = fijn >= 1, wr = q => b.wr(q), h0 = vloer(grond);
   for (let i = 0; i < VISMAX; i++) { const [y, z] = LAT[i % 5], n = (i / 5 | 0) * 2 % 5; b.stuk(q => i < q, { geenAO: true }); visPaar(b, [X[2] + .16 + n * .225 + (i % 5) * .02 + wr(.04), h0 + y + .02, z], Math.PI / 2 + wr(.6), .36 + r() * .14, { F }); }
-  return b.maak();
+  for (let i = 2; i < b.L.length; i += 3) if (b.L[i] <= 0) b.L[i] = -2; return b.maak();
 }
 /* de kisten van het schip bij de boom; vanaf de tweede lente is een deel leeg en weg */
 export function maakKisten({ grond, zaad, fijn = 1, nu }) {

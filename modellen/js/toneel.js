@@ -71,9 +71,9 @@ const DING = {                                                 // voorwerpen die
 };
 export const T = { model: null, n: 0, N: 0, plan: null, maten: null, delen: [] }; let huidig = null;
 const doos = L => { let a = [1e9, 1e9, 1e9], b = [-1e9, -1e9, -1e9]; for (const d of L) { const c = Math.abs(Math.cos(d.ry)), s = Math.abs(Math.sin(d.ry)), kx = Math.abs(Math.cos(d.rx)), sx = Math.abs(Math.sin(d.rx)), ey = d.sy * kx + d.sz * sx, ez = d.sz * kx + d.sy * sx, ex = d.sx, w = (ex * c + ez * s) / 2, v = (ex * s + ez * c) / 2; a = [Math.min(a[0], d.x - w), Math.min(a[1], d.y - ey / 2), Math.min(a[2], d.z - v)]; b = [Math.max(b[0], d.x + w), Math.max(b[1], d.y + ey / 2), Math.max(b[2], d.z + v)]; } return [a, b]; };
-export function zet(m, { schuin = false, sz = 1, voorstel = 0, houd = false } = {}) {
+export function zet(m, { schuin = false, sz = 1, voorstel = 0, houd = false, weer = null } = {}) {
   gevelWeg(); const vorigeN = houd ? T.n / (T.N || 1) : 1, start = m.start ?? {};
-  Object.assign(R, { plannen: [], extra: [], eten: 0, hout: 0, mand: {}, fase: 'uitvoeren', t: m.t ?? 0, sz: m.sz ?? sz, stenen: null, plekken: null }); R.nu = R.sz; delete R.vind.leem; R.actief.clear(); R.kinderen = []; VLIEG.uit();
+  Object.assign(R, { plannen: [], extra: [], eten: 0, hout: 0, mand: {}, fase: 'uitvoeren', t: weer?.t ?? m.t ?? 0, sz: weer?.sz ?? m.sz ?? sz, stenen: null, plekken: null }); R.nu = R.sz; delete R.vind.leem; R.actief.clear(); R.kinderen = []; VLIEG.uit();
   if (m.sz == null && m.id === 'kisten') R.nu = 0;
   let p = null, q = null;
   if (m.soort) {
@@ -86,7 +86,7 @@ export function zet(m, { schuin = false, sz = 1, voorstel = 0, houd = false } = 
     if (m.variant != null) p.variant = m.variant;
     const [a, b] = doos(p.delen), gr = R.plannen.length > 1 ? doos(R.plannen.flatMap(o => o.delen)) : [a, b]; q = { x: (gr[0][0] + gr[1][0]) / 2, z: (gr[0][2] + gr[1][2]) / 2, h: gr[1][1] - hoogte((gr[0][0] + gr[1][0]) / 2, (gr[0][2] + gr[1][2]) / 2), r: Math.hypot(gr[1][0] - gr[0][0], gr[1][2] - gr[0][2]) / 2 };
   } else q = voorstel && m.id === 'vlieger' ? DING.vlieger(m, voorstel) : DING[m.ding](m);
-  if (q.sz != null) R.sz = R.nu = q.sz; if (q.t != null) R.t = q.t; if (q.fase) R.fase = q.fase;
+  if (!weer && q.sz != null) R.sz = R.nu = q.sz; if (!weer && q.t != null) R.t = q.t; if (q.fase) R.fase = q.fase;
   T.model = m; T.plan = p; T.N = p ? p.delen.length : 0; T.q = q; B.vuil.planten = B.vuil.delen = B.vuil.plannen = B.vuil.grond = 1;
   stadium(p ? Math.max(1, Math.round(vorigeN * T.N)) : 0);
   if (m.id === 'kuil' || m.op === 'kuil') R.bron = { id: 'niets' };

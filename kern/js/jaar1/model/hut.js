@@ -90,5 +90,5 @@ export function maakHut({ grond, zaad, fijn = 1 }) {
   if (F) { const G = (x, z) => [x, grond(x, z), z]; b.kleur(1); b.kruik(plus(G(1.62, HZ + .55), [0, -.02, 0]), .52); const m = G(-.55, HZ + .6); b.kleur(1); b.mand(m, .23, .28, D === 1 ? { vol: { n: 12, r: .04, kl: [.5, .32, .2] } } : {}); /* tegen de wand geleund */ const leun = (x, h, f) => { const v = G(x, HZ + .5 + wr(.1)), t = [x + wr(.16), top - .45 + h, HZ + .13]; f(v, t); }; b.kleur(1, .95, .88); leun(-1.05, .1, (v, t) => { b.paal(v, t, .019, .017, { m: 5, krom: .008 }); b.kleur(.9, .84, .72); b.bos(plus(v, [0, .3, 0]), plus(v, [wr(.04), .01, .03]), .05, { n: 22, band: 1, wijd: .14, laag: 'riet' }); }); b.kleur(1, .95, .88); leun(-1.5, .2, (v, t) => b.paal(v, t, .024, .02, { m: 6, krom: .015 })); leun(-1.62, .05, (v, t) => b.paal(v, t, .03, .022, { m: 6, krom: .02 }));
     /* een paar losse stenen aan de voet */
     b.kleur(1, .97, .92); for (let i = 0; i < 12; i++) { const a = r() * 6.28, x = Math.cos(a) * (HX + .3 + r() * .5), z = Math.sin(a) * (HZ + .3 + r() * .5); if (Math.abs(x - DX) < .8 && z > 0) continue; const h = .06 + r() * .1; b.steen([x, grond(x, z) + h * .2, z], h * 2.2, h, h * 1.7, { ry: r() * 6 }); } }
-  const uit = b.maak(); uit.voet = [HX + .15, HZ + .15]; return uit;
+  b.droog(3.2, ['riet']); const uit = b.maak(); uit.voet = [HX + .15, HZ + .15]; return uit;
 }
