@@ -14,8 +14,3 @@ De gekozen variant staat in `KEUZE` in `../js/geluid.js`. Opnieuw maken: `python
 Zelf berekend, zonder opname: krekels, dwergooruil, bellen, kiel op kiezel. Muziek: `js/muziek.js` uit de vorige build (D hijaz en verwanten, ney en snaar).
 
 Opnames van Wikimedia opnieuw knippen: `python3 hulp/geluid-bak.py MAP_MET_OPNAMES`.
-
-## Stemmen (geluid/stemmen)
-532 korte fragmenten, 17 vaste stemmen, gemaakt op 24-12-2026 met Magnific: volwassenen en neuriën met ElevenLabs v4 (Italiaanse stemmen uit de catalogus), kinderen met Seed Audio 1.5. Geen opname of nabootsing van een bestaande persoon.
-De zinnen zijn in het Corsicaans geschreven door Claude; de spelling is nagekeken met de Corsicaanse woordenlijst van Tesseract (pakket tesseract-ocr-cos), niet door een Corsicaan. Enkele weerspreuken komen uit R. en J. Colonna d'Istria, Pruverbii di Corsica, via ParemioRom (Universitat de Barcelona).
-De scripts en de losse fragmenten staan in de projectmap kasteel/stemmen.
