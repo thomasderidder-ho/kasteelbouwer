@@ -1,6 +1,7 @@
 /* Jaar 1: de drie plekken waar het kamp kan komen, met hun oude boom, buurbomen en bronnen. Zuivere data, gebruikt door het land, de planten en de speelregels.
    De plekken zijn gezocht op het echte land: natuurlijke vlakke stukken van minstens 22 m breed. Enkel de oneffenheden zijn afgevlakt. */
 import { EILAND as E } from '../eilanden/nu.js';
+import { NOOT } from '../eilanden/voedsel.js';
 import { waterlijn } from '../kust/baai.js';
 export const PLEKKEN = E ? E.plekken : [
   { id: 'eik', soort: 'kurkeik', naam: 'De oude kurkeik', x: -22, z: -20 },     // vallei: water en bos vlakbij, ver van zee
@@ -47,7 +48,7 @@ export const BRONPLEK = E ? E.bronplek : {
   kurk: { steen: [66, 22], hout: [93, -12], beek: [81.6, -5], riet: [40, 42], leem: [79, 52], balk: [97, -15], kastanjes: [-9, -48], wilgen: [[66, 45], [63, 45]] },
 };
 /* andere woorden waar het land anders ligt dan in de grijze proef */
-export const TEKST = E ? E.tekst : {
+export const TEKST = E ? { ...E.tekst, ...E.noot && { noot: NOOT[E.noot], kastanjes: NOOT[E.noot].vind } } : {
   riet: { zin: 'Aan de beek groeit veel riet. Daar maken we daken van.', waar: 'aan de beek' }, steen: { waar: 'onder de rotsen' }, inham: { waar: 'aan de noordkant van de baai, onder de klif' },
   dal: { waar: 'in het westen, over de beek' }, rug: { waar: 'in het noordoosten, boven op de kaap' }, grot: { zin: 'Een holte in de rotswand. Het dak is zwart van oude rook. Hier hebben al eens mensen geslapen.', waar: 'in het westen, in de rotswand boven de rivier' }, kastanjes: { waar: 'in het koele bos' },
 };

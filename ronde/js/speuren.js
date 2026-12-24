@@ -2,7 +2,7 @@
 // en gaat waar de speler hen heen stuurt. Groep 1 (twee kinderen) zoekt ook, en vraagt één keer per seizoen hulp bij iets kleins.
 // Alles is extra: wie niet meedoet, verliest niets.
 import { gebruik } from './gebruik.js';
-import { hoogte, klem, inBeek, STRAND } from './land.js';
+import { TEKST, hoogte, klem, inBeek, STRAND } from './land.js';
 import { loop } from './wegen.js';
 import { erin, isLijn } from './kamp.js';
 import { nieuweBuit, gevonden as vondBuit, thuis as brengBuit, LAST as draagt, PER_GROEP } from './buit.js';
@@ -24,6 +24,7 @@ export const HULP = [
   { wat: 'takken', knop: 'Help ons droge takken zoeken', doe: 'Tik op de takken op de grond.', vraag: 'We hebben droge takken nodig voor het vuur. Tik ze aan, dan rapen wij ze op.', klaar: 'Klaar! Nu hebben we meer brandhout.', vuur: .12 },
   { wat: 'asperges', knop: 'Help ons asperges plukken', doe: 'Tik op de asperges.', vraag: 'Hier groeien wilde asperges. Tik ze aan, dan plukken wij ze.', klaar: 'De mand is vol. Dat is extra eten.', eten: 'asperges' },
 ];
+if (TEKST.noot) { const h = HULP.find(h => h.wat === 'kastanjes'), n = TEKST.noot.eten.naam.toLowerCase(); for (const k of ['knop', 'doe', 'vraag']) h[k] = h[k].replace('kastanjes', n); }
 
 const nieuwGroepje = i => ({ fase: 'thuis', doel: null, punt: null, s: 0, wacht: 4 });
 export const groepVan = (R, k) => groepen(R).findIndex(l => l.includes(R.kinderen.indexOf(k)));

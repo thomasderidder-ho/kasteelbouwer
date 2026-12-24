@@ -10,6 +10,7 @@ import { U, WOLK } from './stof.js';
 import { GANG, G as GA } from './seizoen.js';
 import { LIJST, DATA } from './plantvormen.js';
 import { N, HALF, h2, fbm, glad, klem, langs, RIVIER, KLOOF, PAD, DORP, perceel, WILD, PROEF, JAAR1, CORSICA } from './land.js';
+import { NOOT } from './eilanden/voedsel.js';
 import { zicht, RUIL, KLASSE_C, BLOEI, soorten, BOSJE, BOSZICHT, inPuin, puin, muren } from './corsica.js';
 import { zaai, drukkaart } from './zaaien.js';
 import { HEESTER, KRUID } from './leefwereld.js';
@@ -93,7 +94,7 @@ function groei(land, dorp, S, dicht, voor) { if (CORSICA) muren(land); const ix 
   for (const [x, z] of land.padboom || []) zet(BOSJE(x, z) > 0 ? 'oudkast1' : h2(x | 0, z | 0) < .5 ? 'kurkeik1' : 'steeneik1', x, z, 1 + .2 * R(), { vrij: 0 });
   // het oude kastanjebos naast het pad, met hier en daar een open plek
   if (CORSICA && !EILAND) for (const [n, x, z, m] of [['oudkast2', -114.6, 114.2, 1.05], ['oudkast1', -122.5, 121.8, 1.15], ['oudkast3', -129.5, 108.6, 1]]) zet(n, x, z, m, { vrij: 0 });
-  const BB = EILAND?.bos ?? [-127, 112]; if (CORSICA && (!EILAND || EILAND.bos)) for (let z = BB[1] - 24; z < BB[1] + 24; z += 5.4) for (let x = BB[0] - 29; x < BB[0] + 29; x += 5.4) { const X = x + (R() - .5) * 3.4, Z = z + (R() - .5) * 3.4, b = BOSJE(X, Z), t = R(), m = .85 + .35 * R(); if (b < 0 || (b < .3 && t > .75) || land.van(X, Z, 2) > .05 || land.helling(X, Z) < .75) continue; zet(t < .2 ? 'oudkast1' : t < .36 ? 'oudkast2' : t < .43 ? 'oudkast3' : t < .72 ? 'kastanje1' : 'kastanje2', X, Z, m, { vrij: .5 }); }
+  const BB = EILAND?.bos ?? [-127, 112]; if (CORSICA && (!EILAND || EILAND.bos)) for (let z = BB[1] - 24; z < BB[1] + 24; z += 5.4) for (let x = BB[0] - 29; x < BB[0] + 29; x += 5.4) { const X = x + (R() - .5) * 3.4, Z = z + (R() - .5) * 3.4, b = EILAND?.noot ? 1 - Math.hypot((X - BB[0]) / 25, (Z - BB[1]) / 21) : BOSJE(X, Z), t = R(), m = .85 + .35 * R(); if (b < 0 || (b < .3 && t > .75) || land.van(X, Z, 2) > .05 || land.helling(X, Z) < .75) continue; if (EILAND?.noot) { if (R() < .3) continue; const [n, , g] = NOOT[EILAND.noot].bomen.find(q => t <= q[1]); zet(n, X, Z, m * g, { vrij: 1.2 }); continue; } zet(t < .2 ? 'oudkast1' : t < .36 ? 'oudkast2' : t < .43 ? 'oudkast3' : t < .72 ? 'kastanje1' : 'kastanje2', X, Z, m, { vrij: .5 }); }
   if (land.leef) zaai({ land, zet, R, kr, vrij, dicht, heeft: n => ix[n] !== undefined }); else {   // Corsica: volgens de regels van leefwereld.js
   // 2 bomen die vanzelf komen: water, bos in de luwte en op de noordkant, dennen op rots en zand
   for (let z = -HALF + 4; z < HALF - 4; z += 4.2) for (let x = -HALF + 4; x < HALF - 4; x += 4.2) { const X = x + (R() - .5) * 3.8, Z = z + (R() - .5) * 3.8, p = plek(X, Z); if (p.h < 1.1 || p.pad > .05 || p.dorp > .25 || p.ny < .52 || !vrij(X, Z, 3)) continue; const rv = langs(RIVIER, X, Z), kl = langs(KLOOF, X, Z), oever = rv.d - rv.v[1], bos = fbm(X * .021 + 3, Z * .021 + 9, 3), akrand = p.ak > .3 ? perceel(X, Z).rand : 9; if (oever < (CORSICA ? rv.v[1] * .7 + 1.8 : 1.2) || kl.d < 3.5) continue; if (p.ak > .3 && akrand > 1) continue;

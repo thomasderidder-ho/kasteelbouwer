@@ -2,12 +2,12 @@
    vlekken: [x, z, straal] vormen samen het land (de plaats van de baai in het oosten blijft altijd); grillig: hoe ver de kustlijn uitslaat; klif: 0 zachte kust, 1 klif
    kammen: { lijn: [x, z] met toppen, breed, scherp }; bulten: [x, z, rx, rz, hoogte]; tafel: { x, z, rx, rz, h } een vlak plateau met steile rand
    baai: vorm van het strand en de rotsen, zie kust/baai.js; ZAND in gesteente.js geeft de kleur
-   rivier: [x, z, halve breedte, steilte van de oever], van bron naar baai; diep: hoe ver ze zich insnijdt; bos: midden van het kastanjebosje (op kalk groeit kastanje enkel waar de bovengrond ontkalkt is, dus dat bosje is daar gul); water: zie mondregels.js */
+   rivier: [x, z, halve breedte, steilte van de oever], van bron naar baai; diep: hoe ver ze zich insnijdt; bos: midden van het bosje waar in oktober eten ligt; noot: welk eten, zie voedsel.js (zonder: kastanjes); water: zie mondregels.js */
 export const ONTWERP = {
   kalk: { naam: 'Kalkeiland', gesteente: 'kalk', steen: 'kalkklei', reliëf: 'banken', basis: 9, vlekken: [[30, 20, 95], [-60, 0, 120], [-50, 110, 75], [40, 105, 70]], grillig: 30, klif: .85,
     baai: { van: 122, kaap: 74, recht: -.35, golf: .5, steil: .9, breed: .8, mond: 1.15, plaat: 1, rots: [[76, 118, -3, 4, 16, 3.4, .55, 1], [84, 124, -12, -4, 7, 2.2, .45, 1], [64, 80, -4, 5, 8, 4, .8, 0]] },
     tafel: [{ x: -95, z: -20, rx: 62, rz: 88, h: 44 }, { x: 45, z: -45, rx: 40, rz: 24, h: 21 }], bulten: [[-20, 130, 45, 32, 16]], rivier: [[-36, -40, 1, 1.5], [-26, -14, 1, .7], [-8, 8, 1.2, .5], [4, 30, 1.5, .4], [24, 46, 1.8, .3], [46, 55, 2.6, .24]], diep: 3,
-    water: { steen: 'kalk', km2: 22, helling: .02, nat: .85, sneeuw: 0, korrel: 8 }, bomen: { eik: ['De oude steeneik', 'steeneik', 'steeneik1', 1.8, 'steeneik1', 1.05], den: ['De oude den', 'den', 'zeeden1', 1.35, 'zeeden1', .85], kurk: ['De oude olijf', 'olijf', 'olijf1', 2, 'olijf2', 1.2] }, bos: [-24, 112] },
+    water: { steen: 'kalk', km2: 22, helling: .02, nat: .85, sneeuw: 0, korrel: 8 }, bomen: { eik: ['De oude steeneik', 'steeneik', 'steeneik1', 1.8, 'steeneik1', 1.05], den: ['De oude den', 'den', 'zeeden1', 1.35, 'zeeden1', .85], kurk: ['De oude olijf', 'olijf', 'olijf1', 2, 'olijf2', 1.2] }, noot: 'eikels', bos: [-24, 112] },
   lei: { naam: 'Leisteeneiland', gesteente: 'lei', steen: 'lei', reliëf: 'platen', basis: 10, vlekken: [[20, -20, 105], [-90, -60, 110], [-110, 60, 95], [-10, 130, 75], [-150, -10, 80], [118, 140, 40]], grillig: 44, klif: .7,
     baai: { van: 84, kaap: 62, recht: .32, golf: 1.7, steil: 1.7, breed: .85, mond: 1.1, plaat: 1, rots: [[64, 92, -6, 6, 20, 3, .75, 1], [100, 126, 9, 15, 7, 1.3, .6, 1], [52, 70, -10, 0, 9, 3.8, 1.1, 0]] },
     kammen: [{ lijn: [[-190, -95, 60], [-120, -112, 92], [-50, -104, 74], [10, -88, 44], [70, -60, 26]], breed: 46, scherp: .5 }, { lijn: [[-170, 120, 40], [-100, 128, 58], [-30, 134, 34], [20, 126, 18]], breed: 40, scherp: .5 }],
@@ -20,4 +20,4 @@ export const ONTWERP = {
   zand: { naam: 'Laag eiland', gesteente: 'zand', steen: 'klei', reliëf: 'zacht', basis: 5, vlekken: [[20, 0, 90], [-40, -50, 70], [-70, 40, 70], [0, 110, 62], [70, -70, 50], [104, 146, 52]], grillig: 36, klif: .2,
     baai: { van: 66, kaap: 58, recht: .5, golf: .7, steil: .62, breed: 1.5, mond: 0, rots: [[58, 76, -5, 3, 7, 2, .4, 1]] }, bulten: [[30, -46, 42, 30, 15], [-66, 62, 40, 26, 18], [-52, -66, 34, 28, 13], [10, 122, 40, 22, 14]],
     rivier: [[-104, 0, .7, .5], [-76, -8, 1.8, .35], [-48, 8, 2.8, .25], [-22, 2, 3.2, .22], [-2, 22, 3.6, .2], [18, 36, 4, .2], [40, 46, 4.2, .2], [56, 56, 4.4, .2]], diep: 2, water: { steen: 'klei', km2: 120, helling: .004, nat: 1, sneeuw: 0, korrel: .4, open: .45 },
-    bomen: { eik: ['De oude eik', 'eik', 'eik1', 1.6, 'eik2', 1], den: ['De oude parasolden', 'den', 'parasolden2', 1.6, 'parasolden2', 1], kurk: ['De oude olijf', 'olijf', 'olijf1', 2, 'olijf2', 1.2] }, bos: [-44, -62] } };
+    bomen: { eik: ['De oude eik', 'eik', 'eik1', 1.6, 'eik2', 1], den: ['De oude parasolden', 'den', 'parasolden2', 1.6, 'parasolden2', 1], kurk: ['De oude olijf', 'olijf', 'olijf1', 2, 'olijf2', 1.2] }, noot: 'pitten', bos: [-44, -62] } };
