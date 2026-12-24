@@ -46,9 +46,9 @@ export function maakDorpsgeluid(G, { hoogte, kies = Math.random } = {}) {
   }
   /* één stem tegelijk, van iemand die je ziet praten, en daarna een tijd niets */
   let zwijgt = 0; function stem(t, wie) {
-    if (t < zwijgt || !G.spraak) return; const m = G.mix.punt, L = wie.filter(w => Math.hypot(w.x - m[0], w.z - m[2]) < STEMMEN.ver); if (!L.length) { zwijgt = t + 1; return; } const w = L[Math.floor(kies() * L.length)], kind = w.lft < 13, nu = Date.now() / 6e4;
+    if (t < zwijgt || !G.spraak) return; const m = G.mix.punt, L = wie.filter(w => Math.hypot(w.x - m[0], w.z - m[2]) < STEMMEN.ver && Math.hypot(w.x - lp[0], w.z - lp[2]) < 1.6 * STEMMEN.ver); if (!L.length) { zwijgt = t + 1; return; } const w = L[Math.floor(kies() * L.length)], kind = w.lft < 13, nu = Date.now() / 6e4;
     const A = ZIN[kind ? 'kind' : 'groot'].filter(q => (kind || VROUW.has(q.wie) === !!w.vrouw) && (!q.sz || q.sz === W.seizoen) && nu - (gehoord.get(q.zin) ?? -99) > STEMMEN.herhaal), eigen = A.filter(q => q.wie % 6 === w.id % 6), K = eigen.length ? eigen : A; if (!K.length) { zwijgt = t + 9; return; }
-    const q = K[Math.floor(kies() * K.length)]; gehoord.set(q.zin, nu); zwijgt = t + q.duur + tussen(STEMMEN.rust); G.spraak(q.p, q.i, { ...P([w.x, w.z], kind ? 1 : 1.5), half: STEMMEN.half, v: q.soort === 'lach' ? .7 : 1 }); lijst.push([t, 'stem ' + q.soort, w.id]);
+    const q = K[Math.floor(kies() * K.length)]; gehoord.set(q.zin, nu); zwijgt = t + q.duur + tussen(STEMMEN.rust); G.spraak(q.p, q.i, { ...P([w.x, w.z], kind ? 1 : 1.5), half: STEMMEN.half, v: q.soort === 'lach' ? .45 : .6 }); lijst.push([t, 'stem ' + q.soort, w.id]);
   }
   /* het geroezemoes: op de plek waar de meeste mensen samen staan, luider met meer mensen, zachter als je er zelf bij staat */
   function murmel(naam, L, k = 1) {
