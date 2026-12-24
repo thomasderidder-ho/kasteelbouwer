@@ -13,7 +13,7 @@ import { BAAI, PEIL } from './kust/baai.js';
 export const ZW = { tZoet: { value: null }, uLagune: OV.uOLag, uTroebel: { value: 0 }, uGrijs: OV.uGrijs, uPluim: { value: 0 }, uOpen: { value: 0 } };
 /* waterstand achter de bank. Is de bank weggespoeld, dan houdt niets het water nog tegen: het helt af naar zee */
 const LAG = `float zoetNaad(vec2 p) { return dot(p - vec2(${NAAD.x}, ${NAAD.z}), vec2(${NAAD.nx}, ${NAAD.nz})); }
-float zoetLag(vec2 p) { return mix(uLagune, max(uZeeP + .1, uZeeP + .3 * (uLagune - uZeeP)), uOpen * smoothstep(-21., -2., zoetNaad(p))); }`;
+float zoetLag(vec2 p) { return mix(uLagune, max(uZeeP + .1, uZeeP + .42 * (uLagune - uZeeP)), uOpen * smoothstep(-21., -2., zoetNaad(p))); }`;
 export const ZOET = `uniform highp sampler2D tZoet; uniform float uLagune, uTroebel, uGrijs, uPluim, uPeil, uLaag, uOpen;
 ${LAG}
 /* 1 = hier tekent het zoete water, 0 = hier tekent de zee; de naad ligt dwars over de geul, landinwaarts van de kam van de wal */
@@ -21,7 +21,7 @@ float zoetDeel(vec2 p) { return p.x < 58. ? 1. : smoothstep(1.6, -1.6 - 1.6 * uO
 /* de waaier voor de doorbraak: hier komt voortdurend nieuw rivierwater bij, dus het zeewater wordt er nooit helder. Verder in zee neemt de berekende pluim het over */
 float zoetWaaier(vec2 p) { if (uPluim <= 0. || p.x < 90. || p.x > 126.) return 0.; vec2 a = p - vec2(93., 54.5), b = vec2(15., 4.); float t = clamp(dot(a, b) / 241., 0., 1.), d = distance(a, b * t) - 1.5 - 3.5 * t + (texture2D(uRuis, p * .07).r - .5) * 5. + (texture2D(uRuis, p * .23).g - .5) * .9; return uPluim * smoothstep(6.5, -4.5, d) * mix(1., .25, t); }
 /* de landzijde van de wal: bij kalme zee komt daar geen golf */
-bool zoetKam(vec2 p) { return p.x > 60. && p.y > 47. && p.y < 74. && dot(p - vec2(${NAAD.x}, ${NAAD.z}), vec2(${NAAD.nx}, ${NAAD.nz})) < 3.5 && distance(p, vec2(${BAAI.x}., ${BAAI.z}.)) > ${BAAI.r}. + 3.5; }
+bool zoetKam(vec2 p) { return uOpen < .5 && p.x > 60. && p.y > 47. && p.y < 74. && dot(p - vec2(${NAAD.x}, ${NAAD.z}), vec2(${NAAD.nx}, ${NAAD.nz})) < 3.5 && distance(p, vec2(${BAAI.x}., ${BAAI.z}.)) > ${BAAI.r}. + 3.5; }
 vec4 zoetKaart(vec2 p) { return texture2D(tZoet, (p + ${HALF}. + .5) / ${N}.); }
 float zoetVerval(vec4 t) { return clamp(t.g - 3. * step(1.5, t.g), 0., 1.); }
 float zoetPeil(vec4 t, vec2 p) { float x = p.x; float y = t.r + (uPeil - .3 * step(1.5, t.g) * uLaag) * smoothstep(.1, 1.2, t.r); return x > 62. ? max(y, zoetLag(p)) : y; }
