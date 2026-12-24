@@ -9,7 +9,7 @@ export function maakVerloop(P) {
     { k: 'scheur', cam: [.6, .3, 8.5, P.B, KOP + .9], t: 0, naam: 'Een scheur', tekst: 'Na dagen regen is de grond verzadigd. Bovenaan de steile weide gaat een scheur open. Een kind ziet ze en waarschuwt.' },
     { k: 'val', cam: [.5, .26, 19 * m, 0, mz - .4], t: T.val, naam: G[0], tekst: G[1] },
     { k: 'ligt', cam: [-.35, .34, 18 * m, 0, mz - .2], t: T.ligt, naam: 'Zo blijft het', tekst: 'Een kale plek bovenaan, een tong van aarde en zoden onderaan. Wie het niet zag gebeuren, vindt dit later.' },
-    { k: 'werk', cam: [-.62, .32, 12 * Math.sqrt(m) * (P.GR ? 1.15 : 1), 0, P.GR ? mz : (RIJ[0] + RIJ.at(-1)) / 2 + .65], t: T.werk, naam: H[0], tekst: H[1] },
+    { k: 'werk', cam: [P.GR ? .5 : -.62, P.GR ? .44 : .32, 12 * Math.sqrt(m) * (P.GR ? 1.15 : 1), 0, P.GR ? mz : (RIJ[0] + RIJ.at(-1)) / 2 + .65], t: T.werk, naam: H[0], tekst: H[1] },
     { k: 'later', cam: [-.4, .36, 16 * m, 0, mz - .4], t: T.later + 1, van: T.later, naam: 'Een jaar later', tekst: H[2] }];
   const SPRONG = [[T.werk, 'In het vroege voorjaar'], [T.later, 'Een jaar later']], sluier = t => { const s = SPRONG.find(([u]) => Math.abs(t - u) < 1); return s ? { dicht: 1 - zacht(.35, 1, Math.abs(t - s[0])), tekst: s[1] } : null; };
   /* hoe ver de voet geschoven is (0 tot 1): eerst kruipen, dan versnellen, en uitlopen */

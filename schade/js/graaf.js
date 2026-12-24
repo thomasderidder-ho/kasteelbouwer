@@ -7,5 +7,5 @@ export function greppel({ as, z0, z1, top, bodem0, diep = .34, val = .05, zij = 
   const bodem = z => { const u = klem((z - z0) / .25, 0, N - .001), i = u | 0; return meng(B[i], B[i + 1], u - i); }, open = v => meng(z1 + .4, z0 - .3, v);
   /* v = hoe ver gegraven (0 tot 1). Geeft de nieuwe hoogte, hoeveel kale aarde, hoeveel water */
   const snij = (x, z, y, v) => { if (v <= 0 || z < z0 - .8 || z > z1 + .8) return null; const zo = open(v), e = Math.abs(x - as(z) + .05 * ruis3(x * 2.2 + zaad, z * 2.2, 81)), af = zacht(zo - .15, zo + .5, z) * zacht(z1 + .7, z1 - .3, z), bo = bodem(z), wand = bo + Math.max(0, e - wijd) * zij + .03 * ruis3(x * 4, z * 4, 82), hoogte0 = Math.max(0, y - bo), half = wijd + hoogte0 / zij, in_ = zacht(.05, -.02, wand - y) * af, wal = Math.min(.34, .1 + .24 * hoogte0) * zacht(half - .02, half + .22, e) * zacht(half + .85, half + .3, e) * (.75 + .5 * ruis3(x * 1.4, z * 1.4, 83)) * af;
-    return { y: Math.min(y, meng(y, wand, af)) + wal, kaal: Math.max(in_, klem(wal * 9)), nat: in_ * zacht(wijd + .12, wijd, e), diep: in_ * klem(y - wand) }; };
+    return { y: Math.min(y, meng(y, wand, af)) + wal, kaal: Math.max(in_, klem(wal * 9)), nat: in_ * zacht(wijd + .07, wijd - .06, e), diep: in_ * klem(y - wand) }; };
   return { snij, bodem, open, as, z0, z1 }; }
