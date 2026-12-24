@@ -28,6 +28,6 @@ export function maakTekens({ beeld, naar, host = document.body }) {
       if (uit && q.vast && !loopt && !ver) { if (!s.voor) { x = innerWidth - x; y = innerHeight; } rand = true; x = Math.max(b / 2 + zij, Math.min(innerWidth - lijstR - b / 2 - zij, x)); y = Math.max(110, Math.min(innerHeight - 130, onder - 10, y)); } else if (uit || ver && (q.titel || q.kamp)) { e.hidden = true; continue; }
       if (!e.b) e.b = e.offsetWidth; const half = e.b / 2 + 4, re = zuil && y - 30 < zuil.bottom ? zuil.left : innerWidth; if (!loopt) x = Math.max(half, Math.min(re - half, x));   // nooit half buiten beeld of onder de knoppen
       if (ver && bezet.some(r => x - half < r.right && x + half > r.left && y - 34 < r.bottom && y > r.top)) { e.style.visibility = 'hidden'; } else e.style.visibility = '';
-      e.hidden = false; e.classList.toggle('rand', rand); if (rand) e.style.setProperty('--h', Math.atan2(s.voor ? s.y - y : 1, (s.voor ? s.x - x : 0)).toFixed(2) + 'rad'); e.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%)`; } }
+      e.hidden = false; e.classList.toggle('rand', rand); e.style.setProperty('--v', rand ? 0 : Math.max(0, Math.min(1, ((s.d ?? 0) - 45) / 75)).toFixed(2)); if (rand) e.style.setProperty('--h', Math.atan2(s.voor ? s.y - y : 1, (s.voor ? s.x - x : 0)).toFixed(2) + 'rad'); e.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%)`; } }
   return { stap, get lijst() { return L; } };
 }
