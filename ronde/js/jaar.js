@@ -144,7 +144,7 @@ export function verschuif(R, van, naar) { // één mens van de werkers naar de v
 }
 // Eerst de ontbrekende grondstof, dan bouwen (Thomas 24-12): de verkenners gaan er recht naartoe. Ligt er al een plan op te wachten en vinden ze het vroeg genoeg, dan beginnen wie vrij zijn meteen (wachtVoorbij).
 const doelVan = wat => vindplaats(BRONNEN.find(b => b.mat === wat)?.id ?? wat);
-export const zoektNaar = (R, wat) => { const v = doelVan(wat), d = R.fase === 'plannen' ? !R.meehelp && !R.tochtPlan && R.tochtDoel : R.tocht?.helpt !== 2 && R.tocht?.doel; return !!d && Math.hypot(d.x - v.x, d.z - v.z) < 3; };
+export const zoektNaar = (R, wat) => { const v = doelVan(wat), d = R.fase === 'plannen' || !R.tocht ? !R.meehelp && !R.tochtPlan && R.tochtDoel : R.tocht?.helpt !== 2 && R.tocht?.doel; return !!d && Math.hypot(d.x - v.x, d.z - v.z) < 3; };
 export function zetEerst(R, id) { if (R.fase !== 'plannen') return false; const e = nodigNu(R).find(q => q.id === id)?.eerst; if (!e) return false; if (R.meehelp) zetMeehelp(R, false); const v = doelVan(e.wat); R.tochtPlan = null; R.tochtDoel = { x: v.x, z: v.z }; return true; }
 const OPTIJD = .5; // later in het seizoen beginnen ze er niet meer aan: dan raakt het niet af
 function wachtVoorbij(R, mat) { if (R.fase !== 'uitvoeren') return; for (const p of R.plannen) { if (p.wachtOp !== mat || p.klaar != null || p.vernield) continue; p.wachtOp = null; const vrij = ploegVrij(R); if (R.t > OPTIJD || vrij < 1) continue; p.later = false; p.ploeg = Math.min(nodig(R, p), vrij); p.belofte = R.nu; voorrang(R, p.id); verdeel(R); } }

@@ -258,3 +258,4 @@ body:has(#stormregel:not([hidden])) #knoppen{display:none!important}
 @media(max-height:480px){.wb-lijst:has(.wb-leen) .wb-moet,.wb-lijst li:has(+.wb-leenrij) small,.wb-lijst li:has(>.wb-leen) small:not(.wb-leen small),.wb-lijst li:has(+.wb-leenrij) .wb-keuze,.wb-lijst li:has(>.wb-leen)>.wb-keuze{display:none!important}.wb-lijst:has(.wb-leen) .wb-kop{padding-bottom:0}.wb-lijst .wb-leen{margin-top:0}}
 /* een nieuw icoontje leert eerst zijn woord */
 .stemmen .wb-bord.klein.leer>button{opacity:1}.stemmen .wb-bord.klein.leer b{display:block;font-size:15px;line-height:1.1;animation:leer .35s ease-out}@keyframes leer{from{opacity:0}}@media(prefers-reduced-motion:reduce){.stemmen .wb-bord.klein.leer b{animation:none}}
+.wb-lijst .wb-nodig li.loopt>button>i{background:var(--groen,#2f7d32)}.wb-lijst .wb-nodig li.loopt>button em{background:var(--blauw)}
