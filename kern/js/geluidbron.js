@@ -44,4 +44,5 @@ export const OPNAMES = [
   { bestand: 'var/gierzwaluw-d', wat: 'Gierzwaluwen, Finland', maker: 'YleArkisto', licentie: 'CC BY 4.0, geknipt en even luid gezet', url: F + '267266/' },
   { bestand: 'var/kikker-d', wat: 'Kikker aan een meer, avond', maker: 'mcmikai', licentie: 'CC0, geknipt en even luid gezet', url: F + '557196/' },
   { bestand: 'var/*', wat: 'De varianten a, b en c, en de muziekproeven,', maker: null, licentie: 'zijn gemaakt met Magnific (ElevenLabs Sound Effects, muziek met Google Lyria 3 Pro en ElevenLabs Music) op 23-12-2026; gebruik in het spel mag volgens hun voorwaarden, bronvermelding is niet verplicht.', url: 'https://www.magnific.com/legal/ai-products' },
+  { bestand: 'muz/*', wat: 'Muziek per sfeer: de gekozen muziekproef in frases, en losse tonen van de instrumenten,', maker: null, licentie: 'gemaakt met Magnific (ElevenLabs Music en Sound Effects) op 24-12-2026; gebruik in het spel mag volgens hun voorwaarden.', url: 'https://www.magnific.com/legal/ai-products' },
 ];

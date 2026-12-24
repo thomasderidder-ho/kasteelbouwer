@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="nl"><head><meta charset="utf-8"><title>Muziek per sfeer</title>
+<meta name="claude:search" content="Luisterpagina voor de achtergrondmuziek van een nederzettingsspel. Negen sferen, van ochtendgloren tot storm, elk gebouwd uit dezelfde trage muziek met af en toe een instrument erbij: oud, ney, citer, herdersfluit, gamba, stemmen. Een meelopende partituur toont welke toon klinkt. Per sfeer kan je goed of bijsturen kiezen en een opmerking schrijven.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#25281c;--ink:#f4efdf;--stil:#c3c2a8;--doek:#efd9a0;--lijn:#4b5138}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Alegreya Sans",system-ui,sans-serif;overflow-x:clip}
+main{padding:28px max(4vw,16px) 24px;max-width:1080px;margin:auto}
+h1{margin:0 0 8px;font-size:clamp(28px,4vw,38px);line-height:1.1}h2{font-size:24px;line-height:1.2;margin:40px 0 8px}h3{margin:0;font-size:20px;line-height:1.25}
+p{max-width:42em;margin:0 0 14px;color:var(--stil)}
+button{font:inherit;color:inherit;min-height:44px;border:0;border-radius:4px;background:#3d422d;padding:8px 16px;cursor:pointer}
+button:hover{background:#4b5138}button:focus-visible,textarea:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--doek);outline-offset:2px}
+[aria-pressed=true]{background:var(--doek);color:#25281c;font-weight:700}[aria-pressed=true]:hover{background:#f7e6b8}
+#blad{position:sticky;top:0;z-index:2;background:#1b1e14;margin:0 calc(50% - 50vw);padding:0 max(4vw,16px)}
+#blad>div{max-width:calc(1080px - 2*max(4vw,16px));margin:auto}canvas{display:block;width:100%;height:clamp(150px,26vh,230px)}
+#nu{display:flex;flex-wrap:wrap;gap:4px 20px;justify-content:space-between;padding:6px 0 10px;color:var(--stil);min-height:44px}#nu b{color:var(--ink)}
+.t{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;align-items:start;padding:18px 0;border-top:1px solid var(--lijn)}
+.t p{margin:0;grid-column:1}.t .hoor{grid-column:2;grid-row:1/3;min-width:112px}.t .o{grid-column:1/3;display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+textarea{flex:1 1 260px;font:16px/1.4 "Alegreya Sans",system-ui,sans-serif;min-height:44px;height:44px;resize:vertical;color:var(--ink);background:#1b1e14;border:1px solid var(--lijn);border-radius:4px;padding:9px 12px}
+.t.speelt h3{color:var(--doek)}
+.knop{display:grid;grid-template-columns:auto minmax(120px,320px) auto;gap:12px;align-items:center;margin:0 0 10px}input[type=range]{accent-color:var(--doek);height:44px;width:100%}
+.rij{display:flex;flex-wrap:wrap;gap:8px}#stand{color:var(--stil);min-height:26px;margin-top:16px}
+summary{cursor:pointer;min-height:44px;padding:10px 0;font-weight:700}li{margin-bottom:6px;color:var(--stil)}
+@media(max-width:560px){.t{grid-template-columns:1fr}.t .hoor{grid-column:1;grid-row:auto}.t .o{grid-column:1}.knop{grid-template-columns:1fr auto}.knop input{grid-column:1/3}}
+</style></head><body><main>
+<h1>Muziek per sfeer</h1>
+<p>Elke sfeer vertrekt van de muziek die je koos. Af en toe komt er één instrument bij, dat bij het moment past. Tik op een andere sfeer terwijl er een speelt: dan hoor je hoe ze in elkaar overgaan. De stiltes horen erbij.</p>
+</main>
+<div id="blad"><div><canvas id="doek" role="img" aria-label="Meelopende partituur: elke streep is een toon, hoger is hoger"></canvas><div id="nu"><span id="wat">Kies hieronder een sfeer.</span><button id="stop" hidden>Stop</button></div></div></div>
+<main style="padding-top:12px">
+<div id="lijst"></div>
+<h2>Regelen</h2>
+<div class="knop"><label for="vaak">Hoe vaak een instrument erbij</label><input id="vaak" type="range" min="0" max="2" step=".25" value="1"><output id="vaakt" for="vaak">zoals nu</output></div>
+<div class="rij"><button id="kamp" aria-pressed="false">Met de geluiden van het spel</button></div>
+<p style="margin-top:12px">Met de geluiden erbij hoor je de muziek zo zacht als in het spel. Zonder staat ze luider, om te beoordelen.</p>
+<p id="stand" role="status"></p>
+<details><summary>Waar de klanken vandaan komen</summary><ul><li>De basis is de gekozen muziek met de lange stiltes (Magnific, ElevenLabs Music), geknipt in negen frases.</li><li>De losse tonen van oud, ney, cetera, herdersfluit, gamba, qanun, stemmen, trom en strijkers zijn gemaakt met Magnific (ElevenLabs Sound Effects) en daarna op dezelfde grondtoon gestemd.</li><li>De frases zelf stelt het spel ter plekke samen, dus het klinkt nooit twee keer gelijk.</li></ul></details>
+</main>
+<script type="module">
+import { maakGeluid } from './js/geluid.js';
+import { THEMA } from './js/muziekregel.js';
+const $ = i => document.getElementById(i), el = (s, k, t) => { const e = document.createElement(s); if (k) e.className = k; if (t) e.textContent = t; return e; };
+const SFEER = {
+  ochtend: ['Ochtend, plannen', 'De gekozen muziek zoals ze is, zonder iets erbij.', { seizoen: 'groei', uur: 5.6 }],
+  zee: ['Aankomst en zee', 'Een ney die traag naar de grondtoon klimt.', { seizoen: 'groei', uur: 7 }],
+  werk: ['Werken overdag', 'Lichter. Een cetera, de Corsicaanse citer, tokkelt een paar tonen en laat ze staan.', { seizoen: 'groei', uur: 12 }],
+  tocht: ['Op verkenning', 'Een herdersfluit, en soms een antwoord van de overkant van het dal.', { seizoen: 'bloei', uur: 10 }],
+  vuur: ['Avond bij het vuur', 'Een oud, laag en traag, in een Arabische toonladder. Heel af en toe de ney.', { seizoen: 'oogst', uur: 20.6 }],
+  winter: ['Winter', 'Bijna niets: een lage gamba, een enkele heldere snaar, lange stiltes.', { seizoen: 'regen', uur: 12, sneeuw: .7 }],
+  raad: ['Dorpsraad', 'Mannen die zonder woorden een lage toon aanhouden, met nu en dan de cetera.', { seizoen: 'bloei', uur: 19 }],
+  afscheid: ['Afscheid', 'Een gezin vertrekt. De gamba daalt telkens naar de grondtoon, de ney blijft hangen.', { seizoen: 'bloei', uur: 9 }],
+  storm: ['Storm', 'Slaat plots om: trillende strijkers en een zware slag, geen melodie. Daarna valt er stilte.', { seizoen: 'droog', uur: 16, wind: .85, regen: .8 }],
+};
+const NAAM = { z: 'de gekozen muziek', oud: 'oud', ney: 'ney', cetera: 'cetera', pifana: 'herdersfluit', gamba: 'gamba', stem: 'stemmen', qanun: 'qanun', trom: 'trom', onrust: 'strijkers' }, KLEUR = { oud: '#e9b45f', ney: '#8fc7bd', cetera: '#f0dc9a', pifana: '#a8cf7a', gamba: '#d98d6a', stem: '#d9b7a0', qanun: '#f6f0dc', trom: '#b4552f', onrust: '#8f8aa8' };
+const G = maakGeluid({ map: './geluid/' }), LAAG = ['wind', 'zee', 'beek', 'vogels', 'insecten', 'vee', 'vuur', 'regen', 'donder', 'werk']; let nu = '', kamp = false, db = null, melding = '';
+const oordeel = {}, rijen = {};
+for (const [n, [titel, wat]] of Object.entries(SFEER)) {
+  const d = el('div', 't'), h = el('button', 'hoor', 'Luister'), o = el('div', 'o'), a = el('button', '', 'Goed'), b = el('button', '', 'Bijsturen'), t = el('textarea'); d.id = 't-' + n; h.dataset.hoor = n; h.setAttribute('aria-label', titel + ': beluisteren'); a.dataset.v = 'goed'; b.dataset.v = 'bij'; for (const q of [a, b]) { q.dataset.n = n; q.setAttribute('aria-pressed', false); }
+  t.id = 'op-' + n; t.placeholder = 'Wat moet anders?'; t.setAttribute('aria-label', 'Opmerking bij ' + titel); t.addEventListener('input', () => { clearTimeout(t.w); t.w = setTimeout(() => { (oordeel[n] ??= {}).tekst = t.value; bewaar(n); }, 700); }); o.append(a, b, t); d.append(el('h3', '', titel), h, el('p', '', wat), o); $('lijst').append(d);
+}
+function toon() { for (const n in SFEER) { const d = $('t-' + n), a = n === nu; d.classList.toggle('speelt', a); d.querySelector('.hoor').textContent = a ? 'Speelt' : 'Luister'; d.querySelector('.hoor').setAttribute('aria-pressed', a); for (const b of d.querySelectorAll('[data-v]')) b.setAttribute('aria-pressed', oordeel[n]?.v === b.dataset.v); } $('stop').hidden = !nu; $('stand').textContent = melding; }
+function bewaar(n) { if (!db) { melding = 'Je keuzes worden hier niet bewaard. Zeg ze in de chat.'; return toon(); } const v = { v: oordeel[n]?.v ?? null, tekst: oordeel[n]?.tekst ?? '' }; rijen[n] = (rijen[n] ?? Promise.resolve()).then(() => db.doc('keuzes/thema-' + n).set(v)).then(() => { melding = 'Bewaard.'; toon(); }, () => { melding = 'Bewaren lukte niet. Probeer nog eens of zeg je keuze in de chat.'; toon(); }); }
+function lagen() { for (const l of LAAG) G.laag(l, kamp); G.volume(kamp ? 1 : 2.2); G.bron('vuur', kamp && ['vuur', 'raad', 'winter', 'ochtend'].includes(nu) ? { soort: 'vuur', x: 1, y: 0, z: -4, v: .8 } : null); G.bron('zee', kamp ? { soort: 'zee', x: nu === 'zee' ? 4 : 60, y: 0, z: -10, v: 1 } : null); }
+async function speel(n) { nu = n; toon(); await G.start(); const s = SFEER[n][2]; G.zet({ sneeuw: 0, bos: .6, wind: .2, regen: 0, ...s, thema: n }); lagen(); }
+$('lijst').addEventListener('click', e => { const d = e.target.closest('button')?.dataset; if (!d) return; if (d.hoor) speel(d.hoor); else if (d.v) { const o = oordeel[d.n] ??= {}; o.v = o.v === d.v ? null : d.v; o.raak = 1; toon(); bewaar(d.n); } });
+$('stop').onclick = async () => { nu = ''; toon(); await G.stop(); };
+$('kamp').onclick = () => { kamp = !kamp; $('kamp').setAttribute('aria-pressed', kamp); lagen(); };
+$('vaak').oninput = () => { const v = +$('vaak').value; $('vaakt').textContent = v === 0 ? 'nooit' : v === 1 ? 'zoals nu' : v < 1 ? 'minder' : 'vaker'; if (G.thema) G.thema.vaak = Math.max(v, .001); };
+/* de partituur: de laatste 40 seconden, hoogte = toonhoogte */
+const cv = $('doek'), c = cv.getContext('2d'), Y = h => 1 - (h - 30) / 48; let B = 0, H = 0; new ResizeObserver(() => { const r = devicePixelRatio || 1; B = cv.clientWidth; H = cv.clientHeight; cv.width = B * r; cv.height = H * r; c.setTransform(r, 0, 0, r, 0, 0); }).observe(cv);
+const DUUR = { oud: 5, cetera: 5, qanun: 6, trom: 3, ney: 5, pifana: 3, gamba: 6, stem: 6, onrust: 10 }; let zei = '';
+function teken() {
+  requestAnimationFrame(teken); c.clearRect(0, 0, B, H); const T = G.thema, t = G.context?.currentTime ?? 0, X = q => B * .88 - (t - q) * B / 40; c.font = '14px "Alegreya Sans",system-ui,sans-serif';
+  c.strokeStyle = '#ffffff14'; c.lineWidth = 1; for (const h of [39, 51, 63]) { c.beginPath(); c.moveTo(0, Y(h) * H); c.lineTo(B, Y(h) * H); c.stroke(); }
+  const klinkt = new Set(); for (const [q, n, v, h] of T?.lijst ?? []) { if (q > t || t - q > 50) continue;
+    if (h == null) { const l = Math.min(t - q, 24), g = c.createLinearGradient(X(q), 0, X(q + 24), 0); g.addColorStop(0, '#efd9a000'); g.addColorStop(.08, '#efd9a055'); g.addColorStop(1, '#efd9a000'); c.fillStyle = g; for (const [y, d] of [[39, 9], [51, 5], [58, 3]]) c.fillRect(X(q), Y(y) * H - d / 2, l * B / 40, d); if (t - q < 14) klinkt.add('z'); }
+    else { const d = DUUR[n], l = Math.min(t - q, d), g = c.createLinearGradient(X(q), 0, X(q + d), 0); g.addColorStop(0, KLEUR[n]); g.addColorStop(1, KLEUR[n] + '00'); c.fillStyle = g; const w = n === 'trom' ? 12 : 5; c.fillRect(X(q), Y(h) * H - w / 2, Math.max(2, l * B / 40), w); if (t - q < d * .8) klinkt.add(n); } }
+  const zin = !nu ? 'Kies hieronder een sfeer.' : klinkt.size ? SFEER[nu][0] + ': ' + [...klinkt].map(n => NAAM[n]).join(' en ') : SFEER[nu][0] + ': stilte'; if (zin !== zei) $('wat').textContent = zei = zin;
+}
+teken(); toon();
+(async () => { try { db = await window.claude?.use?.('db') ?? null; if (!db) return; const q = await db.collection('keuzes').get(); for (const s of q.docs) { const n = s.id.replace(/^thema-/, ''), v = s.data(); if (!(n in SFEER) || oordeel[n]?.raak) continue; oordeel[n] = { v: v.v, tekst: v.tekst }; if (v.tekst && !$('op-' + n).value) $('op-' + n).value = v.tekst; } melding = 'Je keuzes worden vanzelf bewaard.'; for (const n in oordeel) if (oordeel[n].raak) bewaar(n); } catch { db = null; } toon(); })();
+window.__proef = { G, speel, THEMA };
+</script></body></html>
