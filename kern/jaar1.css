@@ -100,3 +100,5 @@
 @media(max-height:480px){.wb-lijst{top:66px;max-height:calc(100% - 130px)}}
 /* lange uitleg op een bordje breekt af in plaats van over heel het scherm te lopen */
 .wb-bord small{max-width:230px;white-space:normal;width:max-content}
+@media(max-width:480px){.wb-stappen .wb-stap{flex:1 1 auto;min-width:0}.wb-voet.stap #begin.wb-begin{flex:0 1 78px}}
+@media(max-width:385px){.wb-stappen .wb-stap{padding-left:4px;padding-right:2px}.wb-stap b i{display:none}.wb-stap small{font-size:13px}.wb-voet.stap #begin.wb-begin{flex-basis:70px;font-size:14px}}
