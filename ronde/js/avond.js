@@ -4,6 +4,7 @@
 // VERLOOP Eerst eten en praten per gezin. Daarna steeds vaker één verteller voor iedereen (Wiessner 2014, PMC4191796: 's avonds bij het vuur zijn vier op de vijf lange gesprekken verhalen). De jongste valt naast het gezin in slaap.
 // VUUR    Nu en dan hurkt iemand van de eerste rij bij het vuur en port erin. Soms verhuist iemand naar een ander gezin.
 // RAAD    Zelfde regels in een ruimere kring, rechter op, kortere beurten. De kinderen spelen stil aan de rand (samen.js); één van hen komt soms meeluisteren.
+import { inIets } from './ruimte.js';
 import { loop } from './wegen.js';
 import { isLijn, langs, erin } from './kamp.js';
 import { opening, steenDrager, wieSpreekt } from './raadregels.js';
@@ -13,13 +14,13 @@ const TAU = Math.PI * 2, naar = (w, q) => Math.atan2(q.x - w.x, q.z - w.z), echt
 const VROUW = new Set([1, 4, 5, 7, 9, 11]), OUD = new Set([2, 6]);
 export const KINDVAN = [0, 1, 2, 0, 1]; // bij welk gezin elk kind hoort
 export const avonds = R => ['avond', 'raad', 'einde'].includes(R.fase);
-const vrij = (R, x, z) => !(R.vol?.(x, z, .3) || R.extra.some(b => Math.hypot(b.x - x, b.z - z) < (b.stapel ? 1.7 : .9)) || R.plannen.some(p => !p.vernield && p.soort !== 'schaduw' && p.soort !== 'kring' && (isLijn(p) ? langs(p.vorm.punten, 1).some(q => Math.hypot(q[0] - x, q[1] - z) < .5) : p.vorm.x != null && erin(p, x, z, .4))));
+const vrij = (R, x, z) => !(R.vol?.(x, z, .3) || inIets(R, { x, z }) || R.extra.some(b => Math.hypot(b.x - x, b.z - z) < (b.stapel ? 1.7 : .9)) || R.plannen.some(p => !p.vernield && p.soort !== 'schaduw' && p.soort !== 'kring' && (isLijn(p) ? langs(p.vorm.punten, 1).some(q => Math.hypot(q[0] - x, q[1] - z) < .5) : p.vorm.x != null && erin(p, x, z, .4))));
 
 // ---- wie waar zit ----
 function zitplan(R) {
   const S = samen(R), raad = R.fase !== 'avond', nr = (raad ? 'r' : 'a') + R.nu; if (S.plan?.nr === nr) return S.plan;
   const r = S.r, V = R.vuur, r0 = raad ? 3 : 2.2, r1 = raad ? 4.1 : 3.4, rij = [0, 1, 2, 3], stoel = []; for (let i = 3; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [rij[i], rij[j]] = [rij[j], rij[i]]; }
-  const zet = (f, wie, a, d, achter) => { for (let n = 0; n < 9; n++) { const A = a + (n % 2 ? 1 : -1) * Math.ceil(n / 2) * .1, x = V.x + Math.cos(A) * d, z = V.z + Math.sin(A) * d; if (n === 8 || vrij(R, x, z)) { const q = { f, a: A, r: d, x, z, achter, wie }; stoel.push(q); return q; } } };
+  const zet = (f, wie, a, d, achter) => { let los = false; /* staat er een rek of een hut, dan schuift hij op langs het vuur */ for (let n = 0; n < 63; n++) { if (n === 62) n = 0, los = true; const A = a + (n % 2 ? 1 : -1) * Math.ceil(n / 2) * .1, x = V.x + Math.cos(A) * d, z = V.z + Math.sin(A) * d; if (los || vrij(R, x, z) && (!n || !stoel.some(q => Math.hypot(q.x - x, q.z - z) < .6))) { const q = { f, a: A, r: d, x, z, achter, wie }; stoel.push(q); return q; } } };
   const open = raad ? opening(R) : null, a0 = open ? open.a : r() * TAU, breed = open ? open.breed : (TAU - .5) / 4, honden = []; if (open) rij.sort((a, b) => a - b); // op de raad blijft de kant van de speler open: daar liggen de kringen in het zand
   rij.forEach((f, n) => {
     const c = a0 + .5 + (n + .5) * breed, kids = raad ? [] : KINDVAN.map((g, k) => g === f && k !== 3 ? 12 + k : -1).filter(k => k > 0), groot = [f * 3, f * 3 + 1, f * 3 + 2], lui = f === 0 ? 0 : Math.floor(r() * 3), voor = groot.filter((_, k) => k !== lui); voor.splice(1, 0, ...kids);

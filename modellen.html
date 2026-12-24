@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="nl"><head><meta charset="utf-8">
+<title>Modellen van jaar 1 bekijken</title>
+<meta name="claude:search" content="Kijkpagina voor de 3D-modellen van het eerste jaar van een bouwgame op een Corsicaans eiland: elk bouwwerk en voorwerp van dichtbij, met bouwstadia, een mens voor de schaal, een bouwkundig oordeel en een veld voor een beslissing en opmerking. Ook: rietdroger, vlieger, hut, waterkuil, modelsessie.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="./modellen/stijl.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js","./kern/js/landdata.js":"./kern/js/jaar1/landdata.js","./ronde/js/land.js":"./kern/js/jaar1/land.js","./ronde/js/beeld.js":"./kern/js/jaar1/beeld.js"}}</script>
+</head><body>
+<canvas id="doek" aria-label="Het model op het eiland. Sleep om te draaien, scrol of knijp om dichterbij te komen."></canvas>
+<div id="laden" role="status"><p id="ladenT">Het eiland wordt opgebouwd. Dat duurt enkele seconden.</p></div>
+<div id="boven" hidden><div id="versie" role="group" aria-label="Welk model"></div></div>
+<div id="onder" hidden>
+  <div id="bouw"><button id="speel" aria-label="Toon hoe het gebouwd wordt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.500v15l12-7.500z"/></svg></button><label><span id="bouwT">Bouwstadium</span><input id="stap" type="range" min="1" max="10" value="10"></label></div>
+  <button id="helling" aria-pressed="false">Op een helling</button>
+</div>
+<aside id="paneel" hidden>
+  <nav><button id="lijst" aria-expanded="false">Lijst</button><span id="telling"></span><button id="terug" aria-label="Vorig model">‹</button><button id="verder" aria-label="Volgend model">›</button></nav>
+  <div id="fiche">
+    <h1 id="naam" tabindex="-1"></h1><p id="maten"></p>
+    <h2>Jouw oordeel</h2>
+    <div id="keuze" role="group" aria-label="Jouw oordeel"></div>
+    <label for="nota">Opmerking</label><textarea id="nota" rows="2" placeholder="Wat moet er anders?"></textarea><p id="bewaard" role="status"></p><p id="vorige"></p>
+    <h2><span id="adviesK">Mijn advies: </span><span id="advies"></span></h2><p id="kort"></p><p id="gemeld"></p><dl id="punten"></dl><p id="open"></p>
+    <div id="bronnen"></div>
+  </div>
+  <div id="alles" hidden></div>
+</aside>
+<script>window.__corsica = window.__kust = window.__jaar1 = window.__spel = window.__hand = window.__kruid = true</script>
+<script type="module">try { await import('./kern/js/kern.js'); await import('./modellen/js/pagina.js'); } catch (e) { console.error(e); document.getElementById('ladenT').textContent = 'Het eiland kan niet geladen worden. Herlaad de pagina. Lukt het dan nog niet, open ze dan op de game-pc.'; }</script>
+</body></html>

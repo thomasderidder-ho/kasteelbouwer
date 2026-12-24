@@ -24,7 +24,7 @@ export const SCHATTEN = [
 ];
 export const schat = id => SCHATTEN.find(s => s.id === id);
 
-export const PER_SEIZOEN = 2, SAMEN = 4; // zoveel vinden ze zelf, en zoveel als jij meegaat of hen ergens heen stuurt
+export const PER_SEIZOEN = 1, SAMEN = 2; // zoveel vinden ze zelf, en zoveel als jij meegaat of hen ergens heen stuurt
 export function nieuweSchat(R, samen) { // wat ze op deze uitstap vinden, of null
   const heb = [...(R.schatten || []).map(s => s.id), ...(R.speur || []).map(g => g.schat)], nu = (R.schatten || []).filter(s => s.nu === R.nu).length + (R.speur || []).filter(g => g.schat).length; if (nu >= (samen ? SAMEN : PER_SEIZOEN)) return null;
   const l = SCHATTEN.filter(s => s.sz.includes(R.sz) && !heb.includes(s.id)); if (!l.length) return null; const min = Math.min(...l.map(s => s.sz.length)), k = R.r() < .6 ? l.filter(s => s.sz.length <= min + 1) : l; return k[Math.floor(R.r() * k.length)].id; // wat maar kort te vinden is, eerst

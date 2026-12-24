@@ -11,7 +11,7 @@ import { VINDEN } from './vinden.js';
 export const MOMENTEN = 2, UITNODIGINGEN = 3; // hoogstens zoveel per seizoen
 const TUSSEN = .2, STIL = 22, DUUR = 35;      // tussen twee vragen (deel van het seizoen); rust voor een uitnodiging en hoe lang ze blijft (seconden kijktijd)
 
-export function beginRitme(R) { R.ritme = { nu: R.nu, n: 0, t: -1, gehad: [], zelf: !!R.tochtDoel, uit: null, uitN: 0, stil: STIL * .6 }; R.wacht = null; R.red = null; } // vlak voor Q.begin
+export function beginRitme(R) { R.ritme = { nu: R.nu, n: 0, t: -1, gehad: [], zelf: !!(R.tochtDoel || R.tochtPlan || R.meehelp), uit: null, uitN: 0, stil: STIL * .6 }; R.wacht = null; R.red = null; } // vlak voor Q.begin
 const ritme = R => { if (R.ritme?.nu !== R.nu) { const n = R.wacht; beginRitme(R); R.wacht = n; } return R.ritme; };
 
 // ---- vragen: wie = nummer in R.wie, keuzes = [[woorden, wat er gebeurt, waar het te zien is]] ----
@@ -37,14 +37,15 @@ const VRAAG = {
   eten: R => R.eten < 1 && R.t < .85 && R.eters < 6 && R.handen.vrij > 2 && { wie: 0, naam: 'Een visser', tekst: 'Ons eten is bijna op. Moet er iemand extra eten zoeken?', keuzes: [['Ja, stuur iemand mee', () => extra(R, () => { R.eters++; })], ['Nee, bouw verder', () => {}]] },
   hout: R => R.hout <= 0 && !R.haal.brand && R.t < .8 && R.handen.vrij > 2 && { wie: 5, naam: 'Een bouwer', tekst: 'We hebben geen brandhout meer. Moet er iemand hout halen in het bos?', keuzes: [['Ja, haal hout', () => extra(R, () => { R.haal.brand++; })], ['Nee, raap takken bij het kamp', () => {}]] },
   balk(R) {
-    const p = R.t > .3 && R.t < .8 && Q.houtNodig(R).balk && !Q.ligt(R, 'balk') && !R.haal.balk && R.plannen.find(p => p.klaar == null && !p.later && !p.vernield && p.delen.some((d, i) => d.mat === 'balk' && !p.gezet[i]));
+    const p = R.t > .3 && R.t < .8 && !Q.ligt(R, 'balk') && !R.haal.balk && R.plannen.find(p => p.klaar == null && !p.later && !p.vernield && p.belofte === R.nu && Q.vraagtBalk(p) > 0);
     return p && { wie: 4, naam: 'Een bouwer', tekst: `Er zijn geen balken meer. Wat doen we met ${{ hut: 'de hut' }[p.soort] || SOORTEN[p.soort].naam.toLowerCase()}?`, keuzes: [['Haal balken', () => extra(R, () => { R.haal.balk++; })], ['Later afmaken', () => { p.later = true; }]] };
   },
 };
 const RIJ = ['storm', 'eten', 'balk', 'hout', 'tocht']; // het dringendste eerst
 export function vraagt(R) { // de vraag die nu openstaat, of een nieuwe die nu mag komen
   if (R.fase !== 'uitvoeren') return null; const M = ritme(R); if (R.wacht) { const v = VRAAG[R.wacht]?.(R); if (v) return { id: R.wacht, ...v }; R.wacht = null; }
-  if (R.zoek || M.n >= MOMENTEN) return null; const voorStorm = R.sz === 2 && !R.stormGeweest;
+  if (R.zoek || M.n >= MOMENTEN || R.sz === 2 && R.stormGeweest && R.eten > .5) return null; // na de storm eerst rust: herstellen komt in het volgende plan
+  const voorStorm = R.sz === 2 && !R.stormGeweest;
   for (const id of RIJ) { if (M.gehad.includes(id) || id !== 'storm' && (R.t < .08 || R.t - M.t < TUSSEN || voorStorm && M.n >= MOMENTEN - 1 || voorStorm && R.t > Q.STORMUUR - .15)) continue; const v = VRAAG[id](R); if (v) { M.gehad.push(id); if (v.merk) R.gezegd[v.merk] = R.nu; M.n++; M.t = R.t; R.wacht = id; return { id, ...v }; } }
   return null;
 }
