@@ -39,7 +39,7 @@ let wacht = 0; function wijzig(o, vlug) { const id = sl(nu()); OORD[id] = { ...O
 /* ---- het blad naast het model ---- */
 let klaar = false, speelt = 0;
 /* regen en sneeuw om te proberen, bij alles wat buiten onder een dak of zeil staat; velden horen bij hun eigen seizoen */
-const WEER = { regen: { sz: 3, t: .65 }, sneeuw: { sz: 4, t: .12 } }, zonderWeer = x => ['moes', 'akker', 'oogst', 'kringen', 'vlieger'].includes(x.id) || x.m.ding === 'gevel'; let weer = null;
+const WEER = { regen: { sz: 3, t: .65 }, sneeuw: { sz: 4, t: .12 } }, zonderWeer = x => ['moes', 'akker', 'oogst', 'kringen', 'vlieger'].includes(x.id); let weer = null;
 function telling() { const L = ALLES.filter(past), i = L.indexOf(nu()), f = stand.filter === 'alles' ? '' : ' ' + FILTER[stand.filter][0].toLowerCase(); $('telling').textContent = i < 0 ? `${L.length}${f}` : `${i + 1} van ${L.length}${f}`; $('terug').disabled = $('verder').disabled = !L.some(x => x !== nu()); }
 function oordeel() {
   const x = nu(), id = sl(x), o = OORD[id] ?? {}, K = $('keuze'); K.replaceChildren(...Object.keys(NAAM).filter(k => k !== 'voorstel' || VOORSTEL[x.id]).map(k => { const b = el('button', k === 'goed' && o.keuze === k ? 'Goedgekeurd' : NAAM[k], k + (k === 'voorstel' ? ' vol' : '')); b.setAttribute('aria-pressed', o.keuze === k); b.onclick = () => { wijzig({ keuze: OORD[id]?.keuze === k ? null : k }, true); { const [st, sk] = staat(x); $('staat').textContent = st[0].toUpperCase() + st.slice(1); $('staat').className = sk; } for (const c of K.children) c.setAttribute('aria-pressed', c === b && OORD[id].keuze === k); K.querySelector('.goed').textContent = OORD[id].keuze === 'goed' ? 'Goedgekeurd' : NAAM.goed; }; return b; }));

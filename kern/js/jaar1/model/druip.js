@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { K as KERN } from '../../kern.js';
 import { U } from '../../stof.js';
 import { NAT } from './bouw.js';
-const CEL = .14, MAX = 420, LAAG = .1;                       // vakje van het raster (m), hoogste aantal druppelplaatsen in beeld, lager dan dit boven de grond telt niet mee
+const CEL = .14, MAX = 700, LAAG = .1;                       // vakje van het raster (m), hoogste aantal druppelplaatsen in beeld, lager dan dit boven de grond telt niet mee
 /* o = het net met zijn punten in eigen richting; g(x, z) = hoogte van de grond in dezelfde richting; straal = halve maat. Geeft [x, y, z, y van de grond, aandeel van het water (1 = het meest)] */
 export function randen(P, I, n, g, R0) {
   const N = Math.ceil(2 * R0 / CEL), H = new Float32Array(N * N).fill(-1e9), B = new Float32Array(N * N); for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) B[j * N + i] = g((i + .5) * CEL - R0, (j + .5) * CEL - R0);
@@ -39,7 +39,7 @@ export function maakDruip(groep) {
   const mesh = new THREE.Mesh(geo, m); mesh.frustumCulled = false; mesh.visible = false; mesh.renderOrder = 3; groep.add(mesh); let sl = '', nat = 0;
   return { mesh, uniforms: m.uniforms,
     /* L = lijst van [x, y, z, grond, sterkte] in de wereld */
-    vul(L, sleutel) { if (sleutel === sl) return; sl = sleutel; let n = 0; const zet = (p, q) => { if (n >= MAX * 3) return; A.array.set(p, n * 4); C.array.set(q, n * 4); n++; }; let zaad = 1; const r = () => (zaad = zaad * 16807 % 2147483647) / 2147483647; for (const [x, y, z, g, s] of L.sort((a, b) => b[4] - a[4]).slice(0, MAX / 2 | 0)) for (let k = 0, m_ = 1 + Math.round(9 * s * s); k < m_; k++) { const f = r(), w = r() * .55; zet([x, y - .02, z, g], [f, s, 0, w]); zet([x, y - .02, z, g], [f, s, 1, w]); if (!k && s > .25) zet([x, y, z, g], [r(), s, 2, r()]); } geo.instanceCount = n; A.needsUpdate = C.needsUpdate = true; },
+    vul(L, sleutel) { if (sleutel === sl) return; sl = sleutel; let n = 0; const zet = (p, q) => { if (n >= MAX * 3) return; A.array.set(p, n * 4); C.array.set(q, n * 4); n++; }; let zaad = 1; const r = () => (zaad = zaad * 16807 % 2147483647) / 2147483647; for (const [x, y, z, g, s] of L.sort((a, b) => b[4] - a[4]).slice(0, MAX / 2 | 0)) for (let k = 0, m_ = 2 + Math.round(9 * s * s); k < m_; k++) { const f = r(), w = r() * .55; zet([x, y - .02, z, g], [f, s, 0, w]); zet([x, y - .02, z, g], [f, s, 1, w]); if (!k && s > .25) zet([x, y, z, g], [r(), s, 2, r()]); } geo.instanceCount = n; A.needsUpdate = C.needsUpdate = true; },
     /* regen van 0 tot 1; wit = hoeveel sneeuw er op de daken ligt; vriest = het sneeuwt nu */
     zet(regen, wit, vriest, dt) { nat = regen > nat ? Math.min(regen, nat + dt * .35) : Math.max(regen, nat - dt * .035); NAT.value = nat; const u = m.uniforms; u.uNat.value = nat; u.uSmelt.value = vriest ? 0 : wit; u.uBrok.value = wit; mesh.visible = geo.instanceCount > 0 && (nat > .01 || wit > .05); return mesh.visible; } };
 }
