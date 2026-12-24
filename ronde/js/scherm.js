@@ -61,7 +61,7 @@ function volgStap() { const K = beeld.K, k = $('volg'), venster = !$('schets').h
 /* Thomas 24-12: het beeld volgt altijd de vinger of de muis. Schuiven, knijpen en draaien houden het vastgenomen punt van het land onder de vinger (beeld.houd). Draaien om iemand of om het midden werkt als een draaitafel:
    wie voor het midden vastneemt, duwt de voorkant opzij, wie erachter vastneemt de achterkant. */
 function draaiBeeld(dx, dy) { const K = beeld.K, k = gebaar?.achter ? -1 : 1; K.dyaw -= dx * .006 * k; K.dkantel += dy * .004 * k; }
-const achter = y => { const K = beeld.K, m = beeld.scherm(K.x, hoogte(K.x, K.z) + 1.2 + (K.hoog || 0), K.z); return y < m.y; };
+const achter = y => { const K = beeld.K, m = beeld.scherm(K.x, Math.max(0, hoogte(K.x, K.z)) + 1.2 + (K.hoog || 0), K.z); return y < m.y; };
 function neemVast(x, y) { const K = beeld.K; if (!beeld.grijp || K.volg) return null; const W = beeld.grijp(x, y); if (W && K.traag) { K.traag = false; for (const k of ['x', 'z', 'afst', 'kantel', 'yaw', 'hoog']) K['d' + k] = K[k]; } return W; }
 function sleep(x, y, dx, dy) { const K = beeld.K; if (K.volg) return draaiBeeld(dx, dy); if (gebaar.W === undefined) gebaar.W = neemVast(gebaar.x ?? x, gebaar.y ?? y); if (!gebaar.W) return schuif(dx, dy); if (volgt) kijkTot = klok + 5; K.traag = false; beeld.houd(x, y, gebaar.W); }
 function schuif(dx, dy) { const K = beeld.K; if (K.volg) return draaiBeeld(dx, dy); if (volgt) kijkTot = klok + 5; K.traag = false; K.dhoog = 0; const m = K.afst / doek.clientHeight * 1.05, s = Math.sin(K.yaw), c = Math.cos(K.yaw), u = -dx * m, v = -dy * m * 1.5; K.dx += u * c + v * s; K.dz += -u * s + v * c; }
