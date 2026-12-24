@@ -81,8 +81,8 @@ def deel(P):   # hoef, oog
 def vol(P,w):   # hoe harig: kale neus en snuit, elders vol
     u=(P[...,:2]-O)@U/KS; return 1-.75*w['kop']*glad(.40,.46,u)
 def oorkleur(u,d,F1,F2):
-    grijs,donker,licht=A(.30,.268,.238),A(.05,.042,.037),A(.60,.545,.48); mx=lambda a,b,t:a+(b-a)*t[...,None]
-    b=mx(np.broadcast_to(grijs,(len(u),3)),donker,glad(.86,.99,u+.04*F1)*.8); i=mx(np.broadcast_to(licht,(len(u),3)),donker*1.6,glad(.82,1.0,u+.05*F1)*.8); i=i*(.72+.28*glad(.0,.4,u))[...,None]; return np.where((d==6)[...,None],i,b)
+    grijs,donker,licht=A(.42,.38,.34),A(.12,.105,.09),A(.60,.545,.48); mx=lambda a,b,t:a+(b-a)*t[...,None]
+    b=mx(np.broadcast_to(grijs,(len(u),3)),donker,glad(.88,.99,u+.04*F1)*.65); i=mx(np.broadcast_to(licht,(len(u),3)),donker*1.6,glad(.86,1.0,u+.05*F1)*.6); i=i*(.72+.28*glad(.0,.4,u))[...,None]; return np.where((d==6)[...,None],i,b)
 def plukken(P,n,w,dk,rng):
     x,y,z=P[:,0],P[:,1],np.abs(P[:,2]); poot=sum(w[b] for b in w if b[:4] in('voor','acht')and b[-1] in '234'); N=len(P); u=(P[:,:2]-O)@U/KS; v=(P[:,:2]-O)@V/KS; kop=w['kop']>.5
     lang=np.full(N,.020); lang+=.014*glad(.66,.56,y)*(1-poot); lang+=.010*poot*glad(.10,.16,y); lang=np.where(kop,.011+.014*glad(-.14,-.19,v)*glad(.34,.25,u),lang); kans=np.full(N,.13); kans=np.where(poot>.5,.17,kans); kans=np.where(kop,.16,kans); kans+=.18*glad(.60,.54,y)*(1-poot)+.25*kop*glad(-.13,-.18,v)
@@ -94,5 +94,5 @@ def extra(rng,helling):
     L.append(dict(p=P,n=nrm(np.stack([0*z,0*z,np.sign(z)+.001],-1)+up*.5),f=f,l=hg,b=.009,o=0.02,z=np.tile(A(-.585,.60,.0),(n,1)),t=rng.uniform(.55,.95,n)))      # manen, donker zoals de staart
     n=300; t=rng.random(n); h=rng.random(n)*6.28; y=.66-.14*t; P=np.stack([-.583-.010*t+.010*np.cos(h),y,.010*np.sin(h)],-1); N=np.stack([np.cos(h),0*h,np.sin(h)],-1); L.append(dict(p=P,n=N,f=nrm(np.stack([np.cos(h)*.10,-np.ones(n),np.sin(h)*.10],-1)),l=rng.uniform(.12,.22,n),b=.010,o=.05,z=np.tile(A(-.585,.60,.0),(n,1)),bot='staart2',t=rng.uniform(.6,1.05,n)))
     for s in(-1,1):   # lange lichte haren in de oorschelp
-        n=150; o=OOR; m_=A(1,1,s); t=rng.random(n)*.62+.03; j=rng.uniform(-1,1,n); d=o['d']; zij=nrm(np.cross(A(1,.1,0),d)); voor=nrm(np.cross(d,zij)); kij=nrm(voor*.72+zij*np.sign(zij[2])*.69); dw=np.cross(d,kij); P=A(*o['a'])+d*o['l']*t[:,None]+dw*(j*.026)[:,None]-kij*(.004+.012*(1-j**2))[:,None]; L.append(dict(p=P*m_,n=np.tile(kij*m_,(n,1)),f=nrm(d+dw*(-j*.7)[:,None]+kij*.25)*m_,l=rng.uniform(.03,.05,n),b=.0028,o=.10,z=np.tile(A(.0,.50,.02),(n,1)),bot='oorL' if s<0 else 'oorR',t=rng.uniform(.55,.85,n)))
+        n=150; o=OOR; m_=A(1,1,s); t=rng.random(n)*.62+.03; j=rng.uniform(-1,1,n); d=o['d']; zij=nrm(np.cross(A(1,.1,0),d)); voor=nrm(np.cross(d,zij)); kij=nrm(voor*.72+zij*np.sign(zij[2])*.69); dw=np.cross(d,kij); P=A(*o['a'])+d*o['l']*t[:,None]+dw*(j*.026)[:,None]-kij*(.004+.012*(1-j**2))[:,None]; L.append(dict(p=P*m_,n=np.tile(kij*m_,(n,1)),f=nrm(d+dw*(-j*.7)[:,None]+kij*.25)*m_,l=rng.uniform(.03,.05,n),b=.0020,o=.10,z=np.tile(A(.0,.50,.02),(n,1)),bot='oorL' if s<0 else 'oorR',t=rng.uniform(.86,1.05,n)))
     return L
