@@ -6,6 +6,7 @@ import { hoogte, helling, STRAND, klem, zacht } from '../../../ronde/js/land.js'
 import { kuilPeil, voorraadplek, natWerk, aanDeKuil } from '../../../ronde/js/jaar.js';
 import { HEF } from './model/kuilwerk.js';
 import { NIEUW } from './model/index.js';
+import { maakLanggras } from './langgras.js';
 import { isLijn, wereld, KUIL } from '../../../ronde/js/kamp.js';
 import { maakValboom } from '../kamp/boom.js';
 import { VINDEN } from '../../../ronde/js/vinden.js';
@@ -18,7 +19,7 @@ const meng = (a, b, t) => a + (b - a) * t, ROOD = 0xd2432c;
 /* waar begint het water op deze lengte? één keer opgezocht per 20 cm */
 const KUST = new Map(), kust = x => { const k = Math.round(x * 5); let z = KUST.get(k); if (z === undefined) { z = 40; while (z < 110 && !(hoogte(x, z) < .3 && hoogte(x, z + 4) < .3)) z += .5; KUST.set(k, z); } return z; };
 export function maakDingen({ KERN, blok, rond, T, K, mens, geit, vuurIs, vlieg, hef }) {
-  let storm = 0;
+  let storm = 0; const gras = maakLanggras({ KERN, hoogte });
   // ---- details ----
   const vogel = (x, y, z, h, t, s = 1, g = .97) => { T('wit'); const f = Math.sin(t * 7) * .6; for (const k of [-1, 1]) blok(x + Math.cos(h) * k * .3 * s, y + Math.abs(f) * .1 * s, z - Math.sin(h) * k * .3 * s, h, .62 * s, .04 * s, .14 * s, g, 0, k * f); blok(x, y, z, h, .1 * s, .1 * s, .42 * s, g); };
   const V = {
@@ -129,7 +130,7 @@ export function maakDingen({ KERN, blok, rond, T, K, mens, geit, vuurIs, vlieg, 
         T('twijg'); h = S('twijg'); if (h?.rest > 0) { const y = hoogte(h.x, h.z), n = Math.min(9, Math.ceil(h.rest / 9)); /* onder vijf bundels, erop vier: laag, zodat het vuur in beeld blijft */ for (let i = 0; i < n; i++) { const b = i > 4 ? 1 : 0, u = b ? i - 6.5 : i - 2; blok(h.x + u * .45, y + .16 + b * .27, h.z + Math.sin(i * 2.3) * .14, Math.sin(i * 1.7) * .09, .42, .32, 1.7 + Math.sin(i * 3.1) * .2, .44 + (i * 3 % 5) * .025); } }
         T('kloof'); h = S('brand'); const n = Math.max(0, R.hout - (R.plannen.some(p => p.soort === 'klieven' && p.klaar != null) ? 3 : 0)); if (h && n > 0) { const y = hoogte(h.x, h.z), N = Math.min(66, Math.ceil(n * 16)); for (let i = 0; i < N; i++) blok(h.x + ((i / 11 | 0) % 2 ? .45 : -.45), y + .14 + (i / 22 | 0) * .24, h.z + (i % 11 - 5) * .24, Math.PI / 2, .22, .22, .82, .38 + (i * 5 % 7) * .02); }
       }
-      { T('gras'); const g = R.extra.find(q => q.id === 'gras'); if (g && (R.sz === 1 || R.sz === 2 && !R.stormGeweest)) for (let i = 0; i < 150; i++) { const a = i * 2.4, q = .36 * Math.sqrt(i), x = g.x + Math.cos(a) * q, z = g.z + Math.sin(a) * q, m = i / 150 > (g.rest - 36) / 24 ? .12 : .75 + (i % 5) * .08; blok(x, hoogte(x, z) + m / 2, z, i, .1, m, .1, .76 + (i % 4) * .03, Math.sin(t * 1.4 + x) * .1); } } // het lange gras: wat gemaaid is, staat kort
+      gras(R, t); // het lange gras voor het hooi (langgras.js)
       if (!NIEUW.aan) for (const p of R.plannen) if (p.klaar == null && !p.vernield) { let k = 0; const y = hoogte(...p.werf); for (const m in p.voorraad) { const n = Math.min(24, p.voorraad[m]), x = p.werf[0] + k * 1.1, z = p.werf[1]; if (n > 0) k++; T({ steen: 'steen', leem: 'leem', zeil: 'zeil', gras: 'gras', riet: 'riet' }[m] || 'hout'); for (let i = 0; i < n; i++) m === 'steen' || m === 'leem' ? blok(x - .5 + (i % 3) * .5, y + .16 + ((i / 6) | 0) * .3, z - .3 + ((i / 3 | 0) % 2) * .5, i * .1, .46, .3, .42, m === 'leem' ? .66 : .7) : m === 'zeil' ? blok(x, y + .12 + i * .1, z, .2, 1, .1, .7, .95) : blok(x - .4 + (i % 4) * .22, y + .12 + ((i / 4) | 0) * .2, z, .2, .19, .18, m === 'gras' ? 1.2 : m === 'riet' ? 1.9 : 2.3, m === 'gras' ? .78 : m === 'riet' ? .74 : .46); } }
       if (!VOGELS) for (let i = 0; i < 5; i++) { T('wit'); const a = t * .13 + i * 1.3; vogel(STRAND.x + 12 + Math.cos(a) * (40 + i * 9), 17 + i * 2 + Math.sin(a * 2) * 3, STRAND.z - 4 + Math.sin(a) * 22, -a, t + i, 1, .97); }
       if (!NIEUW.aan) for (const v of VINDEN) if (R.bekend(v.id)) { if (v.id === 'leem') T('leem'); if (v.id === 'leem') for (let i = 0; i < 10; i++) { const z = v.z - 2.2 + i * .5, x = v.x + Math.sin(i) * .3; blok(x, hoogte(x, z) + .1, z, i * .3, 1.3, .5, .7, .9, 0, -.3); } }
