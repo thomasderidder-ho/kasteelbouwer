@@ -1,6 +1,6 @@
 /* Kijkpagina voor de modellen van jaar 1: het echte landschap en de echte tekencode van het spel (kern/js/jaar1/beeld.js),
    met een speelstand waarin telkens maar één bouwwerk staat. Aan de modellen zelf wordt hier niets veranderd. */
-import { Vector3 } from 'three';
+import { Vector3, Mesh } from 'three';
 import { K as KERN } from '../../kern/js/kern.js';
 import { maakBeeld } from '../../ronde/js/beeld.js';
 import { BRONNEN, hoogte, STRAND, BUREN, klem, strandpunt } from '../../ronde/js/land.js';
@@ -9,6 +9,8 @@ import * as Q from '../../ronde/js/jaar.js';
 import { figuur } from '../../kern/js/kamp/figuur.js';
 import { VOORSTEL } from './voorstel.js';
 import { maakVlieger } from './vlieger.js';
+import { maakGevelstuk } from '../../dorp/js/proefstuk.js';
+import { maakModelstof } from '../../kern/js/jaar1/model/bouw.js';
 import { NIEUW } from '../../kern/js/jaar1/model/index.js';
 
 let vorige = 0, klok = 0, eerste = true;
@@ -51,7 +53,11 @@ function vorigRek(p) { const v = p.vorm, h0 = hoogte(v.x, v.z), D = []; const ze
 /* ---- een model neerzetten ---- */
 const bak = p => { p.gezet.fill(true); p.klaar = p.begonnen = 0; };
 function zetPlan(soort, vorm, op) { const p = Q.maakPlan(R, soort, op ? { op: op.id } : vorm, { akker: 'gerst', moes: 'mix' }[soort]); R.volgnr++; R.plannen.push(p); return p; }
+/* bouwmaterialen van het dorp: een stuk gevel op een vlakke plek, met de voorkant half in de zon */
+let gevelnet = null; const gevelWeg = () => { if (gevelnet) { gevelnet.removeFromParent(); gevelnet.geometry.dispose(); gevelnet = null; } };
+function zetGevel({ stuk, lod = 1 }) { B.teken(R, 0, klok); /* dan staat de zon juist */ const { x, z } = zoekPlek('hut', false).vorm, y = hoogte(x, z), zon = B.kern.zon ?? KERN.zon, zr = Math.atan2(zon.position.x - (zon.target?.position.x ?? 0), zon.position.z - (zon.target?.position.z ?? 0)), h = zr - .75, c = Math.cos(h), s = Math.sin(h), m = maakGevelstuk({ soort: stuk, fijn: lod, zaad: 5, grond: (a, b) => hoogte(x + a * c + b * s, z - a * s + b * c) - y }); m.toon([], true, {}); T.driehoeken = m.driehoeken; gevelnet = new Mesh(m.geo, maakModelstof()); gevelnet.position.set(x, y, z); gevelnet.rotation.y = h; gevelnet.castShadow = gevelnet.receiveShadow = true; B.kern.sc.add(gevelnet); return { x: x + s * .2, z: z + c * .2, r: 2.9, h: 3, op: 1.65, vanaf: h + .35, ex: .06 }; }
 const DING = {                                                 // voorwerpen die geen bouwplan zijn: [vullen, straal, hoogte]
+  gevel: zetGevel,
   vuur: () => ({ x: R.vuur.x, z: R.vuur.z, r: 1.1, h: .9 }),
   kisten: () => { R.eten = 3; R.mand = { schip: 3 }; return { x: R.kamp.x - .2, z: R.kamp.z - .4, r: 2.3, h: 1.3 }; },
   stapel: ({ mat, n }) => { const { vorm } = zoekPlek('hut', false); if (mat === 'brand') R.hout = n ?? 5; R.extra = [{ id: 'stapel-' + mat, mat, stapel: true, x: vorm.x, z: vorm.z, rest: n }]; return { x: vorm.x, z: vorm.z, r: mat === 'balk' ? 2.4 : 1.6, h: 1.2 }; },
@@ -66,7 +72,7 @@ const DING = {                                                 // voorwerpen die
 export const T = { model: null, n: 0, N: 0, plan: null, maten: null, delen: [] }; let huidig = null;
 const doos = L => { let a = [1e9, 1e9, 1e9], b = [-1e9, -1e9, -1e9]; for (const d of L) { const c = Math.abs(Math.cos(d.ry)), s = Math.abs(Math.sin(d.ry)), kx = Math.abs(Math.cos(d.rx)), sx = Math.abs(Math.sin(d.rx)), ey = d.sy * kx + d.sz * sx, ez = d.sz * kx + d.sy * sx, ex = d.sx, w = (ex * c + ez * s) / 2, v = (ex * s + ez * c) / 2; a = [Math.min(a[0], d.x - w), Math.min(a[1], d.y - ey / 2), Math.min(a[2], d.z - v)]; b = [Math.max(b[0], d.x + w), Math.max(b[1], d.y + ey / 2), Math.max(b[2], d.z + v)]; } return [a, b]; };
 export function zet(m, { schuin = false, sz = 1, voorstel = 0, houd = false } = {}) {
-  const vorigeN = houd ? T.n / (T.N || 1) : 1, start = m.start ?? {};
+  gevelWeg(); const vorigeN = houd ? T.n / (T.N || 1) : 1, start = m.start ?? {};
   Object.assign(R, { plannen: [], extra: [], eten: 0, hout: 0, mand: {}, fase: 'uitvoeren', t: m.t ?? 0, sz: m.sz ?? sz, stenen: null, plekken: null }); R.nu = R.sz; delete R.vind.leem; R.actief.clear(); R.kinderen = []; VLIEG.uit();
   if (m.sz == null && m.id === 'kisten') R.nu = 0;
   let p = null, q = null;

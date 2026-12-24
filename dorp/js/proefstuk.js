@@ -1,0 +1,26 @@
+/* Proefstukken voor de kijkpagina: een smal huisje van 5 bij 1,6 m onder een rieten schilddak, zodat elk materiaal te zien is onder een echte dakrand, op een voet en om een hoek.
+   In het dorp zelf wordt dit niet gebruikt; daar tekent huis.js de muren. */
+import { Bouw, V, meng, ruis3 } from '../../kern/js/jaar1/model/bouw.js';
+import { rietvlak, rietkant } from '../../kern/js/jaar1/model/riet.js';
+import { wand } from './skelet.js';
+const { een } = V;
+export const STUK = {
+  leem: { oud: 14, zaad: 4 }, leemnieuw: { oud: 1, zaad: 4 }, plank: { vul: 'plank', oud: 12, zaad: 7 }, planknieuw: { vul: 'plank', oud: 1, zaad: 7 }, skelet: { kaal: true, oud: 0, zaad: 4 },
+  /* de overgang: het huis van 14 jaar geleden, met een vak dat na de storm in planken is gezet, een vak met verse leem, en een nieuwe voet aan een rotte stijl */
+  overgang: { oud: 15, zaad: 4, per: k => k.i === 3 ? { vul: 'plank', oud: 2 } : k.i === 1 && k.v0(k.p) < 1 ? { oud: .5 } : null, schoen: [{ i: 1, h: .62, oud: .6 }, { i: 3, h: .5, oud: 1.5 }] },
+  storm: { oud: 9, zaad: 11, kapot: 1 },
+};
+export function maakGevelstuk({ grond, zaad = 1, fijn = 1, soort = 'leem' }) {
+  const b = new Bouw(grond, zaad, fijn), r = b.r, F = fijn >= 1, S = STUK[soort], L = 5, D = 1.6, hoog = Math.max(...[-L / 2, 0, L / 2].flatMap(x => [0, -D].map(z => grond(x, z)))), voet = hoog + .34, top = voet + 2.5, hell = .95, P = [[-L / 2, 0], [L / 2, 0], [L / 2, -D], [-L / 2, -D]];
+  b.stuk(() => true);
+  /* voet: voorlopig losse veldsteen, de echte stapelmuur volgt */
+  for (let i = 0; i < 4; i++) { const [x0, z0] = P[i], [x1, z1] = P[(i + 1) % 4], l = Math.hypot(x1 - x0, z1 - z0), tx = (x1 - x0) / l, tz = (z1 - z0) / l; for (let s = -.1; s < l;) { const w = .24 + r() * .3, x = x0 + tx * (s + w / 2) - tz * -.1 * 1, z = z0 + tz * (s + w / 2) + tx * .1, g = grond(x, z) - .1; let y = g; while (y < voet - .04) { const h = Math.min(voet - y, .16 + r() * .1); const u = voet - y - h < .08 ? voet - y : h; b.kleur(.92 + r() * .16); b.steen([x, y + u / 2, z], w * 1.04, u * 1.02, .34, { ry: Math.atan2(-tz, tx) + b.wr(.08), fijn: F ? 1 : .5, ruw: .08, kant: .14 }); y += u; } s += w; } }
+  const t2 = (z0, z1, l) => u => top + hell * -(z0 + (z1 - z0) * u / l), kant = [[1, 0], [2, 1], [3, 2], [0, 3]], o = { bot: () => voet, fijn, ...S };
+  /* A naar B met buiten rechts: de voorgevel loopt van oost naar west */
+  const uitk = []; [[P[1], P[0]], [P[2], P[1]], [P[3], P[2]], [P[0], P[3]]].forEach(([A, B], i) => { const l = Math.hypot(B[0] - A[0], B[1] - A[1]); b.stuk(() => true); uitk.push(wand(b, { A, B, top: i === 0 ? () => top : i === 2 ? () => top + hell * D : t2(A[1], B[1], l), ...o, zaad: S.zaad + (i ? i * 13 : 0), ...(i ? { per: null, schoen: [], fijn: i === 2 ? Math.min(fijn, .5) : fijn } : {}), over: i ? .2 : .55 })); });
+  /* dak: sporen en riet, enkel om de muur in een echte schaduw te zetten */
+  b.stuk(() => true); const over = .42, zv = over, za = -D - .15, lg = Math.hypot(zv - za, (zv - za) * hell), nn = een([0, 1, hell]); const dak = (u, s, d) => { const z = meng(zv, za, s); return [meng(-L / 2 - .28, L / 2 + .28, u) + nn[0] * d, top + .02 - z * hell + nn[1] * d + .06, z + nn[2] * d]; };
+  for (let i = 0; i < 9; i++) { const u = .06 + i * .11, p = dak(u, .02, -.05), q = dak(u, .98, -.05); b.kleur(.85, .78, .68); b.paal(p, q, .055, .045, { m: 7, krom: .008 }); }
+  rietvlak(b, { p: dak, BR: L + .56, LG: lg, DIK: .22, RIJ: 6, F, zaad: 3, uit: [0, 0, 1] }); for (const u of [0, 1]) rietkant(b, { p: dak, u, LG: lg, DIK: .22, F, naar: [u ? 1 : -1, 0, 0], om: !u });
+  return b.maak();
+}
