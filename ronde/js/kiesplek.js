@@ -22,7 +22,7 @@ export function goedePlekken(R, soort, vormOp) {
   const S = SOORTEN[soort], W = WAARDE[soort]; if (!W || S.gebaar === 'lijn' || S.gebaar === 'direct') return [];
   const ver = soort === 'kuil' ? 44 : 33, r = S.gebaar === 'vlak' ? soort === 'moes' ? 6 : 4 : 2.4, groot = [...PLANTEN.filter(p => !p.soort && af(p, R.kamp.x, R.kamp.z) < ver + 12), ...buren(R), R.kamp], L = [];
   for (let x = R.kamp.x - ver; x <= R.kamp.x + ver; x += 2) for (let z = R.kamp.z - ver; z <= R.kamp.z + ver; z += 2) { if (af(R.kamp, x, z) > ver) continue; const vorm = vormOp({ x, z }); if (plekFout(soort, vorm, R)) continue;
-    const [punt, woorden] = W({ x, z, vorm, s: schuin(x, z, r), d: af(R.vuur, x, z), b: Math.min(...groot.map(p => af(p, x, z))) }, R); L.push({ x, z, hoek: vorm.hoek, punt, tekst: woorden.filter(Boolean).join(', ') }); }
+    const [punt, woorden] = W({ x, z, vorm, s: schuin(x, z, r), d: af(R.vuur, x, z), b: Math.min(...groot.map(p => af(p, x, z))) }, R); L.push({ x, z, hoek: vorm.hoek, punt, tekst: woorden.filter(Boolean).join(', '), /* een nadeel dat je best eerst ziet */ let: /Schuine|weinig water|zit diep|Veel schaduw|Lager|ver /.test(woorden.join(' ').replace('niet ver', '')) }); }
   L.sort((a, b) => b.punt - a.punt); const uit = [], los = S.gebaar === 'vlak' ? 9 : 7, vrij = q => uit.every(u => af(u, q.x, q.z) > los);
   for (const q of L) if (uit.length < 3 && vrij(q) && uit.every(u => u.tekst !== q.tekst)) uit.push(q);
   for (const q of L) if (uit.length < 2 && vrij(q)) uit.push(q); return uit;
