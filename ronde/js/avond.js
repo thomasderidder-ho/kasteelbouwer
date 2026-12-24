@@ -33,7 +33,7 @@ function zitplan(R) {
 
 // ---- hoe iemand zit ----
 const OPSNEEUW = { 4: 3, 5: 1, 7: 2, 8: 2 }; // in de winter ligt of leunt niemand in de sneeuw: achterover wordt een knie op, op een zij wordt knielen, op de rug of benen opzij wordt op de hielen (nummers van HOU)
-function kiesHouding(R, w, i, P, q, S) { const h = kiesHouding_(R, w, i, P, q, S); return R.sz === 4 ? OPSNEEUW[h] ?? h : h; }
+function kiesHouding(R, w, i, P, q, S) { const h = kiesHouding_(R, w, i, P, q, S); return R.sz === 4 || h === HOU.achterover || h === HOU.zijlig ? OPSNEEUW[h] ?? h : h; /* achterover en op een zij ogen van dichtbij nog als kruipen: weg tot die houdingen in kamp/rust.js beter zijn */ }
 function kiesHouding_(R, w, i, P, q, S) {
   const r = S.r, laat = w.av.t, kind = i > 11; if (i === 15 && laat > 45) return HOU.slapen; if (w.bz?.soort && w.bz.soort !== 'warmen') return kleine(r, VROUW.has(i) || kind ? [2, 8, 0, 1] : [0, 3, 1, 0], w.houding);
   if (kind) return kleine(r, laat > 60 ? [0, 1, 5, 8, 4] : [0, 1, 6, 1, 2], w.houding); if (P.raad) return kleine(r, q.achter ? [4, 0, 3, 1] : VROUW.has(i) ? [2, 8, 0, 1] : [0, 3, 1, 0, 6], w.houding);
