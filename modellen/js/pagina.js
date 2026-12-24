@@ -1,13 +1,17 @@
 /* De pagina rond het toneel: lijst, bouwstadia, het oordeel van de kijker en het bewaren ervan. */
-import { T, zet, stadium, maten, zetVak, loop, MENS } from './toneel.js';
-import { LIJST, BRON } from './lijst.js';
+import { T, zet, stadium, maten, zetVak, loop, MENS, O } from './toneel.js';
+import { LIJST, BRON, GESCHRAPT } from './lijst.js';
 import { VOORSTEL } from './voorstel.js';
-import { NIEUW } from '../../kern/js/jaar1/model/index.js';
+import { NIEUW, VER, zetVer } from '../../kern/js/jaar1/model/index.js';
+import { K as KERN } from '../../kern/js/kern.js';
 const $ = id => document.getElementById(id), el = (n, t, k) => { const e = document.createElement(n); if (t != null) e.textContent = t; if (k) e.className = k; return e; };
 const ALLES = LIJST.flatMap(g => g.L.map(x => ({ ...x, id: x.m.id, groep: g.groep }))), NAAM = { goed: 'Goed', bij: 'Bijsturen', nieuw: 'Opnieuw', voorstel: 'Voorstel nemen' }, ADVIES = { goed: 'goed', bij: 'bijsturen', nieuw: 'opnieuw' };
 const lees = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, schrijf = (k, w) => { try { localStorage.setItem(k, JSON.stringify(w)); } catch { /* geen opslag in deze browser */ } };
-const OORD = lees('modellen-oordeel', {}), stand = { i: 0, versie: 0, schuin: false, ...lees('modellen-stand', {}) }; if (stand.set !== 2) Object.assign(stand, { set: 2, id: null, schuin: false }); stand.i = Math.max(0, ALLES.findIndex(x => x.id === stand.id)); if (ALLES[stand.i].nieuw) stand.versie = 1; else if (stand.versie > (VOORSTEL[ALLES[stand.i].id]?.length ?? 0)) stand.versie = 0;
-const nu = () => ALLES[stand.i], sl = x => x.nieuw ? x.id + '-2' : x.id;   // een nieuwe versie krijgt een eigen oordeel; het oordeel over de vorige blijft bewaard
+const OORD = lees('modellen-oordeel', {}), stand = { i: 0, versie: 0, schuin: false, ...lees('modellen-stand', {}) }; if (stand.set !== 3) Object.assign(stand, { set: 3, id: 'schaduw', schuin: false }); stand.i = Math.max(0, ALLES.findIndex(x => x.id === stand.id)); if (ALLES[stand.i].nieuw) stand.versie = 1; else if (stand.versie > (VOORSTEL[ALLES[stand.i].id]?.length ?? 0)) stand.versie = 0;
+const nu = () => ALLES[stand.i], sl = x => x.nieuw ? x.id + '-' + (x.ronde ?? 2) : x.id;   // een nieuwe versie krijgt een eigen oordeel; het oordeel over de vorige blijft bewaard
+
+/* waar een model staat: geschrapt, goedgekeurd, vernieuwd (nog te beoordelen), bijsturen of nog te maken */
+const staat = x => { const k = OORD[sl(x)]?.keuze; return GESCHRAPT.has(x.id) ? ['geschrapt', 'weg'] : x.id === 'kringen' || k === 'goed' && x.nieuw ? ['goedgekeurd', 'goed'] : x.nieuw ? k ? ['jij: ' + NAAM[k].toLowerCase(), k] : ['vernieuwd, te bekijken', 'vers'] : ['nog te doen', 'leeg']; };
 
 /* ---- bewaren: meteen in de browser, daarna in de databank van deze pagina; de nieuwste versie van een oordeel telt ---- */
 let db = null, dbUit = false; const bezig = new Set(), vuil = new Set(Object.keys(OORD).filter(k => OORD[k].open)), meld = t => { $('bewaard').textContent = t; };
@@ -27,13 +31,13 @@ let wacht = 0; function wijzig(o, vlug) { const id = sl(nu()); OORD[id] = { ...O
 
 /* ---- het blad naast het model ---- */
 let klaar = false, speelt = 0;
-function telling() { $('telling').textContent = `${stand.i + 1} van ${ALLES.length}, ${ALLES.filter(x => OORD[sl(x)]?.keuze).length} beoordeeld`; }
+function telling() { $('telling').textContent = `${stand.i + 1} van ${ALLES.length}`; }
 function oordeel() {
-  const x = nu(), id = sl(x), o = OORD[id] ?? {}, K = $('keuze'); K.replaceChildren(...Object.keys(NAAM).filter(k => k !== 'voorstel' || VOORSTEL[x.id]).map(k => { const b = el('button', NAAM[k], k + (k === 'voorstel' ? ' vol' : '')); b.setAttribute('aria-pressed', o.keuze === k); b.onclick = () => { wijzig({ keuze: OORD[id]?.keuze === k ? null : k }, true); for (const c of K.children) c.setAttribute('aria-pressed', c === b && OORD[id].keuze === k); }; return b; }));
-  if (document.activeElement !== $('nota')) $('nota').value = o.nota ?? ''; const v = x.nieuw && OORD[x.id]?.nota; $('vorige').textContent = v ? `Jouw opmerking bij de vorige versie: ${v}` : ''; meld(STAAT());
+  const x = nu(), id = sl(x), o = OORD[id] ?? {}, K = $('keuze'); K.replaceChildren(...Object.keys(NAAM).filter(k => k !== 'voorstel' || VOORSTEL[x.id]).map(k => { const b = el('button', NAAM[k], k + (k === 'voorstel' ? ' vol' : '')); b.setAttribute('aria-pressed', o.keuze === k); b.onclick = () => { wijzig({ keuze: OORD[id]?.keuze === k ? null : k }, true); { const [st, sk] = staat(x); $('staat').textContent = st[0].toUpperCase() + st.slice(1); $('staat').className = sk; } for (const c of K.children) c.setAttribute('aria-pressed', c === b && OORD[id].keuze === k); }; return b; }));
+  if (document.activeElement !== $('nota')) $('nota').value = o.nota ?? ''; const v = x.nieuw && (x.ronde === 3 && OORD[x.id + '-2']?.nota || OORD[x.id]?.nota); $('vorige').textContent = v ? `Jouw opmerking bij de vorige versie: ${v}` : ''; meld(STAAT());
 }
 function fiche() {
-  const x = nu(); $('naam').textContent = x.naam; $('adviesK').textContent = x.nieuw ? 'Wat er veranderd is' : 'Mijn advies: '; $('advies').textContent = ADVIES[x.advies] ?? ''; $('advies').className = x.advies ?? ''; $('kort').textContent = x.kort; $('gemeld').textContent = x.gemeld ?? ''; $('open').textContent = x.open ?? '';
+  const x = nu(); $('naam').textContent = x.naam; $('adviesK').textContent = x.nieuw ? 'Wat er veranderd is' : 'Mijn advies: '; $('advies').textContent = ADVIES[x.advies] ?? ''; $('advies').className = x.advies ?? ''; $('kort').textContent = x.kort; const [st, sk] = staat(x); $('staat').textContent = st[0].toUpperCase() + st.slice(1); $('staat').className = sk; $('gemeld').textContent = ''; $('open').textContent = x.open ?? '';
   $('punten').replaceChildren(...x.punten.flatMap(([a, b]) => [el('dt', a), el('dd', b)]));
   $('bronnen').replaceChildren(...(x.bron ? [el('b', 'Geraadpleegd'), ...x.bron.map(k => { const a = el('a', BRON[k][0]); a.href = BRON[k][1]; a.target = '_blank'; a.rel = 'noopener'; return a; })] : [el('span', 'Oordeel op zicht en uit algemene bouwkennis, zonder bron.')])); $('bronnen').style.color = x.bron ? '' : 'var(--zacht)';
   const V = x.nieuw ? [1] : VOORSTEL[x.id]; $('versie').replaceChildren(...(x.nieuw ? ['Vorige versie', 'Nieuwe versie'] : V ? ['Nu in het spel', ...V.map(q => q.naam)] : []).map((n, i) => { const b = el('button', n); b.setAttribute('aria-pressed', i === stand.versie); b.onclick = () => { stand.versie = i; toon(true); }; return b; })); $('boven').hidden = !V;
@@ -42,7 +46,7 @@ function fiche() {
 const cm = v => v.toFixed(v < 1 ? 2 : 1).replace('.', ',');
 function maatTekst() { const x = nu(), m = x.nieuw && stand.versie ? null : maten(), mens = `De mens ernaast is ${cm(MENS)} m.`; $('maten').textContent = m ? (m[1] == null ? `${cm(m[0])} m lang, ${cm(m[2])} m hoog. ` : `${cm(m[0])} × ${cm(m[1])} m, ${cm(m[2])} m hoog. `) + mens : (x.nieuw && stand.versie ? x.maat : '') + mens; }
 function toon(houd) {
-  stop(); const x = nu(); fiche(); NIEUW.aan = !(x.nieuw && !stand.versie); schrijf('modellen-stand', { set: 2, id: x.id, versie: stand.versie, schuin: stand.schuin }); const schuin = stand.schuin && !$('helling').hidden; $('helling').setAttribute('aria-pressed', stand.schuin);
+  stop(); const x = nu(); fiche(); NIEUW.aan = !(x.nieuw && !stand.versie); schrijf('modellen-stand', { set: 3, id: x.id, versie: stand.versie, schuin: stand.schuin }); const schuin = stand.schuin && !$('helling').hidden; $('helling').setAttribute('aria-pressed', stand.schuin);
   zet(x.m, { schuin, voorstel: x.nieuw ? 0 : stand.versie, houd }); stadium(T.N); $('bouw').hidden = T.N < 2; $('stap').max = Math.max(2, T.N); $('stap').value = T.N; stapT(); maatTekst();
 }
 const stapT = () => { $('bouwT').textContent = T.n >= T.N ? 'Bouwstadium: af' : `Bouwstadium: ${T.n} van ${T.N} stukken`; };
@@ -56,9 +60,12 @@ $('nota').oninput = e => wijzig({ nota: e.target.value }); $('nota').onblur = ()
 addEventListener('pagehide', () => vuil.forEach(stuur));
 addEventListener('keydown', e => { if (/TEXTAREA|INPUT/.test(e.target.tagName) || e.ctrlKey || e.metaKey || e.altKey) return; if (e.key === 'ArrowRight') naar(stand.i + 1); else if (e.key === 'ArrowLeft') naar(stand.i - 1); else if (e.key === 'Escape') dicht(); });
 
+/* ---- tot welke afstand het volle model te zien is: om te vergelijken ---- */
+{ const S = $('ver'), eigen = VER[KERN.kwal] ?? 25; for (const m of [...new Set([15, 25, 40, 60, eigen])].sort((a, c) => a - c)) { const o = el('option', `${m} m${m === eigen ? ' (zo in het spel op dit toestel)' : ''}`); o.value = m; o.selected = m === 60; S.append(o); } zetVer(60); /* op deze pagina altijd het volle model, tot je zelf iets anders kiest */ S.onchange = () => zetVer(+S.value); setInterval(() => { $('verT').textContent = `Je staat op ${Math.round(O.r)} m.`; }, 400); }
+
 /* ---- de lijst ---- */
 function lijst() {
-  const A = $('alles'), y = A.scrollTop; A.replaceChildren(el('p', 'Rechts staat jouw oordeel, of mijn advies zolang je niets koos. Mensen, dieren, planten en boten staan er niet bij.'), ...LIJST.flatMap(g => [el('h2', g.groep), ...g.L.map(x => { const i = ALLES.findIndex(q => q.id === x.m.id), k = OORD[sl(ALLES[i])]?.keuze, b = el('button'); b.append(el('span', x.naam), k ? el('small', NAAM[k], k) : el('small', x.nieuw ? 'nog te bekijken' : 'advies: ' + ADVIES[x.advies], 'leeg')); if (i === stand.i) b.setAttribute('aria-current', 'true'); b.onclick = () => { naar(i); $('naam').focus({ preventScroll: true }); }; return b; })]), el('p', 'Met dank aan: gang van de mensen uit de CMU Graphics Lab Motion Capture Database (NSF EIA-0196217), lichamen uit MakeHuman.', 'dank')); A.scrollTop = y;
+  const A = $('alles'), y = A.scrollTop; A.replaceChildren(el('p', (() => { const T = ALLES.map(x => staat(x)[1]), n = k => T.filter(q => k.includes(q)).length; return `${n(['goed'])} goedgekeurd, ${n(['vers'])} vernieuwd en te bekijken, ${n(['leeg', 'bij', 'nieuw'])} nog te doen, ${n(['weg'])} geschrapt.`; })()), ...LIJST.flatMap(g => [el('h2', g.groep), ...g.L.map(x => { const i = ALLES.findIndex(q => q.id === x.m.id), b = el('button'); b.append(el('span', x.naam), el('small', ...staat(ALLES[i]))); if (i === stand.i) b.setAttribute('aria-current', 'true'); b.onclick = () => { naar(i); $('naam').focus({ preventScroll: true }); }; return b; })]), el('p', 'Met dank aan: gang van de mensen uit de CMU Graphics Lab Motion Capture Database (NSF EIA-0196217), lichamen uit MakeHuman.', 'dank')); A.scrollTop = y;
 }
 function dicht() { $('alles').hidden = true; $('fiche').hidden = false; $('paneel').classList.remove('groot'); $('lijst').setAttribute('aria-expanded', 'false'); $('lijst').textContent = 'Lijst'; }
 $('lijst').onclick = () => { if (!$('alles').hidden) return dicht(); $('fiche').hidden = true; $('alles').hidden = false; $('paneel').classList.add('groot'); $('lijst').setAttribute('aria-expanded', 'true'); $('lijst').textContent = 'Terug'; lijst(); $('alles').querySelector('[aria-current]')?.scrollIntoView({ block: 'center' }); };

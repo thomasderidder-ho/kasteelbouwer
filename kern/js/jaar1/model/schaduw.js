@@ -3,7 +3,7 @@
    Staat er een boom vlak bij een hoek, dan is daar geen paal nodig: het koord gaat rond de stam. */
 import { Bouw, V, meng, ruis3, zacht } from './bouw.js';
 import { val, doekDelen, zoom } from './doek.js';
-const { plus, min, een } = V, op = i => z => !!z[i], doekIs = n => z => (+!!z[4] + +!!z[5] + +!!z[6] + +!!z[7]) === n;
+const HANGT = new Map(), { plus, min, een } = V, op = i => z => !!z[i], doekIs = n => z => (+!!z[4] + +!!z[5] + +!!z[6] + +!!z[7]) === n;
 /* delen in kamp.js: 4 palen, 4 stukken doek.
    palen = [[x, z] x4] in eigen assen; boom = per hoek null of { x, y, z, r } (de stam op bindhoogte); onder(x, z) = hoogte van wat er al staat, boven de grond; vrij(x, z, r) = ligt daar niets anders */
 export function maakSchaduw({ grond, zaad, fijn = 1, palen, boom = [], onder = () => 0, vrij = () => true }) {
@@ -26,7 +26,8 @@ export function maakSchaduw({ grond, zaad, fijn = 1, palen, boom = [], onder = (
   /* ---- het doek ---- */
   const nu = F ? 30 : 10, nv = nu, hol = .3, bil = (P, u, v) => [0, 1, 2].map(k => meng(meng(P[0][k], P[1][k], u), meng(P[3][k], P[2][k], u), v)), BR = 5.4;
   const span = P => (u, v) => { const du = 4 * u * (1 - u), dv = 4 * v * (1 - v), p = bil(P, u, v), n = bil(P, u, v < .5 ? v + .001 : v - .001), m = bil(P, u < .5 ? u + .001 : u - .001, v), a = een(min(n, p)), c = een(min(m, p)), i = hol * du * Math.abs(1 - 2 * v) ** 1.5, j = hol * dv * Math.abs(1 - 2 * u) ** 1.5; return [0, 1, 2].map(k => p[k] + a[k] * i + c[k] * j); };
-  const bodem = (x, z) => grond(x, z) + onder(x, z), vlakVan = (P, vast, los, zwaar) => { const s = span(P), v0 = val({ nu, nv, start: s, vast: vast.map(([i, j, k]) => [i * nu, j * nv, P[k]]), los, grond: bodem, rondes: F ? 90 : 70, zwaar }), A = P; return !F ? v0 : (u, v, i, j) => { const p = v0(u, v, i, j); let h = 0; for (const a of A) { const x = p[0] - a[0], z = p[2] - a[2], d = Math.hypot(x, z); h += Math.exp(-d / .95) * Math.min(1, d / .2) * Math.sin(Math.atan2(z, x) * 15 + a[1] * 5); } return [p[0], p[1] + h * .034 + .012 * ruis3(p[0] * 2 + zaad, p[2] * 2, 5), p[2]]; }; };
+  /* de val wordt altijd met het fijne net berekend; de lichte versie neemt daar elke derde draad van, zodat het doek van ver precies dezelfde vorm heeft */
+  const bodem = (x, z) => grond(x, z) + onder(x, z), FN = 30, vlakVan = (P, vast, los, zwaar) => { const sl = [zaad, los, ...P.flat().map(q => q.toFixed(3))].join(); let v0 = HANGT.get(sl); if (!v0) { v0 = val({ nu: FN, nv: FN, start: span(P), vast: vast.map(([i, j, k]) => [i * FN, j * FN, P[k]]), los, grond: bodem, rondes: 90, zwaar }); HANGT.set(sl, v0); if (HANGT.size > 6) HANGT.delete(HANGT.keys().next().value); } const st = FN / nu; return (u, v, i, j) => { const p = v0(u, v, i * st, j * st); let h = 0; if (F) for (const a of P) { const x = p[0] - a[0], z = p[2] - a[2], d = Math.hypot(x, z); h += Math.exp(-d / .95) * Math.min(1, d / .2) * Math.sin(Math.atan2(z, x) * 15 + a[1] * 5); } return [p[0], p[1] + h * .05 + .012 * ruis3(p[0] * 2 + zaad, p[2] * 2, 5), p[2]]; }; };
   const vier = [[0, 0, 0], [1, 0, 1], [1, 1, 2], [0, 1, 3]], P = hoek, vol = vlakVan(P, vier, 1.012, .00022), wap = (u, v) => { const e = Math.min(u, 1 - u, v, 1 - v); return .5 * Math.sin(u * Math.PI) * Math.sin(v * Math.PI) + (e < .05 ? .3 * Math.sin((e === u || e === 1 - u ? v : u) * Math.PI) : 0); };
   b.stuk(doekIs(4), { geenAO: true }); const o = doekDelen(b, { nu, nv, vlak: vol, BR, LANG: BR, zaad: zaad + 3, banen: 5, bont: 2, fijn: F, wap, k: (u, v) => .97 - .1 * zacht(.05, 0, Math.min(u, 1 - u, v, 1 - v)) });
   if (F) { zoom(b, o, 34, .013); /* dubbele hoeken van oud leer en doek, waar het koord trekt; en reeflijnen: touwtjes die nog van het schip komen */
@@ -37,9 +38,9 @@ export function maakSchaduw({ grond, zaad, fijn = 1, palen, boom = [], onder = (
     const half = [hoek[0], plat[1], hoek[2], plat[3]]; b.stuk(doekIs(3), { geenAO: true }); doekDelen(b, { nu, nv, vlak: vlakVan(half, vier, 1.05, .0005), BR, LANG: BR, zaad: zaad + 3, banen: 5, bont: 2, fijn: false }); }
 
   /* ---- wat er in de schaduw staat en gebeurt: de plek van de mandenvlechter en van wie rust. Altijd langs de rand, het midden blijft vrij om te zitten ---- */
-  b.stuk((g, k) => k); const van = (i, naar, d) => { const a = voet[i], n = voet[naar], l = Math.hypot(n[0] - a[0], n[2] - a[2]); return [a[0] + (n[0] - a[0]) / l * d - uit[i][0] * .35, a[2] + (n[2] - a[2]) / l * d - uit[i][1] * .35]; }, als = (p, s, f) => { if (vrij(p[0], p[1], s)) f(p[0], p[1]); };
+  b.stuk((g, k) => k); const van = (i, naar, d) => { const a = voet[i], n = voet[naar], l = Math.hypot(n[0] - a[0], n[2] - a[2]); return [a[0] + (n[0] - a[0]) / l * d - uit[i][0] * .95, a[2] + (n[2] - a[2]) / l * d - uit[i][1] * .95]; }, als = (p, s, f) => { if (vrij(p[0], p[1], s)) f(p[0], p[1]); };
   if (F) {
-    const [e0, e1, e2, e3] = [0, 1, 2, 3].map(i => (i + draai) % 4), tegen = (i, dx, dz, h, f) => { if (boom[i]) return; const A = voet[i], T = top[i], q = (h + .3) / (T[1] - A[1]), p = [0, 1, 2].map(k => meng(A[k], T[k], q)); f(G(A[0] + dx, A[2] + dz, -.01), [p[0] + dx * .12, p[1], p[2] + dz * .12]); }, door = (a, c, e) => a.map((q, i) => q + (c[i] - q) * e);
+    const [e0, e1, e2, e3] = [0, 1, 2, 3].map(i => (i + draai) % 4), tegen = (i, dx, dz, h, f) => { if (boom[i]) return; const A = voet[i], T = top[i], q = (h + .3) / (T[1] - A[1]), p = [0, 1, 2].map(k => meng(A[k], T[k], q)); f(G(A[0] + dx, A[2] + dz, -.06), [p[0] + dx * .12, p[1], p[2] + dz * .12]); }, door = (a, c, e) => a.map((q, i) => q + (c[i] - q) * e);
     /* tegen de palen: staken, een schop, een bos riet; aan een houten haak een mand en een waterzak */
     const n0 = uit[e0]; for (let q = 0; q < 3; q++) tegen(e0, -n0[0] * (.42 + q * .05) + n0[1] * (q - 1) * .16, -n0[1] * (.42 + q * .05) - n0[0] * (q - 1) * .16, 1.55, (a, c) => { b.kleur(1, .95, .88); b.paal(a, door(a, c, 1.3 + r() * .3), .03, .022, { m: 6, krom: .012 }); });
     const n2 = uit[e2]; tegen(e2, -n2[0] * .5, -n2[1] * .5, 1.05, (a, c) => { b.kleur(.96, .93, .86); b.bos(a, door(a, c, 1.35), .13, { n: 60, band: 2 }); }); tegen(e2, n2[1] * .42, -n2[0] * .42, 1.1, (a, c) => { b.kleur(1, .95, .88); b.paal(a, door(a, c, 1.2), .02, .018, { m: 6, krom: .008 }); });
@@ -54,5 +55,6 @@ export function maakSchaduw({ grond, zaad, fijn = 1, palen, boom = [], onder = (
     als(van(e1, e2, 1.6), .95, (x, z) => { b.kleur(1.35); b.matras([x, 0, z], 1.7, .72, Math.atan2(-(voet[e2][2] - voet[e1][2]), voet[e2][0] - voet[e1][0]) + wr(.3), { h: .1, deken: [.62, .5, .4], vol: .4, grond: (a, c) => grond(a, c) + .01 }); });
     als(van(e2, e1, 1.2), .5, (x, z) => { const a = r() * 3, c = Math.cos(a) * .62, s = Math.sin(a) * .62; b.kleur(1, .95, .88); b.paal(G(x - c, z - s, .14), G(x + c, z + s, .15), .17, .15, { m: 10, krom: .015 }); });
   }
+  else { const e = i => (i + draai) % 4; als(van(e(0), e(1), 1.35), .8, (x, z) => { b.kleur(1.1, 1.02, .9); b.net(2, 2, (u, v) => G(x + (u - .5) * 1.4, z + (v - .5) * 1.2, .03), 'mat', { uv: (u, v) => [u * 1.4, v], om: true }); b.kleur(.7, .58, .42); b.mand(G(x, z, .02), .2, .22); }); als(van(e(3), e(2), .9), .6, (x, z) => { b.kleur(.96, .9, .78); b.zak(G(x, z, -.02), .62, .3, .4, { ry: 1 }); b.zak(G(x + .1, z - .42, -.02), .54, .28, .38, { ry: 2.1 }); }); als(van(e(2), e(1), 1.2), .5, (x, z) => { b.kleur(1, .95, .88); b.paal(G(x - .4, z - .4, .14), G(x + .4, z + .4, .15), .17, .15, { m: 6, n: 2 }); }); }
   return b.maak();
 }

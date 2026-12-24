@@ -27,21 +27,33 @@ export const BRON = {
 const b = (id, o = {}) => ({ id, soort: id, ...o }), v = (id, op) => ({ id, soort: id, op }), d = (id, ding, o = {}) => ({ id, ding, ...o }), w = (id, o) => d(id, 'vondst', o);
 const HOUT = 'De houtstapels worden al aangepakt in de thread over het spel in het echte landschap.';
 export const LIJST = [
-  { groep: 'Nieuwe versie: jouw oordeel gevraagd', L: [
+  { groep: 'Vernieuwd', L: [
     { m: b('hut'), naam: 'Hut', nieuw: 1, kort: 'Helemaal opnieuw gemodelleerd, op dezelfde plattegrond. In het spel verandert er niets aan werk of materiaal.', punten: [
       ['Dak', 'Helling 47 graden in plaats van 37, want riet moet steil liggen. Negen rijen riet over elkaar, 27 cm dik, met een nok van omgeslagen riet onder gekruiste stokken. Boven de deur is de dakrand opgelicht, anders stoot je je hoofd.'],
       ['Wand', 'Vlechtwerk met leem tussen de palen. De leem staat op een voet van veldstenen en blijft zo droog. Op een helling wordt die voet een muurtje.'],
       ['Bewoning', 'Zodra de hut af is, staan er drie bedden met rieten matras, kruiken, manden, een blok als tafel en een mat. Kijk door de deur naar binnen.'],
       ['Gevel', 'De top is dicht met staande rietbossen. Bovenaan blijft een gat voor de rook en de lucht.']], bron: ['eamta', 'cabane'], maat: 'Plattegrond 4,4 × 3,8 m, wand 1,55 m, nok ongeveer 3,9 m hoog. ' },
-    { m: b('afdak'), naam: 'Slaapzeil', nieuw: 1, kort: 'Eén doek dat echt over de nokbalk hangt. De val van het doek is berekend.', punten: [
+    { m: b('afdak'), naam: 'Slaapzeil', nieuw: 1, ronde: 3, kort: 'Bijgestuurd na jouw opmerking: een doek uit verschillende stukken, op een verhoogde vloer.', punten: [
+      ['Doek', 'Aan elkaar genaaid uit ongelijke stukken oud linnen, met zichtbare naden.'],
+      ['Vloer', 'Aangestampte aarde, ongeveer 13 cm hoger dan de grond en met stenen langs de rand. Regenwater loopt eromheen.'],
       ['Constructie', 'De balk ligt in twee gaffels. Achteraan zit het doek aan vier haringen, vooraan houden twee koorden de palen recht. Zonder die twee vallen de palen achterover.'],
       ['Eronder', 'Drie rieten matrassen met wollen dekens en een kussen, een kruik, een mand, zakken en kleren aan de gaffel.']], bron: ['zeil'], maat: 'Doek 3,4 × 4,2 m, nokbalk op 1,8 m. ' },
     { m: v('vast', 'afdak'), naam: 'Slaapzeil, vastgezet', nieuw: 1, kort: 'Hetzelfde zeil met verzwaring tegen de storm.', punten: [
       ['Constructie', 'De stokken zijn koorden geworden. Ze lopen van de top van elke gaffel schuin naar buiten en naar voor, naar een haring met stenen erop. Zeven zware stenen liggen op de achterrand van het doek.']], maat: 'Doek 3,4 × 4,2 m, nokbalk op 1,8 m. ' },
-    { m: b('muur'), naam: 'Stenen muurtje', nieuw: 1, kort: 'Opnieuw gemaakt: hoekige breuksteen in verband, met dekstenen.', punten: [
+    { m: b('muur'), naam: 'Stenen muurtje', nieuw: 1, ronde: 3, kort: 'Bijgestuurd na jouw opmerking: het muurtje werkt nu ook op een helling. Druk op "Op een helling".', punten: [
+      ['Helling', 'De lagen blijven waterpas. De muur klimt trapsgewijs, telkens één steenlaag, en gaat aan de lage kant dieper door.'],
       ['Maat', 'Ruim 1 m hoog, ongeveer één laag hoger dan vroeger. Onderaan 62 cm dik en bovenaan 38 cm. Er is niet meer steen of werk voor nodig.'],
       ['Verband', 'Zware stenen onderaan, geen twee voegen boven elkaar, hier en daar een steen over twee lagen, vulsteentjes in de voegen.'],
       ['Materiaal ertegen', 'Staken, rietbossen, een mand, een schop en een hoop reservestenen, aan de kant van het vuur.']], bron: ['muur', 'muur2'], maat: 'Ongeveer 1,1 m hoog met de dekstenen. ' },
+    { m: b('schaduw'), naam: 'Schaduwzeil', nieuw: 1, kort: 'Opnieuw gemaakt: vier ongelijke hoeken, spankoorden en een lappendoek.', punten: [
+      ['Constructie', 'Twee hoge en twee lage hoeken over kruis houden het doek gespannen. Het trekt elke paal naar binnen, daarom staan de palen schuin naar buiten met elk twee koorden naar haringen.'],
+      ['Boom', 'Staat er een boom vlak bij een hoek, dan valt die paal weg en gaat het koord rond de stam. Op deze pagina staat het zeil vrij; in het spel hangt het af van de plek.'],
+      ['Eronder', 'Een mat met een half afgewerkte mand, een ligplaats, kruiken, zakken en een zitblok. Tegen de palen staan staken en een bos riet.'],
+      ['Spelregel', 'Het zeil kan niet meer boven het vuur, over een hut of rond de oude stam. Over een slaapzeil kan wel, dan hangt het hoger.']], maat: 'Vlak van 6 × 6 m, hoeken tussen 2,3 en 2,95 m hoog. ' },
+    { m: v('luifel', 'hut'), naam: 'Houtafdak aan de hut', nieuw: 1, kort: 'Opnieuw gemaakt in dezelfde bouwwijze als de nieuwe hut.', punten: [
+      ['Dak', 'Riet van 17 cm dik, dat onder de dakrand van de hut begint. Een samengebonden rol riet dicht de naad met de gevel.'],
+      ['Hout', 'Gekloofde blokken met de kopse kant naar voren, op twee liggers zodat ze droog blijven.'],
+      ['Ernaast', 'Kapblok met bijl, spaanders en bossen twijgen om het vuur aan te steken.']], bron: ['brand'], maat: 'Ongeveer 1,4 m diep en 3,3 m breed. ' },
   ] },
   { groep: 'Eerst bekijken', L: [
     { m: b('mijt'), naam: 'Rietdroger', advies: 'nieuw', kort: 'Zo droogt riet niet. Maak er twee beelden van: eerst rechtop drogen, daarna droog bewaren.', punten: [
@@ -60,9 +72,7 @@ export const LIJST = [
       bron: ['vlieger1', 'vlieger2', 'vlieger3'] },
   ] },
   { groep: 'Slapen en schuilen', L: [
-    { m: b('schaduw'), naam: 'Schaduwzeil', advies: 'bij', kort: 'Te hoog, en zonder koorden valt het om.', punten: [['Maat', 'Het doek hangt op ongeveer 3,7 m. De schaduw valt dan een groot deel van de dag naast het zeil. Rond 2,5 m is beter.'], ['Constructie', 'De palen staan los in de grond zonder schoren of koorden. Een zeil van 6 op 6 m vangt veel wind.']] },
     { m: v('haard', 'hut'), naam: 'Haard in de hut', advies: 'nieuw', kort: 'Een stapel losse stenen van 3,5 m die tegen het riet komt, is brandgevaarlijk en kan niet blijven staan.', punten: [['Constructie', 'Bovenaan ligt één steen per laag, 74 cm breed, zonder mortel. Binnen is geen opening te zien.'], ['Voorstel', 'In jaar 1 een open vuurplaats op een stenen vloertje in het midden, met rook die door het riet wegtrekt. Een echte schouw past bij de huizen van het dorp. Dit komt uit algemene kennis.']] },
-    { m: v('luifel', 'hut'), naam: 'Houtafdak aan de hut', advies: 'bij', kort: 'Het brandhout ziet eruit als kluiten aarde.', punten: [['Materiaal', 'Hier ontbreekt de juiste stof: het moeten gekloofde blokken zijn, met de kopse kant naar voren.'], ['Dak', 'Ongeveer 17° is te vlak voor riet. Maak het steiler of gebruik schors.']], bron: ['brand'] },
     { m: v('hoger', 'muur'), naam: 'Hogere muur', advies: 'nieuw', kort: 'Zelfde fout als het muurtje, en te smal voor zijn hoogte.', punten: [['Maat', 'Ongeveer 1,7 m hoog op een voet van 56 cm. Daar hoort ongeveer 85 cm bij.'], ['Bouw', 'Je kan een smal muurtje niet zomaar verhogen. Het lage muurtje moet dus meteen een brede voet krijgen, of er komt een tweede rij stenen tegen.']], bron: ['muur'] },
   ] },
   { groep: 'Water', L: [
@@ -114,3 +124,5 @@ export const LIJST = [
     { m: w('vogelschrik', { r: 1, h: 1.7 }), naam: 'Vogelschrik', advies: 'goed', kort: 'Herkenbaar en grappig.', punten: [['Beeld', 'De mouwen mogen wat losser hangen.']] },
   ] },
 ];
+/* door Thomas geschrapt op 23 december 2026: deze modellen komen niet meer in het spel */
+export const GESCHRAPT = new Set(['haard', 'hoger', 'dieper', 'droogdak', 'muisvrij', 'rookrek', 'mest', 'molensteen']);

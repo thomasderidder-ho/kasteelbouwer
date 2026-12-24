@@ -104,7 +104,7 @@ canvas.addEventListener('contextmenu', e => e.preventDefault());
 const schuif = (dx, dy) => { const k = O.r * .0013, c = Math.cos(O.az), s = Math.sin(O.az), m = (T.q?.r || 2) + 3; O.x = klem(O.x - c * dx * k, T.q.x - m, T.q.x + m); O.z = klem(O.z + s * dx * k, T.q.z - m, T.q.z + m); O.y = klem(O.y + dy * k, hoogte(O.x, O.z), hoogte(O.x, O.z) + 7); };
 canvas.addEventListener('pointermove', e => { const v = vinger.get(e.pointerId); if (!v) return; const dx = e.clientX - v[0], dy = e.clientY - v[1]; v[0] = e.clientX; v[1] = e.clientY; if (vinger.size === 1) { if (v[2] === 2 || e.shiftKey) schuif(dx, dy); else draai(-dx * .008, dy * .006); } else if (vinger.size === 2) { const [a, b] = [...vinger.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]), m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; if (knijp) { zoom(knijp[0] / d); schuif(m[0] - knijp[1], m[1] - knijp[2]); } knijp = [d, ...m]; } });
 canvas.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(klem(e.deltaY, -120, 120) * .0016)); }, { passive: false });
-export const draai = (a, e) => { O.az += a; O.el = klem(O.el + e, T.q?.op ? -1.2 : -.05, 1.45); }, zoom = f => { O.r = klem(O.r * f, 1.3, 45); };
+export const draai = (a, e) => { O.az += a; O.el = klem(O.el + e, T.q?.op ? -1.2 : -.05, 1.45); }, zoom = f => { O.r = klem(O.r * f, 1.3, 80); };
 
 
 export function beeld(nu) {
