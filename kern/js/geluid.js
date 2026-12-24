@@ -29,6 +29,7 @@
    8 Elk seizoen heeft zijn eigen dag, van ochtendgloren tot avond. Alle getallen staan in geluidregel.js.
    Alles verloopt in ongeveer twee seconden. */
 import { createMuziek } from './muziek.js';
+import { maakSpraak } from './stemklank.js';
 import { STUK as OPNAME } from './geluiddata.js';
 import { VAR, VSTUK } from './geluidkeuze.js';
 import { STERKTE } from './geluidsterkte.js';
@@ -52,7 +53,7 @@ const OVERHEERST = new Set(['donder', 'donderver', 'kraak', 'val']), LUS = new S
 const BREED = new Set(['wind', 'winter', 'regen', 'hardregen', 'zee', 'cicade', 'krekel']);
 const db = v => 10 ** (v / 20);
 const klem = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), glad = (a, b, x) => { const t = klem((x - a) / (b - a)); return t * t * (3 - 2 * t); }, R = Math.random, tussen = (a, b) => a + (b - a) * R();
-export const LAGEN = ['wind', 'zee', 'beek', 'vogels', 'insecten', 'vee', 'vuur', 'regen', 'donder', 'werk', 'muziek'];
+export const LAGEN = ['wind', 'zee', 'beek', 'vogels', 'insecten', 'vee', 'vuur', 'regen', 'donder', 'werk', 'muziek', 'stemmen'];
 export const JAAR = ['zaai', 'regen', 'bloei', 'groei', 'oogst', 'droog'];
 /* per soort bron: op welke afstand (m) ze half zo sterk is, en bij welke laag ze hoort */
 const SOORT = { zee: [45, 'zee'], beek: [14, 'beek'], vuur: [9, 'vuur'], wei: [22, 'vee'], zeil: [14, 'wind'], tent: [12, 'regen'] };
@@ -244,6 +245,8 @@ export function maakGeluid({ map = './geluid/', ac: eigen = null, keuze = {}, ni
     niveau(n) { if (!NIVEAU[n] || N === NIVEAU[n]) return; N = NIVEAU[n]; if (wekker) { clearInterval(wekker); wekker = setInterval(stap, N.ms); } }, get lagen() { return k?.mix; }, get stemmen() { const t = k ? nu() : 0; return stemmen.filter(q => q.eind > t).length; }, get geheugen() { return k ? totaal() / 1e6 : 0; }, get delen() { return { los: bytes / 1e6, lussen: Object.fromEntries([...lussen].map(L => [L.n, +(L.bytes / 1e6).toFixed(1)])) }; }, aandacht,
     bron(naam, o) { const b = bronnen.get(naam); if (!o) { if (b) { b.v = 0; b.weg = k ? nu() + 2 : 0; if (!b.k) bronnen.delete(naam); } } else if (b) Object.assign(b, o, { weg: 0 }); else if (SOORT[o.soort]) bronnen.set(naam, { v: 1, ...o, naam }); else console.warn('onbekende bron:', o.soort); },
     laag(n, v) { aan[n] = !!v; if (k) zacht(k.laag[n].gain, v === true ? 1 : +v, nu(), .3); }, volume(v) { hard = v; if (k) zacht(k.uit.gain, v, nu(), .15); },
+    /* een stem uit geluid/stemmen (stemklank.js); gebeurt het in beeld, dan wijken wind en zee even */
+    spraak(p, i, o) { if (!k || !loopt()) return Promise.resolve(0); if (M.aan && Math.hypot(o.x - M.punt[0], o.z - M.punt[2]) < 15) M.laatst = nu(); return (k.spraak ??= maakSpraak(ac, map, punt, nu))(p, i, o); },
     klank, golf, donder, stap, gebeurtenis: (n, o) => k?.muziek.cue(n, o),
   };
 }
