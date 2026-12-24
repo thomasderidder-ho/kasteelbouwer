@@ -44,7 +44,8 @@ export const LIJST = [
     { m: b('palen'), naam: 'Bouwpalen', nieuw: 1, kort: 'Opnieuw gemaakt: lange stammen op twee leggers, met takresten en een dun en een dik einde.', punten: [] },
     { m: d('werf', 'werf', { el: .4 }), naam: 'Materiaal op de bouwplaats', nieuw: 1, kort: 'Opnieuw gemaakt: niet meer op een rij, elk materiaal ligt waar je het nodig hebt.', punten: [
       ['Schikking', 'Hout aan de lange kant, riet rechtop tegen een rek zodat het droog blijft, leem en stenen dicht bij het werk.'], ['Aflezen', 'Je ziet hoeveel er van elk materiaal ligt.']], bron: [] },
-    { m: d('natafdak', 'natafdak'), naam: 'Schuilzeiltje met werkbank', nieuw: 1, kort: 'Opnieuw gemaakt: een zeiltje met een werkbank om te schaven en te zagen, een kruk, gereedschap en eten.', punten: [
+    { m: d('natafdak', 'natafdak'), naam: 'Schuilzeiltje met werkbank', nieuw: 1, ronde: 3, kort: 'Het model is hetzelfde. Nieuw is dat het spel nu op elke plaats weet hoe hoog je hoofd mag komen.', punten: [
+      ['Vrije hoogte', 'Aan de hoge kant 1,8 tot 1,95 m, in het midden 1,5 m, aan de lage kant 1,3 m. Dat geldt ook voor de hut, het slaapzeil, het voorraadrek, het schaduwzeil en de stal. De mensen in het spel bukken er nog niet voor.'],
       ['Constructie', 'Eén lage kant, zodat het water daar afloopt. De palen staan in de grond met stenen rond de voet.']] },
     { m: b('hut'), naam: 'Hut', nieuw: 1, kort: 'Helemaal opnieuw gemodelleerd, op dezelfde plattegrond. In het spel verandert er niets aan werk of materiaal.', punten: [
       ['Dak', 'Helling 47 graden in plaats van 37, want riet moet steil liggen. Negen rijen riet over elkaar, 27 cm dik, met een nok van omgeslagen riet onder gekruiste stokken. Boven de deur is de dakrand opgelicht, anders stoot je je hoofd.'],
@@ -58,8 +59,8 @@ export const LIJST = [
       ['Eronder', 'Drie rieten matrassen met wollen dekens en een kussen, een kruik, een mand, zakken en kleren aan de gaffel.']], bron: ['zeil'], maat: 'Doek 3,4 × 4,2 m, nokbalk op 1,8 m. ' },
     { m: v('vast', 'afdak'), naam: 'Slaapzeil, vastgezet', nieuw: 1, kort: 'Hetzelfde zeil met verzwaring tegen de storm.', punten: [
       ['Constructie', 'De stokken zijn koorden geworden. Ze lopen van de top van elke gaffel schuin naar buiten en naar voor, naar een haring met stenen erop. Zeven zware stenen liggen op de achterrand van het doek.']], maat: 'Doek 3,4 × 4,2 m, nokbalk op 1,8 m. ' },
-    { m: b('muur'), naam: 'Stenen muurtje', nieuw: 1, ronde: 3, kort: 'Bijgestuurd na jouw opmerking: het muurtje werkt nu ook op een helling. Druk op "Op een helling".', punten: [
-      ['Helling', 'De lagen blijven waterpas. De muur klimt trapsgewijs, telkens één steenlaag, en gaat aan de lage kant dieper door.'],
+    { m: b('muur'), naam: 'Stenen muurtje', nieuw: 1, ronde: 4, kort: 'Bijgestuurd na jouw opmerking: de lagen lopen nu evenwijdig met de helling, niet meer trapsgewijs. Druk op "Op een helling".', punten: [
+      ['Helling', 'Alle steenlagen volgen de helling. Aan de lage kant ligt er waar nodig een laag meer onder.'],
       ['Maat', 'Ruim 1 m hoog, ongeveer één laag hoger dan vroeger. Onderaan 62 cm dik en bovenaan 38 cm. Er is niet meer steen of werk voor nodig.'],
       ['Verband', 'Zware stenen onderaan, geen twee voegen boven elkaar, hier en daar een steen over twee lagen, vulsteentjes in de voegen.'],
       ['Materiaal ertegen', 'Staken, rietbossen, een mand, een schop en een hoop reservestenen, aan de kant van het vuur.']], bron: ['muur', 'muur2'], maat: 'Ongeveer 1,1 m hoog met de dekstenen. ' },
@@ -78,17 +79,21 @@ export const LIJST = [
       ['Constructie', 'Dunne staken als leggers, geen gezaagde planken. Twee schuine latten achteraan houden het rek recht. De hoogste legger ligt op 1,45 m, zodat iedereen erbij kan.'],
       ['Eromheen', 'Grote voorraadpotten, zakken, een wrijfsteen met graan, een snijblok met mes en manden.'],
       ['Spelregel', 'Het rek is langer geworden (4,8 m in plaats van 3,4 m) en mag niet meer op een steile helling.']], bron: ['vis', 'eamta'], maat: 'Dak 4,8 × 2 m, nok ongeveer 2,9 m hoog. ' },
-    { m: { ...b('rek'), id: 'rek-laag', eten: 1.1 }, naam: 'Voorraadrek, lage voorraad', nieuw: 1, kort: 'Hetzelfde rek met eten voor ongeveer één seizoen: weinig vis, veel lege leggers.', punten: [['Aflezen', 'Je ziet van ver of er genoeg eten is, zonder cijfers.']] },
+    { m: { ...b('rek'), id: 'rek-laag', eten: .8 }, naam: 'Voorraadrek, lage voorraad', nieuw: 1, ronde: 3, kort: 'Bijgestuurd na jouw opmerking: wat leeg is, ligt op een hoop naast het rek.', punten: [
+      ['Leeg', 'Kruiken op hun zij, potten omgekeerd zodat er geen regen in blijft staan, manden in elkaar, zakken platgevouwen en een lege kist. Hoe minder eten, hoe groter de hoop, en hoe minder volle zakken en potten er voor het rek staan.'],['Aflezen', 'Je ziet van ver of er genoeg eten is, zonder cijfers.']] },
     { m: d('kisten', 'kisten'), naam: 'Kisten en voorraad', nieuw: 1, kort: 'Opnieuw gemaakt: drie kisten van verschillende maat, en de voorraad op matten zolang er geen rek is.', punten: [
       ['Kisten', 'Planken op klampen met handvaten van touw. Eén staat open, met een zak en bossen erin. Na twee seizoenen zijn de kleine kisten leeg en verdwijnen ze, na drie ook de grote.'],
       ['Voorraad van het schip', 'Kruiken met twee oren, zakken, tonnetjes en stapels scheepsbeschuit. Zodra er vis of vruchten bij komen, zie je die ook liggen.']] },
     { m: w('kruik', { r: .7, h: .6 }), naam: 'Kruik onder het dak', nieuw: 1, kort: 'Opnieuw gemaakt: een grote voorraadpot die regenwater opvangt, tussen stenen gezet, met een geschilderde kan en een houten schep.', punten: [
       ['Soorten', 'Er zijn nu vijf vormen in vijf kleuren klei: kruik met twee oren, voorraadpot met opgelegde banden, kookpot, schenkkan en honingpot. Ze staan verspreid op het rek, bij de kisten en rond de tenten.'],
       ['Bron', 'De vormen komen uit algemene kennis van gewoon aardewerk rond de Middellandse Zee, niet van één museumstuk. Museumfoto\'s kon ik vanuit deze omgeving niet openen.']], maat: 'Pot 78 cm hoog, kan 34 cm. ' },
-    { m: w('scherf', { r: .6, h: .3 }), naam: 'Scherven', nieuw: 1, kort: 'Opnieuw gemaakt: een gebroken kruik in omgewoelde aarde, met grote stukken die je nog herkent.', punten: [
+    { m: w('scherf', { r: .6, h: .3 }), naam: 'Scherven', nieuw: 1, ronde: 3, kort: 'Er zijn nu vier verschillende vondsten; de plaats in het spel bepaalt welke je vindt. Dit is de eerste: een gebroken kruik.', punten: [
       ['Grote stukken', 'De hals met twee oren, een halve buik en de voet van een andere pot.'],
       ['Iets bijzonders', 'Er ligt ook één scherf met geschilderde banden bij, en kleine scherven van een kookpot.'],
       ['Aarde', 'De aarde gaat rafelig over in de grond in plaats van erop te liggen. Die manier gebruik ik straks ook voor de geul, de velden en de waterkuil.']] },
+    { m: { ...w('scherf-b', { r: .7, h: .4 }), wat: 'scherf', variant: 1 }, naam: 'Scherven van een kookpot', nieuw: 1, kort: 'De zwartgeblakerde onderkant staat nog als een kom in de aarde, met houtskool errond en een stuk rand met een oor.', punten: [] },
+    { m: { ...w('scherf-c', { r: .7, h: .4 }), wat: 'scherf', variant: 2 }, naam: 'Scherven van een voorraadpot', nieuw: 1, kort: 'De voet van een grote pot zit nog in de grond en is vol aarde gelopen. Een groot stuk van de rand ligt ernaast.', punten: [] },
+    { m: { ...w('scherf-d', { r: .7, h: .4 }), wat: 'scherf', variant: 3 }, naam: 'Beschilderde kan', nieuw: 1, kort: 'De kan ligt op haar zij met een gat in de buik. Je kijkt naar binnen.', punten: [] },
     { m: d('vuur', 'vuur'), naam: 'Kampvuur', nieuw: 1, kort: 'Opnieuw gemaakt naar foto\'s van echte kampvuren: half opgebrande stammen in een bed van as en kolen.', punten: [
       ['Vuur', 'De stammen liggen met hun kop in het vuur en worden aangeschoven. Vooraan zijn ze zwart en gloeien ze, achteraan zit de schors er nog op.'],
       ['As en stenen', 'Grijze as in het midden, kolen eronder, en een onregelmatige ring van stenen met roet aan de binnenkant.'],
@@ -101,12 +106,15 @@ export const LIJST = [
     { m: b('bank'), naam: 'Zitbank', nieuw: 1, kort: 'Opnieuw gemaakt: drie dunne, kromme stammetjes samengebonden, op twee stapeltjes breuksteen.', punten: [
       ['Constructie', 'De touwen houden de drie stammetjes bij elkaar, zodat ze niet uit elkaar rollen. De stenen liggen plat gestapeld, de onderste zitten in de grond.'],
       ['Maat', 'Het zitvlak ligt op ongeveer 45 cm.']] },
-    { m: w('meerpaal', { r: 1.4, h: 1.6 }), naam: 'Oude meerpaal', nieuw: 1, kort: 'Opnieuw gemaakt: donker, verweerd hout met een afgebroken kop.', punten: [
+    { m: w('meerpaal', { r: 2, h: 1.6 }), naam: 'Oude meerpaal', nieuw: 1, ronde: 3, kort: 'Bijgestuurd na jouw opmerking: de golven hebben een kuil uitgespoeld rond de voet, met een plas erin.', punten: [
+      ['Zand', 'Het zand uit de kuil ligt als een lage wal errond, het hoogst aan de luwe kant. De rand is nat en donker, en er blijft wat zeewier hangen.'],
       ['Verwering', 'Droogscheuren over de hele lengte, een versleten groef waar de touwen zaten, en aangroei onderaan.'],
+      ['Referentie', 'Twee foto\'s van oude palen op een strand: hobbelig zand, een verzakking rond de voet, grijs verweerd hout. De plas staat niet op die foto\'s, die is mijn eigen redenering.'],
       ['Plaats', 'Hij staat nu vrij op het strand. Op de vorige plaats stond hij tegen een rots.'],
       ['Tekst', 'In het spel staat nu "houten paal" in plaats van steen.'],
       ['Nog zwak', 'De breuk bovenaan mag vezeliger, en je ziet niet meteen waar de paal voor diende.']], maat: 'Ongeveer 1,4 m boven het zand. ' },
-    { m: w('raapsteen', { r: 1.9, h: .8 }), naam: 'Raapstenen', nieuw: 1, kort: 'Opnieuw gemaakt: stenen die voor een derde tot meer dan de helft in de grond zitten.', punten: [
+    { m: w('raapsteen', { r: 6.4, h: .8 }), naam: 'Raapstenen', nieuw: 1, ronde: 3, kort: 'Bijgestuurd na jouw opmerking: twaalf meter van een lange, vervallen muur.', punten: [
+      ['Vorm', 'De muur loopt met een flauwe bocht over het land. Hier en daar staan nog één tot drie lagen, elders zie je enkel de voet of een paar brokken in het gras. Waar een boom of een bouwwerk staat, is de muur weg.'],
       ['Gesteente', 'Lange platte stukken en hoekige blokken door elkaar, zoals een gelaagde rots breekt. De platte stukken liggen allemaal ongeveer in dezelfde richting.'],
       ['Aarde', 'De aarde en het gras lopen door tussen de stenen.']] },
     { m: w('zeil', { r: 2.2, h: .8 }), naam: 'Aangespoeld zeil', nieuw: 1, kort: 'Opnieuw gemaakt: een zeil van 4 m, in de lengte dichtgevouwen en aan één kant gescheurd.', punten: [
@@ -129,19 +137,25 @@ export const LIJST = [
       ['Constructie', 'De voeten staan uit elkaar zodat de wind erdoor blaast. Een touw houdt de bossen bovenaan samen. De regen loopt langs de halmen naar beneden.'],
       ['Ambacht', 'Elke bos is apart gebonden en telkens anders van dikte, lengte en stand. Er ligt nog een losse bos klaar.'],
       ['Referentie', 'Een foto van bossen jutestengels die zo staan te drogen in Bangladesh. Het principe is hetzelfde, het materiaal is hier riet.']], maat: 'De bossen zijn ongeveer 2 m lang. ' },
-    { m: b('hooi'), naam: 'Hooi', nieuw: 1, kort: 'Opnieuw gemaakt naar een foto: een ronde hooimijt rond een paal.', punten: [
+    { m: b('hooi'), naam: 'Hooi', nieuw: 1, ronde: 3, kort: 'Er zijn nu vier manieren van stapelen; elke hoop in het spel kiest er één. Dit is de eerste: rond met een punt.', punten: [
       ['Referentie', 'Een foto van hooimijten rond palen op een bergweide.'],
       ['Constructie', 'De mijt ligt op takken, los van de vochtige grond. De steile top laat de regen aflopen.'],
       ['Nog zwak', 'De omtrek is wat te glad en te regelmatig.']] },
+    { m: { ...b('hooi'), id: 'hooi-b', variant: 1 }, naam: 'Hooi, hoog en smal', nieuw: 1, kort: 'Bijna 3 m hoog met een steile top. De regen loopt er het snelst af.', punten: [] },
+    { m: { ...b('hooi'), id: 'hooi-c', variant: 2 }, naam: 'Hooi, ingezakt', nieuw: 1, kort: 'Ouder hooi: lager, breder, grijzer en naar één kant gezakt. De paal steekt er hoger bovenuit.', punten: [] },
+    { m: { ...b('hooi'), id: 'hooi-d', variant: 3 }, naam: 'Hooi, langwerpig', nieuw: 1, kort: 'Vers en groener, breder dan diep.', punten: [] },
     { m: v('net', 'hooi'), naam: 'Touwen over het hooi', nieuw: 1, kort: 'Opnieuw gemaakt: dunne touwen die over het hooi lopen, met een steen aan elk uiteinde.', punten: [
       ['Constructie', 'De touwen zitten bovenaan vast rond de paal en liggen op het hooi. De stenen hangen vrij, zodat ze blijven trekken als het hooi inzakt.']] },
-    { m: b('moes', { sz: 1, t: .7, el: .32 }), naam: 'Zomerveld', nieuw: 1, kort: 'Ruim drie keer zo groot en met drie gewassen door elkaar: gierst, kikkererwten en kalebassen.', punten: [
+    { m: b('moes', { sz: 1, t: .7, el: .32 }), naam: 'Zomerveld', nieuw: 1, ronde: 3, kort: 'Bijgestuurd na jouw opmerking: de rand is grillig en gaat over in het gras.', punten: [
+      ['Rand', 'Geen gladde grens meer. Aan de rand staat het gewas dunner, met een strook hoog gras, onkruid en kluiten. Bij de akker en de oogst is het hetzelfde.'],
       ['Grond', 'Losgehakte aarde met ruggen en voren die de helling volgen, een ronde rand, en hoopjes stenen die uit het veld geraapt zijn.'],
       ['Gewassen', 'Ze kiemen, groeien en rijpen in stappen. Hier zie je ze kort voor de oogst.'],
       ['Waarom een mix', 'Mislukt er een gewas, dan zijn er nog twee.']], maat: 'Ongeveer 10,5 × 8 m. ' },
-    { m: { ...v('oogst'), sz: 2, t: .4, el: .35, deel: .5 }, naam: 'Oogst van het zomerveld', nieuw: 1, kort: 'Nieuw: wat geoogst is, blijft achter als stoppels, met schoven, manden en kalebassen klaar om te dragen.', punten: [
+    { m: { ...v('oogst'), sz: 2, t: .4, el: .35, deel: .5 }, naam: 'Oogst van het zomerveld', nieuw: 1, ronde: 3, kort: 'Bijgestuurd na jouw opmerking: het geoogste veld heeft dezelfde grillige rand als het zomerveld.', punten: [
+      ['Rand', 'Na de oogst blijven stoppels, stro en onkruid over, en het hoge gras rond het veld blijft staan.'],
       ['Volgorde', 'Gebruik de schuif om de oogst stap voor stap te zien.']] },
-    { m: b('akker', { sz: 5, t: .6 }), naam: 'Akker', nieuw: 1, kort: 'Opnieuw gemaakt: een veld gerst in plaats van losse stroken.', punten: [
+    { m: b('akker', { sz: 5, t: .6 }), naam: 'Akker', nieuw: 1, ronde: 3, kort: 'Bijgestuurd na jouw opmerking bij het zomerveld: dezelfde grillige rand.', punten: [
+      ['Rand', 'Aan de rand staat het graan dunner, met een strook hoog gras en onkruid.'],
       ['Zaaien', 'Het graan is met de hand gestrooid en staat dus niet in rijen. Waar de grond beter is, staat het hoger.'],
       ['Andere gewassen', 'Tarwe en tuinbonen hebben hun eigen plant. De keuze gebeurt in het spel.'],
       ['Nog zwak', 'Van ver is het graan vrij egaal van kleur.']], maat: 'Ongeveer 7,6 × 5,7 m. ' },
@@ -159,10 +173,12 @@ export const LIJST = [
       ['Nog zwak', 'De wand van de kuil mist sporen van de spade.']] },
     { m: { ...v('trap', 'kuil'), el: .5 }, naam: 'Stenen trap in de kuil', nieuw: 1, kort: 'Opnieuw gemaakt: vlakke treden met een zichtbare voorkant, in de wand uitgegraven maar niet meer in de modder verzonken.', punten: [
       ['Constructie', 'Elke trede steunt op de vorige. Rond de put liggen platte stenen, zodat je er droog staat.']] },
-    { m: { ...b('geul', { el: .5 }), yaw: 1.75 }, naam: 'Geul', nieuw: 1, kort: 'Helemaal opnieuw: een echte gracht, uit het land gesneden.', punten: [
+    { m: { ...b('geul', { el: .5 }), yaw: 1.75, sz: 0 }, naam: 'Geul', nieuw: 1, ronde: 3, kort: 'Dit is de geul in het seizoen waarin hij gegraven is. De volgende in de lijst is dezelfde geul later.', punten: [
       ['Constructie', 'Ongeveer 45 cm diep. Planken achter ingeslagen paaltjes houden de aarde tegen.'],
       ['Aarde', 'De uitgegraven aarde ligt als een dijkje aan de lage kant. Zo loopt overtollig water niet alsnog naar de hut. Waar het pad oversteekt, is het dijkje open.'],
       ['Bron', 'Ik vond geen bruikbare foto. Dit komt uit jouw beschrijving en algemene kennis.']], maat: 'Ongeveer 70 cm breed. ' },
+    { m: { ...b('geul', { el: .5 }), id: 'geul-oud', yaw: 1.75, sz: 6 }, naam: 'Geul, een jaar later', nieuw: 1, kort: 'Nieuw, na jouw opmerking: gras en varens groeien over de rand, het hout wordt grijs en het gereedschap is weg.', punten: [
+      ['Verloop', 'Het dichtgroeien duurt twee seizoenen. De geul blijft werken, enkel het uitzicht verandert.']] }
   ] },
   { groep: 'Slapen en schuilen', L: [
     { m: v('haard', 'hut'), naam: 'Haard in de hut', advies: 'nieuw', kort: 'Een stapel losse stenen van 3,5 m die tegen het riet komt, is brandgevaarlijk en kan niet blijven staan.', punten: [['Constructie', 'Bovenaan ligt één steen per laag, 74 cm breed, zonder mortel. Binnen is geen opening te zien.'], ['Voorstel', 'In jaar 1 een open vuurplaats op een stenen vloertje in het midden, met rook die door het riet wegtrekt. Een echte schouw past bij de huizen van het dorp. Dit komt uit algemene kennis.']] },
@@ -181,7 +197,7 @@ export const LIJST = [
     { m: v('mest', 'moes'), naam: 'Mest op het veld', advies: 'goed', kort: 'Klopt, maar je ziet het nauwelijks.', punten: [['Beeld', 'Iets donkerdere hoopjes tussen de rijen zouden helpen.']] },
   ] },
   { groep: 'Samenzijn', L: [
-    { m: d('kringen', 'kringen', { el: .8 }), naam: 'Kringen van de raad', advies: 'goed', kort: 'Kringen in het zand met stenen: duidelijk en eenvoudig.', punten: [] },
+    { m: d('kringen', 'kringen', { el: .8 }), naam: 'Kringen van de raad', nieuw: 1, kort: 'Hersteld: de kringen liggen vast in de grond en schuiven niet meer mee met de camera.', punten: [] },
   ] },
   { groep: 'Vondsten', L: [
     { m: w('molensteen', { r: 1, h: .4 }), naam: 'Molensteen', advies: 'nieuw', kort: 'Tien losse stenen in een ring in plaats van één ronde steen.', punten: [['Vorm', 'Eén platte schijf met een gat in het midden, half in de grond, eventueel met een barst.']] },

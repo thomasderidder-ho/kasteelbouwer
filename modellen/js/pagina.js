@@ -11,7 +11,7 @@ const OORD = lees('modellen-oordeel', {}), stand = { i: 0, versie: 0, schuin: fa
 const nu = () => ALLES[stand.i], sl = x => x.nieuw ? x.id + '-' + (x.ronde ?? 2) : x.id;   // een nieuwe versie krijgt een eigen oordeel; het oordeel over de vorige blijft bewaard
 
 /* waar een model staat: geschrapt, goedgekeurd, vernieuwd (nog te beoordelen), bijsturen of nog te maken */
-const staat = x => { const k = OORD[sl(x)]?.keuze; return OPGENOMEN[x.id] ? [OPGENOMEN[x.id], 'weg'] : GESCHRAPT.has(x.id) ? ['geschrapt', 'weg'] : x.id === 'kringen' || k === 'goed' && x.nieuw ? ['goedgekeurd', 'goed'] : x.nieuw ? k ? ['jij: ' + NAAM[k].toLowerCase(), k] : ['vernieuwd, te bekijken', 'vers'] : ['nog te doen', 'leeg']; };
+const staat = x => { const k = OORD[sl(x)]?.keuze; return OPGENOMEN[x.id] ? [OPGENOMEN[x.id], 'weg'] : GESCHRAPT.has(x.id) ? ['geschrapt', 'weg'] : k === 'goed' && x.nieuw ? ['goedgekeurd', 'goed'] : x.nieuw ? k ? ['jij: ' + NAAM[k].toLowerCase(), k] : ['vernieuwd, te bekijken', 'vers'] : ['nog te doen', 'leeg']; };
 
 /* ---- bewaren: meteen in de browser, daarna in de databank van deze pagina; de nieuwste versie van een oordeel telt ---- */
 let db = null, dbUit = false; const bezig = new Set(), vuil = new Set(Object.keys(OORD).filter(k => OORD[k].open)), meld = t => { $('bewaard').textContent = t; };
@@ -34,7 +34,7 @@ let klaar = false, speelt = 0;
 function telling() { $('telling').textContent = `${stand.i + 1} van ${ALLES.length}`; }
 function oordeel() {
   const x = nu(), id = sl(x), o = OORD[id] ?? {}, K = $('keuze'); K.replaceChildren(...Object.keys(NAAM).filter(k => k !== 'voorstel' || VOORSTEL[x.id]).map(k => { const b = el('button', NAAM[k], k + (k === 'voorstel' ? ' vol' : '')); b.setAttribute('aria-pressed', o.keuze === k); b.onclick = () => { wijzig({ keuze: OORD[id]?.keuze === k ? null : k }, true); { const [st, sk] = staat(x); $('staat').textContent = st[0].toUpperCase() + st.slice(1); $('staat').className = sk; } for (const c of K.children) c.setAttribute('aria-pressed', c === b && OORD[id].keuze === k); }; return b; }));
-  if (document.activeElement !== $('nota')) $('nota').value = o.nota ?? ''; const v = x.nieuw && (x.ronde === 3 && OORD[x.id + '-2']?.nota || OORD[x.id]?.nota); $('vorige').textContent = v ? `Jouw opmerking bij de vorige versie: ${v}` : ''; meld(STAAT());
+  if (document.activeElement !== $('nota')) $('nota').value = o.nota ?? ''; let v = ''; if (x.nieuw) for (let r = (x.ronde ?? 2) - 1; r > 0 && !v; r--) v = OORD[r > 1 ? x.id + '-' + r : x.id]?.nota; $('vorige').textContent = v ? `Jouw opmerking bij de vorige versie: ${v}` : ''; meld(STAAT());
 }
 function fiche() {
   const x = nu(); $('naam').textContent = x.naam; $('adviesK').textContent = x.nieuw ? 'Wat er veranderd is' : 'Mijn advies: '; $('advies').textContent = ADVIES[x.advies] ?? ''; $('advies').className = x.advies ?? ''; $('kort').textContent = x.kort; const [st, sk] = staat(x); $('staat').textContent = st[0].toUpperCase() + st.slice(1); $('staat').className = sk; $('gemeld').textContent = ''; $('open').textContent = x.open ?? '';
