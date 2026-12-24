@@ -4,7 +4,9 @@ import { groei, PLEK } from './plan.js';
 import { maakTerrein, VAK } from './grond.js';
 import { klem, inVeelhoek, naarRand, glad } from './meet.js';
 export const STAAT = { D: null, T: null, jaar: +(new URLSearchParams(location.search).get('jaar') ?? 30), basis: null };
-export function zetDorp(land) { STAAT.basis = land.op; STAAT.D = groei({ hoog: land.op, ...PLEK }); STAAT.T = maakTerrein(STAAT.D, STAAT.basis, STAAT.jaar); verfSpoor(); return () => STAAT.T; }
+/* het land zoals het was voor er iemand bouwde. Een eigen kopie, want de hoogtekaart zelf wordt elk jaar overschreven */
+function vasthouden(op) { const [x0, z0, x1, z1] = VAK, S = .25, B = Math.round((x1 - x0) / S) + 1, H = Math.round((z1 - z0) / S) + 1, G = new Float32Array(B * H); for (let j = 0; j < H; j++) for (let i = 0; i < B; i++) G[j * B + i] = op(x0 + i * S, z0 + j * S); return (x, z) => { const X = (x - x0) / S, Z = (z - z0) / S; if (X < 0 || Z < 0 || X > B - 1 || Z > H - 1) return op(x, z); const i = Math.min(B - 2, X | 0), j = Math.min(H - 2, Z | 0), f = X - i, g = Z - j, k = j * B + i; return (G[k] * (1 - f) + G[k + 1] * f) * (1 - g) + (G[k + B] * (1 - f) + G[k + B + 1] * f) * g; }; }
+export function zetDorp(land) { STAAT.basis = vasthouden(land.op); STAAT.D = groei({ hoog: land.op, ...PLEK }); STAAT.T = maakTerrein(STAAT.D, STAAT.basis, STAAT.jaar); verfSpoor(); return () => STAAT.T; }
 export function zetJaar(j) { STAAT.jaar = j; STAAT.T = maakTerrein(STAAT.D, STAAT.basis, j); verfSpoor(); }
 const M = 512, d = new Uint8Array(M * M * 4), beeld = new THREE.DataTexture(d, M, M); beeld.magFilter = beeld.minFilter = THREE.LinearFilter; const MAAT = 96, CX = (VAK[0] + VAK[2]) / 2, CZ = (VAK[1] + VAK[3]) / 2; export const SPOOR = { M, d, beeld, vak: new THREE.Vector3(CX, CZ, MAAT) };
 /* loopsporen: van elke deur naar het plein en de bron, zo vaak belopen zo kaal */

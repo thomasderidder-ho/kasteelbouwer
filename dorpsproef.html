@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="nl"><head><meta charset="utf-8">
+<title>Dorp in dertig jaar</title>
+<meta name="claude:search" content="Kijkproef van een bergdorp op een eiland dat in dertig jaar groeit, in 3D: een schuif kiest het jaar, een lijst het seizoen, en een tik op een huis, muur of straat vertelt waarom het daar staat. Grote kaart met een smal bedieningspaneel. Ook: dorpsmodel, dorpsgroei, tijdlijn van een nederzetting.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="./dorp/pagina.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js","./kern/js/landdata.js":"./kern/js/jaar1/landdata.js","./kern/js/kuilen.js":"./dorp/js/kuilen.js","./kern/js/jaar1/plek.js":"./dorp/js/plek.js","./kern/js/jaar1/grot.js":"./dorp/js/grot.js"}}</script>
+</head><body>
+<canvas id="cv" aria-label="Het dorp op de helling. Sleep om te draaien, scrol of knijp om dichterbij te komen, tik op iets om te lezen waarom het daar staat."></canvas>
+<div id="speld" hidden></div>
+<div id="laden" role="status"><p id="ladenT">Het eiland wordt opgebouwd. Dat duurt enkele seconden.</p></div>
+<aside id="fiche" hidden aria-live="polite"><button id="dicht" aria-label="Sluiten">×</button><h1 id="naam"></h1><p id="sinds"></p><div id="waarom"></div></aside>
+<div id="balk" hidden>
+  <div id="rij"><button id="speel" aria-pressed="false">Laat groeien</button><label for="jaar">Jaar <output id="jaarT">30</output></label><input id="jaar" type="range" min="1" max="30" value="30"><label for="seizoen" class="klein">Seizoen</label><select id="seizoen"><option value="bloei">Bloeitijd</option><option value="groei" selected>Groeitijd</option><option value="oogst">Oogsttijd</option><option value="droog">Droge tijd</option><option value="zaai">Zaaitijd</option><option value="regen">Regentijd</option></select><button id="meet" aria-pressed="false">Snelheid</button></div>
+  <p id="stand"></p><div id="nieuw"></div>
+</div>
+<script>window.__corsica = window.__kust = window.__jaar1 = window.__kruid = window.__dorp = window.__hand = true</script>
+<script type="module">try { await import('./dorp/js/pagina.js'); } catch (e) { console.error(e); document.getElementById('ladenT').textContent = 'Het eiland kan niet geladen worden. Herlaad de pagina. Lukt het dan nog niet, open ze dan op de game-pc.'; }</script>
+</body></html>
