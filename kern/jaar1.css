@@ -207,3 +207,4 @@
 .wb-waarom{position:fixed;transform:translate(-50%,-100%);z-index:9;margin:0;width:max-content;max-width:min(260px,calc(100vw - 16px));background:var(--inkt,#1f1c17);color:#fffdf6;border-radius:9px;padding:8px 13px 9px;font-size:16px;line-height:1.25;pointer-events:none;box-shadow:0 2px 12px #0006}
 /* knijpen vergroot nooit de pagina, enkel het spel; lijsten blijven schuiven */
 html,body,body *{touch-action:pan-x pan-y}#doek,#handvat,.lijngreep{touch-action:none}
+input[type=range]{touch-action:none}
