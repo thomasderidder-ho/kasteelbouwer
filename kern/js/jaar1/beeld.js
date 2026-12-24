@@ -2,12 +2,12 @@
    Zelfde afspraken als ronde/js/beeld.js, dat hierdoor vervangen wordt in de importmap van spel.html; het scherm merkt geen verschil. */
 import { maakAfstand } from './afstand.js';
 import * as THREE from 'three';
-import { X0, Z0, NX, NZ, STAP, rasterHoogte as H, hoogte, PLANTEN, BOMEN, BUREN, STRAND, klem, zacht } from '../../../ronde/js/land.js';
+import { X0, Z0, NX, NZ, STAP, rasterHoogte as H, hoogte, PLANTEN, BOMEN, BUREN, BRONNEN, STRAND, klem, zacht } from '../../../ronde/js/land.js';
 import { weggehaald, regent } from '../../../ronde/js/jaar.js';
 import { isWeg } from '../../../ronde/js/welzijn.js';
 import { SOORTEN, isLijn, maat, wereld, erin, langs, KUIL } from '../../../ronde/js/kamp.js';
 import { K as KERN } from '../kern.js';
-import { U, WOLK } from '../stof.js';
+import { U, WOLK, LEEMGAT } from '../stof.js';
 import { maakKuil } from './kuil.js';
 import { winterVuren, KLEIN } from '../../../ronde/js/vuren.js';
 import { L, ONB } from '../lucht.js';
@@ -25,9 +25,8 @@ import { TUIGVORM, tekenTuig, lijn as touw } from '../kamp/tuig.js';
 import { maakVlaag, RICHT } from '../kamp/storm.js';
 import { maakValboom } from '../kamp/boom.js';
 import { maakStof, maakBak } from './stoffen.js';
-import { maakModellen, heeftModel } from './model/index.js';
+import { NIEUW, maakModellen, heeftModel } from './model/index.js';
 import { maakVooraf } from './vooraf.js';
-import { OVER } from './model/bouw.js';
 import { maakSchaduwlaag } from './schaduwlaag.js';
 import { maakLod } from '../lod.js';
 import { schaduwboom } from '../../../ronde/js/kamp.js';
@@ -124,8 +123,8 @@ export function maakBeeld(canvas) {
 
   // ---- de grote waterkuil (kuil.js): het terrein zelf krijgt een andere vorm. Stenen die daar lagen, zijn mee uitgegraven ----
   groep.add(kuil_.M); const ROTS = [KERN.kamp?.keien?.mesh, sc.children.find(c => c.isInstancedMesh && c.userData.groot !== undefined)].filter(m => m?.isInstancedMesh).map(m => ({ m, oud: m.instanceMatrix.array.slice() }));
-  function rotsenBij() { const V = kuil_.V; for (const { m, oud } of ROTS) { const a = m.instanceMatrix.array; a.set(oud); for (let i = 0; i < a.length; i += 16) { const q = Math.hypot(a[i + 4], a[i + 5], a[i + 6]); if (V && Math.hypot(a[i + 12] - V.x, a[i + 14] - V.z) < V.r + 1 + Math.min(1.2, q) || KL.inDeWeg(a[i + 12], a[i + 14], q)) for (let k = 0; k < 12; k++) a[i + k] *= .0001; } m.instanceMatrix.needsUpdate = true; } }
-  function putBij(R) { const p = R.plannen.find(q => q.soort === 'kuil' && !q.vernield && q.gezet.some(Boolean)); let r = 0, f = 0; if (p) { const v = p.vorm, aarde = p.delen.map((d, i) => d.mat ? null : !!p.gezet[i]).filter(q => q != null); f = p.klaar != null ? 1 : aarde.filter(Boolean).length / aarde.length; r = KUIL.rand; for (const q of R.plannen) if (q !== p && !q.vernield && !SOORTEN[q.soort].op && !['schaduw', 'kring'].includes(q.soort)) for (let e = r; e > KUIL.smal; e -= .2) { let raakt = false; if (isLijn(q)) raakt = langs(q.vorm.punten, 1).some(([x, z]) => Math.hypot(x - v.x, z - v.z) < e + .4); else for (let a = 0; a < 6.28 && !raakt; a += .4) raakt = erin(q, v.x + Math.cos(a) * e, v.z + Math.sin(a) * e, .3); if (!raakt) break; r = e - .2; } for (const b of [...BOMEN, ...BUREN, R.vuur]) r = Math.min(r, Math.max(KUIL.smal, Math.hypot(b.x - v.x, b.z - v.z) - 1.8)); }
+  let leemOp = ''; /* ook waar de leem gestoken wordt, ligt geen rots */ function rotsenBij() { const V = kuil_.V, Le = NIEUW.aan && leemOp ? BRONNEN[4] : null; for (const { m, oud } of ROTS) { const a = m.instanceMatrix.array; a.set(oud); for (let i = 0; i < a.length; i += 16) { const q = Math.hypot(a[i + 4], a[i + 5], a[i + 6]); if (V && Math.hypot(a[i + 12] - V.x, a[i + 14] - V.z) < V.r + 1 + Math.min(1.2, q) || Le && Math.hypot(a[i + 12] - Le.x, a[i + 14] - Le.z) < 2 + Math.min(2.2, q) || KL.inDeWeg(a[i + 12], a[i + 14], q)) for (let k = 0; k < 12; k++) a[i + k] *= .0001; } m.instanceMatrix.needsUpdate = true; } }
+  function putBij(R) { { const v = modellen.leemplek(R), o = v ? [v.x, v.z, v.hoek].join() : ''; if (o !== leemOp) { leemOp = o; LEEMGAT.uLeemGat.value.set(...(v ? [v.x, v.z, Math.cos(v.hoek), Math.sin(v.hoek)] : [0, 0, 0, 0])); rotsenBij(); } } const p = R.plannen.find(q => q.soort === 'kuil' && !q.vernield && q.gezet.some(Boolean)); let r = 0, f = 0; if (p) { const v = p.vorm, aarde = p.delen.map((d, i) => d.mat ? null : !!p.gezet[i]).filter(q => q != null); f = p.klaar != null ? 1 : aarde.filter(Boolean).length / aarde.length; r = KUIL.rand; for (const q of R.plannen) if (q !== p && !q.vernield && !SOORTEN[q.soort].op && !['schaduw', 'kring', 'rookrek'].includes(q.soort)) for (let e = r; e > KUIL.smal; e -= .2) { let raakt = false; if (isLijn(q)) raakt = langs(q.vorm.punten, 1).some(([x, z]) => Math.hypot(x - v.x, z - v.z) < e + .4); else for (let a = 0; a < 6.28 && !raakt; a += .4) raakt = erin(q, v.x + Math.cos(a) * e, v.z + Math.sin(a) * e, .3); if (!raakt) break; r = e - .2; } for (const b of [...BOMEN, ...BUREN, R.vuur]) r = Math.min(r, Math.max(KUIL.smal, Math.hypot(b.x - v.x, b.z - v.z) - 1.8)); }
     if (kuil_.zet(f ? { x: p.vorm.x, z: p.vorm.z, r, f, naar: R.vuur } : null)) rotsenBij(); }
 
   // ---- sporen: waar gelopen wordt, slijt het gras ----
@@ -134,7 +133,7 @@ export function maakBeeld(canvas) {
   function leegBij(R) { const l = [[R.vuur.x, R.vuur.z, 1.8]]; if (R.fase !== 'plannen') for (const [x, z] of plukplek(R)) l.push([x, z, 1.5]); if (R.fase !== 'plannen') for (const D of visdammen(R.kamp?.x, R.kamp?.z)) l.push([D.fuik.o[0], D.fuik.o[2], 2.2], [D.kant.x, D.kant.z, 1.4]); if (R.fase !== 'plannen' && R.bron && !BRON1.some(([x, z]) => Math.hypot(x - R.bron.x, z - R.bron.z) < 4)) l.push([R.bron.x, R.bron.z, 2.8]); for (const [x, z] of BRON1) l.push([x, z, 1.25]); /* uitgetrapte rand van de bron, geen gras in het water */ if (kuil_.V) l.push([kuil_.V.x, kuil_.V.z, kuil_.V.r + .4]);
     for (const p of R.plannen) { if (p.soort === 'muur' && p.gezet.some(Boolean)) for (const [x, z] of langs(p.vorm.punten, .8)) l.push([x, z, .45]); if (p.vernield || isLijn(p) || !p.gezet.some(Boolean)) continue; if (p.soort === 'afdak' || p.soort === 'hut') { l.push([p.vorm.x, p.vorm.z, p.soort === 'hut' ? 3.3 : 2.6]); for (const i of [-1, 1]) for (const j of [-1, 1]) l.push([...wereld(p.vorm, i * 1.5, j * 1.3), 1.3]); } else if (p.soort === 'schaduw') { if (p.gezet[4]) for (const [i, j, e] of [[.3, -.2, 1.9], [1.5, 1.1, 1.2], [-1.2, 1.6, 1.35], [1.1, -1.7, 1], [-1.7, -1, 1.15], [2.6, .2, .7], [-.4, 2.8, .6]]) l.push([...wereld(p.vorm, i, j), e]); } else if (p.soort === 'rek') for (const [i, j, e] of [[-2.2, 0, 1.2], [-1, .4, 1.4], [.4, .5, 1.4], [1.6, .4, 1.3], [2.4, .3, 1]]) l.push([...wereld(p.vorm, i, j), e]); else if (['akker', 'moes', 'oogst'].includes(p.soort)) p.delen.forEach((d, i) => { if (p.gezet[i]) { const n = Math.max(1, Math.round(d.sx / 1.4)); for (let k = 0; k < n; k++) { const v = ((k + .5) / n - .5) * d.sx; l.push([d.x + v * Math.cos(d.ry), d.z - v * Math.sin(d.ry), .9]); } } }); }
     if (R.boom && R.nu < 3) l.push([R.kamp.x - 1.5, R.kamp.z + 1.3, 1.4]); if (R.boom && R.eten > 0 && !R.plannen.some(p => p.soort === 'rek' && p.klaar != null)) for (const i of [-1.2, 0, 1.2]) l.push([R.kamp.x + 1.5 + i, R.kamp.z - 1.5, 1.1]); if (R.actief.has('scherf')) { const v = R.actief.get('scherf'); l.push([v.x, v.z, .7]); }
-    for (const b of R.extra) if (b.stapel && b.rest > 0) l.push([b.x, b.z, 1.9]); for (const p of R.plannen) if (p.soort === 'luifel' && !p.vernield && p.gezet.some(Boolean)) { const h = R.plannen.find(q => q.id === p.op); if (h) for (const z of [-.9, .9]) l.push([...wereld(h.vorm, (p.kant || 1) * 4, z), 1.3]); }
+    l.push(...modellen.open(R)); for (const b of R.extra) if (b.stapel && b.rest > 0) l.push([b.x, b.z, 1.5]); for (const p of R.plannen) if (p.soort === 'luifel' && !p.vernield && p.gezet.some(Boolean)) { const h = R.plannen.find(q => q.id === p.op); if (h) for (const z of [-.9, .9]) l.push([...wereld(h.vorm, (p.kant || 1) * 4, z), 1.3]); }
     if (tWei) { const s = l.map(q => q.map(v => v.toFixed(1)).join()).join(';'); if (s !== leegOud) { leegOud = s; WEI.set(wei0); for (const [x, z, e] of l) for (let j = Math.floor(z - e - 1); j <= z + e + 1; j++) for (let i = Math.floor(x - e - 1); i <= x + e + 1; i++) { if (Math.hypot(i - x, j - z) > e + .5) continue; const k = ((j + HALF) * N + i + HALF) * 4; if (k >= 0 && k < WEI.length) WEI[k] = WEI[k + 1] = 0; } tWei.value.needsUpdate = true; } }
     return l; }
   let slijtT = 0; function grondBij(R) { const { M, d, vak, beeld } = SPOOR, q = R.boom ? R.kamp : STRAND, cx = Math.round(q.x), cz = Math.round(q.z), m = vak.z, px = m / M, sl = R.net.slijt; vak.set(cx, cz, m); for (let j = 0; j < M; j++) { const z = cz + (j + .5) * px - m / 2, b = klem((z - Z0) / STAP, 0, NZ - 1.001), J = b | 0, v = b - J; for (let i = 0; i < M; i++) { const x = cx + (i + .5) * px - m / 2, a = klem((x - X0) / STAP, 0, NX - 1.001), I = a | 0, u = a - I, k = J * NX + I; d[(j * M + i) * 4] = Math.min(1, ((sl[k] * (1 - u) + sl[k + 1] * u) * (1 - v) + (sl[k + NX] * (1 - u) + sl[k + NX + 1] * u) * v) * 1.45) * 255; d[(j * M + i) * 4 + 1] = d[(j * M + i) * 4 + 2] = d[(j * M + i) * 4 + 3] = 0; } }
@@ -205,8 +204,8 @@ export function maakBeeld(canvas) {
       if (teller++ % (K.afst > 100 ? 12 : licht ? 4 : 2) === 0) ren.shadowMap.needsUpdate = true; kleinVuur(R, t); ML.vuur(vu.uV.value, t); B.js = performance.now() - j0; KERN.stap(performance.now()); },
   };
   /* shaders vooraf: alles wat nu bestaat, plus de stoffen die pas later in beeld komen (mensen van dichtbij, bouwwerken) */
-  /* het gedeelde systeem voor afstand en toestel (lod.js) stuurt de mensen van dichtbij en de bouwwerken. De grens schuift geleidelijk, zodat een hut niet ineens van vorm wisselt */
-  const LOD = KERN.lod; let drukNu = -1; function lodBij(dt) { LOD.begin(cam); const m = LOD.grens('bouw')[0], d = m - OVER.value; if (Math.abs(d) > .01 && drukNu >= 0) OVER.value += Math.sign(d) * Math.min(Math.abs(d), dt * 3); if (LOD.druk !== drukNu) { drukNu = LOD.druk; const [a, b] = LOD.grens('mens'); Fi.nabij?.grens(a, b); } }
+  /* het gedeelde systeem voor afstand en toestel (lod.js) stuurt de mensen van dichtbij en de bouwwerken. Bij de bouwwerken schuift de grens geleidelijk (model/index.js), zodat een hut niet ineens van vorm wisselt */
+  const LOD = KERN.lod; let drukNu = -1; function lodBij(dt) { LOD.begin(cam); if (LOD.druk !== drukNu) { drukNu = LOD.druk; const [a, b] = LOD.grens('mens'); Fi.nabij?.grens(a, b); } }
   { const q = +new URLSearchParams(location.search).get('modelver'); if (q > 0) LOD.eigen('bouw', [q, Math.max(q * 2, 150), Infinity]); }
   const VO = maakVooraf(KERN); B.vooraf = async () => { const tijdelijk = new THREE.Group(); Fi.nabij?.vooraf(tijdelijk); modellen.vooraf(tijdelijk); return VO.warm(sc, tijdelijk); };
   /* en de aankomst: enkel nodig bij een nieuw spel, dus klaargezet terwijl het voorblad openstaat */

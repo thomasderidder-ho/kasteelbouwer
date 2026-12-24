@@ -12,7 +12,7 @@ const op = i => z => !!z[i], alle = (a, n) => z => { for (let i = a; i < a + n; 
 /* de vloer ligt net boven het hoogste stuk grond binnen de muren */
 export const vloerVan = grond => { let hoog = -9, laag = 9; for (let i = 0; i <= 8; i++) for (let j = 0; j <= 8; j++) { const h = grond((i / 8 - .5) * L, (j / 8 - .5) * B); hoog = Math.max(hoog, h); laag = Math.min(laag, h); } return { vl: hoog + .04, laag }; };
 export function maakHut({ grond, zaad, fijn = 1 }) {
-  const b = new Bouw(grond, zaad), r = b.r, F = fijn >= 1, wr = q => b.wr(q);
+  const b = new Bouw(grond, zaad, fijn), r = b.r, F = fijn >= 1, wr = q => b.wr(q);
   const { vl, laag } = vloerVan(grond), top = vl + WH;
   const oplicht = x => .76 * Math.exp(-(Math.abs((x - DX) / .8) ** 3));                                       // de opgelichte dakrand boven de deur
   /* dakvlak: s = 0 aan de rand, 1 aan de nok; geeft hoogte en afstand tot de nok. Riet hangt licht door en is nooit strak */
