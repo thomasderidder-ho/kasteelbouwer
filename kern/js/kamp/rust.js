@@ -7,16 +7,16 @@ const mix = (a, b, t) => a + (b - a) * t, frac = v => v - Math.floor(v), klem = 
    hoog = heup boven de grond, x = heup naar voren, kp = bekken achterover, kr = opzij (1 = naar de steunkant), buig = rug; been: [eerste, tweede] = enkel A, kant van de knie, voet ps (hellen), rol, yaw; z = naar buiten gemeten; hand: waar de handen rusten */
 export const HOUDING = ['kleermaker', 'knieen', 'hielen', 'eenknie', 'achterover', 'zijlig', 'hurken', 'ruglig', 'benenopzij', 'slapen'], NR = Object.fromEntries(HOUDING.map((n, i) => [n, i]));
 const Bn = (x, y, z, pool, ps = 0, rol = 0, yaw = 0) => ({ A: [x, y, z], pool, ps, rol, yaw }), VORM = [
-  { hoog: .125, buig: .16, been: [Bn(.27, .06, -.07, [.5, .3, 1], -.1, .75, .9), Bn(.2, .06, -.07, [.5, .3, 1], -.1, .75, .9)] },
-  { hoog: .125, buig: .34, been: [Bn(.43, .075, .12, [.2, 1, .22], 0, 0, -.12), Bn(.5, .075, .12, [.2, 1, .22], 0, 0, -.12)] },
+  { hoog: .09, buig: .16, been: [Bn(.27, .06, -.07, [.5, .3, 1], -.1, .75, .9), Bn(.2, .06, -.07, [.5, .3, 1], -.1, .75, .9)] },
+  { hoog: .09, buig: .34, been: [Bn(.43, .075, .12, [.2, 1, .22], 0, 0, -.12), Bn(.5, .075, .12, [.2, 1, .22], 0, 0, -.12)] },
   { hoog: .255, buig: .06, been: [Bn(-.17, .075, .085, [1, -.1, .12], -1.3), Bn(-.17, .075, .085, [1, -.1, .12], -1.3)] },
-  { hoog: .125, buig: .2, been: [Bn(.27, .055, -.03, [.5, .2, 1], -.1, .8, .9), Bn(.36, .075, .12, [.3, 1, .25])] },
-  { hoog: .12, buig: .02, kp: .52, been: [Bn(.76, .06, .1, [.1, 1, .1], 1.05, 0, .25), Bn(.5, .075, .13, [.2, 1, .1])] },
-  { hoog: .15, buig: .1, kr: 1.02, zij: 1, been: [Bn(.16, .05, -.66, [1, .05, 0], -.3, 1.25, .2), Bn(.3, .1, .5, [1, .35, 0], -.2, -.9, .2)] },
+  { hoog: .09, buig: .2, been: [Bn(.27, .055, -.03, [.5, .2, 1], -.1, .8, .9), Bn(.36, .075, .12, [.3, 1, .25])] },
+  { hoog: .075, buig: .02, kp: .52, been: [Bn(.76, .06, .1, [.1, 1, .1], 1.05, 0, .25), Bn(.5, .075, .13, [.2, 1, .1])] },
+  { hoog: .08, buig: .1, kr: 1.02, zij: 1, been: [Bn(.16, .05, -.66, [1, .05, 0], -.3, 1.25, .2), Bn(.3, .1, .5, [1, .35, 0], -.2, -.9, .2)] },
   { hoog: .275, x: -.17, buig: .62, been: [Bn(-.012, .078, .13, [.85, .5, .5], 0, 0, .35), Bn(-.012, .078, .13, [.85, .5, .5], 0, 0, .35)] },
-  { hoog: .115, buig: .02, kp: 1.42, been: [Bn(.74, .06, .12, [.1, 1, .1], 1.0, 0, .3), Bn(.4, .075, .11, [.2, 1, .1])] },
-  { hoog: .14, buig: .1, kr: .16, zij: 1, been: [Bn(.2, .055, -.3, [1, .1, .75], -.6, .9, 0), Bn(-.06, .06, .44, [1, .1, .1], -.7, -.9, 0)] },
-  { hoog: .15, buig: .42, kr: 1.42, zij: 1, been: [Bn(.3, .05, -.36, [1, .05, 0], -.5, 1.25, .2), Bn(.26, .11, .42, [1, .3, 0], -.5, -1.1, .2)] },
+  { hoog: .09, buig: .02, kp: 1.42, been: [Bn(.74, .06, .12, [.1, 1, .1], 1.0, 0, .3), Bn(.4, .075, .11, [.2, 1, .1])] },
+  { hoog: .105, buig: .1, kr: .16, zij: 1, been: [Bn(.2, .055, -.3, [1, .1, .75], -.6, .9, 0), Bn(-.06, .06, .44, [1, .1, .1], -.7, -.9, 0)] },
+  { hoog: .085, buig: .42, kr: 1.42, zij: 1, been: [Bn(.3, .05, -.36, [1, .05, 0], -.5, 1.25, .2), Bn(.26, .11, .42, [1, .3, 0], -.5, -1.1, .2)] },
 ];
 /* wie zit van nature hoe */
 export const zitwijze = f => { const h = hash(f.id, 3, 21); return f.kind ? (h < .6 ? 0 : 1) : f.vrouw ? (h < .45 ? 2 : h < .75 ? 8 : 0) : h < .5 ? 0 : h < .75 ? 3 : 1; };
