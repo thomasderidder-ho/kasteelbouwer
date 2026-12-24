@@ -71,7 +71,7 @@ export function maakBeeld(canvas) {
   const vuurIs = (x, y, z, brandt) => { vu.uV.value.set(x, y + .12, z, brandt); };
 
   const K = { x: STRAND.x, z: STRAND.z, yaw: .35, afst: 62, kantel: 0, dx: STRAND.x, dz: STRAND.z, dyaw: .35, dafst: 62, dkantel: 0, hoog: 0, dhoog: 0, volg: null };
-  const Dg = maakDingen({ blok, rond, T, K, mens: vreemd, geit, vuurIs });
+  const Dg = maakDingen({ KERN, blok, rond, T, K, mens: vreemd, geit, vuurIs });
 
   // ---- bouwwerken ----
   let val = []; const VAL = .45, OPAF = new Set(['klieven']), vliegt = [];

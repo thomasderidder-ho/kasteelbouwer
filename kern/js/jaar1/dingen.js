@@ -4,6 +4,7 @@ import { HULP } from '../../../ronde/js/speuren.js';
 import { hoogte, helling, STRAND, klem, zacht } from '../../../ronde/js/land.js';
 import { kuilPeil, voorraadplek, natWerk, aanDeKuil } from '../../../ronde/js/jaar.js';
 import { isLijn, wereld, KUIL } from '../../../ronde/js/kamp.js';
+import { maakValboom } from '../kamp/boom.js';
 import { VINDEN } from '../../../ronde/js/vinden.js';
 import { VERZAMEL } from '../../../ronde/js/eten.js';
 import { vondst } from '../../../ronde/js/vondsten.js';
@@ -12,7 +13,7 @@ import { winterVuren, grootVuur } from '../../../ronde/js/vuren.js';
 const meng = (a, b, t) => a + (b - a) * t, ROOD = 0xd2432c;
 /* waar begint het water op deze lengte? één keer opgezocht per 20 cm */
 const KUST = new Map(), kust = x => { const k = Math.round(x * 5); let z = KUST.get(k); if (z === undefined) { z = 40; while (z < 110 && !(hoogte(x, z) < .3 && hoogte(x, z + 4) < .3)) z += .5; KUST.set(k, z); } return z; };
-export function maakDingen({ blok, rond, T, K, mens, geit, vuurIs }) {
+export function maakDingen({ KERN, blok, rond, T, K, mens, geit, vuurIs }) {
   let storm = 0;
   const vogel = (x, y, z, h, t, s = 1, g = .97) => { T('wit'); const f = Math.sin(t * 7) * .6; for (const k of [-1, 1]) blok(x + Math.cos(h) * k * .3 * s, y + Math.abs(f) * .1 * s, z - Math.sin(h) * k * .3 * s, h, .62 * s, .04 * s, .14 * s, g, 0, k * f); blok(x, y, z, h, .1 * s, .1 * s, .42 * s, g); };
   // ---- details ----
@@ -47,18 +48,21 @@ export function maakDingen({ blok, rond, T, K, mens, geit, vuurIs }) {
 
   // ---- wat er groeit om te plukken: elke soort heeft een eigen vorm, en raakt leeg als je er mensen heen stuurt ----
   const rijp = (R, k) => { const q = VERZAMEL[k].q[R.sz]; if (!q) return 0; const t = R.fase === 'plannen' ? 0 : R.t; return R.wijze === k && R.eters ? 1 - .85 * zacht(.1, .9, t) : 1; };
+  const VRUCHT = { vijgen: ['vijg1', 1, 1.05], bramen: ['braam1', 1, 1], aardbeiboom: ['arbousier1', 1, 1.05], mirte: ['mirte1', 1.5, 1.25] }, struiken = new Map();
   function groei(R, t) {
-    const O = R.oogst, tak = (q, h, g = .4, a = .1) => (T('hout'), blok(q.x, hoogte(q.x, q.z) + h / 2, q.z, 1, .24, h, .24, g, a, a), T('blad')), dot = (q, n, rx, y0, y1, g, m, f, d = .8) => { const y = hoogte(q.x, q.z); for (let i = 0; i < n * f; i++) { const a = i * 2.4, k = y0 + (y1 - y0) * ((i * 7) % n) / n; rond(q.x + Math.cos(a) * rx * (d + .25 * Math.sin(i * 3)), y + k, q.z + Math.sin(a) * rx * (d + .25 * Math.sin(i * 3)), m, g); } };
+    for (const b of struiken.values()) b.nog = false;
+    const O = R.oogst, dot = (q, n, rx, y0, y1, g, m, f, d = .8) => { const y = hoogte(q.x, q.z); for (let i = 0; i < n * f; i++) { const a = i * 2.4, k = y0 + (y1 - y0) * ((i * 7) % n) / n; rond(q.x + Math.cos(a) * rx * (d + .25 * Math.sin(i * 3)), y + k, q.z + Math.sin(a) * rx * (d + .25 * Math.sin(i * 3)), m, g); } };
     for (const [k, q] of [...Object.entries(O), ...Object.entries(R.rijk || {})]) { if (k === 'kastanjes' || !R.gezien(q.x, q.z)) continue; const y = hoogte(q.x, q.z), f = rijp(R, k);
-      if (k === 'vijgen') { tak(q, 1.6); const kaal = R.sz === 4 ? .55 : 1; for (const [a, h, b, m] of [[0, 2.1, 0, 1.3], [1.3, 1.6, .3, 1], [-1.2, 1.7, .5, 1.05], [.1, 1.5, -1.3, 1]]) rond(q.x + a, y + h, q.z + b, m * kaal, .5, m * .7 * kaal); if (f) dot(q, 30, 2, 1.1, 2.6, 0x3d2a3a, .075, f, .95); }
-      T('blad'); if (k === 'bramen') { for (let i = 0; i < 6; i++) { const a = i * 1.05; rond(q.x + Math.cos(a) * 1.1, hoogte(q.x + Math.cos(a) * 1.1, q.z) + .35, q.z + Math.sin(a) * .8, .85, .44 + i % 2 * .04, .6); } if (f) dot(q, 60, 1.5, .5, 1.1, 0x3a2033, .05, f, .85); }
-      if (k === 'aardbeiboom') { tak(q, 1.9, .5, -.12); rond(q.x, y + 2.5, q.z, 1.25, .38, 1.15); rond(q.x + .8, y + 2, q.z + .4, .85, .4, .7); if (f) { dot(q, 20, 1.5, 1.7, 3.2, 0xc25a45, .065, f, .8); dot({ x: q.x + .1, z: q.z - .1 }, 14, 1.45, 1.9, 3.1, 0xe8e4d6, .05, 1, .85); } }
-      if (k === 'mirte') { for (let i = 0; i < 4; i++) rond(q.x + Math.cos(i * 1.6) * .7, y + .55 + i % 2 * .2, q.z + Math.sin(i * 1.6) * .7, .75, .34, .7); if (R.sz === 1) dot(q, 40, 1.25, .5, 1.3, 0xf2efe6, .04, 1); if (f) dot(q, 54, 1.25, .4, 1.3, 0x35354f, .042, f); }
+      /* vruchtdragers zijn echte planten van het eiland, met hun eigen blad, seizoenskleur en schaduw */
+      T('blad'); const V = VRUCHT[k]; if (V) { const id = k + q.x + ',' + q.z; let b = struiken.get(id); if (!b) { b = maakValboom(KERN, { soort: V[0], x: q.x, z: q.z, br: V[1], ho: V[2], draai: q.x * 7 % 6, richting: [1, 0], wijze: 'vellen', winter: true, blad: 2, zaad: 3 + struiken.size }); b.zet({}); { const H = KERN.planten.S.find(s => s.naam === V[0]).sch.geo.attributes.hart, c = Math.cos(q.x * 7 % 6), w = Math.sin(q.x * 7 % 6); b.plaats = []; for (let i = 0; i < H.count; i += 6) { const X = H.getX(i) * V[1] * 1.06, Z = H.getZ(i) * V[1] * 1.06; b.plaats.push([X * c + Z * w, H.getY(i) * V[2] - .1, Z * c - X * w]); } } struiken.set(id, b); KERN.vuil = true; } b.kleur(); b.seizoen(); b.nog = true; }
+      if (V) { const { plaats } = struiken.get(k + q.x + ',' + q.z), hang = (n, kleur, m, van = 0) => { for (let i = 0; i < n; i++) { const [a, h, c] = plaats[(van + i * 7) % plaats.length]; rond(q.x + a, y + h, q.z + c, m, kleur); } };   // vruchten en bloesem hangen aan de bladtrossen zelf
+        if (k === 'vijgen') hang(34 * f, 0x3d2a3a, .075); if (k === 'bramen') hang(64 * f, 0x3a2033, .05); if (k === 'aardbeiboom' && f) { hang(30 * f, 0xc25a45, .065); hang(14, 0xe8e4d6, .05, 3); } if (k === 'mirte') { if (R.sz === 1) hang(40, 0xf2efe6, .04); hang(54 * f, 0x35354f, .042); } }
       if (k === 'blad' && f) for (let i = 0; i < 30 * f; i++) { const a = i * 2.4, d = .45 * Math.sqrt(i), x = q.x + Math.cos(a) * d * 1.3, z = q.z + Math.sin(a) * d; for (const b of [0, 1.05, 2.1]) blok(x, hoogte(x, z) + .1, z, a + b, .62, .05, .16, .93, 0, .25); }
       if (k === 'asperges' && f) for (let i = 0; i < 26 * f; i++) { const a = i * 2.4, d = .5 * Math.sqrt(i), x = q.x + Math.cos(a) * d * 1.3, z = q.z + Math.sin(a) * d; blok(x, hoogte(x, z) + .4, z, a, .06, .8 + i % 4 * .12, .06, .3, .08 * Math.sin(i)); blok(x, hoogte(x, z) + .86 + i % 4 * .06, z, a, .1, .2, .1, .22); }
       T('steen'); if (k === 'schelpen' && f) for (let i = 0; i < 46 * f; i++) { const x = q.x + Math.sin(i * 2.7) * 5.5, z = kust(x) - 1.2 - (i * 7 % 10) * .2; if (i % 4 === 0) rond(x, hoogte(x, z) + .1, z, .42, .4, .22); rond(x + .3, hoogte(x + .3, z) + .1, z, .12, 0xe6dfd0, .08); }
       if (k === 'honing' && f) { T('riet'); rond(q.x + .5, y + 2.1, q.z + .5, .3, .62, .42); for (let i = 0; i < 12; i++) { const a = t * (1.4 + i % 4 * .3) + i; blok(q.x + .5 + Math.cos(a) * .8, y + 2.1 + Math.sin(a * 1.3 + i) * .5, q.z + .5 + Math.sin(a) * .8, a, .04, .04, .04, 0x2a2218); } }
     }
+    for (const [id, b] of struiken) if (!b.nog) { KERN.sc.remove(b.groep); struiken.delete(id); }
   }
   // ---- gewassen op het veld ----
   function veld(R, t) { // de aren, pluimen, peulen en bloemen: wat een gewas van ver herkenbaar maakt

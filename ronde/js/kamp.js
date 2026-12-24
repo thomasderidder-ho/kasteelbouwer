@@ -94,6 +94,7 @@ export function plekFout(soort, vorm, R, stil) { // stil: enkel zoeken naar een 
   }
   for (const q of telt(R)) {
     if (SOORTEN[q.soort].op && soort !== 'schaduw' && q.op !== p.op && q.delen.some(d => isLijn(p) ? pt.some(([x, z]) => Math.hypot(x - d.x, z - d.z) < .6) : erin(p, d.x, d.z, .2)) && q.soort !== 'mest') return 'Hier staat al iets.';
+    if (q.soort === 'schaduw' && soort !== 'schaduw' && !SOORTEN[soort].op && !isLijn(p) && q.delen.some(d => d.mat !== 'zeil' && d.sy > 3 && erin(p, d.x, d.z, .1))) return 'Hier staat een paal van het schaduwzeil.';
     if (SOORTEN[q.soort].gebaar === 'direct' || (q.soort === 'schaduw') !== (soort === 'schaduw')) continue;
     if (isLijn(q) || isLijn(p)) { const l = isLijn(p) ? p : q, v = l === p ? q : p; if (!isLijn(v) && langs(l.vorm.punten, 1).some(([x, z]) => erin(v, x, z, -.2))) return 'Hier staat al iets.'; continue; }
     if (overlap(p, q)) return 'Hier staat al iets.';
@@ -139,7 +140,10 @@ function delenRuw(p, R) {
     return D;
   }
   if (p.soort === 'schaduw') {
-    const h0 = hoogte(v.x, v.z); for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) zet(i * 2.7, 1.9, j * 2.7, 0, .15, 4, .15, 'hout', 0, { rx: j * .05, rz: -i * .05 });
+    const h0 = hoogte(v.x, v.z); /* een paal staat nooit door een slaapzeil of rek dat er al was: dan schuift hij langs de rand van het zeil op tot hij vrij staat */
+    const staat = (R?.plannen || []).filter(q => q.id < p.id && !q.vernield && !SOORTEN[q.soort].op && !isLijn(q) && q.vorm && q.soort !== 'kring'), vrij = ([a, b]) => { const [x, z] = wereld(v, a, b); return !staat.some(q => erin(q, x, z, .15)); };
+    const paal = (i, j) => { for (let k = 0; k < 8; k++) for (const c of [[i * 2.7, j * (2.7 - k * .3)], [i * (2.7 - k * .3), j * 2.7]]) if (vrij(c)) return c; return [i * 2.7, j * 2.7]; };
+    for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) zet(paal(i, j)[0], 1.9, paal(i, j)[1], 0, .15, 4, .15, 'hout', 0, { rx: j * .05, rz: -i * .05 });
     for (let i = 0; i < 4; i++) zet((i - 1.5) * 1.4, 3.72 - (i % 3 ? .22 : 0), 0, 0, 1.42, .05, 5.5, 'zeil', 1, { vast: h0, rz: [-.2, -.05, .05, .2][i], zeil: 1 }); return D;
   }
   if (p.soort === 'kuil') {
