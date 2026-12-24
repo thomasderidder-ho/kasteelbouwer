@@ -7,15 +7,15 @@ const mix = (a, b, t) => a + (b - a) * t, frac = v => v - Math.floor(v), klem = 
    hoog = heup boven de grond, x = heup naar voren, kp = bekken achterover, kr = opzij (1 = naar de steunkant), buig = rug; been: [eerste, tweede] = enkel A, kant van de knie, voet ps (hellen), rol, yaw; z = naar buiten gemeten; hand: waar de handen rusten */
 export const HOUDING = ['kleermaker', 'knieen', 'hielen', 'eenknie', 'achterover', 'zijlig', 'hurken', 'ruglig', 'benenopzij', 'slapen'], NR = Object.fromEntries(HOUDING.map((n, i) => [n, i]));
 const Bn = (x, y, z, pool, ps = 0, rol = 0, yaw = 0) => ({ A: [x, y, z], pool, ps, rol, yaw }), VORM = [
-  { hoog: .09, buig: .16, been: [Bn(.27, .06, -.07, [.5, .3, 1], -.1, .75, .9), Bn(.2, .06, -.07, [.5, .3, 1], -.1, .75, .9)] },
-  { hoog: .09, buig: .34, been: [Bn(.43, .075, .12, [.2, 1, .22], 0, 0, -.12), Bn(.5, .075, .12, [.2, 1, .22], 0, 0, -.12)] },
-  { hoog: .255, buig: .06, been: [Bn(-.17, .075, .085, [1, -.1, .12], -1.3), Bn(-.17, .075, .085, [1, -.1, .12], -1.3)] },
-  { hoog: .09, buig: .2, been: [Bn(.27, .055, -.03, [.5, .2, 1], -.1, .8, .9), Bn(.36, .075, .12, [.3, 1, .25])] },
+  { hoog: .09, buig: .50, kp: .30, been: [Bn(.27, .06, -.07, [.5, .3, 1], -.1, .75, .9), Bn(.2, .06, -.07, [.5, .3, 1], -.1, .75, .9)] },
+  { hoog: .09, buig: .62, kp: .26, been: [Bn(.43, .075, .12, [.2, 1, .22], 0, 0, -.12), Bn(.5, .075, .12, [.2, 1, .22], 0, 0, -.12)] },
+  { hoog: .255, buig: .20, kp: .10, been: [Bn(-.17, .075, .085, [1, -.1, .12], -1.3), Bn(-.17, .075, .085, [1, -.1, .12], -1.3)] },
+  { hoog: .09, buig: .46, kp: .26, been: [Bn(.27, .055, -.03, [.5, .2, 1], -.1, .8, .9), Bn(.36, .075, .12, [.3, 1, .25])] },
   { hoog: .075, buig: .02, kp: .52, been: [Bn(.76, .06, .1, [.1, 1, .1], 1.05, 0, .25), Bn(.5, .075, .13, [.2, 1, .1])] },
-  { hoog: .08, buig: .1, kr: 1.02, zij: 1, been: [Bn(.16, .05, -.66, [1, .05, 0], -.3, 1.25, .2), Bn(.3, .1, .5, [1, .35, 0], -.2, -.9, .2)] },
+  { hoog: .08, buig: .30, kr: .98, zij: 1, been: [Bn(.16, .05, -.66, [1, .05, 0], -.3, 1.25, .2), Bn(.3, .1, .5, [1, .35, 0], -.2, -.9, .2)] },
   { hoog: .275, x: -.17, buig: .62, been: [Bn(-.012, .078, .13, [.85, .5, .5], 0, 0, .35), Bn(-.012, .078, .13, [.85, .5, .5], 0, 0, .35)] },
   { hoog: .09, buig: .02, kp: 1.42, been: [Bn(.74, .06, .12, [.1, 1, .1], 1.0, 0, .3), Bn(.4, .075, .11, [.2, 1, .1])] },
-  { hoog: .105, buig: .1, kr: .16, zij: 1, been: [Bn(.2, .055, -.3, [1, .1, .75], -.6, .9, 0), Bn(-.06, .06, .44, [1, .1, .1], -.7, -.9, 0)] },
+  { hoog: .105, buig: .34, kp: .18, kr: .16, zij: 1, been: [Bn(.2, .055, -.3, [1, .1, .75], -.6, .9, 0), Bn(-.06, .06, .44, [1, .1, .1], -.7, -.9, 0)] },
   { hoog: .085, buig: .42, kr: 1.42, zij: 1, been: [Bn(.3, .05, -.36, [1, .05, 0], -.5, 1.25, .2), Bn(.26, .11, .42, [1, .3, 0], -.5, -1.1, .2)] },
 ];
 /* wie zit van nature hoe */
@@ -37,11 +37,11 @@ export function rustRomp(h, p) { const { bezig: b, bm: m, t, f } = p; if (p.zit)
 /* doelen voor de handen: [hand, doel] zoals in handen.js */
 export function rustHanden(p) { const { f, t, bezig: b, bm: m, zk, praat, KNIE, vast } = p, uit = [], z = zk ? 1 : -1, o = 1 - zk, ZB = p.ZB, W = ZB?.w || { a: 6, b: 6, m: 0 }, rust = Math.max(p.zit, p.hurk), y0 = ZB ? (ZB.hoog - .125) * .46 : .06, D = (k, w, c, fd, pd, g = .3, pool) => { if (w > .002 && !vast[k]) uit.push([k, { w, m: null, c, fd, pd, g, pool: pool || [-.35, -.75, (k ? 1 : -1) * .75] }]); };
   /* waar de handen rusten hoort bij de houding; bij een wissel neemt de nieuwe het over. Werk op schoot gaat voor. */
-  const vrij = 1 - (p.bezig ? m : 0) * .999, k0 = ZB?.k0 ?? 0, dij = (k, v, uu, g = .22) => { const s = k ? 1 : -1, [P, K] = KNIE[k]; D(k, v, [mix(P[0], K[0], uu), mix(P[1], K[1], uu) + .085, mix(P[2], K[2], uu)], [.8, -.25, -s * .45], [0, -1, 0], g); };
+  const vrij = 1 - (p.bezig ? m : 0) * .999, k0 = ZB?.k0 ?? 0, dij = (k, v, uu, g = .22) => { const s = k ? 1 : -1, [P, K] = KNIE[k]; D(k, v, [mix(P[0], K[0], uu), mix(P[1], K[1], uu) + (f.vrouw && f.rokLang > .6 ? .10 : .085), mix(P[2], K[2], uu)], [.8, -.25, -s * .45], [0, -1, 0], g, [-.45, -.8, s * .42]); };
   const leg = (w, v0) => { if (v0 < .002) return; for (const k of [0, 1]) { const s = k ? 1 : -1, steun = k === k0, v = v0 * (b && !(steun && w === 4) ? b === 'aaien' && k === 0 ? 1 : vrij : 1), [, K] = KNIE[k];
       if (w === 1) { if (hash(f.id, 5) < .65) D(k, v, [K[0] + .05, K[1] - .06 - .035 * s * z, s * .035], [.25, -.15, -s], [-1, -.1, 0], .5, [.1, -.6, s]); else dij(k, v, .97); }
-      else if (w === 4) D(k, v * (steun || hash(f.id, 8) < .6 ? 1 : 0), [-.42, .028, s * .24], [-.75, 0, s * .7], [0, -1, 0], .05, [-1, .1, s * .5]), steun || hash(f.id, 8) < .6 || dij(k, v, .8);
-      else if (w === 5) steun ? D(k, v, [.27, .032, s * .5], [1, 0, -s * .25], [0, -1, 0], .1, [-.35, -1, s * .4]) : D(k, v, hash(f.id, 8) < .5 ? [.16, .3, s * .12] : [.36, .03, -s * .16], hash(f.id, 8) < .5 ? [.5, -.35, s * .8] : [.8, -.05, -s * .4], [0, -1, 0], .15, [-.2, .4, s]);
+      else if (w === 4) D(k, v * (steun || hash(f.id, 8) < .6 ? 1 : 0), [-.30, .034, s * .39], [-.5, 0, s * .85], [0, -1, 0], .05, [-.8, .1, s * .8]), steun || hash(f.id, 8) < .6 || dij(k, v, .8);
+      else if (w === 5) steun ? D(k, v, [.27, .05, s * .47], [1, 0, -s * .3], [0, -1, 0], .1, [-.05, -1, s * .1]) /* op de elleboog, de onderarm plat op de grond */ : hash(f.id, 8) < .8 ? D(k, v, [KNIE[k][0][0] * .8 + K[0] * .2, KNIE[k][0][1] * .8 + K[1] * .2 + .095, KNIE[k][0][2] * .8 + K[2] * .2], [.75, -.3, s * .3], [0, -1, 0], .2, [-1, -.5, -s * .2]) : D(k, v, [.36, .03, -s * .16], [.8, -.05, -s * .4], [0, -1, 0], .15, [-.2, .4, s]);
       else if (w === 6) D(k, v, [K[0] + .14, K[1] - .06, s * .07], [.85, -.5, -s * .3], [-.1, -.8, -s * .5], .4, [-.1, -.7, s]);
       else if (w === 7) D(k, v, [-.71, .1, s * .05], [-.5, .1, -s * .8], [0, 1, 0], .2, [-.2, .1, s]);
       else if (w === 8) steun ? D(k, v, [-.1, .028, s * .37], [.35, 0, s * .9], [0, -1, 0], .05, [-.5, .2, s]) : dij(k, v, .7);
@@ -66,7 +66,7 @@ export function rustHanden(p) { const { f, t, bezig: b, bm: m, zk, praat, KNIE, 
   if (praat > .02) { /* wie spreekt: beide handen uit de opname, in het assenstelsel van de borst. Handwerk rust even; wie zit, houdt zijn handen boven de schoot */
     const bz = HAND.has(b) ? m * (1 - .85 * Math.min(1, praat)) : b === 'warmen' || b === 'tekenen' || b === 'gooien' ? m : 0, w = Math.min(1, praat) * (1 - bz), klein = praat < 1.1 ? .75 : 1, H = praatOpname(f.id, t).hand;
     const op1 = (h, k) => p.zit && k === k0 && (h === 4 || h === 5 || h === 8) ? 1 : 0, draagt = k => mix(op1(W.a, k), op1(W.b, k), glad(0, .45, W.m)); /* de hand waar hij op leunt, praat niet mee: anders hangt hij achterover zonder steun */
-    for (const k of [0, 1]) if (!vast[k] && !(b === 'aaien' && k) && !(b === 'eten' && k === o) /* de kom blijft in de hand */ && w > .002) { const d = H[k], z0 = (k ? 1 : -1) * .2, y = rust ? Math.max(d.c[1], .17) : d.c[1]; uit.push([k, { w: w * (k === p.binnen ? .2 : .96) * (1 - draagt(k)), m: p.RU.r, c: [Math.max(d.c[0], rust ? .16 : -.2) * mix(1, klein, y > 0 ? 1 : 0), y * (y > 0 ? klein : 1), Math.max(-.4, Math.min(.4, z0 + (d.c[2] - z0) * klein))], fd: d.fd, pd: d.pd, g: .22, pool: [d.pool[0] * .6 - .15, d.pool[1] * .6 - .45, d.pool[2] * .5] }]); } }
+    for (const k of [0, 1]) if (!vast[k] && !(b === 'aaien' && k) && !(b === 'eten' && k === o) /* de kom blijft in de hand */ && w > .002) { const d = H[k], sk = k ? 1 : -1, z0 = sk * .2, yh = Math.min(d.c[1], .43), y = rust ? Math.max(yh, .17) : yh, hz = glad(.22, .36, y) /* een hoge hand blijft aan haar eigen kant: niet voor het gezicht */; uit.push([k, { w: w * (k === p.binnen ? .2 : .96) * (1 - draagt(k)), m: p.RU.r, c: [Math.max(d.c[0], rust ? .16 : -.2) * mix(1, klein, y > 0 ? 1 : 0), y * (y > 0 ? klein : 1), (q => mix(q, sk * Math.max(.09, q * sk), hz))(Math.max(-.4, Math.min(.4, z0 + (d.c[2] - z0) * klein)))], fd: d.fd, pd: d.pd, g: .22, pool: [d.pool[0] * .6 - .15, d.pool[1] * .6 - .45, d.pool[2] * .5] }]); } }
   /* wie staat te luisteren, laat zijn armen niet hangen: handen losjes in elkaar voor de buik, of één hand in de zij */
   if (p.luister > .02 && p.staat > .02 && p.vrij && !b) { const w = Math.min(1, p.luister) * p.staat * .9, zij = f.id % 3 === 1; for (const k of [0, 1]) { const s = k ? 1 : -1; if (vast[k] || zij && k !== (f.id & 1)) continue; uit.push([k, { w, m: p.RU.r, c: zij ? [.02, -.3, s * .24] : [.2, -.24 + .008 * Math.sin(t * 1.6), s * .035], fd: zij ? [.75, -.45, -s * .3] : [.35, -.1, -s], pd: zij ? [-.2, -.3, -s] : [-1, 0, -s * .3], g: .4, pool: [-.6, -.5, s * .8] }]); } }
   /* de handen liggen niet eeuwig stil: nu en dan gaat er één naar het gezicht */

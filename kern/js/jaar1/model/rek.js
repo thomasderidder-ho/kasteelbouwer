@@ -2,7 +2,7 @@
    Niets hoger dan een mens van 1,6 m kan reiken. De zes leggers zijn de zes planken van het spel: elke volle plank is een seizoen eten. */
 import { Bouw, V, meng } from './bouw.js';
 import { rietvlak, rietkant } from './riet.js';
-import { pot, schaal, waar, visPaar, kist, vat, hoopje, buidel } from './waren.js';
+import { pot, schaal, waar, visPaar, kist, vat, hoopje, buidel, leg, platzak } from './waren.js';
 const { plus } = V, op = i => z => !!z[i];
 const X = [-2.08, -.62, .84, 2.1], Z = .43, HL = [.36, .9, 1.44], TOP = 2.24, OVZ = .98, OVX = .3, NOK = .98;
 /* delen in kamp.js: 4 palen, 6 x 2 halve leggers, 4 stukken dak */
@@ -28,11 +28,11 @@ export function maakRek({ grond, zaad, fijn = 1 }) {
   b.stuk(z => z[16] && z[17] && z[18] && z[19]); b.kleur(.84, .8, .72); for (const [dz, dy, d] of [[0, .185, .085], [-.09, .11, .07], [.09, .11, .07]]) b.buis(Array.from({ length: F ? 15 : 5 }, (_, i, n = F ? 14 : 4) => [x0 - .03 + i / n * (BR + .06), y(nokY) + dy + zak(i / n) + wr(.012), dz + wr(.01)]), u => d * (1 + .1 * Math.sin(u * 40)), { m: F ? 8 : 5, laag: 'riet', kop: 'kop', ruw: .12 }); for (let i = 0; i < (F ? 7 : 3); i++) { const u = (i + .5 + wr(.5)) / (F ? 7 : 3), x = x0 + u * BR, dz_ = zak(u); for (const k of [-1, 1]) b.paal([x + wr(.05), y(nokY) + dz_ - .16, k * .42], [x + wr(.05), y(nokY) + dz_ + .4 + wr(.12), -k * .1], .018, .014, { m: 5, n: 3 }); if (F) { b.kleur(1); b.winding([x, y(nokY) + dz_ + .3, 0], [1, 0, 0], .036, { n: 3, d: .007 }); b.kleur(.84, .8, .72); } }
 
   /* ---- ernaast: hier wordt gewerkt aan het eten ---- */
-  b.stuk((z, k) => k); if (F) { pot(b, G(X[0] - .42, .12, -.12), 'voorraad', .82, { klei: 2, deksel: 'hout' }); pot(b, G(X[0] - .5, -.62, -.05), 'voorraad', .56, { klei: 3, verf: 0, deksel: 'doek' }); pot(b, G(X[0] - .36, .78, -.02), 'kan', .36, { klei: 4, verf: 1 });
+  b.stuk((z, k) => k); if (F) { pot(b, G(X[0] - .36, .78, -.02), 'kan', .36, { klei: 4, verf: 1 });
     /* wrijfsteen met een loper en gemorst graan */
-    { const p = G(-1.2, 1.12, .07); b.kleur(.95, .93, .9); b.steen(p, .56, .17, .36, { ry: .3, hak: 3, ruw: .05 }); b.steen(plus(p, [.02, .11, 0]), .24, .09, .12, { ry: 1.7, hak: 1, ruw: .04 }); b.kleur(1.3, 1.28, 1); b.draai(plus(p, [.13, .08, .06]), [[.07, 0], [.001, .02]], { laag: 'leem', m: 8 }); schaal(b, G(-.72, 1.2), .17, { klei: 4 }); hoopje(b, G(-.72, 1.2, .05), .11, .012, [1.2, 1.1, .75], { n: 1 }); }
+    { const p = G(-1.2, 1.12, .07); b.kleur(.95, .93, .9); b.steen(p, .56, .17, .36, { ry: .3, hak: 3, ruw: .05 }); b.steen(plus(p, [.02, .11, 0]), .24, .09, .12, { ry: 1.7, hak: 1, ruw: .04 }); b.kleur(1.3, 1.28, 1); b.draai(plus(p, [.13, .08, .06]), [[.07, 0], [.001, .02]], { laag: 'leem', m: 8 }); schaal(b, G(-.72, 1.2), .17, { klei: 4 }); }
     /* snijblok voor de vis, met een mes, en een mand die wacht */
-    { const p = G(1.62, 1.12); b.kleur(1, .95, .88); b.paal(plus(p, [0, -.05, 0]), plus(p, [0, .46, 0]), .19, .18, { m: 12, n: 3, krom: 0 }); b.kleur(.55, .57, .6); b.plank(plus(p, [-.03, .478, .05]), .15, .006, .028, { ry: .5 }); b.kleur(.8, .7, .58); b.plank(plus(p, [.09, .482, -.015]), .1, .02, .022, { ry: .5 }); b.kleur(1); b.mand(G(2.1, 1.0), .22, .26); } b.kleur(1); b.mand(G(X[3] + .4, -.1), .24, .22); b.mand(plus(G(X[3] + .4, -.1), [.02, .12, 0]), .23, .22); buidel(b, G(.06, .86, -.02), .2, .48, { scheef: .1 }); buidel(b, G(.5, .8, -.02), .18, .42, { scheef: -.14 }); buidel(b, G(.3, 1.14, -.02), .15, .34);
+    { const p = G(1.62, 1.12); b.kleur(1, .95, .88); b.paal(plus(p, [0, -.05, 0]), plus(p, [0, .46, 0]), .19, .18, { m: 12, n: 3, krom: 0 }); b.kleur(.55, .57, .6); b.plank(plus(p, [-.03, .478, .05]), .15, .006, .028, { ry: .5 }); b.kleur(.8, .7, .58); b.plank(plus(p, [.09, .482, -.015]), .1, .02, .022, { ry: .5 }); b.kleur(1); b.mand(G(2.1, 1.0), .22, .26); } b.kleur(1); 
     for (let i = 0; i < 3; i++) { b.kleur(1, .95, .88); const x = X[0] + .3 + i * .1; b.paal(G(x, -1.12 - i * .04, -.05), [x + .1 + wr(.2), y(1.75 + i * .1), -Z - .09], .026, .02, { m: 6, krom: .01 }); } }
   return b.maak();
 }
@@ -58,5 +58,26 @@ export function maakKisten({ grond, zaad, fijn = 1, nu }) {
   const b = new Bouw(grond, zaad + 9, fijn), F = fijn >= 1, G = (x, z, d = 0) => [x, grond(x, z) + d, z]; b.stuk(() => true);
   const laag = (x, z, r) => { const c = G(x, z); for (const i of [-r, r]) for (const j of [-r, r]) c[1] = Math.min(c[1], grond(x + i, z + j) + .02); return c; }, p = laag(-1.62, 1.15, .4); kist(b, p, .98, .52, .56, { ry: .4, F }); if (nu < 2) { kist(b, plus(p, [.05, .565, -.02]), .56, .3, .38, { ry: .62, F, deksel: 2, kl: [1, .92, .8] }); kist(b, laag(-.72, 1.75, .32), .74, .4, .48, { ry: -.5, F, deksel: 0, kl: [.92, .84, .72] }); const q = G(-.72, 1.75, .2); buidel(b, plus(q, [-.14, -.08, 0]), .15, .34, { F }); if (F) { b.kleur(1); b.bos(plus(q, [.05, .1, -.05]), plus(q, [.34, .28, .1]), .06, { n: 12, band: 1 }); } } vat(b, G(-2.42, .7), .24, .56, { F });
   if (F) { b.kleur(1); { const o = G(-1.75, 1.95, .018); b.buis(Array.from({ length: 121 }, (_, i) => { const a = i / 120 * 5.2 * 6.28318, l = i / 24 | 0; return plus(o, [Math.cos(a) * (.21 - .012 * (i % 48) / 24 + .006 * Math.sin(i)), l * .021 + .004 * Math.sin(i * 1.7), Math.sin(a) * (.19 - .012 * (i % 48) / 24)]); }), .013, { m: 5, laag: 'touw' }); } } pot(b, G(-2.35, 1.35, -.02), 'amfoor', .62, { klei: 0, deksel: 'stop', F }); pot(b, G(-2.62, 1.12, .02), 'amfoor', .58, { klei: 4, deksel: 'stop', scheef: .12, F });
+  return b.maak();
+}
+
+/* naast het rek. nu = hoe vol de voorraad is, van 0 (niets meer) tot 4 (vol). Wat vol is, staat rechtop met een deksel of dichtgebonden; wat leeg is, gaat op de hoop:
+   kruiken op hun zij, potten omgekeerd zodat er geen regen in blijft staan, manden in elkaar, zakken platgevouwen, een lege kist op zijn kant. px, pz = plaats van de hoop */
+export function maakBijrek({ grond, zaad, fijn = 1, nu, px = 3.6, pz = .7 }) {
+  const b = new Bouw(grond, zaad + 21, fijn), F = fijn >= 1, wr = q => b.wr(q), G = (x, z, d = 0) => [x, grond(x, z) + d, z], leeg = 4 - nu, n0 = () => b.P.length / 3; b.stuk(() => true);
+  if (nu > 0) pot(b, G(X[0] - .42, .12, -.12), 'voorraad', .82, { klei: 2, deksel: 'hout', F }); if (nu > 1) pot(b, G(X[0] - .5, -.62, -.05), 'voorraad', .56, { klei: 3, deksel: 'doek', F });
+  [[.06, .86, .2, .48, .1], [.5, .8, .18, .42, -.14], [.3, 1.14, .15, .34, 0]].forEach(([x, z, R, h, s], i) => { if (nu > i + 1) buidel(b, G(x, z, -.02), R, h, { scheef: s, F }); });
+  if (nu > 0 && F) hoopje(b, G(-.72, 1.2, .05), .11, .012, [1.2, 1.1, .75], { n: 1 });
+  if (!leeg) { b.kleur(1); b.mand(G(X[3] + .4, -.1), .24, .22); b.mand(plus(G(X[3] + .4, -.1), [.02, .12, 0]), .23, .22); return b.maak(); }
+  const C = (x, z, d = 0) => G(px + x, pz + z, d);
+  /* op zijn zij: de as van de pot ligt vlak, de buik raakt de grond. ry = waar de mond heen wijst */
+  const zij = (x, z, soort, h, ry, klei, op = 0) => { const v = n0(), R = { amfoor: .385, voorraad: .4, honing: .42, kan: .36, kook: .6 }[soort] * h; pot(b, [0, 0, 0], soort, h, { klei, F }); const naar = C(x, z, R * .93 + op); leg(b, v, [0, h * .48, 0], [0, ry, -1.5708 - .09 + wr(.08)], naar); };
+  const om = (x, z, soort, h, klei, op = 0) => { const v = n0(); pot(b, [0, 0, 0], soort, h, { klei, F }); leg(b, v, [0, h, 0], [Math.PI + wr(.06), wr(6), wr(.06)], C(x, z, op + .004)); };
+  const manden = (x, z, n, R = .25) => { for (let i = 0; i < n; i++) { b.kleur(.92 + wr(.16)); b.mand(C(x + wr(.03), z + wr(.03), i * .085), R - i * .006, .22); } };
+  manden(-.42, -.62, 2 + leeg); zij(.05, .1, 'amfoor', .62, .5, 0); zij(.02, .55, 'amfoor', .58, .25, 4);
+  for (let i = 0; i < leeg + 1; i++) platzak(b, C(.62 + wr(.05), -.5 + wr(.05), i * .03), .62 + wr(.06), .42 + wr(.05), .3 + wr(.3), { F });
+  if (leeg > 1) { zij(.0, .33, 'amfoor', .6, 2.9, 1, .33); om(-.5, .1, 'voorraad', .5, 3); om(-.62, .62, 'kook', .3, 2); }
+  if (leeg > 2) { const v = n0(); kist(b, [0, 0, 0], .74, .4, .48, { F, deksel: 0, kl: [.92, .84, .72] }); leg(b, v, [0, .2, .24], [1.5708, .35, 0], C(.72, .28, .02)); zij(.62, 1.0, 'voorraad', .66, 1.1, 2); zij(-.05, 1.02, 'honing', .3, 2.2, 1); for (let i = 0; i < 4; i++) { const v2 = n0(); schaal(b, [0, 0, 0], .17 - i * .006, { klei: 2 + i % 3, F }); leg(b, v2, [0, 0, 0], [Math.PI, 0, 0], C(.28, -.95, .092 + i * .03)); } }
+  if (leeg > 3) { om(-.88, .3, 'voorraad', .62, 1); zij(-.75, 1.15, 'amfoor', .6, 1.9, 0); b.kleur(.85); const v = n0(); b.mand([0, 0, 0], .3, .3); leg(b, v, [0, .3, 0], [Math.PI, 0, 0], C(1.2, -.35, .0)); for (const [x, z] of [[X[0] - .42, .12], [X[0] - .5, -.62]]) { const q = n0(), h = .56; pot(b, [0, 0, 0], 'voorraad', h, { klei: 2, F }); leg(b, q, [0, h, 0], [Math.PI, 0, 0], G(x, z, .004)); } }
   return b.maak();
 }

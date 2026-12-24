@@ -1,0 +1,11 @@
+<!DOCTYPE html><style>body{margin:0}</style><script type="importmap">{"imports":{"three":"/three/three.module.js","/kern/js/landdata.js":"/kern/js/jaar1/landdata.js"}}</script><canvas id="d"></canvas>
+<script>window.__corsica=window.__jaar1=window.__gevel=true</script>
+<script type="module">
+import * as T from 'three'; import { U, maakRuis } from '/kern/js/stof.js'; import { maakModelstof } from '/kern/js/jaar1/model/bouw.js'; import * as P from '/dorp/js/proefstuk.js';
+const W=1000,H=720,ren=new T.WebGLRenderer({canvas:d,antialias:true,preserveDrawingBuffer:true});ren.setSize(W,H);ren.shadowMap.enabled=true;ren.shadowMap.type=T.PCFShadowMap;
+U.uRuis.value=maakRuis();const h=new T.DataTexture(new Float32Array([0]),1,1,T.RedFormat,T.FloatType);h.needsUpdate=true;U.uHoogte.value=h;U.uWolk.value.set(-1,0,0,0);
+const sc=new T.Scene();sc.background=new T.Color('#aebccb');const zon=new T.DirectionalLight('#ffe9c8',3.1),hm=new T.HemisphereLight('#b9cbe0','#6b624c',1.5);zon.castShadow=true;zon.shadow.mapSize.set(2048,2048);Object.assign(zon.shadow.camera,{left:-5,right:5,top:5,bottom:-5,near:1,far:30});zon.shadow.bias=-.0008;zon.shadow.normalBias=.02;sc.add(zon,zon.target,hm);
+const gr=new T.Mesh(new T.PlaneGeometry(60,60).rotateX(-Math.PI/2),new T.MeshLambertMaterial({color:'#6d6a45'}));gr.receiveShadow=true;sc.add(gr);const cam=new T.PerspectiveCamera(40,W/H,.05,200);let net=null,nu='';
+window.schiet=({stuk,lod=1,az=.4,el=.06,r=6.6,x=0,y=1.6,z=0,zon:za=[-.75,.75]})=>{const k=stuk+lod;if(k!==nu){nu=k;net?.removeFromParent();const m=P.maakGevelstuk({soort:stuk,fijn:lod,zaad:5,grond:()=>0});m.toon([],true,{});net=new T.Mesh(m.geo,maakModelstof());net.castShadow=net.receiveShadow=true;sc.add(net);net.dr=m.driehoeken;}
+ const v=new T.Vector3(Math.sin(za[0]+0)*Math.cos(za[1]),Math.sin(za[1]),Math.cos(za[0])*Math.cos(za[1]));zon.position.copy(v).multiplyScalar(14);U.uZon.value.copy(v);U.uZonK.value.copy(zon.color).multiplyScalar(3);cam.position.set(x+Math.sin(az)*Math.cos(el)*r,y+Math.sin(el)*r,z+Math.cos(az)*Math.cos(el)*r);cam.lookAt(x,y,z);ren.render(sc,cam);return{d:d.toDataURL('image/jpeg',.88),n:net.dr};};window.__ok=1;
+</script>
