@@ -24,6 +24,7 @@
    5 Van ver: losse handelingen verdwijnen, er blijft een zachte klank van de omgeving.
    Alles verloopt in ongeveer twee seconden. */
 import { createMuziek } from './muziek.js';
+import { maakSpraak } from './stemklank.js';
 import { STUK as OPNAME } from './geluiddata.js';
 import { VAR, VSTUK } from './geluidkeuze.js';
 
@@ -37,7 +38,7 @@ export const windmaat = w => w < .3 ? w : .3 + (w - .3) * .2 / .7;
 
 const WINDV = 2.2, WINTERV = .28;   // sterkte van de windopnames bij m = 1; nagemeten in de taferelen
 const klem = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), glad = (a, b, x) => { const t = klem((x - a) / (b - a)); return t * t * (3 - 2 * t); }, R = Math.random, tussen = (a, b) => a + (b - a) * R();
-export const LAGEN = ['wind', 'zee', 'beek', 'vogels', 'insecten', 'vee', 'vuur', 'regen', 'donder', 'werk', 'muziek'];
+export const LAGEN = ['wind', 'zee', 'beek', 'vogels', 'insecten', 'vee', 'vuur', 'regen', 'donder', 'werk', 'muziek', 'stemmen'];
 export const JAAR = ['zaai', 'regen', 'bloei', 'groei', 'oogst', 'droog'];
 /* per seizoen: blad aan de bomen, en hoeveel merel, dwergooruil, cicade en krekel er te horen zijn */
 const LEVEN = { zaai: { blad: .7, merel: .12, uil: 0, cicade: 0, krekel: .35 }, regen: { blad: .25, merel: 0, uil: 0, cicade: 0, krekel: 0 }, bloei: { blad: .6, merel: 1, uil: .5, cicade: 0, krekel: .15 }, groei: { blad: 1, merel: .8, uil: 1, cicade: .15, krekel: .6 }, oogst: { blad: 1, merel: .2, uil: .7, cicade: 1, krekel: 1 }, droog: { blad: .9, merel: 0, uil: .25, cicade: .9, krekel: 1 } };
@@ -191,6 +192,8 @@ export function maakGeluid({ map = './geluid/', ac: eigen = null, keuze = {} } =
     blik({ cam, punt: q, rechts = [1, 0] }) { this.oor(cam.x, cam.y, cam.z, ...rechts); M.doel = [q.x, q.y, q.z]; if (!M.aan) { M.aan = true; M.t = null; } }, wereld(o) { Object.assign(land, o); }, get mix() { return M; },
     bron(naam, o) { const b = bronnen.get(naam); if (!o) { if (b) { b.v = 0; b.weg = k ? nu() + 2 : 0; if (!b.k) bronnen.delete(naam); } } else if (b) Object.assign(b, o, { weg: 0 }); else if (SOORT[o.soort]) bronnen.set(naam, { v: 1, ...o, naam }); else console.warn('onbekende bron:', o.soort); },
     laag(n, v) { aan[n] = !!v; if (k) zacht(k.laag[n].gain, v === true ? 1 : +v, nu(), .3); }, volume(v) { hard = v; if (k) zacht(k.uit.gain, v, nu(), .15); },
+    /* een stem uit geluid/stemmen (stemklank.js); gebeurt het in beeld, dan wijken wind en zee even */
+    spraak(p, i, o) { if (!k || !loopt()) return Promise.resolve(0); if (M.aan && Math.hypot(o.x - M.punt[0], o.z - M.punt[2]) < 15) M.laatst = nu(); return (k.spraak ??= maakSpraak(ac, map, punt, nu))(p, i, o); },
     klank, golf, donder, stap, gebeurtenis: (n, o) => k?.muziek.cue(n, o),
   };
 }
