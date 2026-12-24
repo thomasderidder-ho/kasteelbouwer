@@ -8,7 +8,7 @@ const V = Infinity;
 export const GRENS = {
   bouw:    { vol: [60, 150, V],  midden: [25, 80, V],  licht: [15, 50, V] },    // hut, zeil, muurtje, rek: volle, lichte en verre vorm
   gerei:   { vol: [30, 70, 170], midden: [16, 45, 110], licht: [10, 30, 70] },  // kruiken, scherven, kisten, sprokkelhout, wat je enkel van dichtbij herkent
-  mens:    { vol: [4.5, 22, V],  midden: [4.5, 22, V], licht: [3.5, 14, V] },   // 0 = gezicht en vingers, 1 = eigen lijf, 2 = licht lijf
+  mens:    { vol: [4.5, 22, V],  midden: [4.5, 22, V], licht: [4.5, 22, V] },   // 0 = gezicht en vingers, 1 = eigen lijf, 2 = licht lijf
   dier:    { vol: [25, 80, V],   midden: [14, 50, V],  licht: [9, 35, V] },
   stem:    { vol: [18, 45, 90],  midden: [16, 38, 75], licht: [14, 32, 60] },   // 0 = eigen richting en galm, 1 = samen in één doffe laag, 2 = enkel in de omgeving
   gedrag:  { vol: [40, 120, V],  midden: [22, 60, V],  licht: [14, 40, V] },    // blik, handen, gebaren: 0 = elk beeld, 1 = om de 2, 2 = om de 4 (zie beurt)
