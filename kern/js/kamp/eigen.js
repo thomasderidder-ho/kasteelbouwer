@@ -43,8 +43,8 @@ export function kiesStand(f, n, vorig, L) { const h = hash(f.id, n, 51), kan = f
 export function luisterHand(nr, k, id, RU, t) { const s = k ? 1 : -1, v = id & 1, een = k === v; switch (nr) {
   case 0: return { m: RU.r, c: [.2, -.03 + .008 * Math.sin(t * 1.6), s * .035], fd: [.35, -.1, -s], pd: [-1, 0, -s * .3], g: .4, pool: [-.6, -.5, s * .8] };
   case 1: return een ? { m: RU.b, c: [.045, .105, s * .168], fd: [.75, -.45, -s * .25], pd: [-.1, -.1, -s], pool: [-.55, .05, s], g: .3 } : null;
-  case 2: return { m: RU.r, c: [.155 + .025 * k, .22 + .035 * (k ? 1 : -1), -s * .085], fd: [-.25, .1, -s], pd: [-1, 0, 0], pool: [.35, -.75, s * .7], g: .35 };
-  case 3: return een ? { m: RU.h, c: [.09, .012, s * .014], fd: [.12, .75, -s * .6], pd: [-.7, .45, -s * .2], pool: [.4, -.9, s * .2], g: .5 } : { m: RU.r, c: [.15, .225, -s * .02], fd: [.05, .05, -s], pd: [.3, 1, 0], pool: [.1, -.6, s], g: .4 };
+  case 2: return { m: RU.r, c: [.15 + .03 * (k === v ? 1 : 0), .20 + .03 * (k === v ? 1 : -1), -s * .115], fd: [-.45, .12, -s], pd: [-1, 0, -s * .2], pool: [-.10, -.75, s * .8], g: .35 } /* de ellebogen hangen naast de ribben, de onderarmen liggen tegen het lijf */;
+  case 3: return een ? { m: RU.h, c: [.09, .012, s * .014], fd: [.12, .75, -s * .6], pd: [-.7, .45, -s * .2], pool: [.12, -1, s * .25], g: .5 } : { m: RU.r, c: [.15, .225, -s * .02], fd: [.05, .05, -s], pd: [.3, 1, 0], pool: [-.15, -.6, s], g: .4 };
   default: return { m: RU.r, c: [-.17, .02, s * .05], fd: [-.2, -.5, -s], pd: [-1, 0, 0], pool: [-.5, -.4, s], g: .4 }; } }
 /* de deining: het bekken gaat met de bank mee, het bovenlijf komt later en veert terug, het hoofd blijft zo goed als recht. Iedereen heeft een eigen gewicht, dus een eigen maat. hel = [voor, rechts] */
 export function maakDeining(id) { const W = 2.8 + 2.6 * hash(id, 71), G = .9 + .7 * hash(id, 72), o = [0, 0], s = [0, 0]; return (hel, dt) => { for (let n = 0, h = Math.min(dt, .1) / 3; n < 3; n++) for (const i of [0, 1]) { s[i] += (((hel?.[i] || 0) - o[i]) * W * W - s[i] * W * .75) * h; o[i] += s[i] * h; } return [o[0] * G, o[1] * G]; }; }
