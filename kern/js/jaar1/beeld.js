@@ -25,6 +25,7 @@ import { maakValboom } from '../kamp/boom.js';
 import { maakStof, maakBak } from './stoffen.js';
 import { maakModellen, heeftModel } from './model/index.js';
 import { maakVooraf } from './vooraf.js';
+import { maakSchaduwlaag } from './schaduwlaag.js';
 import { maakLod } from '../lod.js';
 import { schaduwboom } from '../../../ronde/js/kamp.js';
 import { maakLevend, maakWissel } from './levend.js';
@@ -37,7 +38,7 @@ export const ROOD = 0xd2432c, BLAUW = 0x2f6ea6, GROEN = 0x4f8f4a;
 const meng = (a, b, t) => a + (b - a) * t, hoek = d => Math.atan2(Math.sin(d), Math.cos(d)), licht = KERN.kwal === 'licht', g = KERN.land.raster.grof, sc = KERN.sc, cam = KERN.cam, ren = KERN.ren;
 await laadMens(new URL('../../mens/', import.meta.url).href).catch(() => {});
 
-KERN.lod ??= maakLod(KERN.kwal);
+KERN.lod ??= maakLod(KERN.kwal); KERN.schaduwlaag ??= maakSchaduwlaag(KERN);
 export function maakBeeld(canvas) {
   const groep = new THREE.Group(); sc.add(groep);
   const stof = maakStof(), vast = maakBak(groep, stof, { paal: 900, bos: 500, dak: 160, vlecht: 200, vlak: 120, steen: 500, klomp: 260, doek: 90, voor: 260, pluk: 320, kloof: 240, rest: 200 }), los = maakBak(groep, stof, { paal: 420, bos: 260, kloof: 160, steen: 520, doos: 900, klomp: 160, pluk: 260, rest: 90 }), { T, blok, rond } = los;
