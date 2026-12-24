@@ -1,0 +1,22 @@
+/* Het beeld van de rots per gesteente: zelfde functie rots(plek, normaal) als GRANIET in corsica.js, telkens met de barsten en lagen die bij het gesteente horen. Kleuren zijn schattingen uit algemene kennis.
+   kalk: dikke, bijna vlakke banken, lichtgrijs met roestige strepen; lei: dunne, steil gekantelde platen, blauwgrijs; lava: donkere zuilen en slakken; zand: warme, dunne lagen met schuine gelaagdheid */
+const KOP = `float gVoeg = 1.; vec2 kant(vec3 p) { vec3 vn = abs(cross(dFdx(p), dFdy(p))); return vn.y > max(vn.x, vn.z) * 1.4 ? p.xz : vn.x > vn.z ? p.zy : p.xy; }
+float naad(float u, float w) { return smoothstep(w, 0., .5 - abs(fract(u) - .5)); }`;
+const NAT = `c = mix(c, vec3(.25, .26, .17), smoothstep(.55, .7, b.g * .6 + g.r * .4) * .4);`;
+export const GESTEENTE = {
+  kalk: `${KOP} vec3 rots(vec3 p, vec3 n) { vec2 q = kant(p); vec4 a = texture2D(uRuis, p.xz * .012 + p.y * .006), b = texture2D(uRuis, q * .05), g = texture2D(uRuis, q * .24 + .3), k = texture2D(uRuis, q * .95);
+    float l = (p.y + p.x * .03 - p.z * .02 + (a.r - .5) * 5.) * .42, nr = floor(l), t = fract(sin(nr * 12.9) * 437.5), u = (p.x + p.z * .7) * .13 + (a.g - .5) * 2. + t * 3.;
+    vec3 c = mix(vec3(.55, .53, .47), vec3(.66, .62, .53), t); c = mix(c, vec3(.6, .43, .26), smoothstep(.56, .72, texture2D(uRuis, vec2((p.x + p.z) * .06, p.y * .012)).b) * .55 * (1. - smoothstep(.5, .8, n.y)));
+    ${NAT} c *= 1. - .5 * max(naad(l, .07), naad(u, .012) * .7) * gVoeg * smoothstep(.2, .45, g.g); return c * (.74 + .28 * g.b + .28 * k.g); }`,
+  lei: `${KOP} vec3 rots(vec3 p, vec3 n) { vec2 q = kant(p); vec4 a = texture2D(uRuis, p.xz * .012 + p.y * .009), b = texture2D(uRuis, q * .05), g = texture2D(uRuis, q * .24 + .3), k = texture2D(uRuis, q * .95);
+    float l = p.y * .75 + p.x * .5 - p.z * .85 + (a.r - .5) * 7. + (b.b - .5) * .8, t = fract(sin(floor(l * .55) * 12.9) * 437.5), d = fract(sin(floor(l * 2.6) * 7.7) * 91.3);
+    vec3 c = mix(vec3(.27, .285, .3), vec3(.4, .4, .385), t * .6 + d * .4); c = mix(c, vec3(.42, .3, .2), smoothstep(.55, .7, a.b * .5 + b.r * .5) * .5);
+    ${NAT} c *= 1. - .5 * max(naad(l * .55, .05), naad(l * 2.6, .1) * .5) * gVoeg * smoothstep(.15, .4, g.g); return c * (.74 + .3 * g.b + .28 * k.g); }`,
+  lava: `${KOP} vec3 rots(vec3 p, vec3 n) { vec2 q = kant(p); vec4 a = texture2D(uRuis, p.xz * .012 + p.y * .009), b = texture2D(uRuis, q * .05), g = texture2D(uRuis, q * .24 + .3), k = texture2D(uRuis, q * .95);
+    float laag = (p.y + (a.r - .5) * 9.) * .11, t = fract(sin(floor(laag) * 12.9) * 437.5), u = (p.x * .8 + p.z * .6) * .8 + (b.r - .5) * .9, v = (p.z * .8 - p.x * .6) * .8 + (b.b - .5) * .9, zuil = step(.42, fract(laag));
+    vec3 c = mix(vec3(.17, .155, .15), vec3(.27, .24, .225), t); c = mix(c, vec3(.36, .16, .1), (1. - zuil) * .5 * smoothstep(.4, .6, b.g + (t - .5) * .4));
+    c = mix(c, vec3(.36, .36, .31), smoothstep(.58, .7, g.b * .5 + b.g * .5) * .45); c *= 1. - .5 * max(naad(u, .07), naad(v, .07)) * zuil * (1. - smoothstep(.6, .85, n.y)) * gVoeg; return c * (.7 + .36 * g.b + .34 * k.g); }`,
+  zand: `${KOP} vec3 rots(vec3 p, vec3 n) { vec2 q = kant(p); vec4 a = texture2D(uRuis, p.xz * .012 + p.y * .006), b = texture2D(uRuis, q * .05), g = texture2D(uRuis, q * .24 + .3), k = texture2D(uRuis, q * .95);
+    float l = (p.y + p.x * .06 + (a.r - .5) * 6.) * .8, nr = floor(l), t = fract(sin(nr * 12.9) * 437.5), s = (p.y * 2.2 + (p.x + p.z) * (t - .5) * 1.4) * 2.;
+    vec3 c = mix(vec3(.6, .45, .28), vec3(.72, .58, .38), t); c = mix(c, vec3(.55, .32, .17), smoothstep(.5, .7, a.b * .4 + t * .6) * .5);
+    ${NAT} c *= 1. - .4 * naad(l, .06) * gVoeg * smoothstep(.2, .45, g.g) - .1 * naad(s, .2); return c * (.76 + .28 * g.b + .24 * k.g); }` };

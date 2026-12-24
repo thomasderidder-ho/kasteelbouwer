@@ -2,6 +2,7 @@
    dichtbij de echte vorm, verder weg één vlakje per plant met gebakken kleur en licht. De vlakjes staan één keer in het geheugen van de grafische kaart en
    kiezen daar zelf of ze te zien zijn. De processor kiest enkel nog de planten vlak bij de camera, en enkel als die beweegt. */
 import { VASTE, nietOpen } from './jaar1/plekken.js';
+import { EILAND } from './eilanden/nu.js';
 import { BLADRIJK, bladVan, vak, KOL as BK, RIJ as BR, bladVel, BLADKLEUR, BLADFIJN } from './bladeren.js';
 import { inKuil } from './kuilen.js';
 import * as THREE from 'three';
@@ -87,12 +88,12 @@ function groei(land, dorp, S, dicht, voor) { if (CORSICA) muren(land); const ix 
   }
   if (JAAR1) for (const [n, x, z, m] of VASTE) zet(n, x, z, m, { vrij: 0, plek: 1 });   // de drie kampplekken: oude boom en buurbomen, vooraan in de lijst
   // hoge bomen op de heuvel vooraan, één na één de helling af, zoals bij Bruegel de voorgrond het dal inleidt
-  for (const [x, z, n, m] of CORSICA ? [[-119, 168, 'kastanje1', 1.25], [-120, 155, 'kastanje2', 1.45], [-111, 145, 'kurkeik1', 1.5], [-108, 133, 'kastanje1', 1.05], [-97, 128, 'kurkeik2', 1.25]] : [[-119, 168, 'eik2', 1.7], [-120, 155, 'esdoorn1', 1.55], [-111, 145, 'eik1', 1.5], [-108, 133, 'plataan1', 1], [-97, 128, 'eik2', 1.25]]) zet(n, x, z, m, { vrij: 0 });
+  for (const [x, z, n, m] of EILAND ? [] : CORSICA ? [[-119, 168, 'kastanje1', 1.25], [-120, 155, 'kastanje2', 1.45], [-111, 145, 'kurkeik1', 1.5], [-108, 133, 'kastanje1', 1.05], [-97, 128, 'kurkeik2', 1.25]] : [[-119, 168, 'eik2', 1.7], [-120, 155, 'esdoorn1', 1.55], [-111, 145, 'eik1', 1.5], [-108, 133, 'plataan1', 1], [-97, 128, 'eik2', 1.25]]) zet(n, x, z, m, { vrij: 0 });
   // de boom waar het pad omheen gaat
   for (const [x, z] of land.padboom || []) zet(BOSJE(x, z) > 0 ? 'oudkast1' : h2(x | 0, z | 0) < .5 ? 'kurkeik1' : 'steeneik1', x, z, 1 + .2 * R(), { vrij: 0 });
   // het oude kastanjebos naast het pad, met hier en daar een open plek
-  if (CORSICA) for (const [n, x, z, m] of [['oudkast2', -114.6, 114.2, 1.05], ['oudkast1', -122.5, 121.8, 1.15], ['oudkast3', -129.5, 108.6, 1]]) zet(n, x, z, m, { vrij: 0 });
-  if (CORSICA) for (let z = 88; z < 136; z += 5.4) for (let x = -156; x < -98; x += 5.4) { const X = x + (R() - .5) * 3.4, Z = z + (R() - .5) * 3.4, b = BOSJE(X, Z), t = R(), m = .85 + .35 * R(); if (b < 0 || (b < .3 && t > .75) || land.van(X, Z, 2) > .05 || land.helling(X, Z) < .75) continue; zet(t < .2 ? 'oudkast1' : t < .36 ? 'oudkast2' : t < .43 ? 'oudkast3' : t < .72 ? 'kastanje1' : 'kastanje2', X, Z, m, { vrij: .5 }); }
+  if (CORSICA && !EILAND) for (const [n, x, z, m] of [['oudkast2', -114.6, 114.2, 1.05], ['oudkast1', -122.5, 121.8, 1.15], ['oudkast3', -129.5, 108.6, 1]]) zet(n, x, z, m, { vrij: 0 });
+  const BB = EILAND?.bos ?? [-127, 112]; if (CORSICA && (!EILAND || EILAND.bos)) for (let z = BB[1] - 24; z < BB[1] + 24; z += 5.4) for (let x = BB[0] - 29; x < BB[0] + 29; x += 5.4) { const X = x + (R() - .5) * 3.4, Z = z + (R() - .5) * 3.4, b = BOSJE(X, Z), t = R(), m = .85 + .35 * R(); if (b < 0 || (b < .3 && t > .75) || land.van(X, Z, 2) > .05 || land.helling(X, Z) < .75) continue; zet(t < .2 ? 'oudkast1' : t < .36 ? 'oudkast2' : t < .43 ? 'oudkast3' : t < .72 ? 'kastanje1' : 'kastanje2', X, Z, m, { vrij: .5 }); }
   if (land.leef) zaai({ land, zet, R, kr, vrij, dicht, heeft: n => ix[n] !== undefined }); else {   // Corsica: volgens de regels van leefwereld.js
   // 2 bomen die vanzelf komen: water, bos in de luwte en op de noordkant, dennen op rots en zand
   for (let z = -HALF + 4; z < HALF - 4; z += 4.2) for (let x = -HALF + 4; x < HALF - 4; x += 4.2) { const X = x + (R() - .5) * 3.8, Z = z + (R() - .5) * 3.8, p = plek(X, Z); if (p.h < 1.1 || p.pad > .05 || p.dorp > .25 || p.ny < .52 || !vrij(X, Z, 3)) continue; const rv = langs(RIVIER, X, Z), kl = langs(KLOOF, X, Z), oever = rv.d - rv.v[1], bos = fbm(X * .021 + 3, Z * .021 + 9, 3), akrand = p.ak > .3 ? perceel(X, Z).rand : 9; if (oever < (CORSICA ? rv.v[1] * .7 + 1.8 : 1.2) || kl.d < 3.5) continue; if (p.ak > .3 && akrand > 1) continue;

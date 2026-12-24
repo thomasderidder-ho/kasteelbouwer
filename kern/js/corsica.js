@@ -3,6 +3,7 @@
    laricioden hoog (Wikipedia, Corsican montane broadleaf and mixed forests); cistus, mirte, boomheide, aardbeiboom, asfodil (Lonely Planet). Kleuren, maten en
    bloeimaanden komen uit algemene kennis. De bomen zijn kleiner dan in het echt, zodat ze bij de schaal van deze uitsnede passen. */
 import { isKroon, maakKroon } from './kroon.js';
+import { EILAND } from './eilanden/nu.js';
 import * as THREE from 'three';
 import { h2, klem, langs, PAD, RIVIER, KLOOF, N, HALF, WILD, DORP } from './land.js';
 
@@ -19,8 +20,9 @@ vec3 rots(vec3 p, vec3 n) { vec3 vn = abs(cross(dFdx(p), dFdy(p))); vec2 q = vn.
   return c * (.72 + .3 * g.b + .3 * k.g); }`;
 
 /* naar de drie herfstfoto's van Thomas (23 december): een oud kastanjebos naast het pad, puinstromen op de hellingen, stapelmuren en platte stenen */
-export const BOSZICHT = (x, z) => { const dx = x + 106, dz = z - 124, l = (dx * -21 - dz * 11) / 23.7, d = Math.abs(dx * 11 - dz * 21) / 23.7; return l > -4 && l < 23 && d < 3.2 + Math.max(0, l) * .1; };   // open strook langs het kijkpunt in het bos
-export const BOSJE = (x, z) => 1 - Math.hypot((x + 127) / 25, (z - 112) / 21);   // boven nul: binnen het kastanjebos
+export const BOSZICHT = (x, z) => { if (EILAND) return false; const dx = x + 106, dz = z - 124, l = (dx * -21 - dz * 11) / 23.7, d = Math.abs(dx * 11 - dz * 21) / 23.7; return l > -4 && l < 23 && d < 3.2 + Math.max(0, l) * .1; };   // open strook langs het kijkpunt in het bos
+const BOS = EILAND ? EILAND.bos : [-127, 112];
+export const BOSJE = (x, z) => BOS ? 1 - Math.hypot((x - BOS[0]) / 25, (z - BOS[1]) / 21) : -9;   // boven nul: binnen het kastanjebos
 /* puinstromen: vanaf een steile rotsvoet zoekt het puin de steilste weg naar beneden; het kanaal wordt breder en eindigt in een waaier */
 export function puin(land) { if (land.puin) return land.puin; const M = land.puin = new Float32Array(N * N), B = []; for (let z = -190; z < 190; z += 9) for (let x = -200; x < 110; x += 9) { const X = x + h2(x, z) * 8, Z = z + h2(z, x) * 8, h = land.op(X, Z), ny = land.helling(X, Z); if (h > 34 && ny < .7 && ny > .4 && langs(KLOOF, X, Z).d > 14 && B.every(b => Math.hypot(b[0] - X, b[1] - Z) > 21)) B.push([X, Z]); }
   for (const [n, b] of B.entries()) { let [x, z] = b, dx = 0, dz = 0; const lang = 22 + 34 * h2(n, 3), w0 = .7 + .9 * h2(n, 4); for (let s = 0; s < lang; s += .7) { const gx = land.op(x - 1.5, z) - land.op(x + 1.5, z), gz = land.op(x, z - 1.5) - land.op(x, z + 1.5), g = Math.hypot(gx, gz) || 1; dx = dx * .8 + gx / g * .2; dz = dz * .8 + gz / g * .2; const l = Math.hypot(dx, dz) || 1; x += dx / l * .7; z += dz / l * .7; if (g / 3 < .2 || langs(RIVIER, x, z).d < 6 || langs(KLOOF, x, z).d < 7 || (land.padAf ? land.padAf(x, z) < 2.5 : langs(PAD, x, z).d < 5) || land.van(x, z, 1) > .2 || land.van(x, z, 3) > .1) break; const w = w0 + 2.6 * (s / lang) ** 1.5 + .5 * Math.sin(s * .5 + n), e = Math.ceil(w + 1); for (let j = -e; j <= e; j++) for (let i = -e; i <= e; i++) { const X = Math.round(x + HALF) + i, Z = Math.round(z + HALF) + j; if (X > 0 && Z > 0 && X < N - 1 && Z < N - 1) M[Z * N + X] = Math.max(M[Z * N + X], klem(1.3 - Math.hypot(X - HALF - x, Z - HALF - z) / w) * klem(s / 3 + .3)); } } }
@@ -30,7 +32,7 @@ export const inPuin = (land, x, z) => puin(land)[Math.round(klem(z + HALF, 0, N 
 export function muren(land) { if (!land.muren) Object.assign(land, { muren: [], tegels: [], muurvak: new Set(), muurkruin: [] }); return land.muren; }
 /* welke soort neemt de plaats in van welke; het getal is hoe vaak */
 /* open zicht vanaf de heuvel vooraan over het dal: daar groeit lage maquis, geen hoge heesters of bomen */
-export const zicht = (x, z) => { const dx = x + 129, dz = z - 191, l = (dx * 139 - dz * 161) / 212.7, d = Math.abs(dx * 161 + dz * 139) / 212.7; return l > 16 && l < 185 && d < 6 + l * .34; };
+export const zicht = (x, z) => { if (EILAND) return false; const dx = x + 129, dz = z - 191, l = (dx * 139 - dz * 161) / 212.7, d = Math.abs(dx * 161 + dz * 139) / 212.7; return l > 16 && l < 185 && d < 6 + l * .34; };
 export const RUIL = { cipres1: [], plataan1: [['els1', 1.3]], populier1: [['els1', 1]], esdoorn1: [['kastanje2', .8], ['ahorn1', .8]], johannesbrood1: [['kurkeik1', 1.2]], parasolden1: [['zeeden1', 1]], parasolden2: [['parasolden2', .5], ['zeeden1', .6]], aleppoden1: [['zeeden1', .8], ['laricio2', .3]], den1: [['laricio1', 1.2]], den2: [['laricio2', 1.2]], eik1: [['kastanje1', 1.3], ['eik1', .5], ['ahorn1', .45]], eik2: [['kastanje2', 1], ['kurkeik2', .4], ['ahorn1', .3]], steeneik1: [['steeneik1', .8], ['kurkeik1', .5]], steeneik2: [['steeneik2', .8], ['kurkeik2', .4]],
   oleander1: [['boomheide1', 1], ['els1', .1]], wegedoorn1: [['cistus1', 1], ['vuur1', .08]], steenlinde1: [['arbousier1', 1], ['vuur1', .1], ['vlam1', .14]], mastiek1: [['mastiek1', 1], ['arbousier1', .4]], mastiek2: [['mastiek2', 1], ['boomheide2', .7]], struik1: [['boomheide1', .9], ['cistus1', .8], ['vlam1', .16]], kapper1: [['cistus1', .8]], mirte1: [['mirte1', 1], ['arbousier1', .4]], tijm1: [['lavendel1', .8]], pkussenb: [['immortelle1', 1]], pkussen: [['cistus2', .7], ['pkussen', .5]], riet1: [['riet1', .3], ['els1', .12], ['boomheide1', .15]], ferula1: [['asfodel1', 1]] };
 export const KLASSE_C = { laricio: 'altijd', zeeden: 'altijd', kastanje: 'kastanje', kastanje2: 'kastanjeg', oudkast1: 'kastanje', oudkast2: 'kastanjeg', oudkast3: 'kastanje', ahorn: 'ahorn', vuur: 'vuur', vlam: 'vlam', kurkeik: 'altijd', els: 'loof', arbousier: 'altijd', boomheide: 'altijd', cistus: 'struik', lavendel: 'struik', immortelle: 'struik', varen: 'varen' };
