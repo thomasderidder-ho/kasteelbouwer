@@ -55,14 +55,15 @@ export function onthul(R, x, z, straal) { // alleen wie ergens geweest is, kent 
 // ---- de eerste verkenning: twee mensen en een hond, hoogstens een dagmars ver ----
 const ver = (q, x, z) => Math.hypot(q.x - x, q.z - z);
 export function stuur(R, x, z) { // waar de speler hen heen stuurt; geeft terug waarom het anders loopt
+  if (R.mars.ver && R.mars.keren > 2) return 'eerst'; // al drie keer een boom gezien: nu gaan ze eerst kijken
   let uit = ''; const d = ver(STRAND, x, z); if (d > DAGMARS) { x = STRAND.x + (x - STRAND.x) / d * (DAGMARS - 2); z = STRAND.z + (z - STRAND.z) / d * (DAGMARS - 2); uit = 'ver'; } if (hoogte(x, z) < .4) return 'zee'; R.mars.naar = { x, z }; R.mars.gestuurd = true; return uit;
 }
 function dagmars(R, dt) {
   const M = R.mars, w = R.wie[11], m = R.wie[10]; m.stil = loop(R.net, m, w.x + 1.5, w.z + 1, dt, false, w.stil ? .8 : 1.1); m.doet = w.stil && M.kijk ? 'bukken' : null;
   if (celVan(w.x, w.z) !== M.cel) { M.cel = celVan(w.x, w.z); onthul(R, w.x, w.z, 20); }
   const nog = BOMEN.filter(b => !R.ontdekt.includes(b.id)).map(b => ({ b, d: ver(b, w.x, w.z) })).sort((a, b) => a.d - b.d); w.doet = null;
-  if (!M.kijk && nog.length && nog[0].d < 21) { M.kijk = nog[0].b.id; M.s = 0; M.leeg = 0; M.ver = null; }
-  if (!M.kijk && nog.length && (M.leeg = (M.leeg || 0) + dt) > 60) { M.leeg = 0; const b = nog[0].b; M.ver = b.id; M.naar = { x: b.x, z: b.z }; M.dan = null; M.gestuurd = false; R.nieuws.push({ soort: 'ver', b }); } // lang niets gevonden: ze zien in de verte een boom en gaan ernaartoe
+  if (!M.kijk && nog.length && nog[0].d < 21) { M.kijk = nog[0].b.id; M.s = 0; M.leeg = 0; M.ver = null; M.keren = 0; }
+  if (!M.kijk && nog.length && (M.leeg = (M.leeg || 0) + dt) > 60) { M.leeg = 0; const b = nog[0].b; M.keren = (M.keren || 0) + 1; M.ver = b.id; M.naar = { x: b.x, z: b.z }; M.dan = null; M.gestuurd = false; R.nieuws.push({ soort: 'ver', b }); } // lang niets gevonden: ze zien in de verte een boom en gaan ernaartoe
   if (M.kijk) { // onder de oude boom: even rondkijken
     const b = BOMEN.find(q => q.id === M.kijk); w.stil = loop(R.net, w, b.x + 1.8, b.z + 2.4, dt); if (!w.stil) return; if (!R.ontdekt.includes(b.id)) { R.ontdekt.push(b.id); onthul(R, b.x, b.z, 30); R.nieuws.push({ soort: 'plek', b }); }
     if ((M.s += dt) > 7) { M.kijk = null; M.naar = null; M.gestuurd = false; M.rust = 5; if (R.ontdekt.length === BOMEN.length) R.fase = 'kiezen'; } return;

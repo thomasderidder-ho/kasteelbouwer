@@ -92,3 +92,6 @@ table{border-collapse:collapse;font-variant-numeric:tabular-nums}td{padding:4px 
 /* smal scherm: de tekst naast de ring loopt niet onder de knoppen door */
 @media(max-width:600px){#kop{right:calc(82px + env(safe-area-inset-right,0px))}#maand{line-height:1.2}}
 @media(max-height:480px){#kop{right:calc(500px + env(safe-area-inset-right,0px))}#kop h1{font-size:21px;line-height:1.05}#maand{font-size:14px;line-height:1.15}#ring{width:44px;height:44px;flex:none}}
+/* de beslissing van de raad blijft zichtbaar, ook als de lijst langer is dan het scherm */
+#raad>.rij:last-child{position:sticky;bottom:-14px;margin:0 -16px -14px;padding:8px 16px 14px;background:var(--papier);z-index:1}
+@media(max-width:600px){#raad>.rij:last-child{bottom:-11px;margin:0 -12px -11px;padding:6px 12px 11px}}
