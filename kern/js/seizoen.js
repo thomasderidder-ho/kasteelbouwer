@@ -11,7 +11,7 @@ const VOLGORDE = { zaai: [-.7, -.15], regen: [.55, -.4], bloei: [.75, -.35], gro
 /* waterpeil van de beek in meter tegenover het gemiddelde: hoog na de smelt, laag in de droge tijd */
 const PEIL = { zaai: 0, regen: .06, bloei: .2, groei: .08, oogst: -.06, droog: -.2 };
 /* Corsica: het peil volgt uit regen, verdamping en gesteente (waterloop.js) */
-const LOOP = CORSICA && !PROEF ? peilen('graniet') : null;
+const LOOP = CORSICA && (!PROEF || globalThis.__kust) ? peilen('graniet') : null;
 export const G = { uLaag: { value: 0 }, uGang: { value: new THREE.Vector4() }, uKaal: { value: new THREE.Vector4() }, uPeil: { value: 0 }, uLijn: { value: 149 } };   // uGang: voortgang, hoogte, zon, omgekeerd; uKaal: kaal op plaats 0 en 1, bladval ja of nee
 /* geeft 0 waar plaats 0 te zien is en 1 waar plaats 1 te zien is; e = eigen verschuiving van de plant, tussen -.5 en .5 */
 export const GANG = `uniform vec4 uGang, uKaal; uniform float uLijn;
