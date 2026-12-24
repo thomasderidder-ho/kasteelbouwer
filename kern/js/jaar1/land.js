@@ -1,5 +1,6 @@
 /* Jaar 1: het echte land, in de vorm die de speelregels verwachten (zelfde namen als ronde/js/land.js, dat hierdoor vervangen wordt in de importmap van jaar1.html).
    x = oost, z = zuid, maten in meter. Zuivere data: draait ook in node, zodat proefspelers op hetzelfde land lopen als de speler. */
+import { KEIEN } from '../kust/baai.js';
 import { maakLand, pakUit, langs, RIVIER, HALF, klem } from '../land.js';
 import { PLEKKEN, BUREN as BU, BRONPLEK, BRON1, PUNTEN, STRAND as S0, DOMEIN, TEKST } from './plekken.js';
 import { pakPlanten } from '../plantdata.js';
@@ -24,6 +25,8 @@ export const binnen = (x, z) => x > X0 + 8 && x < X0 + (NX - 5) * STAP && z > Z0
 const LIJN = PUNTEN.kust, L0 = LIJN.findIndex(p => p[2] === 0), opLijn = s => { let i = 0; while (i < LIJN.length - 2 && LIJN[i + 1][2] < s) i++; const a = LIJN[i], b = LIJN[i + 1], t = klem((s - a[2]) / (b[2] - a[2]), 0, 1), dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1; return [a[0] + dx * t, a[1] + dz * t, -dz / l, dx / l]; };
 const zijde = (() => { const [x, z, nx, nz] = opLijn(0); return hoogte(x + nx * 6, z + nz * 6) > hoogte(x - nx * 6, z - nz * 6) ? 1 : -1; })();
 export const strandpunt = (s, op) => { const [x, z, nx, nz] = opLijn(s); return { x: x + nx * op * zijde, z: z + nz * op * zijde }; };
+/* zelfde punt aan de waterlijn, maar naast de grote rotsblokken: zo dicht mogelijk bij de gevraagde plaats, met vrije weg tot in het water */
+export const strandVrij = (s, op) => { for (let n = 0; n < 60; n++) { const q = s + (n % 2 ? 1 : -1) * Math.ceil(n / 2) * .5; if ([op, 0, -2, -4].every(o => { const p = strandpunt(q, o); return KEIEN.every(k => Math.hypot(k[0] - p.x, k[1] - p.z) > k[2] * 1.1 + 1.2); })) return strandpunt(q, op); } return strandpunt(s, op); };
 export const landing = (s, op) => { const b = strandpunt(s, op); const o = strandpunt(0, 0); return { x: STRAND.x + b.x - o.x, z: STRAND.z + b.z - o.z }; };
 export const langsKust = (x, z) => LIJN.reduce((b, p) => { const d = Math.hypot(p[0] - x, p[1] - z); return d < b[0] ? [d, p[2]] : b; }, [1e9, 0])[1], afstandZee = (x, z) => LIJN.reduce((b, p) => Math.min(b, Math.hypot(p[0] - x, p[1] - z)), 1e9);
 /* bronnen: elke kampplek heeft haar eigen steen, hout, water, riet en leem in de buurt; vóór de keuze gelden die van de eerste plek */
