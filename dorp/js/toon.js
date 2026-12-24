@@ -2,10 +2,10 @@
 import * as THREE from 'three';
 import { K } from '../../kern/js/kern.js';
 import { maakModelstof, OVER } from '../../kern/js/jaar1/model/bouw.js';
-import { STAAT, zetJaar, bebouwd } from './staat.js';
-import { VAK, STAP } from './grond.js'; import { inVeelhoek } from './meet.js';
+import { STAAT, zetJaar, bebouwd, verfPaden } from './staat.js';
+import { VAK, STAP } from './grond.js'; import { inVeelhoek, klem } from './meet.js'; import { ruis3 } from '../../kern/js/jaar1/model/bouw.js';
 import { maakKamer } from './huis.js';
-import { maakErf, maakStoep, maakRuigte, maakWasdraad } from './spullen.js'; import { bevolk, stapLeven, zetRook, stook, kleed } from './leven.js';
+import { maakErf, maakStoep, maakRuigte, maakWasdraad } from './spullen.js'; import { bevolk, paden, stapLeven, zetRook, stook, kleed } from './leven.js';
 import { groeiBomen } from './grot.js'; import { maakHout, maakLoof } from './boom.js';
 import { keerRuns, maakKeer, maakGrind, maakMuren, maakStraat, maakPlein, maakWas, maakOven, maakKapel } from './buiten.js';
 const Q = new URLSearchParams(location.search), sc = K.sc, land = K.land; export const groep = new THREE.Group(); sc.add(groep);
@@ -22,7 +22,7 @@ const LOOF = { groei: [.33, .5, .15], bloei: [.42, .6, .2], oogst: [.3, .43, .14
 export function seizoen(n) { kaalNu = !LOOF[n]; for (const q of ['loof', 'loofver', 'loofvast']) { STOF[q].color.setRGB(...(LOOF[n] ?? LOOF.groei)); STOF[q].visible = !kaalNu; } for (const d of M) if (d.wat === 'loof') for (const m of [d.ver, d.dicht]) if (m) m.castShadow = !kaalNu; K.ren.shadowMap.needsUpdate = true; STOF.gras.color.setRGB(...(GRAS[n] ?? GRAS.groei)); stook(VUUR[n] ?? .35); kleed(n); } seizoen('groei');
 { const oud = K.zetSfeer; K.zetSfeer = n => { oud(n); seizoen(n); }; }
 /* van dichtbij steen per steen, van ver hetzelfde volume met metselwerk als beeld. OVER = waar het fijne model helemaal opgelost is */
-export const VER = { vol: 65, midden: 38, licht: 24 }; OVER.value = +Q.get('over') || VER[K.kwal] || 38; const wacht = [];
+export const VER = { vol: 105, midden: 38, licht: 24 }; OVER.value = +Q.get('over') || VER[K.kwal] || 38; const wacht = [];
 const zetNeer = (o, stof) => { const m = new THREE.Mesh(o.geo, STOF[stof]); m.position.set(...o.o); m.castShadow = o.soort !== 'straat'; m.receiveShadow = true; m.matrixAutoUpdate = false; m.updateMatrix(); m.updateMatrixWorld(true); m.visible = false; groep.add(m); return m; };
 const wegMet = m => { if (m) { groep.remove(m); m.geometry.dispose(); } };
 /* een deel van het dorp: maak(fijn) geeft de vorm; het fijne model komt er pas als de camera dichtbij komt */
@@ -36,8 +36,8 @@ export function bouw(jaar, welke = () => true) { const t0 = performance.now(); f
   { const B_ = D.net.pleinV.boom, o = [B_[0], STAAT.T.op(...B_), B_[1]]; deel(f => maakHout(o, jaar, opt(f)), { wat: 'boom' }); deel(f => maakLoof(o, jaar, opt(f)), { wat: 'loof', stof: 'loof' }); }
   /* gras en grind in tegels van 12 m, enkel dichtbij */ const wat = STAAT.T.wat, kei = (x, z) => D.net.straten.some(s => s.steen <= jaar && s.lat.plaats(x, z)[2] < s.br / 2) || jaar >= 9 && inVeelhoek(D.net.pleinV.rand, x, z) ? 9 : wat(x, z), TG = 12; for (let x = VAK[0]; x < VAK[2] - 1; x += TG) for (let z = VAK[1]; z < VAK[3] - 1; z += TG) { const v = [x, z, x + TG, z + TG], m = [x + TG / 2, z + TG / 2]; let iets = false; for (let i = 0; i <= 6 && !iets; i++) for (let j = 0; j <= 6; j++) if (wat(x + i * 2, z + j * 2)) { iets = true; break; } if (!iets) continue; const o = [m[0], STAAT.T.op(...m), m[1]]; M.push({ wat: 'ruigte', o, dichter: .72, maak: f => f < 1 ? null : maakRuigte(v, D, { grond, wat }), stof: 'gras', dr: [0, 0] }, { wat: 'grind', o, dichter: .72, maak: f => f < 1 ? null : maakGrind(v, D, { grond, wat: kei }), dr: [0, 0] }); }
   for (const t of D.tuinen) if (t.soort === 'erf' && t.jaar < jaar && !(t.weg <= jaar) && t.id % 2) M.push({ wat: 'was', t, o: mid(t.hoek), maak: f => f < 1 ? null : maakWasdraad(t, D, { grond }), dr: [0, 0] });
-  { const K_ = M.filter(d => d.wat === 'kamer' && d.v), deuren = []; for (const d of K_) { const q = d.v.openingen.find(q => q.W && q.deur && q.v0 > -.5), p = q?.W((q.u0 + q.u1) / 2, 0, .9); deuren.push({ huis: d.c.eerste && p ? d.c.huis : -1, cel: d.c.id, buiten: p && [p[0] + d.v.o[0], p[2] + d.v.o[2]] }); } bevolk(jaar, deuren); zetRook(K_.map(d => d.v.schouw).filter(Boolean)); }
-  /* rond het dorp is het struikgewas gekapt en begraasd, elk jaar wat verder; bomen blijven staan */ const pl = D.net.pleinV.m, kaal = (p, h) => { const d = Math.hypot(p.x - pl[0] + 5, p.z - pl[1] + 12), R = 12 + jaar * .85; return h < 3.2 && d < R * (1.05 + .35 * Math.sin(p.x * .31) * Math.sin(p.z * .27)) && Math.abs(Math.sin(p.x * 12.9 + p.z * 78.2) * 43758.5) % 1 < .93 - .5 * (d / R) ** 4; };
+  { const K_ = M.filter(d => d.wat === 'kamer' && d.v), deuren = []; for (const d of K_) { const q = d.v.openingen.find(q => q.W && q.deur && q.v0 > -.5), p = q?.W((q.u0 + q.u1) / 2, 0, .9); deuren.push({ huis: d.c.eerste && p ? d.c.huis : -1, cel: d.c.id, buiten: p && [p[0] + d.v.o[0], p[2] + d.v.o[2]] }); } bevolk(jaar, deuren); verfPaden(paden(deuren)); zetRook(K_.map(d => d.v.schouw).filter(Boolean)); }
+  /* rond het dorp is het struikgewas gekapt en begraasd, elk jaar wat verder; bomen blijven staan */ const pl = D.net.pleinV.m, kaal = (p, h) => { const d = Math.hypot(p.x - pl[0] + 5, p.z - pl[1] + 12), R = 12 + jaar * .85; return h < 3.2 && d < R * (1.05 + .35 * Math.sin(p.x * .31) * Math.sin(p.z * .27)) && Math.abs(Math.sin(p.x * 12.9 + p.z * 78.2) * 43758.5) % 1 < .93 - .5 * (d / R) ** 4 || h < 3 && d < 130 && ruis3(p.x * .055, p.z * .055, 3) + .5 * ruis3(p.x * .16, p.z * .16, 8) < .02 - .1 * klem((d - 60) / 70); }; /* verderop laat het vee eilanden van struikgewas staan, met open gras ertussen */
   if (K.planten) for (const p of K.planten.P) if (!p.dorp && p.x > VAK[0] && p.x < VAK[2] && p.z > VAK[1] && p.z < VAK[3]) { p.dy ??= p.y - STAAT.basis(p.x, p.z); p.y = STAAT.T.op(p.x, p.z) + p.dy; }
   groeiBomen(jaar); K.planten?.verberg(p => { if (p.dorp) return p.dorp.af; const s = K.planten.S[p.s]; return jaar > 0 && (bebouwd(p.x, p.z, .6 + .25 * s.R * p.sx) || kaal(p, s.h * p.sy)); }); K.vuil = true; K.ren.shadowMap.needsUpdate = true; return { ms: Math.round(performance.now() - t0), n: M.length, ver: M.reduce((s, d) => s + d.dr[1], 0) }; }
 /* per beeld: wat moet er te zien zijn, en maak hoogstens een paar milliseconden fijne modellen bij. alles = niet wachten (voor een foto) */
