@@ -30,6 +30,8 @@
    Alles verloopt in ongeveer twee seconden. */
 import { createMuziek } from './muziek.js';
 import { maakSpraak } from './stemklank.js';
+import { maakThema } from './muziekthema.js';
+import { MUZIEKPEIL } from './muziekregel.js';
 import { STUK as OPNAME } from './geluiddata.js';
 import { VAR, VSTUK } from './geluidkeuze.js';
 import { STERKTE } from './geluidsterkte.js';
@@ -37,9 +39,9 @@ import { PEIL, LAAGDB, DAG, ROEP, NIVEAU } from './geluidregel.js';   // alle ge
 export { PEIL, DAG, NIVEAU };
 
 /* De gekozen variant per geluid; 'a+b' = meerdere, die elkaar afwisselen (een doorlopend geluid vloeit van de ene opname in de andere over).
-   a, b, c = gemaakt met Magnific; d, e, f = echte opnames (bij muziek: tragere proeven van Magnific); 'oud' = de eerste versie: een opname, of een klank die hier berekend werd; 'geen' = stil. Bij muziek is 'oud' de muziek die het spel zelf maakt.
+   a, b, c = gemaakt met Magnific; d, e, f = echte opnames (bij muziek: tragere proeven van Magnific); 'oud' = de eerste versie: een opname, of een klank die hier berekend werd; 'geen' = stil. Bij muziek is 'oud' de muziek die het spel zelf maakt, en 'thema' de muziek per sfeer (muziekregel.js), gemaakt uit de versie die Thomas koos.
    Keuzes van Thomas, 23 en 24-12-2026. */
-export const KEUZE = { donder: 'a+b', donderver: 'oud', bijl: 'a+b+c', klief: 'a+b', hout: 'a+b', paal: 'a+b', zeil: 'a', plons: 'a', riem: 'a', vuur: 'a', ezel: 'b', geiten: 'oud+a', meeuw: 'oud+b', merel: 'b+oud', uil: 'b', krekel: 'a', cicade: 'oud', kiel: 'b', zee: 'd+e', muziek: 'oud',
+export const KEUZE = { sneeuwbal: 'd', donder: 'a+b', donderver: 'oud', bijl: 'a+b+c', klief: 'a+b', hout: 'a+b', paal: 'a+b', zeil: 'a', plons: 'a', riem: 'a', vuur: 'a', ezel: 'b', geiten: 'oud+a', meeuw: 'oud+b', merel: 'b+oud', uil: 'b', krekel: 'a', cicade: 'oud', kiel: 'b', zee: 'd+e', muziek: 'thema',
   wind: 'd+e', winter: 'd+e', regen: 'd+e', hardregen: 'd+e', golf: 'd+e+f', beek: 'd+e+f', spade: 'd+e', riet: 'd+e', twijg: 'd+e', stenen: 'd+e', boomval: 'd+e+f', bel: 'd+e',
   roodborst: 'd+e', nachtegaal: 'd+e', koekoek: 'd', kraai: 'd', gierzwaluw: 'd', kikker: 'd' };
 const REKEN = ['krekel', 'kiel', 'bel', 'uil'];   // hun 'oud' wordt hier ter plaatse berekend
@@ -121,12 +123,14 @@ export function maakGeluid({ map = './geluid/', ac: eigen = null, keuze = {}, ni
         return !!nuSpeelt; },
       stop() { for (const q of spelers) try { q.g.disconnect(); q.s.stop(); } catch { /* al gestopt */ } spelers = []; nuSpeelt = klaarSnee = null; wissel = 0; lussen.delete(L); } };
     return L; }
-  const totaal = () => bytes + [...ingepakt.values()].reduce((s, q) => s + q.d.byteLength, 0) + [...lussen].reduce((s, L) => s + L.bytes, 0);
+  const totaal = () => bytes + (k.thema?.bytes ?? 0) + [...ingepakt.values()].reduce((s, q) => s + q.d.byteLength, 0) + [...lussen].reduce((s, L) => s + L.bytes, 0);
   /* wat 12 seconden zwijgt, gaat uit het geheugen; is er dan nog te veel, dan ook de losse geluiden die het langst niet klonken */
   function ruim(t) { for (const L of lussen) if (t - L.laatst > 12) L.stop(); for (const [n, q] of ingepakt) if (t - q.t > 60) ingepakt.delete(n); for (const n of Object.keys(k.opname).sort((a, b) => k.gebruikt[a] - k.gebruikt[b])) { if (totaal() < N.mb * 1e6 && bytes < N.mb * 5e5 || t - k.gebruikt[n] < 8) break; bytes -= maat(k.opname[n]); delete k.opname[n]; } }
 
   /* ---------- het uur: vijf momenten per seizoen (DAG in geluidregel.js), ertussen vloeiend ---------- */
   function opDag(s, n) { const D = DAG[s], q = D[n]; if (q == null) return 0; if (!Array.isArray(q)) return q; const op = S.op ?? D.op, onder = S.onder ?? D.onder, u = S.uur, T = [op - 2, op - .6, op + 1.5, (op + onder) / 2, onder - .7, onder + 1], V = [q[4], ...q]; if (u <= T[0]) return V[0]; for (let i = 1; i < 6; i++) if (u < T[i]) return V[i - 1] + (V[i] - V[i - 1]) * (u - T[i - 1]) / (T[i] - T[i - 1]); return V[5]; }
+  /* zegt het spel niet welk thema het is (S.thema), dan volgt de muziek het weer, het uur en het seizoen */
+  const vanzelf = (w, r) => { const D = DAG[S.seizoen], op = S.op ?? D.op, onder = S.onder ?? D.onder; return w > .6 && r > .2 ? 'storm' : S.uur > onder - .3 || S.uur < op - 1.5 ? 'vuur' : S.uur < op + 1 ? 'ochtend' : S.seizoen === 'regen' ? 'winter' : 'werk'; };
   const waarde = n => { const a = opDag(S.seizoen, n); return S.naar && S.t ? a + (opDag(S.naar, n) - a) * S.t : a; };
 
   /* ---------- ruimte: hoe sterk, hoe dof en van welke kant ---------- */
@@ -152,7 +156,7 @@ export function maakGeluid({ map = './geluid/', ac: eigen = null, keuze = {}, ni
   }
   /* één los geluid: naar een laag, met afstand, richting en een beetje galm. Verder weg (N.stem) delen alle geluiden drie vaste kanalen: links, midden en rechts, dof en met een vaste galm. */
   function gedeeld(laag, pan) { const i = pan < -.25 ? 0 : pan > .25 ? 2 : 1; return k.ver[laag + i] ??= (() => { const f = k.F('lowpass', 1500, .4), pn = ac.createStereoPanner(); pn.pan.value = (i - 1) * .55; f.connect(pn).connect(k.laag[laag]); pn.connect(k.G(.3, k.galm)); return f; })(); }
-  function punt(laag, o, half, v = 1, nat = .25) {
+  function punt(laag, o, half, v = 1, nat = .25) { if (laag === 'stemmen') M.stemTot = nu() + 3.5;
     const p = laag === 'zee' ? plaatsZee(o) : plaats(o, half), los = laag === 'donder' || laag === 'zee' || o?.vrij, a = los ? 1 : aandacht(o); let sterk = v * p.v * (o?.v ?? 1) * nadruk(o, laag, a); if (!aan[laag]) return null;
     if (M.aan && !los && o?.x != null) { const d = p.d * (1.25 - .75 * a), [g0, g1, g2] = N.stem; if (d > g2 || d > g1 && R() < .5) return null; if (d > g0) { sterk *= 1 - glad(.7 * g2, g2, d); if (sterk < .0015) return null; const g = k.G(sterk, gedeeld(laag, p.pan)); g.ver = true; return g; } }
     if (sterk < .0015) return null; const g = k.G(sterk, null), f = k.F('lowpass', 300 + 15000 * (p.dof * (1 - .4 * (1 - a))) ** 2, .4), pn = ac.createStereoPanner(); pn.pan.value = p.pan; g.connect(f).connect(pn).connect(k.laag[laag]); const z = k.G(nat * Math.min(1, .3 + p.d / 60), k.galm); pn.connect(z); return g; }
@@ -174,6 +178,7 @@ export function maakGeluid({ map = './geluid/', ac: eigen = null, keuze = {}, ni
   const KLANK = {
     bijl: [34, slag('bijl', 1)], klief: [34, slag('klief', 1)], paal: [30, slag('paal', 1)], hout: [16, slag('hout', 1, .1)], stenen: [18, slag('stenen', 1, .1)], spade: [18, slag('spade', 1)],
     riet: [14, slag('riet', 1, .08, { op: .06, af: .3 })], twijg: [14, slag('twijg', 1, .08, { op: .04, af: .3 })], riem: [22, slag('riem', 1, .06, { op: .1, af: .4 })], plons: [20, slag('plons', 1, .08, { op: .02, af: .2 })],
+    sneeuwbal: [16, slag('sneeuwbal', 1, .1)],
     kraak: [60, (n, t) => { wijk(t, .6, 2); stukje('kraak', n, t, { v: .6, op: .05, af: .6 }); }],
     val: [90, (n, t) => { wijk(t, .4, 1); stukje('val', n, t, { v: 1, op: .03, af: 1 }); }],
     zeillos: [40, async (n, t) => { const z = best('zeil'); if (!n) return; await haal(z); const b = k.opname[z]; if (!b) return; t = Math.max(t, nu()); k.gebruikt[z] = t; const s = ac.createBufferSource(), g = k.G(0, n); s.buffer = b; s.connect(g); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1.8 * eff('zeil', z), t + .04); g.gain.setTargetAtTime(0, t + .7, .4); s.start(t, R() * (b.duration - 3), 2.6); }],
@@ -210,11 +215,12 @@ export function maakGeluid({ map = './geluid/', ac: eigen = null, keuze = {}, ni
     /* vogels: elke soort zingt een tijdje op dezelfde plek; hoe vaak hangt af van seizoen en uur */
     for (const n in ROEP) { const v = waarde(n) * stil * (1 - .5 * hoog), q = volg['f' + n] ??= { f: .6 + .35 * R(), tot: 0 }; if (v < .02) continue; q.f += dt * v / ROEP[n]; if (q.f < 1) continue; q.f = tussen(-.35, .35); if (q.tot < t) { q.tot = t + tussen(30, 80); q.p = { pan: tussen(-.8, .8), v: tussen(.6, 1) }; } stukje(n, punt('vogels', q.p, 1, 1, n === 'koekoek' ? 1.2 : .7), t + .02, { tempo: tussen(.97, 1.03), op: .03, af: .3 }); }
     const uil = waarde('uil') * stil; if (uil > .05) { if (!(volg.uilTot > t) && keer('uilrust', t, 10, 20 + 30 / uil)) { volg.uilTot = t + tussen(25, 70); volg.uilP = { pan: tussen(-.8, .8), f: tussen(1180, 1330), v: tussen(.4, 1) }; } if (volg.uilTot > t && keer('uil', t, 2.5, 2.9)) { const p = volg.uilP, n = punt('vogels', p, 1, 1, rekent('uil') ? 1.4 : .5); if (!rekent('uil')) stukje('uil', n, t + .03); else if (n) { const t = nu() + .03, o = ac.createOscillator(), g = k.G(0, n); o.frequency.setValueAtTime(p.f * 1.03, t); o.frequency.linearRampToValueAtTime(p.f * .97, t + .22); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.08, t + .05); g.gain.setValueAtTime(.08, t + .13); g.gain.linearRampToValueAtTime(0, t + .24); o.connect(g); o.start(t); o.stop(t + .26); } } }
-    zacht(k.muz.gain, waarde('muziek'), t, 3);
+    /* de muziek wijkt: half zo sterk als iemand spreekt, wat zachter als je dicht op het werk kijkt; in de storm telt het uur niet */
+    { const th = KIES.muziek === 'thema', spreekt = t < (M.stemTot ?? 0); zacht(k.muz.gain, (th ? k.thema?.naam === 'storm' ? 1 : .5 + .5 * waarde('muziek') : waarde('muziek')) * (spreekt ? .45 : 1) * (1 - .35 * M.dicht * M.druk), t, spreekt ? .4 : 2); }
     /* bronnen op hun plek */
     let zee = 0; for (const [naam, b] of bronnen) { const [half, laag] = SOORT[b.soort], p = b.soort === 'zee' ? plaatsZee(M.aan && M.kust ? { x: M.kust[0], z: M.kust[1] } : b) : plaats(b, b.half ?? half), v = p.v * (b.v ?? 1) * nadruk(b, laag) * (b.soort === 'vuur' ? waarde('vuur') : 1); b.k ??= maakBron(b, laag); zacht(b.k.g.gain, v, t, .3); zacht(b.k.f.frequency, 300 + 15000 * (p.dof * (b.soort === 'zee' ? 1 : 1 - .4 * (1 - aandacht(b)))) ** 2, t, .3); zacht(b.k.p.pan, p.pan * (b.soort === 'zee' ? .5 : 1), t, .3); b.k.stap?.(t, v, w, r, p); if (b.soort === 'zee') zee = Math.max(zee, v); if (b.weg && t > b.weg) { b.k.stop(); bronnen.delete(naam); } }
     if (zee > .08 && S.uur > (S.op ?? DAG[S.seizoen].op) && S.uur < (S.onder ?? DAG[S.seizoen].onder) && w < .75 && r < .3 && keer('meeuw', t, 25, 90)) klank('meeuw', { pan: tussen(-.8, .8), v: .35 * Math.sqrt(zee) * tussen(.4, 1) });
-    if (t - (volg.muz ?? -1) > .24) { volg.muz = t; const weer = w > .6 && r > .2 ? 'storm' : r > .12 ? 'regen' : S.sneeuw > .5 && S.seizoen === 'regen' ? 'bewolkt' : 'helder', i = JAAR.indexOf(S.seizoen); k.muziek.stemming({ welzijn: S.welzijn, spanning: w > .6 ? .6 : .2 }); const eigenLied = KIES.muziek !== 'oud'; lied(); k.muziek.tick({ aan: aan.muziek && !eigenLied, uur: S.uur, seizoen: [2, 3, 0, 0, 1, 1][i], zes: i, zesF: S.t * 8, weer, place: S.plek }, t); }
+    if (t - (volg.muz ?? -1) > .24) { volg.muz = t; const weer = w > .6 && r > .2 ? 'storm' : r > .12 ? 'regen' : S.sneeuw > .5 && S.seizoen === 'regen' ? 'bewolkt' : 'helder', i = JAAR.indexOf(S.seizoen); k.muziek.stemming({ welzijn: S.welzijn, spanning: w > .6 ? .6 : .2 }); const eigenLied = KIES.muziek !== 'oud'; lied(); if (KIES.muziek === 'thema' && aan.muziek && !eigen) { (k.thema ??= maakThema({ ac, uit: k.G(db(MUZIEKPEIL + 22), k.muz), galm: k.galm, map, hz: Math.min(32000, N.hzLus), mono: N.hzLus < 32000 })).aan(true); k.thema.thema(S.thema ?? vanzelf(w, r), t); k.thema.stap(t); } else k.thema?.aan(false); k.muziek.tick({ aan: aan.muziek && !eigenLied, uur: S.uur, seizoen: [2, 3, 0, 0, 1, 1][i], zes: i, zesF: S.t * 8, weer, place: S.plek }, t); }
   }
   function maakBron(b, laag) {
     const g = k.G(0), f = k.F('lowpass', 9000, .4), p = ac.createStereoPanner(), los = []; g.connect(f).connect(p).connect(k.laag[laag]); const uit = { g, f, p, stop() { for (const s of los) s.stop(); p.disconnect(); } }, lus = (n, naar, tempo) => { const d = lusVan(n, naar, tempo); los.push(d); return t => d.stap(t); };
@@ -229,7 +235,7 @@ export function maakGeluid({ map = './geluid/', ac: eigen = null, keuze = {}, ni
   }
 
   /* een vast muziekstuk (variant a, b, c) in plaats van de muziek die het spel zelf maakt; het loopt als stroom binnen, dus zonder lang laden */
-  let liedEl = null, liedG = null; function lied() { if (eigen) return; const n = KIES.muziek === 'oud' ? null : KIES.muziek; if (liedEl && liedEl.dataset.n !== n) { liedEl.pause(); liedG.disconnect(); liedEl = null; } if (!n || n === 'geen') return; if (!liedEl) { liedEl = document.createElement('audio'); liedEl.dataset.n = n; liedEl.src = map + 'var/muziek-' + n + '.mp3'; liedEl.loop = true; liedG = k.G(0, k.muz); ac.createMediaElementSource(liedEl).connect(liedG); liedG.gain.setTargetAtTime(.45, nu(), 2); } if (aan.muziek && liedEl.paused) liedEl.play().catch(() => {}); if (!aan.muziek) liedEl.pause(); }
+  let liedEl = null, liedG = null; function lied() { if (eigen) return; const n = KIES.muziek === 'oud' || KIES.muziek === 'thema' ? null : KIES.muziek; if (liedEl && liedEl.dataset.n !== n) { liedEl.pause(); liedG.disconnect(); liedEl = null; } if (!n || n === 'geen') return; if (!liedEl) { liedEl = document.createElement('audio'); liedEl.dataset.n = n; liedEl.src = map + 'var/muziek-' + n + '.mp3'; liedEl.loop = true; liedG = k.G(0, k.muz); ac.createMediaElementSource(liedEl).connect(liedG); liedG.gain.setTargetAtTime(.45, nu(), 2); } if (aan.muziek && liedEl.paused) liedEl.play().catch(() => {}); if (!aan.muziek) liedEl.pause(); }
   const zichtbaar = () => { if (!ac || !volg.speelt) return; if (document.hidden) { ac.suspend(); stilte?.pause(); liedEl?.pause(); } else { ac.resume(); wekIPhone(); } };
   return {
     S, LAGEN, KLANKEN: Object.keys(KLANK), get keuze() { return { ...KIES }; },
@@ -238,7 +244,7 @@ export function maakGeluid({ map = './geluid/', ac: eigen = null, keuze = {}, ni
     /* start en hervat; geeft true zodra er geluid is. De opnames laden intussen, wind en regen klinken meteen. */
     async start() { if (!eigen) wekIPhone(); if (!k) { bouw(); klaar = laad(); if (!eigen) document.addEventListener('visibilitychange', zichtbaar); } if (eigen) { await klaar; return true; } volg.speelt = true; await ac.resume(); if (!wekker) wekker = setInterval(stap, N.ms); return ac.state === 'running'; },
     async stop() { volg.speelt = false; clearInterval(wekker); wekker = 0; stilte?.pause(); liedEl?.pause(); await ac?.suspend(); },
-    get speelt() { return !!volg.speelt; }, get geladen() { return klaar; }, get muziek() { return k?.muziek; }, get context() { return ac; },
+    get speelt() { return !!volg.speelt; }, get geladen() { return klaar; }, get muziek() { return k?.muziek; }, get thema() { return k?.thema; }, get context() { return ac; },
     zet(o) { Object.assign(S, o); }, oor(x, y, z, rx = 1, rz = 0) { const l = Math.hypot(rx, rz) || 1; oor[0] = x; oor[1] = y; oor[2] = z; oor[3] = rx / l; oor[4] = rz / l; },
     blik({ cam, punt: q, rechts = [1, 0], volg: wie = null }) { M.volg = wie; this.oor(cam.x, cam.y, cam.z, ...rechts); M.doel = [q.x, q.y, q.z]; if (!M.aan) { M.aan = true; M.t = null; } }, wereld(o) { Object.assign(land, o); }, get mix() { return M; }, get peil() { return PEIL; }, waarde,
     /* ander toestel of zwaar belast: 'vol', 'midden' of 'licht'; al uitgepakt geluid blijft tot het vervangen wordt */
