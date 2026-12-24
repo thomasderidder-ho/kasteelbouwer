@@ -1,13 +1,13 @@
 // Wat de kinderen vinden en waar het kamp iets aan heeft: eten, hout, palen, een spoor naar iets nieuws, natte grond voor de waterkuil.
 // Wat er nu tekort is, vinden ze eerst. Ze brengen zelf een klein deel mee; de vindplaats blijft bekend, dus wie eten zoekt, haalt de rest.
 // Alles is extra: wie niet naar de kinderen kijkt, krijgt het ook. De voordelen zijn klein.
-import { hoogte, helling, inBeek, klem } from './land.js';
+import { TEKST, hoogte, helling, inBeek, klem } from './land.js';
 import { waterdiepte, erin, isLijn, plekFout } from './kamp.js';
 import { VERZAMEL } from './eten.js';
 import { VINDEN } from './vinden.js';
 
 export const PER_GROEP = 1, METSTUREN = 3; // elke groep vindt één keer per seizoen iets nuttigs; stuur je de kinderen zelf ergens heen, dan kan het vaker
-const MANDJE = { schelpen: 'schelpen', blad: 'wilde groenten', vijgen: 'vijgen', bramen: 'bramen', kastanjes: 'kastanjes', aardbeiboom: 'boomaardbeien', mirte: 'bessen', asperges: 'asperges' };
+const MANDJE = { schelpen: 'schelpen', blad: 'wilde groenten', vijgen: 'vijgen', bramen: 'bramen', kastanjes: 'kastanjes', aardbeiboom: 'boomaardbeien', mirte: 'bessen', asperges: 'asperges' }; if (TEKST.noot) MANDJE.kastanjes = TEKST.noot.eten.naam.toLowerCase();
 export const naam = b => b.soort === 'eten' ? MANDJE[b.wat] : { hout: 'droge takken', palen: b.wat === 'knot' ? 'dunne palen' : 'twijgen', spoor: VINDEN.find(v => v.id === b.wat)?.titel.toLowerCase(), water: 'natte grond voor een waterkuil' }[b.soort];
 
 const vrij = (R, x, z) => hoogte(x, z) > 1.1 && !inBeek(x, z) && helling(x, z).s < .4 && R.gezien(x, z) && Math.hypot(x - R.kamp.x, z - R.kamp.z) > 15 && !R.plannen.some(p => !p.vernield && !isLijn(p) && erin(p, x, z, 3)) && !Object.values(R.oogst).some(q => Math.hypot(q.x - x, q.z - z) < 8);
