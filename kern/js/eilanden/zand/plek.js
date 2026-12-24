@@ -26,14 +26,14 @@ export const PLEK = {
   { "id": "kurk", "soort": "olijf",
   naam: "De oude olijf", "x": 34, "z": -44
   } ],
-  vorm: { "eik": [ "eik1", 1.6, "eik2", 1 ], "den": [ "parasolden2", 1.6, "parasolden2", 1 ], "kurk": [ "olijf1", 2, "olijf2", 1.2 ]
+  vorm: { "eik": [ "eik1", 1.6, "eik2", 1 ], "den": [ "parasolden3", 1.6, "parasolden3", 1 ], "kurk": [ "olijf1", 2, "olijf2", 1.2 ]
  },
   bronplek: { "eik": {
-  steen: [ -36, 78 ], "hout": [ -18.3, 44.8 ], "beek": [ 24, 46 ], "riet": [ 20, 44 ], "leem": [ 12, 40 ], "balk": [ -11.1, 110.8 ], "kastanjes": [ 64.7, 129.1 ], "wilgen": [ [ 16, 42 ], [ 6, 36 ], [ 2, 32 ] ]
+  steen: [ -36, 78 ], "hout": [ -5, 41.2 ], "beek": [ 24, 46 ], "riet": [ 20, 44 ], "leem": [ 12, 40 ], "balk": [ -15.7, 32.3 ], "kastanjes": [ -20.1, 120.7 ], "wilgen": [ [ 16, 42 ], [ 6, 36 ], [ 2, 32 ] ]
   }, "den": {
-  steen: [ 100, 112 ], "hout": [ 43.3, 130.7 ], "beek": [ 57.6, 148 ], "riet": [ 74, 70 ], "leem": [ 68, 68 ], "balk": [ 37.6, 109.7 ], "kastanjes": [ -46.5, -49.2 ], "wilgen": [ [ 64, 66 ], [ 60, 64 ] ]
+  steen: [ 100, 112 ], "hout": [ 44.2, 127.2 ], "beek": [ 57.6, 148 ], "riet": [ 74, 70 ], "leem": [ 68, 68 ], "balk": [ 112.7, 162.3 ], "kastanjes": [ 127.6, 156.4 ], "wilgen": [ [ 64, 66 ], [ 60, 64 ] ]
   }, "kurk": {
-  steen: [ 32, -68 ], "hout": [ 7.6, -48.2 ], "beek": [ 37.6, -22 ], "riet": [ -14, 0 ], "leem": [ -10, 4 ], "balk": [ 3.4, -63.5 ], "kastanjes": [ -46.5, -49.2 ], "wilgen": [ [ -18, -2 ], [ -8, 8 ] ]
+  steen: [ 32, -68 ], "hout": [ 6.6, -41.7 ], "beek": [ 37.6, -22 ], "riet": [ -14, 0 ], "leem": [ -10, 4 ], "balk": [ 4, -63.5 ], "kastanjes": [ 83.2, -62.7 ], "wilgen": [ [ -18, -2 ], [ -8, 8 ] ]
   }
  },
   punten: { "dal": [ -34, 22 ], "rug": [ -64, 58 ], "ruine": [ 4, 124 ], "weide": [ 66, 104 ], "verder": [ -10, -42 ],
