@@ -13,11 +13,12 @@ export const MOMENT = [
 const GEZIN = [['Het vissersgezin', 0], ['Het herdersgezin', 1], ['Het bouwersgezin', 2], ['De zoekers', 3]], css = maak('style', { textContent: `
 #voorin .moment{display:block;width:100%;text-align:left;margin:0;padding:.65rem .9rem;line-height:1.3}#voorin .moment b{display:block;font-weight:600}#voorin .moment small{display:block;font-size:.92em;opacity:.85}
 #voorin .stam{list-style:none;margin:.6rem 0 0;padding:0;font-size:.95em}#voorin .stam li{display:flex;gap:.6rem;align-items:baseline;margin:.25rem 0}#voorin .stam i{flex:none;width:.85rem;height:.85rem;border-radius:50%;border:1px solid #0005}
-#anders{position:fixed;left:16px;bottom:max(14px,env(safe-area-inset-bottom));z-index:30}@media(max-width:900px){#anders{bottom:calc(max(14px,env(safe-area-inset-bottom)) + 70px)}}#voorin{gap:.4rem}` });
+#onder{position:fixed;left:16px;bottom:max(14px,env(safe-area-inset-bottom));z-index:30;display:flex;gap:.5rem;align-items:center}#onder [hidden]{display:none}#rustig{padding:.5rem .8rem}@media(max-width:900px){#onder{bottom:calc(max(14px,env(safe-area-inset-bottom)) + 70px)}}#voorin{gap:.4rem}` });
 document.head.append(css);
-const anders = maak('button', { id: 'anders', className: 'groot', textContent: 'Ander moment', hidden: true, onclick: () => kies() }); document.body.append(anders);
+const anders = maak('button', { id: 'anders', className: 'groot', textContent: 'Ander moment', hidden: true, onclick: () => kies() }), rustig = maak('button', { id: 'rustig', hidden: true, onclick() { P.WANDEL.aan = !P.WANDEL.aan; zegRustig(); } }); document.body.append(maak('div', { id: 'onder' }, anders, rustig));
+const zegRustig = () => { rustig.textContent = P.WANDEL.aan ? 'Trager van dichtbij: aan' : 'Trager van dichtbij: uit'; }; zegRustig();
 export function begin(id) {
-  const M = MOMENT.find(m => m[0] === id), o = standen[id]; P.begin({ R: structuredClone(o.R) }); const R = P.R, K = P.beeld.K; P.geluid.start(); anders.hidden = false;
+  const M = MOMENT.find(m => m[0] === id), o = standen[id]; P.begin({ R: structuredClone(o.R) }); const R = P.R, K = P.beeld.K; P.geluid.start(); anders.hidden = false; rustig.hidden = id === 'avond';
   if (id === 'mee' && R.speur?.[1]) Object.assign(R.speur[1], { fase: 'thuis', wasMee: false, wacht: 1 });
   if (id === 'avond') { P.stap(.001); /* het landschap zegt eerst waar struiken staan */ for (let i = 0; i < 150; i++) P.Q.stap(R, .1); if (R.samen?.plan) Object.assign(R.samen.plan, { s: 7, brengT: 1 }); /* na enkele seconden begint het verhaal */ $('blad').hidden = true; } // iedereen zit al
   const w = id === 'mee' ? R.kinderen[3] : o.wie != null ? R.wie[o.wie] : null, q = w || { x: o.plek[0], z: o.plek[1] };
@@ -30,6 +31,6 @@ function kies() {
     ...MOMENT.map(([id, naam, zin]) => { const b = maak('button', { className: 'moment', onclick: () => begin(id) }, maak('b', { textContent: naam }), maak('small', { textContent: zin })); b.dataset.id = id; return b; }),
     maak('p', { textContent: 'Je herkent een gezin aan de kleur van de gordel, de hoofddoek en de schouderdoek:' }),
     maak('ul', { className: 'stam' }, ...GEZIN.map(([naam, g]) => { const i = maak('i'); i.style.background = '#' + GEZINSKLEUR[g].toString(16).padStart(6, '0'); const l = kind(g); return maak('li', {}, i, maak('span', { textContent: `${naam}: ${STAM.slice(g * 3, g * 3 + 3).join(', ')}${l.length ? ` en ${l.length > 1 ? 'kinderen' : 'een kind'} van ${l.join(' en ')} jaar` : ''}` })); })));
-  $('voor').hidden = false; anders.hidden = true;
+  $('voor').hidden = false; anders.hidden = rustig.hidden = true;
 }
 kies(); window.BEWONERS = { begin, kies };
