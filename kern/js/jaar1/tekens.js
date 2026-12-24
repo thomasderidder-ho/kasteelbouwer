@@ -3,9 +3,10 @@
    Water heeft als enige een naam en blijft tijdens het plannen aan de rand van het beeld staan als het erbuiten ligt. */
 import * as Q from '../../../ronde/js/jaar.js';
 import { hoogte, BRONNEN, DIEP } from '../../../ronde/js/land.js';
+import { VERZAMEL } from '../../../ronde/js/eten.js';
 import { VINDEN } from '../../../ronde/js/vinden.js';
 const T = { water: '<path d="M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z"/>', vuur: '<path d="M12 3c1 4 5 6 5 11a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 1-3-1-6 1-10z"/>', hout: '<path d="M3 17h18M3 12h18M6 7h12" class="lijn dik"/>', eten: '<path d="M3 3v18M21 3v18M3 11h18M3 19h18M7 11V7h3.500v4M14 11c0-4 4-4 4 0M6.500 19c0-4 4-4 4 0M14 19v-4h4v4" class="lijn"/>',
-  bos: '<path d="M12 2l6 9h-3l4 6h-6v4h-2v-4H5l4-6H6z"/>', riet: '<path d="M8 21C8 14 7 9 5 4M12 21V3M16 21c0-7 1-12 3-17" class="lijn"/>', steen: '<path d="M3 18l3-8 6-4 6 3 3 9z"/>', leem: '<path d="M4 17c0-5 4-8 8-8s8 3 8 8zM9 6h6" class="lijn"/>', boom: '<path d="M12 21v-7M12 14c-5 0-7-2.500-7-5s3-6 7-6 7 3 7 6-2 5-7 5z" class="lijn"/>', vis: '<path d="M3 12c4-6 10-6 14 0-4 6-10 6-14 0zM17 12l4-4v8z"/>', plek: '<path d="M4 12l8-7 8 7v8H4z"/>', grot: '<path d="M3 20c0-9 4-15 9-15s9 6 9 15h-5c0-5-1-8-4-8s-4 3-4 8z"/>' };
+  mand: '<path d="M3 10h18l-2.500 10h-13zM7 10c0-8 10-8 10 0" class="lijn"/>', bos: '<path d="M12 2l6 9h-3l4 6h-6v4h-2v-4H5l4-6H6z"/>', riet: '<path d="M8 21C8 14 7 9 5 4M12 21V3M16 21c0-7 1-12 3-17" class="lijn"/>', steen: '<path d="M3 18l3-8 6-4 6 3 3 9z"/>', leem: '<path d="M4 17c0-5 4-8 8-8s8 3 8 8zM9 6h6" class="lijn"/>', boom: '<path d="M12 21v-7M12 14c-5 0-7-2.500-7-5s3-6 7-6 7 3 7 6-2 5-7 5z" class="lijn"/>', vis: '<path d="M3 12c4-6 10-6 14 0-4 6-10 6-14 0zM17 12l4-4v8z"/>', plek: '<path d="M4 12l8-7 8 7v8H4z"/>', grot: '<path d="M3 20c0-9 4-15 9-15s9 6 9 15h-5c0-5-1-8-4-8s-4 3-4 8z"/>' };
 export function maakTekens({ beeld, naar, host = document.body }) {
   const laag = document.createElement('div'), E = new Map(); laag.className = 'tk-laag'; host.append(laag); let L = [], t = 0, onder = innerHeight - 70;
   const stapels = R => { const u = []; for (const b of R.extra) if (b.stapel && b.rest > 0) { const g = u.find(q => Math.hypot(q.x - b.x, q.z - b.z) < 9); g ? (g.n++, g.namen.push(b.naam)) : u.push({ x: b.x, z: b.z, n: 1, namen: [b.naam] }); } return u; };
@@ -16,6 +17,8 @@ export function maakTekens({ beeld, naar, host = document.body }) {
     l.push({ id: 'vuur', t: 'vuur', x: R.vuur.x, z: R.vuur.z, naam: 'Vuur', kamp: true }); const rek = R.plannen.find(p => p.soort === 'rek' && p.klaar != null && !p.vernield); if (rek) l.push({ id: 'rek', t: 'eten', x: rek.vorm.x, z: rek.vorm.z, naam: 'Voorraad eten', kamp: true });
     stapels(R).forEach((s, i) => l.push({ id: 's' + i, t: 'hout', x: s.x, z: s.z, naam: 'Voorraad hout', kamp: true, uitleg: 'Hier liggen ' + s.namen.join(' en ') }));
     l.push({ id: 'bos', t: 'bos', x: BRONNEN[1].x, z: BRONNEN[1].z, naam: 'Dunne palen', uitleg: 'Hier halen we dunne palen' }); if (Math.hypot(DIEP.x - BRONNEN[1].x, DIEP.z - BRONNEN[1].z) > 8) l.push({ id: 'balk', t: 'bos', x: DIEP.x, z: DIEP.z, naam: 'Balken', uitleg: 'Hier halen we balken' }); else l.at(-1).naam = 'Palen en balken';
+    if (R.natteGrond && !R.plannen.some(p => p.soort === 'kuil' && !p.vernield)) l.push({ id: 'nat', t: 'water', x: R.natteGrond.x, z: R.natteGrond.z, naam: 'Natte grond', uitleg: 'De kinderen vonden hier natte grond. Goed voor een waterkuil.', titel: true });
+    for (const [w, q] of Object.entries(R.rijk || {})) if (VERZAMEL[w]?.q[R.sz]) l.push({ id: 'rijk-' + w, t: 'mand', x: q.x, z: q.z, naam: VERZAMEL[w].naam, uitleg: `De kinderen vonden hier ${VERZAMEL[w].naam.toLowerCase()}. Wie eten zoekt, kan de rest halen.`, titel: true });
     for (const v of VINDEN) if (R.bekend(v.id)) l.push({ id: v.id, t: v.teken, x: v.x, z: v.z, naam: v.titel, titel: true });   // van ver zet het spel zelf de naam op die plek, en dan valt dit teken weg
     return l; }
   let bezet = [], bezetT = 0;
