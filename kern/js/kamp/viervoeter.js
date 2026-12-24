@@ -3,7 +3,7 @@
    kop en kruis gaan samen op en neer, de schoft een kwart later (Rhodin). Bergaf remmen de voorpoten, bergop duwen de achterpoten (geit: Biomimetics 2022, 7, 220). Een ezel die meer trekt, gaat trager (0,97 → 0,70 m/s) en rust.
    Lichaamsmaten en de houding bij het trekken: eigen inschatting, geen meting. */
 import * as THREE from 'three';
-import { maakVlekken } from './contact.js';
+import { maakVlekken, naVlekken } from './contact.js';
 import { maakHuid, maakLijf } from './lijf.js';
 import { vacht } from './figuur.js';
 import { maakBeest, PLAN } from './beest.js';
@@ -104,7 +104,7 @@ export function maakDieren({ max = { ezel: 2, geit: 8, hond: 2 }, fijn = 1, oud 
     const kw = d.soort === 'hond' ? Math.sin(t * (ga > .3 ? 7 : 4) + id) * .4 * (p.blij ?? 1) : Math.sin(t * .9 + id) ** 9 * .7 + .1 * ga * Math.sin(C); om(M[22], M[2], ...m.staart[0], .06 * ga * Math.sin(2 * C) - last * .1 - (d.soort === 'hond' ? .5 * rust : 0) + .75 * lig + .35 * zi, kw * (.5 + .5 * rs), ezel ? kw * .5 : 0); om(M[23], M[22], ...m.staart[1], .1 * ga * Math.sin(2 * C - 1), kw * .6, ezel ? kw * .5 : 0); const tik = k => Math.max(0, Math.sin(t * .8 + id * 2 + k * 2.1)) ** 24 * .5; for (let k = 0; k < 2; k++) om(M[24 + k], M[5], m.oor.a[0], m.oor.a[1], m.oor.a[2] * (k ? 1 : -1), (ezel ? .5 : .15) * (Math.max(trek * ga, .8 * zwoeg) + .5 * rust) + tik(k) + .04 * knk * 10, (k ? 1 : -1) * tik(k), (k ? 1 : -1) * (ezel ? .35 : .1) * rust);
     const i = lijf.nieuw(); for (let b = 0; b < BOTTEN.length; b++) lijf.bot(i, b, uitM.multiplyMatrices(root, M[b])); lijf.kleur(i, 0, d.kleur.r, d.kleur.g, d.kleur.b); lijf.kleur(i, 1, d.kleur2.r, d.kleur2.g, d.kleur2.b, d.bont); if (nw) { const q = m.tint[d.id % m.tint.length]; lijf.kleur(i, 3, q[0], q[1], q[2]); } lijf.kleur(i, 2, d.zaad, d.rond * H, 0);
     return { romp: M[0], borst: M[1], kop: M[5], root }; }
-  return { groep, lijven: L, begin() { vlek.begin(); for (const s in L) L[s].begin(); }, teken, beesten: B, eind() { vlek.eind(); for (const s in L) { L[s].eind(); B[s]?.eind(L[s].aantal, BOUWPLAN[s].voor.S[1]); } } }; }
+  return { groep, lijven: L, begin() { vlek.begin(); for (const s in L) L[s].begin(); }, teken, beesten: B, eind() { vlek.eind(); naVlekken(groep); vlek.mesh.renderOrder = 1; for (const s in L) { L[s].eind(); B[s]?.eind(L[s].aantal, BOUWPLAN[s].voor.S[1]); } } }; }
 const zK = new THREE.Color('#8a7a6a');
 export const dier = (soort, id, klein = 1) => { const v = vacht(soort, id), k = v.kleur.clone(), w = vacht(soort, id + 71).kleur, u = (id * .618) % 1; if (soort === 'ezel') k.multiply(zK).multiplyScalar(.9); if (soort === 'hond') k.set('#7a5232').lerp(v.kleur, .2); return { soort, id, kleur: k, kleur2: w, bont: soort === 'hond' ? .85 : u < .4 ? 0 : .3 + .35 * u, zaad: u * 7.3, rond: (((id * .37) % 1) - .4) * .035, s: klein * (soort === 'ezel' ? 1 : .94 + .12 * u) }; };
 export { NR as BOTNR };
