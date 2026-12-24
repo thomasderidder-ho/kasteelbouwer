@@ -12,9 +12,7 @@
 <div id="plaats" role="group" aria-label="Plaats"></div>
 <div id="balk" hidden>
   <p id="zin" aria-live="polite"></p>
-  <div class="rij"><span id="jaar"></span><input id="schuif" type="range" min="0" max="10" step="0.5" value="0" aria-label="Jaren na het planten"><button id="speel">Laat groeien</button></div>
-  <div class="rij" id="jaren" role="group" aria-label="Moment"></div>
-  <div class="rij" id="seizoen" role="group" aria-label="Seizoen"></div>
+  <div class="rij"><span id="jaar"></span><input id="schuif" type="range" min="0" max="10" step="0.5" value="0" aria-label="Jaren na het planten"><select id="seizoen" aria-label="Seizoen"></select><button id="speel">Laat groeien</button></div>
 </div>
 <script>window.__corsica = window.__kust = window.__jaar1 = window.__hand = window.__kruid = true</script>
 <script type="module">try { await import('./kern/js/kern.js'); await import('./aanplant/js/pagina.js'); } catch (e) { console.error(e); document.getElementById('ladenT').textContent = 'Het eiland kan niet geladen worden. Herlaad de pagina. Lukt het dan nog niet, open ze dan op de game-pc.'; }</script>
