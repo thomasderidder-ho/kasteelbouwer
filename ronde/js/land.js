@@ -121,3 +121,5 @@ export const PLANTEN = [];
     else if (k < .3 && s < .95 && vrij(x, z, 13)) { const g = fbm(x / 11 + 40, z / 11); if (g > .5) PLANTEN.push({ x, z, soort: r() < .13 ? 0 : 1, m: .6 + r() * .8, hoek: r() * 6.28 }); }
   }
 }
+
+export const visdammen = () => []; // plekken in de rivier waar gevist wordt achter een stenen dam; enkel in het echte landschap
