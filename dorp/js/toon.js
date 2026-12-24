@@ -5,7 +5,7 @@ import { maakModelstof, OVER } from '../../kern/js/jaar1/model/bouw.js';
 import { STAAT, zetJaar, bebouwd, verfPaden } from './staat.js';
 import { VAK, STAP } from './grond.js'; import { inVeelhoek, klem } from './meet.js'; import { ruis3 } from '../../kern/js/jaar1/model/bouw.js';
 import { maakKamer } from './huis.js';
-import { maakErf, maakStoep, maakRuigte, maakWasdraad } from './spullen.js'; import { bevolk, paden, stapLeven, zetRook, stook, kleed } from './leven.js';
+import { maakErf, maakStoep, maakRuigte, maakWasdraad } from './spullen.js'; import { bevolk, paden, stapLeven, zetRook, stook, kleed, werkSeizoen, wieDoetWat } from './leven.js';
 import { groeiBomen } from './grot.js'; import { maakHout, maakLoof } from './boom.js';
 import { keerRuns, maakKeer, maakGrind, maakMuren, maakStraat, maakPlein, maakWas, maakOven, maakKapel } from './buiten.js';
 import { maakAkker, maakDors } from './akkerbeeld.js'; import { lat } from './meet.js';
@@ -20,7 +20,7 @@ export const M = []; const STOF = { vast: maakModelstof('vast'), dicht: maakMode
 /* gras tegen de muren kleurt mee met het seizoen; zo vaak wordt er gestookt */
 const GRAS = { zaai: [.5, .52, .34], regen: [.5, .5, .36], bloei: [.5, .6, .32], groei: [.52, .62, .31], oogst: [.78, .68, .36], droog: [.86, .7, .4] }, VUUR = { regen: 1, bloei: .7, zaai: .7 };
 const LOOF = { groei: [.33, .5, .15], bloei: [.42, .6, .2], oogst: [.3, .43, .14], droog: [.38, .43, .16], zaai: [.8, .46, .13] }; let kaalNu = false, nuS = 'groei';
-export function seizoen(n) { if (n !== nuS) { nuS = n; herAkker(); } kaalNu = !LOOF[n]; for (const q of ['loof', 'loofver', 'loofvast']) { STOF[q].color.setRGB(...(LOOF[n] ?? LOOF.groei)); STOF[q].visible = !kaalNu; } for (const d of M) if (d.wat === 'loof') for (const m of [d.ver, d.dicht]) if (m) m.castShadow = !kaalNu; K.ren.shadowMap.needsUpdate = true; STOF.gras.color.setRGB(...(GRAS[n] ?? GRAS.groei)); stook(VUUR[n] ?? .35); kleed(n); } seizoen('groei');
+export function seizoen(n) { if (n !== nuS) { nuS = n; herAkker(); } kaalNu = !LOOF[n]; for (const q of ['loof', 'loofver', 'loofvast']) { STOF[q].color.setRGB(...(LOOF[n] ?? LOOF.groei)); STOF[q].visible = !kaalNu; } for (const d of M) if (d.wat === 'loof') for (const m of [d.ver, d.dicht]) if (m) m.castShadow = !kaalNu; K.ren.shadowMap.needsUpdate = true; STOF.gras.color.setRGB(...(GRAS[n] ?? GRAS.groei)); stook(VUUR[n] ?? .35); kleed(n); werkSeizoen(n); } seizoen('groei');
 { const oud = K.zetSfeer; K.zetSfeer = n => { oud(n); seizoen(n); }; }
 /* van dichtbij steen per steen, van ver hetzelfde volume met metselwerk als beeld. OVER = waar het fijne model helemaal opgelost is */
 export const VER = { vol: 105, midden: 38, licht: 24 }; OVER.value = +Q.get('over') || VER[K.kwal] || 38; const wacht = [];
@@ -51,4 +51,4 @@ export function bouw(jaar, welke = () => true) { const t0 = performance.now(); f
 /* per beeld: wat moet er te zien zijn, en maak hoogstens een paar milliseconden fijne modellen bij. alles = niet wachten (voor een foto) */
 export function lod(ms = 6, alles = false) { const c = K.cam.position, O = OVER.value, vraag = []; let n = 0; for (const d of M) { if (!d.o) continue; const a = Math.hypot(d.o[0] - c.x, d.o[1] - c.y, d.o[2] - c.z); d.a = a; const O1 = O * (d.dichter ?? 1), dicht = a < O1, ver = d.seizoen ? a >= O1 || !d.klaar : a > O * .84 || !d.klaar; /* akkers wisselen in één keer: hun twee vormen hebben dezelfde hoogte en kleur */ if (dicht && !d.klaar && a < O1 * .98) vraag.push(d); if (d.dicht && d.dicht.visible !== dicht) { d.dicht.visible = dicht; n++; } if (d.extra) d.extra.visible = dicht; if (d.ver) { d.ver.material = STOF[(d.stof ?? '') + (d.klaar && !d.seizoen ? 'ver' : 'vast')]; if (d.ver.visible !== ver) { d.ver.visible = ver; n++; } } }
   vraag.sort((x, y) => x.a - y.a); const t = performance.now(); for (const d of vraag) { const o = d.maak(1); d.klaar = true; if (o) { d.dicht = zetNeer(o, d.stof ?? 'dicht'); if (d.dichter) d.dicht.castShadow = false; d.dr[0] = o.driehoeken; d.na?.(d); } n++; if (!alles && performance.now() - t > ms) break; } if (n) { K.vuil = true; K.ren.shadowMap.needsUpdate = true; if (alles) lod(0, false); } return vraag.length; }
-window.DORP = { stapLeven, seizoen, STAAT, bouw, lod, zetJaar(j) { zetJaar(j); land.herreken(); K.grond.ververs?.(); return bouw(j); }, M, groep, K, OVER };
+window.DORP = { stapLeven, wieDoetWat, seizoen, STAAT, bouw, lod, zetJaar(j) { zetJaar(j); land.herreken(); K.grond.ververs?.(); return bouw(j); }, M, groep, K, OVER };

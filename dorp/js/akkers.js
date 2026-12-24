@@ -37,3 +37,11 @@ export function maakAkkers({ net, cellen, tuinen, huizen, bron, vak, r, zeg, tot
 }
 /* hoogte van de grond op een akker: natuurlijk, of bijna vlak tussen twee terrasmuren */
 export const akkerhoogte = (a, x, z, n) => { if (!a.trap) return n; const { h, dh } = a.trap, [s] = a.lat.plaats(x, z), w = klem(Math.min(s - a.s0, a.s1 - s) / 1.2 + .15); return meng(n, h + dh * .5 + (n - h - dh * .5) * .25, w); };
+/* h = hoogte in m, kl = kleur, aar = rijpe aren, n = hoe dicht. ploeg = ruggen van de ploeg, stop = stoppels. Zaaien in de herfst, oogsten in de vroege zomer: zo deed heel het zuiden het */
+const GRAAN = { zaai: { ploeg: 1 }, regen: { h: .15, kl: [1.0, 1.75, .8], n: .8, ploeg: .22 }, bloei: { h: .5, kl: [.92, 1.45, .68], n: 1, ploeg: .3 }, groei: { h: .98, kl: [.98, 1.16, .66], n: 1, aar: .6 }, oogst: { h: 1, kl: [1.42, 1.34, .95], n: 1, aar: 1, maai: .42 }, droog: { stop: 1 } };
+const BOON = { zaai: { ploeg: 1 }, regen: { h: .13, kl: [.7, 1.0, .55], n: .8, ploeg: .7, blad: 5 }, bloei: { h: .5, kl: [.68, .98, .58], n: 1, ploeg: .5, blad: 18, bloem: 1 }, groei: { h: .74, kl: [.74, .95, .5], n: 1, ploeg: .4, blad: 26, peul: 1 }, oogst: { ploeg: .35, rest: 1 }, droog: { ploeg: .2 } };
+export const stand = (a, jaar, s) => { const g = gewas(a, jaar); return g === 'braak' ? { braak: 1 } : g === 'bonen' ? { ...BOON[s], g } : { ...GRAAN[s], ...(g === 'rogge' && GRAAN[s].h > .4 ? { h: GRAAN[s].h * 1.22, kl: GRAAN[s].kl.map((v, i) => v * [.94, .95, 1.12][i]) } : {}), g }; };
+/* plaats op het veld: u langs de muur of weg, v erheen. Ploeglijnen lopen altijd in de langste richting, op een terras dus mee met de hoogtelijn */
+export const opVeld = (a, u, v, rand = .25) => { const s = meng(a.s0 + rand, a.s1 - rand, u); return a.lat.punt(s, a.kant * meng(a.d0 + rand, a.d1(s) - rand, v)); };
+const langs = a => a.zone === 'kam';
+export const gemaaid = (a, u, v) => (langs(a) ? u : v) + .035 * Math.sin((langs(a) ? v : u) * 9 + a.id) < .42;
