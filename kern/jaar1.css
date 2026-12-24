@@ -199,3 +199,8 @@
 .wb-ico{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;display:block;width:22px;height:22px}.wb-teken{flex:none;display:grid;place-items:center;width:28px;height:28px}
 .stemmen .wb-bord>button{padding-left:7px}.stemmen .wb-bord.klein>button{min-height:38px;padding:4px 9px 4px 7px;gap:5px}.stemmen .wb-bord.klein u{width:34px;margin:0}.wb-lijst .wb-mag i{width:34px;height:34px}.wb-mag .wb-ico{width:21px;height:21px}.wb-lijst .wb-mag button{align-items:center}
 @media(max-height:480px){.stemmen #kop{right:auto}}
+/* iedereen bezig: kies wie er komt helpen */
+.wb-leen{display:grid;gap:5px;padding:9px 10px 10px;margin:2px 0 8px;background:#e8f0f7;border-radius:10px;width:100%;box-sizing:border-box}.wb-leen>b{font-weight:600;font-size:16px;line-height:1.2}.stemmen .wb-leen button{display:flex;align-items:center;gap:8px;min-height:44px;width:100%;padding:4px 12px 4px 8px;border-radius:9px;background:#fff!important;text-align:left;font-size:16px;font-weight:600;color:var(--inkt)}.wb-leen button span{flex:1}.wb-leen button small{color:var(--zacht);font-size:14px;font-weight:400}.wb-lijst li.wb-leenrij{padding:0 10px;display:block}
+.wb-keuze.groot b small{display:block;font-size:14px;font-weight:400;color:var(--zacht);line-height:1}
+.wb-plaats.maar{border-top-color:#c98a1b!important}.uitleg .rijen{padding-top:8px!important}
+.wb-lijst .wb-leen .wb-teken{background:none;color:var(--inkt);width:26px;height:26px}.wb-leen .wb-ico{width:21px;height:21px}
