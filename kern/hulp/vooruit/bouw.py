@@ -25,7 +25,7 @@ while todo:
         for m in re.findall(r'''import\(\s*(`[^`]*`|[^)'"]*\?[^)]*)\)''',t): print('DYN',f,m[:140])
 for q in ['corsica']:
     pass
-for d in ['kern/beeld/taken','kern/mens','kern/geluid/var','kern/geluid/stemmen','kern/geluid']:
+for d in ['kern/beeld/taken','kern/mens','kern/geluid/var','kern/geluid/stemmen','kern/geluid/muz','kern/geluid']:
     for q in os.listdir(S+d):
         if os.path.isfile(S+d+'/'+q): put(d+'/'+q)
 for q in ['kern/beeld/werk/muurtjes.jpg','kern/beeld/werk/steen.jpg','ronde/beeld/kuil.jpg']: put(q)
