@@ -35,3 +35,6 @@ export const NEE = { knop: 'De raad zegt nee', twee: 'Twee gezinnen mogen niet t
 export const BOOT = { honger: 'Ze hadden al honger.', dak: 'Ze hadden al geen dak.', nat: 'Ze sliepen al heel de winter nat.' };
 export const VRAAG = 'Waar bouwen we ons dorp?';
 export const GEEN = 'Meer plaats kan je niet beloven.';
+// Op de knop in de ballon: wat je belooft, in één of twee woorden.
+const KNOP = { water: { alle: 'een put', rug: 'een regenbak' }, wind: { alle: 'een muur' }, grond: { alle: 'mest', rug: 'een akker' }, koelte: { alle: 'een afdak' }, zee: { alle: 'een pad' }, droog: { alle: 'een geul' } };
+export const knopWoord = (zorg, plek) => KNOP[zorg]?.[plek] || KNOP[zorg]?.alle || 'iets';

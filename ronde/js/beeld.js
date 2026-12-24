@@ -283,7 +283,7 @@ export function maakBeeld(canvas, licht) {
   function kringen(R, t) { // een kring in het zand per plek, een steen per gezin
     const l = R.plekken || ['kamp']; l.forEach((pl, i) => { const [x, z] = kringPlek(R, i, l.length), g = R.stenen || [], n = g.map((q, k) => q === pl ? k : -1).filter(k => k >= 0), kies = R.wijs === pl; for (let k = 0; k < 18; k++) { const a = k / 18 * 6.283, px = x + Math.cos(a) * 1.25, pz = z + Math.sin(a) * 1.25; blok(px, hoogte(px, pz) + .03, pz, -a, .16, .05, .46, kies ? ROOD : .93); } n.forEach((k, m) => { const a = m * 1.57 + .5, px = x + Math.cos(a) * .55, pz = z + Math.sin(a) * .55; rond(px, hoogte(px, pz) + .2, pz, .3, [.25, .5, .72, .9][k], .22); }); });
   }
-  const kringPlek = (R, i, n) => { const a = K.yaw, u = (i - (n - 1) / 2) * 3, v = 3.1; return [R.vuur.x + Math.cos(a) * u + Math.sin(a) * v, R.vuur.z - Math.sin(a) * u + Math.cos(a) * v]; };
+  const kringPlek = (R, i, n) => { const a = R.kringHoek ??= K.yaw, u = (i - (n - 1) / 2) * 3, v = 3.1; return [R.vuur.x + Math.cos(a) * u + Math.sin(a) * v, R.vuur.z - Math.sin(a) * u + Math.cos(a) * v]; };
   let storm = 0, klokNu = 0, vuil = { planten: 1, delen: 1, plannen: 1, grond: 1, gewas: 1 }, tg = 0;
   function maat_() { const b = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight; ren.setPixelRatio(Math.min(devicePixelRatio || 1, licht ? 1.5 : 2)); ren.setSize(b, h, false); cam.aspect = b / h; cam.fov = b < h ? 54 : 42; if (marge) cam.setViewOffset(b, h, 0, marge / 2, b, h); else cam.clearViewOffset(); cam.updateProjectionMatrix(); }
   let marge = 0; const los_ = []; // zeilen die wegvliegen

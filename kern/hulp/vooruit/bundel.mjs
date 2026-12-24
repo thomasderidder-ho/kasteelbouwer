@@ -2,6 +2,7 @@
 import { build } from '/home/user/node_modules/esbuild/lib/main.js'; import fs from 'fs'; import path from 'path';
 const S='/home/user/pub/vooruit/',D='/home/user/pub/v/';fs.rmSync(D,{recursive:true,force:true});fs.mkdirSync(D,{recursive:true});
 const los={name:'los',setup(b){b.onResolve({filter:/plantdata-/},a=>({path:'../'+path.relative(S,path.resolve(path.dirname(a.importer),a.path)),external:true}));b.onResolve({filter:/^three$/},()=>({path:'three',external:true}));
+b.onLoad({filter:/kamp\/(mens|beest)\.js$/},a=>{const t=fs.readFileSync(a.path,'utf8'),u=t.replace(/new URL\('\.\.\/\.\.\/((?:mens|dier)\/[^']*)', import\.meta\.url\)/g,"new URL('kern/$1', document.baseURI)");if(u===t)throw Error('pad niet gevonden '+a.path);return {contents:u,loader:'js'};});
 b.onLoad({filter:/jaar1\/beeld\.js$/},a=>{const t=fs.readFileSync(a.path,'utf8'),u=t.replace("new URL('../../mens/', import.meta.url).href","new URL('kern/mens/', document.baseURI).href");if(u===t)throw Error('mens niet gevonden');return {contents:u,loader:'js'};});}};
 await build({entryPoints:{kern:S+'kern/js/kern.js',scherm:S+'ronde/js/scherm.js'},bundle:true,splitting:true,chunkNames:'deel-[name]-[hash]',format:'esm',outdir:D+'js',target:'esnext',minifyWhitespace:true,charset:'utf8',legalComments:'none',plugins:[los]});
 let h=fs.readFileSync(S+'index.html','utf8');const o=h;h=h.replace("await import('./kern/js/kern.js'); await import('./ronde/js/scherm.js');","await import('./js/kern.js'); await import('./js/scherm.js');");if(h===o)throw Error('index');fs.writeFileSync(D+'index.html',h);
