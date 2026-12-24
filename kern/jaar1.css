@@ -252,3 +252,5 @@ body:has(#stormregel:not([hidden])) #knoppen{display:none!important}
 .stemmen .wb-lijst .wb-wijs em.rustig{background:#e4eef6;color:#1f5f94}
 .wijs.veel{width:46px!important;height:46px!important;margin:-23px 0 0 -23px!important}.wijs.veel i{background:#0005!important}
 .stemmen .wb-voet.stap #begin.wb-begin.wacht,.stemmen .wb-voet.stap #begin.wb-begin.eerst{background:none!important}
+/* liggende telefoon: is iedereen bezig, dan staat 'wie komt helpen' meteen in beeld */
+@media(max-height:480px){.wb-lijst:has(.wb-leen) .wb-moet,.wb-lijst li:has(+.wb-leenrij) small,.wb-lijst li:has(>.wb-leen) small:not(.wb-leen small),.wb-lijst li:has(+.wb-leenrij) .wb-keuze,.wb-lijst li:has(>.wb-leen)>.wb-keuze{display:none!important}.wb-lijst:has(.wb-leen) .wb-kop{padding-bottom:0}.wb-lijst .wb-leen{margin-top:0}}
