@@ -21,7 +21,7 @@ export const PLEK = {
   naam: "De oude kastanje", "x": 18, "z": 0
   },
   { "id": "den", "soort": "den",
-  naam: "De oude den", "x": 94, "z": 4
+  naam: "De oude den", "x": 90, "z": -10
   },
   { "id": "kurk", "soort": "kurkeik",
   naam: "De oude kurkeik", "x": 98, "z": 136
@@ -29,14 +29,14 @@ export const PLEK = {
   vorm: { "eik": [ "kastanje1", 1.6, "kastanje2", 1 ], "den": [ "zeeden1", 1.35, "zeeden1", 0.85 ], "kurk": [ "kurkeik1", 1.75, "kurkeik2", 1.05 ]
  },
   bronplek: { "eik": {
-  steen: [ 48, -30 ], "hout": [ -18.4, 0 ], "beek": [ -0.4, -4 ], "riet": [ -26, 24 ], "leem": [ -20, 24 ], "balk": [ -0.4, -31.7 ], "kastanjes": [ -31.3, 10.1 ], "wilgen": [ [ -30, 26 ], [ -16, 26 ], [ -36, 28 ] ]
+  steen: [ 48, -30 ], "hout": [ -15.7, -0.4 ], "beek": [ -0.4, -4 ], "riet": [ -26, 24 ], "leem": [ -20, 24 ], "balk": [ -28.8, 7.6 ], "kastanjes": [ 1.5, -36.4 ], "wilgen": [ [ -30, 26 ], [ -16, 26 ], [ -36, 28 ] ]
   }, "den": {
-  steen: [ 80, -24 ], "hout": [ 47.9, -23.5 ], "beek": [ 113.6, -14 ], "riet": [ -26, 24 ], "leem": [ -20, 24 ], "balk": [ 37.8, -31.5 ], "kastanjes": [ 29.2, 6.1 ], "wilgen": [ [ -30, 26 ], [ -16, 26 ], [ -36, 28 ] ]
+  steen: [ 96, -38 ], "hout": [ 48.2, -20.5 ], "beek": [ 113.6, -14 ], "riet": [ -26, 24 ], "leem": [ -20, 24 ], "balk": [ 42.9, -33.1 ], "kastanjes": [ 29.2, 6.1 ], "wilgen": [ [ -30, 26 ], [ -16, 26 ] ]
   }, "kurk": {
-  steen: [ 78, 158 ], "hout": [ 74.3, 119 ], "beek": [ 105.6, 116 ], "riet": [ 76, 70 ], "leem": [ 70, 70 ], "balk": [ 46.7, 152.5 ], "kastanjes": [ 1, 95.2 ], "wilgen": [ [ 66, 68 ], [ 62, 66 ] ]
+  steen: [ 78, 158 ], "hout": [ 76.2, 117.4 ], "beek": [ 105.6, 116 ], "riet": [ 76, 70 ], "leem": [ 70, 70 ], "balk": [ 46.7, 152.5 ], "kastanjes": [ 8.6, 100.8 ], "wilgen": [ [ 66, 68 ], [ 62, 66 ] ]
   }
  },
-  punten: { "dal": [ -48, 16 ], "rug": [ 76, -42 ], "ruine": [ 0, 148 ], "weide": [ 56, 112 ], "verder": [ 104, -42 ],
+  punten: { "dal": [ -48, 16 ], "rug": [ 0, 122 ], "ruine": [ 66, -44 ], "weide": [ 58, 58 ], "verder": [ 104, -42 ],
   grot: null
  },
   tekst: { "riet": { "zin": "Aan de beek groeit veel riet. Daar maken we daken van.", "waar": "aan de beek"
@@ -44,7 +44,7 @@ export const PLEK = {
   steen: { "waar": "onder de rotsen"
   }, "inham": { "waar": "aan de noordkant van de baai, onder de klif"
   }, "dal": { "waar": "in het westen, aan de beek"
-  }, "rug": { "waar": "in het noordoosten, hoog op de helling"
+  }, "rug": { "waar": "in het zuiden, hoog op de helling"
   }, "kastanjes": { "waar": "in het koele bos"
   }
  },
