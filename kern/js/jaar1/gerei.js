@@ -5,7 +5,7 @@ const SOORT = { graven: 'spade', hakken: 'bijl' }, OP = 1.1, VAST = .5, NEER = 1
 export function maakGerei({ grond, cam }) {
   const ligt = [], M = new THREE.Matrix4(), P = new THREE.Vector3(), X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3(), bol = new THREE.Sphere(new THREE.Vector3(), 1), kijk = new THREE.Frustum();
   /* rechts voor zijn voeten, dwars op zijn kijkrichting: waar de hand vanzelf komt als hij bukt */
-  const leg = (soort, st, rechts, voor = .42) => { const c = Math.cos(st.a), s = Math.sin(st.a), k = rechts ? 1 : -1; ligt.push({ soort, x: st.x + c * voor - s * .16 * k, z: st.z + s * voor + c * .16 * k, a: st.a + 1.2 * k, t: 0 }); if (ligt.length > MEEST) ligt.shift(); return ligt.at(-1); };
+  const leg = (soort, st, rechts, voor = .5) => { const c = Math.cos(st.a), s = Math.sin(st.a), k = rechts ? 1 : -1; ligt.push({ soort, x: st.x + c * voor - s * .16 * k, z: st.z + s * voor + c * .16 * k, a: st.a + 1.2 * k, t: 0 }); if (ligt.length > MEEST) ligt.shift(); return ligt.at(-1); };
   return {
     ligt,
     /* wk = het werk volgens de regels, eigen = een klus met eigen gerei. Geeft terug wat hij in de hand heeft en of hij nu bukt */
@@ -25,7 +25,7 @@ export function maakGerei({ grond, cam }) {
       for (let i = ligt.length - 1; i >= 0; i--) { const l = ligt[i]; l.t += dt; const e = .12, y = grond(l.x, l.z), hx = (grond(l.x + e, l.z) - grond(l.x - e, l.z)) / e / 2, hz = (grond(l.x, l.z + e) - grond(l.x, l.z - e)) / e / 2;
         bol.center.set(l.x, y, l.z); if (l.t > BLIJFT && !l.bezet && !kijk.intersectsSphere(bol)) { ligt.splice(i, 1); continue; } /* wat blijft liggen, verdwijnt enkel als niemand kijkt */
         Z.set(-hx, 1, -hz).normalize(); Y.set(Math.cos(l.a), 0, Math.sin(l.a)); Y.addScaledVector(Z, -Y.dot(Z)).normalize(); X.crossVectors(Y, Z); /* het blad ligt plat, de steel volgt de helling */
-        M.makeBasis(Z, Y, X.negate()).setPosition(P.set(l.x, y, l.z).addScaledVector(Z, .035).addScaledVector(Y, .22)); Fi.zet(l.soort, M, KLEUR); }
+        M.makeBasis(Z, Y, X.negate()).setPosition(P.set(l.x, y, l.z).addScaledVector(Z, .08).addScaledVector(Y, .22)); Fi.zet(l.soort, M, KLEUR); }
     },
   };
 }
