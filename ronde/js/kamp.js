@@ -36,8 +36,9 @@ export const KUIL = { rand: 4.4, smal: 2.3, put: 1.05, diep: 1.15 };
 export const inloop = (v, vuur) => { if (!vuur) return .12; const a = Math.atan2(vuur.z - v.z, vuur.x - v.x); return Math.PI - Math.abs(a) < 1 ? Math.sign(a || 1) * (Math.PI - 1) : a; };
 export function maat(p) { const S = SOORTEN[p.soort], v = p.vorm; return p.soort === 'kuil' ? [4.6, 4.6] : S.l ? [S.l, S.b] : v.b ? [v.b, v.d] : [1.8, 1.8]; }
 function hoeken(p, extra = 0) { const [a, b] = maat(p); return [[1, 1], [1, -1], [-1, -1], [-1, 1]].map(([i, j]) => wereld(p.vorm, i * (a / 2 + extra), j * (b / 2 + extra))); }
+const STEEKT = { hut: .5, afdak: .4 }; // de dakrand van een hut en de touwen van een slaapzeil komen verder dan hun plattegrond
 export function overlap(p, q, speling = .3) { // twee gedraaide rechthoeken
-  const A = hoeken(p, speling / 2), B = hoeken(q, speling / 2);
+  const A = hoeken(p, speling / 2 + (STEEKT[p.soort] || 0)), B = hoeken(q, speling / 2 + (STEEKT[q.soort] || 0));
   for (const P of [A, B]) for (let i = 0; i < 2; i++) {
     const nx = P[i + 1][1] - P[i][1], nz = P[i][0] - P[i + 1][0], a = A.map(k => k[0] * nx + k[1] * nz), b = B.map(k => k[0] * nx + k[1] * nz);
     if (Math.max(...a) <= Math.min(...b) || Math.max(...b) <= Math.min(...a)) return false;
@@ -95,7 +96,7 @@ export function plekFout(soort, vorm, R, stil) { // stil: enkel zoeken naar een 
     if (SOORTEN[q.soort].op && soort !== 'schaduw' && q.op !== p.op && q.delen.some(d => isLijn(p) ? pt.some(([x, z]) => Math.hypot(x - d.x, z - d.z) < .6) : erin(p, d.x, d.z, .2))) return 'Hier staat al iets.';
     if (q.soort === 'schaduw' && soort !== 'schaduw' && !SOORTEN[soort].op && !isLijn(p) && q.delen.some(d => d.mat !== 'zeil' && d.sy > 3 && erin(p, d.x, d.z, .1))) return 'Hier staat een paal van het schaduwzeil.';
     if (SOORTEN[q.soort].gebaar === 'direct' || (q.soort === 'schaduw') !== (soort === 'schaduw')) continue;
-    if (isLijn(q) || isLijn(p)) { const l = isLijn(p) ? p : q, v = l === p ? q : p; if (!isLijn(v) && langs(l.vorm.punten, 1).some(([x, z]) => erin(v, x, z, -.2))) return 'Hier staat al iets.'; continue; }
+    if (isLijn(q) || isLijn(p)) { const l = isLijn(p) ? p : q, v = l === p ? q : p; if (!isLijn(v) && langs(l.vorm.punten, 1).some(([x, z]) => erin(v, x, z, v.soort === 'hut' ? .5 : -.2))) return 'Hier staat al iets.'; continue; }
     if (overlap(p, q)) return 'Hier staat al iets.';
   }
   return '';
@@ -168,7 +169,7 @@ function delenRuw(p, R) {
   if (p.soort === 'muur') { const pl = langs(v.punten, .9); for (let i = 0; i < pl.length; i += 5) for (let l = 0; l < 3; l++) for (const [x0, z0, a] of pl.slice(i, i + 5)) { const [x, z] = verband(x0, z0, a, l); D.push(deel(x + wr(.1), hoogte(x, z) + .15 + l * .27, z + wr(.12), a + wr(.16), 1.02 + wr(.26), .3, .56 - l * .08 + wr(.12), .62 + wr(.18), { mat: 'steen', laag: 0, rz: kantel(x, z, a) })); } return D; }
 
   // gesloten hut: palen, vlechtwerk, leem, spanten, riet
-  const [L, B] = [S.l, S.b], vl = Math.max(...hoeken(p).map(q => hoogte(...q))) - .1, wand = 1.55, st = 1.45, hk = Math.atan(st / (B / 2)), sch = (B / 2 + .5) / Math.cos(hk), H = (lx, y, lz, dr, sx, sy, sz, mat, laag, o) => zet(lx, y, lz, dr, sx, sy, sz, mat, laag, { vast: vl, ...o });
+  const [L, B] = [S.l, S.b], vl = Math.max(...hoeken(p).map(q => hoogte(...q))) - .1, wand = 1.55, st = 2.05, hk = Math.atan(st / (B / 2)), sch = (B / 2 + .5) / Math.cos(hk), H = (lx, y, lz, dr, sx, sy, sz, mat, laag, o) => zet(lx, y, lz, dr, sx, sy, sz, mat, laag, { vast: vl, ...o });
   const rand = []; for (let i = 0; i < 4; i++) rand.push([(i + .5) * L / 4 - L / 2, B / 2, 0, L / 4]); for (let i = 0; i < 3; i++) rand.push([L / 2, B / 2 - (i + .5) * B / 3, 1.5708, B / 3]); for (let i = 3; i >= 0; i--) rand.push([(i + .5) * L / 4 - L / 2, -B / 2, 0, L / 4]); for (let i = 0; i < 3; i++) rand.push([-L / 2, B / 2 - (i + .5) * B / 3, 1.5708, B / 3]);
   for (const [i, j] of [[-1, 1], [0, 1], [1, 1], [1, -1], [0, -1], [-1, -1]]) H(i * L / 2, wand / 2 - .2, j * B / 2, 0, .17, wand + .7, .17, 'hout', 0);
   rand.forEach(([x, z, a, l], i) => { if (i === 2) return; H(x, wand / 2 - .1, z, a, l * .97, wand + .2, .1, 'twijg', 1, { t: .56, rz: wr(.03) }); });
