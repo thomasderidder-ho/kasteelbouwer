@@ -106,14 +106,14 @@ export const LIJST = [
     { m: b('bank'), naam: 'Zitbank', nieuw: 1, kort: 'Opnieuw gemaakt: drie dunne, kromme stammetjes samengebonden, op twee stapeltjes breuksteen.', punten: [
       ['Constructie', 'De touwen houden de drie stammetjes bij elkaar, zodat ze niet uit elkaar rollen. De stenen liggen plat gestapeld, de onderste zitten in de grond.'],
       ['Maat', 'Het zitvlak ligt op ongeveer 45 cm.']] },
-    { m: w('meerpaal', { r: 2, h: 1.6 }), naam: 'Oude meerpaal', nieuw: 1, ronde: 4, kort: 'Verder bijgestuurd: het hout is minder oranje, de kop is met lange splinters afgebroken en het zand loopt zonder rand over in het strand.', punten: [
+    { m: w('meerpaal', { r: 2, h: 1.6 }), naam: 'Oude meerpaal', nieuw: 1, ronde: 5, kort: 'Verder bijgestuurd: de plas weerspiegelt de lucht, de kop is in tongen gescheurd en het zand loopt zonder rand over in het strand.', punten: [
       ['Zand', 'Het zand uit de kuil ligt als een lage wal errond, het hoogst aan de luwe kant. De rand is nat en donker, en er blijft wat zeewier hangen.'],
       ['Verwering', 'Droogscheuren over de hele lengte, een versleten groef waar de touwen zaten, en aangroei onderaan.'],
       ['Referentie', 'Twee foto\'s van oude palen op een strand: hobbelig zand, een verzakking rond de voet, grijs verweerd hout. De plas staat niet op die foto\'s, die is mijn eigen redenering.'],
       ['Plaats', 'Hij staat nu vrij op het strand. Op de vorige plaats stond hij tegen een rots.'],
       ['Tekst', 'In het spel staat nu "houten paal" in plaats van steen.'],
       ['Nog zwak', 'De breuk bovenaan mag vezeliger, en je ziet niet meteen waar de paal voor diende.']], maat: 'Ongeveer 1,4 m boven het zand. ' },
-    { m: w('raapsteen', { r: 6.4, h: .8 }), naam: 'Raapstenen', nieuw: 1, ronde: 4, kort: 'Verder bijgestuurd: meer gevallen stenen naar de lage kant, en geen donkere vlekken aarde meer eronder.', punten: [
+    { m: w('raapsteen', { r: 6.4, h: .8 }), naam: 'Raapstenen', nieuw: 1, ronde: 5, kort: 'Verder bijgestuurd: ongelijke stenen, meer gevallen stenen naar de lage kant, gras tegen de voet.', punten: [
       ['Vorm', 'De muur loopt met een flauwe bocht over het land. Hier en daar staan nog één tot drie lagen, elders zie je enkel de voet of een paar brokken in het gras. Waar een boom of een bouwwerk staat, is de muur weg.'],
       ['Gesteente', 'Lange platte stukken en hoekige blokken door elkaar, zoals een gelaagde rots breekt. De platte stukken liggen allemaal ongeveer in dezelfde richting.'],
       ['Aarde', 'De aarde en het gras lopen door tussen de stenen.']] },
@@ -173,11 +173,11 @@ export const LIJST = [
       ['Nog zwak', 'De wand van de kuil mist sporen van de spade.']] },
     { m: { ...v('trap', 'kuil'), el: .5 }, naam: 'Stenen trap in de kuil', nieuw: 1, kort: 'Opnieuw gemaakt: vlakke treden met een zichtbare voorkant, in de wand uitgegraven maar niet meer in de modder verzonken.', punten: [
       ['Constructie', 'Elke trede steunt op de vorige. Rond de put liggen platte stenen, zodat je er droog staat.']] },
-    { m: { ...b('geul', { el: .5 }), yaw: 1.75, sz: 0 }, naam: 'Geul', nieuw: 1, ronde: 3, kort: 'Dit is de geul in het seizoen waarin hij gegraven is. De volgende in de lijst is dezelfde geul later.', punten: [
+    { m: { ...b('geul', { el: .5 }), yaw: 1.75, sz: 0 }, naam: 'Geul', nieuw: 1, ronde: 4, kort: 'Anders opgebouwd: breder, met een strook water. Planken en paaltjes staan enkel nog in het midden, rond de oversteek.', punten: [
       ['Constructie', 'Ongeveer 45 cm diep. Planken achter ingeslagen paaltjes houden de aarde tegen.'],
       ['Aarde', 'De uitgegraven aarde ligt als een dijkje aan de lage kant. Zo loopt overtollig water niet alsnog naar de hut. Waar het pad oversteekt, is het dijkje open.'],
       ['Bron', 'Ik vond geen bruikbare foto. Dit komt uit jouw beschrijving en algemene kennis.']], maat: 'Ongeveer 70 cm breed. ' },
-    { m: { ...b('geul', { el: .5 }), id: 'geul-oud', yaw: 1.75, sz: 5 }, naam: 'Geul, een jaar later', nieuw: 1, ronde: 3, kort: 'Bijgestuurd: het gras op de rand heeft nu de kleur van de weide errond, en het hout is grijs.', punten: [
+    { m: { ...b('geul', { el: .5 }), id: 'geul-oud', yaw: 1.75, sz: 5 }, naam: 'Geul, een jaar later', nieuw: 1, ronde: 4, kort: 'Anders opgebouwd, naar een echte weidesloot: het gras hangt van de kanten naar beneden, hout enkel nog bij de oversteek.', punten: [
       ['Verloop', 'Het dichtgroeien duurt twee seizoenen. De geul blijft werken, enkel het uitzicht verandert.']] }
   ] },
   { groep: 'Slapen en schuilen', L: [
