@@ -34,5 +34,13 @@ export const OPNAMES = [
   { bestand: 'var/boomval-f', wat: 'Den van tien meter valt', maker: 'Walking.With.Microphones', licentie: 'CC0, geknipt en even luid gezet', url: F + '798282/' },
   { bestand: 'var/bel-d', wat: 'Bel', maker: 'fmiramar_', licentie: 'CC0, geknipt en even luid gezet', url: F + '397349/' },
   { bestand: 'var/bel-e', wat: 'Geitenbel', maker: 'lennartgreen', licentie: 'CC0, geknipt en even luid gezet', url: F + '204922/' },
+  { bestand: 'var/roodborst-d', wat: 'Roodborst, laat op de avond, Finland', maker: 'YleArkisto', licentie: 'CC BY 4.0, geknipt en even luid gezet', url: F + '350968/' },
+  { bestand: 'var/roodborst-e', wat: 'Roodborst', maker: 'Sparrer', licentie: 'CC BY 4.0, geknipt en even luid gezet', url: F + '49985/' },
+  { bestand: 'var/nachtegaal-d', wat: 'Nachtegaal', maker: 'reinsamba', licentie: 'CC BY 4.0, geknipt en even luid gezet', url: F + '120226/' },
+  { bestand: 'var/nachtegaal-e', wat: 'Nachtegaal', maker: 'naturenotesuk', licentie: 'CC0, geknipt en even luid gezet', url: F + '394336/' },
+  { bestand: 'var/koekoek-d', wat: 'Koekoek', maker: 'Benboncan', licentie: 'CC BY 4.0, geknipt en even luid gezet', url: F + '72699/' },
+  { bestand: 'var/kraai-d', wat: 'Bonte kraai, Finland', maker: 'YleArkisto', licentie: 'CC BY 4.0, geknipt en even luid gezet', url: F + '256440/' },
+  { bestand: 'var/gierzwaluw-d', wat: 'Gierzwaluwen, Finland', maker: 'YleArkisto', licentie: 'CC BY 4.0, geknipt en even luid gezet', url: F + '267266/' },
+  { bestand: 'var/kikker-d', wat: 'Kikker aan een meer, avond', maker: 'mcmikai', licentie: 'CC0, geknipt en even luid gezet', url: F + '557196/' },
   { bestand: 'var/*', wat: 'De varianten a, b en c, en de muziekproeven,', maker: null, licentie: 'zijn gemaakt met Magnific (ElevenLabs Sound Effects, muziek met Google Lyria 3 Pro en ElevenLabs Music) op 23-12-2026; gebruik in het spel mag volgens hun voorwaarden, bronvermelding is niet verplicht.', url: 'https://www.magnific.com/legal/ai-products' },
 ];

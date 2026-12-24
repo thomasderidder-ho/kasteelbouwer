@@ -1,6 +1,7 @@
 /* Jaar 1: zet het spel om naar het geluid van kern/js/geluid.js. Zelfde afspraken als ronde/js/geluid.js, dat dit bestand vervangt:
    start(), aan(v), krak(zwaar), stap(K, t, regen, storm, R, beeld), tik(afstand, hout, plek), toon(lijst). Vervangbaar.
-   De mix (luisterpunt, zee, dichtbij en ver) zit in kern/js/geluid.js; hier wordt enkel gezegd waar de camera staat, waar ze naar kijkt en waar de kust loopt. G = voor tests. */
+   De mix (luisterpunt, zee, dichtbij en ver) zit in kern/js/geluid.js; hier wordt enkel gezegd waar de camera staat, waar ze naar kijkt en waar de kust loopt. G = voor tests.
+   Het uur: zet beeld.dag = dagVan(R) uit ronde/js/dag.js ({ uur, op, onder }, zonnetijd); zonder dat blijft het de oude dag van 9 tot 17 uur. */
 import { maakGeluid as maak } from '../geluid.js';
 import { SLAGEN } from './onweer.js';   // zelfde lijst als het beeld: flits eerst, donder na afstand / 340 seconden
 import { golfslag } from '../kust/zee.js';
@@ -35,7 +36,7 @@ export function maakGeluid() {
       /* de film van de aankomst heeft zijn eigen ogenblikken: riemen, kiel op het zand, plons */
       const A = beeld.film, film_ = !!A; if (A) { if (film !== A.nr) { film = A.nr; filmT = A.t; } for (const [q, soort, x, z] of A.L.gebeurtenissen) if (q > filmT && q <= A.t) G.klank(soort, { x, y: .3, z }); filmT = A.t; }
       werk(R, t); if (t - bijT < .3 && t > bijT) return; bijT = t; const w = beeld.weer ?? {}; bronnen(R, storm, film_ ? KERN.C : K, film_);
-      G.zet({ seizoen: JAAR[R.sz], naar: JAAR[(R.sz + 1) % 6], t: Math.min(1, R.t || 0) * .5, uur: w.avond ? 20.3 : A ? 7 : 9 + 8 * ((R.t * 8) % 1), wind: w.wind ?? storm, regen: w.regen ?? (regen ? .5 : 0), sneeuw: w.sneeuw ?? 0, bos: .5 });
+      const D = beeld.dag; G.niveau(KERN.lod?.toestel ?? KERN.kwal); G.zet({ seizoen: JAAR[R.sz], naar: JAAR[(R.sz + 1) % 6], t: Math.min(1, R.t || 0) * .5, uur: D && !A ? D.uur : w.avond ? 20.3 : A ? 7 : 9 + 8 * ((R.t * 8) % 1), op: A ? 6 : D?.op, onder: D?.onder, wind: w.wind ?? storm, regen: w.regen ?? (regen ? .5 : 0), sneeuw: w.sneeuw ?? 0, bos: .5 });
     },
   };
 }
