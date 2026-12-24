@@ -54,6 +54,23 @@ export const LIJST = [
       ['Dak', 'Riet van 17 cm dik, dat onder de dakrand van de hut begint. Een samengebonden rol riet dicht de naad met de gevel.'],
       ['Hout', 'Gekloofde blokken met de kopse kant naar voren, op twee liggers zodat ze droog blijven.'],
       ['Ernaast', 'Kapblok met bijl, spaanders en bossen twijgen om het vuur aan te steken.']], bron: ['brand'], maat: 'Ongeveer 1,4 m diep en 3,3 m breed. ' },
+    { m: b('rek'), naam: 'Voorraadrek met vis', nieuw: 1, kort: 'Opnieuw gemaakt, en het droogrek zit er nu in. Wat er ligt, is wat er in het spel gehaald is.', punten: [
+      ['Vis', 'Aan het uiteinde hangt vis aan vijf latten, in drie vormen. Hoe voller de voorraad, hoe meer vis er hangt. Kijk ook naar "Voorraadrek, lage voorraad".'],
+      ['Eten', 'Elke soort heeft een eigen verpakking: honing in potten met een doekje, kaas op matjes, vijgen aan een snoer, verse vis in manden, vruchten in schalen, graan in zakken en potten.'],
+      ['Constructie', 'Dunne staken als leggers, geen gezaagde planken. Twee schuine latten achteraan houden het rek recht. De hoogste legger ligt op 1,45 m, zodat iedereen erbij kan.'],
+      ['Eromheen', 'Grote voorraadpotten, zakken, een wrijfsteen met graan, een snijblok met mes en manden.'],
+      ['Spelregel', 'Het rek is langer geworden (4,8 m in plaats van 3,4 m) en mag niet meer op een steile helling.']], bron: ['vis', 'eamta'], maat: 'Dak 4,8 × 2 m, nok ongeveer 2,9 m hoog. ' },
+    { m: { ...b('rek'), id: 'rek-laag', eten: 1.1 }, naam: 'Voorraadrek, lage voorraad', nieuw: 1, kort: 'Hetzelfde rek met eten voor ongeveer één seizoen: weinig vis, veel lege leggers.', punten: [['Aflezen', 'Je ziet van ver of er genoeg eten is, zonder cijfers.']] },
+    { m: d('kisten', 'kisten'), naam: 'Kisten en voorraad', nieuw: 1, kort: 'Opnieuw gemaakt: drie kisten van verschillende maat, en de voorraad op matten zolang er geen rek is.', punten: [
+      ['Kisten', 'Planken op klampen met handvaten van touw. Eén staat open, met een zak en bossen erin. Na twee seizoenen zijn de kleine kisten leeg en verdwijnen ze, na drie ook de grote.'],
+      ['Voorraad van het schip', 'Kruiken met twee oren, zakken, tonnetjes en stapels scheepsbeschuit. Zodra er vis of vruchten bij komen, zie je die ook liggen.']] },
+    { m: w('kruik', { r: .7, h: .6 }), naam: 'Kruik onder het dak', nieuw: 1, kort: 'Opnieuw gemaakt: een grote voorraadpot die regenwater opvangt, tussen stenen gezet, met een geschilderde kan en een houten schep.', punten: [
+      ['Soorten', 'Er zijn nu vijf vormen in vijf kleuren klei: kruik met twee oren, voorraadpot met opgelegde banden, kookpot, schenkkan en honingpot. Ze staan verspreid op het rek, bij de kisten en rond de tenten.'],
+      ['Bron', 'De vormen komen uit algemene kennis van gewoon aardewerk rond de Middellandse Zee, niet van één museumstuk. Museumfoto\'s kon ik vanuit deze omgeving niet openen.']], maat: 'Pot 78 cm hoog, kan 34 cm. ' },
+    { m: w('scherf', { r: .6, h: .3 }), naam: 'Scherven', nieuw: 1, kort: 'Opnieuw gemaakt: een gebroken kruik in omgewoelde aarde, met grote stukken die je nog herkent.', punten: [
+      ['Grote stukken', 'De hals met twee oren, een halve buik en de voet van een andere pot.'],
+      ['Iets bijzonders', 'Er ligt ook één scherf met geschilderde banden bij, en kleine scherven van een kookpot.'],
+      ['Aarde', 'De aarde gaat rafelig over in de grond in plaats van erop te liggen. Die manier gebruik ik straks ook voor de geul, de velden en de waterkuil.']] },
   ] },
   { groep: 'Eerst bekijken', L: [
     { m: b('mijt'), naam: 'Rietdroger', advies: 'nieuw', kort: 'Zo droogt riet niet. Maak er twee beelden van: eerst rechtop drogen, daarna droog bewaren.', punten: [
@@ -82,12 +99,10 @@ export const LIJST = [
     { m: b('geul'), naam: 'Geul', advies: 'nieuw', kort: 'Er is een ribbel te zien, geen gracht.', punten: [['Constructie', 'Het model ligt boven op de grond. Een geul is uitgegraven, met de aarde als walletje aan de lage kant.'], ['Voorstel', 'De bodem echt laten zakken, zoals bij de waterkuil, ongeveer 30 cm diep.']] },
   ] },
   { groep: 'Eten bewaren', L: [
-    { m: b('rek'), naam: 'Voorraadrek', advies: 'nieuw', kort: 'Te hoog, en van planken die er in jaar 1 niet zijn.', punten: [['Gebruik', 'De bovenste plank zit op ongeveer 3 m. Niemand kan erbij.'], ['Materiaal', 'Gezaagde planken passen niet: in jaar 1 zijn er geen. Gebruik leggers van dunne staken of rietmatten.'], ['Constructie', 'Er zijn geen schoren. Het dak heeft kieren.'], ['Voorstel', 'Twee vakken naast elkaar met elk drie legplanken, tot ongeveer 1,8 m, onder een rieten dakje. Zo blijven het er zes.']] },
     { m: v('muisvrij', 'rek'), naam: 'Stenen tegen muizen', advies: 'nieuw', kort: 'De stenen liggen op de verkeerde plaats.', punten: [['Werking', 'Ze liggen aan de voet van de palen. Een muis loopt er gewoon over. De platte steen moet boven op een korte paal liggen en rondom uitsteken, met het rek daarop.']], bron: ['muis'] },
     { m: b('droogrek'), naam: 'Droogrek', advies: 'goed', kort: 'De A-vorm staat stevig en je begrijpt meteen wat het is.', punten: [['Maat', 'De onderste vis hangt iets te laag. Hou ongeveer 1 m boven de grond, tegen stof en dieren.'], ['Beeld', 'Er mag meer vis aan hangen.']], bron: ['vis'] },
     { m: v('droogdak', 'droogrek'), naam: 'Dak op het droogrek', advies: 'bij', kort: 'Een dak op twee palen kantelt.', punten: [['Constructie', 'Vier palen, of het dak rechtstreeks op de twee A-vormen leggen.'], ['Dak', 'Ongeveer 29° is te vlak voor riet.']], bron: ['eamta'] },
     { m: b('rookrek'), naam: 'Rek boven het vuur', advies: 'nieuw', kort: 'De kastanjes zijn grijze ballen van 24 cm die boven de latten zweven.', punten: [['Maat', 'De latten liggen 44 cm uit elkaar: daar valt elke kastanje door. Er hoort een dicht rooster van twijgen, met een laag kastanjes van enkele centimeters.'], ['Gebruik', 'Op Corsica brandt er minstens 18 dagen en nachten een klein vuur onder.']], bron: ['kastanje'], open: 'Hoe hoog zo een rooster precies hing, heb ik niet gevonden.' },
-    { m: d('kisten', 'kisten'), naam: 'Kisten en voorraad', advies: 'bij', kort: 'De kisten zijn goed, het eten erop niet.', punten: [['Materiaal', 'De voorraad is getekend als zwevende bollen. Maak er zakken, kruiken en manden van.']] },
   ] },
   { groep: 'Geiten en velden', L: [
     { m: b('weide', { el: .4 }), naam: 'Geitenweide met hek', advies: 'bij', gemeld: 'Dat het hek het terrein niet volgt, wordt al aangepakt in de thread over het spel in het echte landschap.', kort: 'Te laag voor geiten, en er is geen poortje te zien.', punten: [['Maat', 'De vlechtpanelen zijn ongeveer 1,05 m hoog. Voor geiten is minstens 1,2 m nodig.'], ['Constructie', 'De staken staan 45 cm uit elkaar. Bij een gevlochten horde is dat ongeveer 20 cm, anders buigen de twijgen door.'], ['Gebruik', 'Er moet een poortje zijn: een los paneel met een lus touw.']], bron: ['horde', 'geithek'] },
@@ -117,12 +132,10 @@ export const LIJST = [
   { groep: 'Vondsten', L: [
     { m: w('meerpaal', { r: 1.4, h: 1.6 }), naam: 'Oude meerpaal', advies: 'bij', kort: 'De tekst zegt steen, het model is hout.', punten: [['Materiaal', 'Een ruwe stenen paal met een versleten groef van de touwen.']] },
     { m: w('molensteen', { r: 1, h: .4 }), naam: 'Molensteen', advies: 'nieuw', kort: 'Tien losse stenen in een ring in plaats van één ronde steen.', punten: [['Vorm', 'Eén platte schijf met een gat in het midden, half in de grond, eventueel met een barst.']] },
-    { m: w('scherf', { r: .6, h: .3 }), naam: 'Scherven', advies: 'nieuw', kort: 'Bruine kluiten, geen aardewerk.', punten: [['Vorm', 'Dunne, gebogen scherven met een rand en een stukje versiering.']] },
-    { m: w('kruik', { r: .7, h: .6 }), naam: 'Kruik', advies: 'nieuw', kort: 'Klonterige vorm, je herkent er geen kruik in.', punten: [['Vorm', 'Een gedraaide kruik met hals en oor. In het spel staat ze onder de dakrand van een hut, daarom druppelt er water in.']] },
     { m: w('zeil', { r: 1.6, h: .8 }), naam: 'Aangespoeld zeil', advies: 'bij', kort: 'Losse stroken in plaats van een doek.', punten: [['Vorm', 'Eén gekreukt stuk zeil, gedeeltelijk onder het zand, met een eind touw.']] },
     { m: w('raapsteen', { r: 1.2, h: .8 }), naam: 'Raapstenen', advies: 'goed', kort: 'Leest als een oude hoop veldstenen.', punten: [] },
     { m: w('vogelschrik', { r: 1, h: 1.7 }), naam: 'Vogelschrik', advies: 'goed', kort: 'Herkenbaar en grappig.', punten: [['Beeld', 'De mouwen mogen wat losser hangen.']] },
   ] },
 ];
 /* door Thomas geschrapt op 23 december 2026: deze modellen komen niet meer in het spel */
-export const GESCHRAPT = new Set(['haard', 'hoger', 'dieper', 'droogdak', 'muisvrij', 'rookrek', 'mest', 'molensteen']);
+export const GESCHRAPT = new Set(['haard', 'hoger', 'dieper', 'droogdak', 'muisvrij', 'rookrek', 'mest', 'molensteen']), OPGENOMEN = { droogrek: 'zit in het voorraadrek' };

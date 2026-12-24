@@ -9,6 +9,7 @@ import * as Q from '../../ronde/js/jaar.js';
 import { figuur } from '../../kern/js/kamp/figuur.js';
 import { VOORSTEL } from './voorstel.js';
 import { maakVlieger } from './vlieger.js';
+import { NIEUW } from '../../kern/js/jaar1/model/index.js';
 
 let vorige = 0, klok = 0, eerste = true;
 const canvas = document.getElementById('doek'), B = maakBeeld(canvas), cam = KERN.cam;
@@ -43,6 +44,9 @@ function zoekPlek(soort, schuin) {
   [R.plannen, R.extra] = oud; bewaard.set(sl, best); return best;
 }
 
+/* de vorige versie van het rek had andere maten: die staan niet meer in de spelregels */
+function vorigRek(p) { const v = p.vorm, h0 = hoogte(v.x, v.z), D = []; const zet = (lx, y, lz, sx, sy, sz, vast, o) => { const [x, z] = wereld(v, lx, lz); D.push({ x, z, y: (vast ? h0 : hoogte(x, z)) + y, ry: v.hoek || 0, rx: 0, rz: 0, sx, sy, sz, t: .5, laag: 0, mat: 'hout', ...o }); }; for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) zet(i * 1.6, 1.6, j * .5, .14, 3.5, .14); for (let l = 0; l < 6; l++) for (const j of [-.28, .28]) zet(0, .45 + l * .52, j, 3.4, .09, .42, 1); for (let i = 0; i < 4; i++) zet((i - 1.5) * .9, 3.45, 0, .95, .14, 1.9, 1, { rx: .12 }); p.delen = D; }
+
 /* ---- een model neerzetten ---- */
 const bak = p => { p.gezet.fill(true); p.klaar = p.begonnen = 0; };
 function zetPlan(soort, vorm, op) { const p = Q.maakPlan(R, soort, op ? { op: op.id } : vorm, { akker: 'gerst', moes: 'gierst' }[soort]); R.volgnr++; R.plannen.push(p); return p; }
@@ -68,6 +72,7 @@ export function zet(m, { schuin = false, sz = 1, voorstel = 0, houd = false } = 
     if (m.id === 'klieven') { const { vorm } = zoekPlek('hut', false); R.stapel = { x: vorm.x, z: vorm.z }; R.val = vorm.hoek; R.hout = 3; }
     if (m.op) { const h = zoekPlek(m.op, schuin); const host = zetPlan(m.op, h.vorm); bak(host); p = zetPlan(m.soort, null, host); }
     else p = zetPlan(m.soort, SOORTEN[m.soort].gebaar === 'direct' ? null : zoekPlek(m.soort, schuin).vorm);
+    if (m.soort === 'rek' && !NIEUW.aan) vorigRek(p);
     if (voorstel) { const v = VOORSTEL[m.id][voorstel - 1].maak(p); p.delen = v; p.gezet = new Array(v.length).fill(false); }
     const [a, b] = doos(p.delen), gr = R.plannen.length > 1 ? doos(R.plannen.flatMap(o => o.delen)) : [a, b]; q = { x: (gr[0][0] + gr[1][0]) / 2, z: (gr[0][2] + gr[1][2]) / 2, h: gr[1][1] - hoogte((gr[0][0] + gr[1][0]) / 2, (gr[0][2] + gr[1][2]) / 2), r: Math.hypot(gr[1][0] - gr[0][0], gr[1][2] - gr[0][2]) / 2 };
   } else q = voorstel && m.id === 'vlieger' ? DING.vlieger(m, voorstel) : DING[m.ding](m);
@@ -83,7 +88,7 @@ export function zet(m, { schuin = false, sz = 1, voorstel = 0, houd = false } = 
 function plekMens(q, a) { if (VLIEG.S.aan) { const h = VLIEG.S.hoek, s = Math.sin(h), c = Math.cos(h); return [VLIEG.S.x - s * .9 + c * .9, VLIEG.S.z - c * .9 - s * .9]; } if (T.model.id === 'kuil' || T.model.op === 'kuil') return [q.x + Math.sin(a) * 4.9, q.z + Math.cos(a) * 4.9]; const L = R.plannen.flatMap(p => p.delen); for (let d = VOORSTEL[T.model.id] ? q.r * .85 : .7; d < 14; d += .15) { const x = q.x + Math.sin(a) * d, z = q.z + Math.cos(a) * d; if (L.length ? L.every(e => Math.hypot(e.x - x, e.z - z) > .45 + Math.min(1.9, Math.max(e.sx, e.sz) / 2 * .8)) : d > q.r + .35) return [x, z]; } return [q.x + q.r + 1, q.z]; }
 export function stadium(n) {
   const p = T.plan; T.n = n; if (!p) return; for (let i = 0; i < p.delen.length; i++) p.gezet[i] = i < n; p.begonnen = 0; p.klaar = n >= p.delen.length ? 0 : null; T.deel = p.delen[Math.min(n, p.delen.length) - 1];
-  const k = T.model; if (k.id === 'rek' && p.klaar != null) { R.eten = 5; R.mand = { vissen: 1, kaas: 1, vijgen: .8, honing: .6, kastanjes: .8, schip: .8 }; } else if (k.id === 'rek') R.eten = 0;
+  const k = T.model; if (k.soort === 'rek' && p.klaar != null) { R.eten = k.eten ?? 5; R.mand = { vissen: 1, kaas: 1, vijgen: .8, honing: .6, gierst: .8, bramen: .4, schip: .4 }; } else if (k.soort === 'rek') R.eten = 0;
   B.vuil.delen = B.vuil.plannen = 1;
 }
 /* maten van het bouwwerk in zijn eigen richting, uit de stukken zelf */
