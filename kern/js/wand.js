@@ -6,7 +6,7 @@ import { U, WOLK, ROTS, GATEN } from './stof.js';
 export const TEGELS = 5, PER = 2 * HALF / TEGELS;
 /* hoogte van het land zoals het getekend wordt (grover dan land.op): wat hierop staat, zweeft nooit */
 export function maakGrof(land, raster) { // op een grof raster zou de oever door de beek steken: daar telt het laagste punt in de buurt
-  land.hoog = (x, z) => { let h = land.op(x, z); if (raster > 2 && langs(RIVIER, x, z).d < 11) { const r = raster * .55; for (const [a, b] of [[r, 0], [-r, 0], [0, r], [0, -r]]) h = Math.min(h, land.op(x + a, z + b)); } return h; };
+  land.hoog = (x, z) => { let h = land.op(x, z); if (raster > 2 && !(land.rivierfijn && x > -72) && langs(RIVIER, x, z).d < 11) { const r = raster * .55; for (const [a, b] of [[r, 0], [-r, 0], [0, r], [0, -r]]) h = Math.min(h, land.op(x + a, z + b)); } return h; };
   const n = Math.round(PER / raster), c = PER / n, M = n * TEGELS, H = new Float32Array((M + 1) ** 2); for (let j = 0; j <= M; j++) for (let i = 0; i <= M; i++) H[j * (M + 1) + i] = land.hoog(-HALF + i * c, -HALF + j * c);
   const grof = (x, z) => { const X = klem((x + HALF) / c, 0, M - 1e-4), Z = klem((z + HALF) / c, 0, M - 1e-4), i = X | 0, j = Z | 0, f = X - i, g = Z - j, k = j * (M + 1) + i, a = H[k], b = H[k + 1], q = H[k + M + 1], d = H[k + M + 2]; return Math.abs(a - d) < Math.abs(b - q) ? (f > g ? a + (b - a) * f + (d - b) * g : a + (q - a) * g + (d - q) * f) : (f + g < 1 ? a + (b - a) * f + (q - a) * g : d + (q - d) * (1 - f) + (b - d) * (1 - g)); };
   if (!land.nabij) return { grof, H, M, c };
