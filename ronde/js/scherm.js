@@ -58,12 +58,18 @@ function stopVolgen() { const w = volgt; volgt = beeld.K.volg = null; ontdek.mee
 function volgStap() { const K = beeld.K, k = $('volg'), venster = !$('schets').hidden || !$('blad').hidden || !$('brief').hidden || !!plekGevonden.tot || !!wachtSchets;
   if (K.volg) { volgt = K.volg; volgAfst = K.dafst; kijkTot = klok + 7; } else if (volgt?.uit) volgt = null; else if (volgt) { if (venster) kijkTot = Math.max(kijkTot, klok + 1.5); else if (klok > kijkTot) { K.volg = volgt; K.dafst = volgAfst; K.dhoog = 0; K.traag = true; } }
   if (volgt) { if (k.textContent !== VOLGSTOP) k.textContent = VOLGSTOP; k.hidden = venster || R.fase === 'raad'; } else if (k.textContent === VOLGSTOP) k.hidden = true; }
-function schuif(dx, dy) { const K = beeld.K; if (K.volg) { K.dyaw -= dx * .006; K.dkantel += dy * .004; return; } if (volgt) kijkTot = klok + 5; K.traag = false; K.dhoog = 0; const m = K.afst / doek.clientHeight * 1.05, s = Math.sin(K.yaw), c = Math.cos(K.yaw), u = -dx * m, v = -dy * m * 1.5; K.dx += u * c + v * s; K.dz += -u * s + v * c; }
+/* Thomas 24-12: het beeld volgt altijd de vinger of de muis. Schuiven, knijpen en draaien houden het vastgenomen punt van het land onder de vinger (beeld.houd). Draaien om iemand of om het midden werkt als een draaitafel:
+   wie voor het midden vastneemt, duwt de voorkant opzij, wie erachter vastneemt de achterkant. */
+function draaiBeeld(dx, dy) { const K = beeld.K, k = gebaar?.achter ? -1 : 1; K.dyaw -= dx * .006 * k; K.dkantel += dy * .004 * k; }
+const achter = y => { const K = beeld.K, m = beeld.scherm(K.x, hoogte(K.x, K.z) + 1.2 + (K.hoog || 0), K.z); return y < m.y; };
+function neemVast(x, y) { const K = beeld.K; if (!beeld.grijp || K.volg) return null; const W = beeld.grijp(x, y); if (W && K.traag) { K.traag = false; for (const k of ['x', 'z', 'afst', 'kantel', 'yaw', 'hoog']) K['d' + k] = K[k]; } return W; }
+function sleep(x, y, dx, dy) { const K = beeld.K; if (K.volg) return draaiBeeld(dx, dy); if (gebaar.W === undefined) gebaar.W = neemVast(gebaar.x ?? x, gebaar.y ?? y); if (!gebaar.W) return schuif(dx, dy); if (volgt) kijkTot = klok + 5; K.traag = false; beeld.houd(x, y, gebaar.W); }
+function schuif(dx, dy) { const K = beeld.K; if (K.volg) return draaiBeeld(dx, dy); if (volgt) kijkTot = klok + 5; K.traag = false; K.dhoog = 0; const m = K.afst / doek.clientHeight * 1.05, s = Math.sin(K.yaw), c = Math.cos(K.yaw), u = -dx * m, v = -dy * m * 1.5; K.dx += u * c + v * s; K.dz += -u * s + v * c; }
 const zoom = f => { if (beeld.film) return beeld.film.zoom?.(f); /* in de aankomst kijkt de speler zelf rond */ beeld.K.dafst *= f; beeld.K.traag = false; if (volgt) kijkTot = klok + 5; tijd.tel('zoom'); };
 doek.addEventListener('pointerdown', e => {
   geluid.start(); doek.setPointerCapture(e.pointerId); const [x, y] = px(e); vingers.set(e.pointerId, [x, y]);
-  if (vingers.size === 1) { gebaar = { x, y, ver: 0, t: performance.now(), knop: e.button, wat: e.button !== 1 && soort && SOORTEN[soort] && SOORTEN[soort].gebaar !== 'direct' && R.fase === 'plannen' && e.button === 0 ? 'teken' : e.button > 0 || e.shiftKey ? 'draai' : 'schuif' }; if (gebaar.wat === 'teken') { const p = beeld.raak(x, y); if (werken && !(p && opGhost(p, x, y))) Object.assign(gebaar, { wat: 'schuif', leg: true }); else if (p) pakGhost(p); } }
-  else if (vingers.size === 2) { if (gebaar?.wat === 'teken' && werken && ghost?.pak) eindGhost(); else if (gebaar?.wat === 'teken' && gebaar.ver < 30) { stopGhost(); werken?.ververs(); } gebaar = { wat: 'twee', ver: 99, ...twee() }; }
+  if (vingers.size === 1) { gebaar = { x, y, achter: achter(y), ver: 0, t: performance.now(), knop: e.button, wat: e.button !== 1 && soort && SOORTEN[soort] && SOORTEN[soort].gebaar !== 'direct' && R.fase === 'plannen' && e.button === 0 ? 'teken' : e.button > 0 || e.shiftKey ? 'draai' : 'schuif' }; if (gebaar.wat === 'teken') { const p = beeld.raak(x, y); if (werken && !(p && opGhost(p, x, y))) Object.assign(gebaar, { wat: 'schuif', leg: true }); else if (p) pakGhost(p); } }
+  else if (vingers.size === 2) { if (gebaar?.wat === 'teken' && werken && ghost?.pak) eindGhost(); else if (gebaar?.wat === 'teken' && gebaar.ver < 30) { stopGhost(); werken?.ververs(); } const t = twee(); gebaar = { wat: 'twee', ver: 99, ...t, achter: achter(t.my), W: neemVast(t.mx, t.my) }; }
 });
 // met het werkbord: slepen aan de voorvertoning verschuift ze, tikken legt ze daar, slepen naast haar verschuift gewoon het beeld
 function opGhost(p, x, y) { const v = ghost?.vorm; if (!v) return false; if (v.punten) return !!lijnwerk.dicht(v, p.x, p.z); const s = beeld.scherm(v.x, hoogte(v.x, v.z) + .6, v.z); return Math.hypot(s.x - x, s.y - y) < 40 || !!ghost.p && erin(ghost.p, p.x, p.z, .6); }
@@ -71,17 +77,17 @@ const twee = () => { const [a, b] = [...vingers.values()]; return { d: Math.hypo
 doek.addEventListener('pointermove', e => {
   if (!gebaar && ghost?.zweeft && e.pointerType === 'mouse') { const p = beeld.raak(...px(e)); if (p) { ghost.a = p; Object.assign(ghost.vorm, { x: p.x, z: p.z }); if (!ghost.gedraaid) ghost.vorm.hoek = stand(p); toonGhost(); } return; }
   if (!vingers.has(e.pointerId) || !gebaar) return; const [x, y] = px(e), [ox, oy] = vingers.get(e.pointerId); vingers.set(e.pointerId, [x, y]); const dx = x - ox, dy = y - oy; gebaar.ver += Math.hypot(dx, dy);
-  if (gebaar.wat === 'twee' && vingers.size === 2) { const n = twee(), K = beeld.K; zoom(gebaar.d / Math.max(20, n.d)); let dh = n.h - gebaar.h; dh = Math.atan2(Math.sin(dh), Math.cos(dh)); K.dyaw += dh; const my = n.my - gebaar.my; if (Math.abs(n.d - gebaar.d) < 6 && Math.abs(dh) < .03) K.dkantel += my * .005; schuif(n.mx - gebaar.mx, 0); Object.assign(gebaar, n); }
-  else if (gebaar.wat === 'draai') { beeld.K.dyaw -= dx * .006; beeld.K.dkantel += dy * .004; }
+  if (gebaar.wat === 'twee' && vingers.size === 2) { const n = twee(), K = beeld.K; zoom(gebaar.d / Math.max(20, n.d)); let dh = n.h - gebaar.h; dh = Math.atan2(Math.sin(dh), Math.cos(dh)); K.dyaw += dh; sleep(n.mx, n.my, n.mx - gebaar.mx, n.my - gebaar.my); Object.assign(gebaar, n); }
+  else if (gebaar.wat === 'draai') draaiBeeld(dx, dy);
   else if (gebaar.wat === 'teken') { const p = beeld.raak(x, y); if (p) sleepGhost(p, gebaar.ver > 10); }
-  else if (gebaar.ver > 7) schuif(dx, dy);
+  else if (gebaar.ver > 7) sleep(x, y, dx, dy);
 });
 const los = e => {
   if (!vingers.has(e.pointerId)) return; const [x, y] = px(e); vingers.delete(e.pointerId); const g = gebaar; if (vingers.size) { gebaar = { wat: 'niets', ver: 99 }; return; } gebaar = null; if (!g || e.type === 'pointercancel') return;
   if (g.wat === 'teken') eindGhost(); else if (g.leg) { const p = g.ver < 9 && beeld.raak(x, y); if (p) { startGhost(p); eindGhost(); } } else if (g.ver < 9 && g.knop === 0 && performance.now() - g.t < 500) tik(x, y);
 };
 doek.addEventListener('pointerup', los); doek.addEventListener('pointercancel', los); doek.addEventListener('contextmenu', e => e.preventDefault()); for (const g of ['mousedown', 'auxclick']) doek.addEventListener(g, e => { if (e.button === 1) e.preventDefault(); }); /* ingedrukt scrollwiel draait het beeld; de browser opent zijn eigen scrollstand niet */
-doek.addEventListener('wheel', e => { e.preventDefault(); if (e.ctrlKey || Math.abs(e.deltaY) >= Math.abs(e.deltaX)) zoom(Math.exp(klem(e.deltaY, -120, 120) * (e.ctrlKey ? .008 : .0016))); else beeld.K.dyaw += e.deltaX * .003; }, { passive: false });
+doek.addEventListener('wheel', e => { e.preventDefault(); if (e.ctrlKey || Math.abs(e.deltaY) >= Math.abs(e.deltaX)) { const [x, y] = px(e), W = beeld.film ? null : neemVast(x, y); zoom(Math.exp(klem(e.deltaY, -120, 120) * (e.ctrlKey ? .008 : .0016))); if (W) beeld.houd(x, y, W); /* het punt onder de muis blijft liggen */ } else beeld.K.dyaw += e.deltaX * .003; }, { passive: false });
 /* Knijpen of draaien aan het wiel boven een bordje of paneel: het spel zoomt, niet de pagina. iPhone luistert niet naar maximum-scale, dus houden we het gebaar zelf tegen. */
 { let was = 0; const d = e => Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
   addEventListener('touchstart', e => { was = e.touches.length === 2 ? d(e) : 0; if (was && e.cancelable) e.preventDefault(); }, { passive: false }); addEventListener('touchend', () => { was = 0; });
