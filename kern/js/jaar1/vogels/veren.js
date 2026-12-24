@@ -25,7 +25,7 @@ export function maakVeren(max) {
           #if NUM_DIR_LIGHTS > 0
           vec3 lz = directionalLights[0].direction; if (vEx.x > .5 && vEx.x < 1.5 || vEx.x > 3.5) reflectedLight.directDiffuse += diffuseColor.rgb * directionalLights[0].color * RECIPROCAL_PI * w * uVeer.z * max(0., dot(-normal, lz)) * (vEx.x > 3.5 ? .35 : min(1., vEx.y + .001));
           if (vEx.x > 1.5 && vEx.x < 2.5) { vec3 hv = normalize(lz + normalize(vViewPosition)); reflectedLight.directDiffuse += directionalLights[0].color * w * (.55 * pow(max(0., dot(normal, hv)), 90.) + .05 * pow(max(0., dot(normal, hv)), 12.)); }
-          /* donkere veren glanzen: koel licht op de ronding */ if (vEx.x < 1.5 || vEx.x > 3.5) { float dk = 1. - smoothstep(.01, .06, dot(diffuseColor.rgb, vec3(.33))); if (dk > 0.) { vec3 vk = normalize(vViewPosition), hv = normalize(lz + vk); reflectedLight.directDiffuse += dk * w * directionalLights[0].color * vec3(.8, .9, 1.) * .022 * pow(max(0., dot(normal, hv)), 9.); reflectedLight.indirectDiffuse += dk * vec3(.012, .015, .02) * pow(1. - max(0., dot(normal, vk)), 2.); } }
+          /* donkere veren glanzen: koel licht op de ronding */ if (vEx.x < 1.5 || vEx.x > 3.5) { float dk = 1. - smoothstep(.01, .06, dot(diffuseColor.rgb, vec3(.33))); if (dk > 0.) { vec3 vk = normalize(vViewPosition), hv = normalize(lz + vk); reflectedLight.directDiffuse += dk * w * directionalLights[0].color * vec3(.8, .9, 1.) * .022 * pow(max(0., dot(normal, hv)), 9.); reflectedLight.indirectDiffuse += dk * vec3(.012, .015, .02) * pow(clamp(1. - dot(normal, vk), 0., 1.), 2.); } }
           #endif
         }`); };
     m.customProgramCacheKey = () => 'vogel'; m.shadowSide = THREE.DoubleSide; return m; };
