@@ -13,14 +13,14 @@ const V = (...a) => new THREE.Vector3(...a), GULDEN = 2.39996, klem = v => Math.
 const KEUZE = new URLSearchParams(globalThis.location?.search ?? '').get('struikkroon');
 export const STRUIKKROON = globalThis.__kruid && KEUZE !== 'oud';
 /* enkel wat nagekeken is, staat standaard aan; de rest is een eerste versie en verschijnt met ?struikkroon=alle */
-const AF = new Set(['arbousier']);
+const AF = new Set(['arbousier', 'boomheide', 'brem', 'filaria', 'sneeuwbal', 'mirte', 'cytisus']);
 /* twijg: tekening; kaart: halve kaartmaat in meter (de tekening is daarop gemaakt, dus hier zit de bladmaat in); dicht: uiteinden per m² bol; stap: afstand tussen zijtwijgjes op een pluim in kaartmaten;
    op: hoe sterk een twijg zich opricht; bloei: deel van de uiteinden met bloem op bollen; bm: maat van het bloemkaartje; dik: dikte van een eindtwijg in meter */
 const SOORT = {
   arbousier: { twijg: 'aardtak', kaart: .19, dicht: 17, op: .4, bloei: .12, bm: .4, dik: .0028 },
   boomheide: { twijg: 'heidetak', kaart: .2, stap: .42, op: .8, bm: .8, dik: .0024 },
-  filaria: { twijg: 'filariatak', kaart: .15, dicht: 19, stap: .75, op: .55, dik: .003 },
-  sneeuwbal: { twijg: 'sneeuwtak', kaart: .18, dicht: 13, op: .3, dik: .0034 },
+  filaria: { twijg: 'filariatak', kaart: .15, dicht: 23, stap: .6, op: .55, dik: .003 },
+  sneeuwbal: { twijg: 'sneeuwtak', kaart: .18, dicht: 18, op: .35, dik: .0034 },
   cytisus: { twijg: 'bremtak', kaart: .17, stap: .45, op: .55, bm: .7, dik: .0024 },
   brem: { twijg: 'roedetak', kaart: .21, stap: .5, op: .95, bm: .62, dik: .0026 },
   cistusr: { twijg: 'rozetak', kaart: .115, dicht: 34, op: .4, dik: .0024 },
@@ -28,7 +28,7 @@ const SOORT = {
   wolfsmelk: { twijg: 'wolfstak', kaart: .125, dicht: 34, op: .5, bloei: .34, bm: .6, dik: .0042 },
   braam: { twijg: 'braamtak', kaart: .17, dicht: 14, stap: .6, op: .3, dik: .0028 },
   mastiek: { twijg: 'mastiektak', kaart: .14, dicht: 24, stap: .7, op: .4, bloei: .05, bm: .5, dik: .003 },
-  mirte: { twijg: 'mirtetak', kaart: .125, stap: .55, op: .75, bm: .6, dik: .0022 },
+  mirte: { twijg: 'mirtetak', kaart: .125, stap: .5, op: .75, bm: .6, dik: .0022 },
   vuur: { twijg: 'pruiktak', kaart: .16, dicht: 17, op: .35, dik: .0034 },
   vlam: { twijg: 'terptak', kaart: .2, dicht: 14, op: .3, dik: .0036 } };
 const van = naam => SOORT[naam.replace(/\d$/, '')];
@@ -52,7 +52,7 @@ function groei(naam, L, zaad) { const o = van(naam), R = (a, b) => h2(zaad * 23 
   /* knikken gladstrijken; dan de dikte: de doorsnede onder een splitsing is de som van wat erboven zit */
   const kind = K.map(() => []); K.forEach((k, i) => { if (k.ouder >= 0) kind[k.ouder].push(i); }); for (let n = 0; n < 4; n++) K.map((k, i) => { if (k.ouder < 0 || !kind[i].length) return null; const m = V(); for (const c of kind[i]) m.add(K[c].p); return m.divideScalar(kind[i].length).add(K[k.ouder].p).multiplyScalar(.5); }).forEach((m, i) => { if (m) K[i].p.lerp(m, .5); });
   for (const q of uit) for (let i = q.k; i >= 0; i = K[i].ouder) K[i].n++;
-  const straal = k => o.dik * Math.sqrt(Math.max(.6, k.n)) * (1 + .45 * Math.exp(-Math.max(0, k.p.y) * 6)), T = [], gedaan = new Set(), volg = i => { const p = [], r = []; if (K[i].ouder >= 0) { const u = K[K[i].ouder]; p.push(u.p.toArray()); r.push(Math.min(straal(u), straal(K[i]) * 1.4)); } while (i !== undefined) { gedaan.add(i); p.push(K[i].p.toArray()); r.push(straal(K[i])); i = kind[i].filter(c => K[c].n).sort((a, b) => K[b].n - K[a].n)[0]; } T.push({ p, r }); };
+  const straal = k => o.dik * 1.55 * Math.pow(k.n, .41) * (1 + .45 * Math.exp(-Math.max(0, k.p.y) * 6)), T = [], gedaan = new Set(), volg = i => { const p = [], r = []; if (K[i].ouder >= 0) { const u = K[K[i].ouder]; p.push(u.p.toArray()); r.push(Math.min(straal(u), straal(K[i]) * 1.4)); } while (i !== undefined) { gedaan.add(i); p.push(K[i].p.toArray()); r.push(straal(K[i])); i = kind[i].filter(c => K[c].n).sort((a, b) => K[b].n - K[a].n)[0]; } T.push({ p, r }); };
   K.forEach((k, i) => { if (k.ouder >= 0 && k.n && !gedaan.has(i)) volg(i); });
   /* losse bloemen uit het plan: aan het dichtste uiteinde, op de plaats waar ze getekend waren */
   const bloemen = L.bloem.map(b => ({ p: b.c, n: b.n, r: b.r })); return { takken: T, uit, bloemen }; }
