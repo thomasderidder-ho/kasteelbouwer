@@ -3,6 +3,8 @@
 import * as THREE from 'three';
 import { N, HALF, h2, CORSICA, JAAR1 } from './land.js';
 import { GRANIET } from './corsica.js';
+import { EILAND } from './eilanden/nu.js';
+import { GESTEENTE } from './eilanden/gesteente.js';
 import { G, GANG } from './seizoen.js';
 import { ZWAAR } from './stand.js';
 import { fijnU, FIJN_KOP, RAFEL, RELIEF } from './fijngrond.js';
@@ -27,7 +29,7 @@ const MONDIG = 'float mondig(vec2 p) { return smoothstep(65., 68., p.x) * smooth
 const AANSPOEL = `if (mo > 0.) { float zee = smoothstep(34., 41., 0. + vP.x * .5 + (76. - vP.y) * -.06), sl = (g2.r - .5) * .34 + (g3.g - .5) * .2, a = exp(-pow((h - .86 - sl) / .05, 2.)) + .7 * exp(-pow((h - .6 - sl * .8) / .035, 2.)); c = mix(c, vec3(.2, .16, .115) * (.6 + .8 * g4.b), clamp(a, 0., 1.) * smoothstep(.42, .6, g4.r * .6 + texture2D(uRuis, vP * 1.9).g * .4 + .06) * smoothstep(.36, .56, g2.b + (g3.r - .5) * .3) * mo * zee * .85);
         vec3 ce = cellen(vP * 5.2 + g4.rg); float gr = mo * smoothstep(.5, .62, g3.b * .55 + g2.g * .45) * smoothstep(.2, .7, h) * step(ce.z, .8); c = mix(c, mix(vec3(.45, .4, .35), vec3(.74, .67, .57), h22(vec2(ce.z * 40.)).x), gr * smoothstep(.02, .12, ce.y) * .6); }`;
 export const U = { uTijd: { value: 0 }, uRuis: { value: null }, uHoogte: { value: null }, uZon: { value: new THREE.Vector3(0, 1, 0) }, uZonK: { value: new THREE.Color() }, uWolk: { value: new THREE.Vector4(.5, .5, 0, 0) }, uSneeuw: { value: 0 }, uHemel: { value: new THREE.Color() }, uSch: { value: null }, uSchM: { value: new THREE.Matrix4() }, ...G };
-const GAT = CORSICA ? 'float wolk0(vec3 p); float wolk(vec3 p) { return max(wolk0(p), smoothstep(36., 20., distance(p.xz, vec2(-121., 115.)))); }' : '';   // een gat in de wolken boven het kastanjebos
+const GAT = CORSICA ? `float wolk0(vec3 p); float wolk(vec3 p) { return max(wolk0(p), smoothstep(36., 20., distance(p.xz, vec2(${EILAND ? EILAND.bos ? (EILAND.bos[0] + 6).toFixed(1) + ',' + (EILAND.bos[1] + 3).toFixed(1) : '900., 900.' : '-121., 115.'})))); }` : '';   // een gat in de wolken boven het kastanjebos
 export const WOLK = `uniform sampler2D uRuis; uniform vec4 uWolk; uniform vec3 uZon; uniform float uTijd;
 ${GAT} float ${CORSICA ? 'wolk0' : 'wolk'}(vec3 p) { vec2 q = p.xz + uZon.xz / max(uZon.y, .12) * (130. - p.y); float n = texture2D(uRuis, q * .0021 + uTijd * vec2(.0011, .0004)).r * .7 + texture2D(uRuis, q * .0067 + uTijd * vec2(.0016, .0009)).g * .3; return mix(1., smoothstep(uWolk.x - .07, uWolk.x + .07, n), uWolk.y); }`;
 export function maakRuis() { const n = 256, d = new Uint8Array(n * n * 4), R = [8, 16, 32, 64, 128]; const w = (m, x, y, s) => { const X = x / n * m, Y = y / n * m, i = Math.floor(X), j = Math.floor(Y), f = X - i, g = Y - j, u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g), a = (p, q) => h2(p % m + s * 131, q % m + s * 57); return (a(i, j) * (1 - u) + a(i + 1, j) * u) * (1 - v) + (a(i, j + 1) * (1 - u) + a(i + 1, j + 1) * u) * v; };
@@ -38,7 +40,7 @@ const tapijt = () => { const n = 512, c = document.createElement('canvas'); c.wi
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 4; return t; };
 const beeldT = (d, f, t, lin) => { const x = new THREE.DataTexture(d, N, N, f, t); x.magFilter = x.minFilter = lin ? THREE.LinearFilter : THREE.NearestFilter; x.needsUpdate = true; return x; };
 const lin = c => new THREE.Color(c);
-export const ROTS = CORSICA ? GRANIET : `float gVoeg = 1.; vec3 rots(vec3 p, vec3 n) { float q = p.y + p.x * .1 - p.z * .06, l = q * .27 + texture2D(uRuis, p.xz * .006).r * 1.3; vec4 a = texture2D(uRuis, vec2((p.x + p.z) * .011, l * .19)), b = texture2D(uRuis, vec2((p.x - p.z) * .06 + p.y * .02, q * .11)); float band = smoothstep(.42, .5, fract(l * .5 + a.r * .35)) * (1. - smoothstep(.86, .94, fract(l * .5 + a.r * .35)));
+export const ROTS = EILAND && GESTEENTE[EILAND.gesteente] ? GESTEENTE[EILAND.gesteente] : CORSICA ? GRANIET : `float gVoeg = 1.; vec3 rots(vec3 p, vec3 n) { float q = p.y + p.x * .1 - p.z * .06, l = q * .27 + texture2D(uRuis, p.xz * .006).r * 1.3; vec4 a = texture2D(uRuis, vec2((p.x + p.z) * .011, l * .19)), b = texture2D(uRuis, vec2((p.x - p.z) * .06 + p.y * .02, q * .11)); float band = smoothstep(.42, .5, fract(l * .5 + a.r * .35)) * (1. - smoothstep(.86, .94, fract(l * .5 + a.r * .35)));
   vec3 c = mix(vec3(.46, .37, .265), vec3(.6, .51, .39), band); c = mix(c, vec3(.44, .27, .165), smoothstep(.52, .66, a.g) * .75); c = mix(c, vec3(.33, .29, .235), smoothstep(.5, .7, b.r) * .55); float f = texture2D(uRuis, vec2(p.x + p.z, p.x - p.z) * .037 + q * .05).g; float r = fract(q * .62 + a.b * .9 + f * .5), spl = texture2D(uRuis, vec2((p.x + p.z * .7) * .13, p.y * .012 + f)).b, kor = texture2D(uRuis, vec2(p.x + p.z, p.y * 1.4) * .21).a;   // banken met een lichte bovenkant en een donkere voeg, verticale spleten, korrel
   c *= mix(1., mix(mix(.92, .56, smoothstep(.38, .62, kor * .5 + b.g * .5)), 1., smoothstep(.0, .24, r)) * (1. + .24 * smoothstep(.66, .93, r)), gVoeg); c *= 1. - .38 * smoothstep(.035, .0, abs(spl - .5)) * step(.45, f); return c * (.7 + .34 * b.b + .36 * kor); }`;
 export function maakGrond({ ren, land, perceel, S, spoor }) {

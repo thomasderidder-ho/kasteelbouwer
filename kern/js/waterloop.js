@@ -15,7 +15,7 @@ export const REGEN = [185, 130, 110, 105, 35, 75], DAMP = [75, 45, 55, 95, 200, 
    in de herfst felle buien met lage dagen ertussen, in de lente wekenlang smelt en regen, in de zomer bijna niets */
 export const STAND = [3.4, 4, 5, 3.5, 1.2, 1], VLOED = [16, 8, 8, 5, 1.6, 1.2];
 /* berging: hoeveel mm er in de grond kan voor hij overloopt; traag: welk deel van het grondwater per seizoen wegvloeit */
-const BERG = { graniet: [70, .62], kalk: [35, .3], klei: [130, .5] };
+const BERG = { graniet: [70, .62], kalk: [35, .3], klei: [130, .5], lei: [60, .75], lava: [90, .25] };
 export function waterjaar(steen = 'graniet', { nat = 1, sneeuw = SNEEUW } = {}) { const [berg, weg] = BERG[steen], door = STEEN[steen].door, regen = REGEN.map(r => r * nat), sn_ = regen[1] * sneeuw; regen[1] -= sn_; regen[2] += sn_ * SMELT; regen[3] += sn_ * (1 - SMELT); let b = berg / 2, g = 60; const af = [], grond = [];
   for (let j = 0; j < 8; j++) for (let s = 0; s < 6; s++) { b += regen[s] - DAMP[s] * Math.min(1, .25 + .75 * b / berg); b = Math.max(0, b); const over = Math.max(0, b - berg); b -= over; g += over * door; const uit = g * weg; g -= uit; af[s] = over * (1 - door) + uit; grond[s] = g + uit / 2; }
   const M = Math.max(...af), G = Math.max(...grond); return SEIZ.map((naam, s) => ({ naam, afvoer: af[s] / M, grondwater: grond[s] / G, mm: af[s] })); }

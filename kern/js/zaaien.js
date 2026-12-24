@@ -3,9 +3,10 @@
 import { klem, glad, fbm, h2, langs, RIVIER, KLOOF, HALF, perceel } from './land.js';
 import { BOOM, HEESTER, KRUID, keuze } from './leefwereld.js';
 import { BOSJE } from './corsica.js';
+import { EILAND } from './eilanden/nu.js';
 import { KRUIDRIJK, SPREID, afstand } from './kruidlaag.js';
 /* vanaf het pad aan de akkers blijft het zicht op het dorp open: daar staan geen bomen vlak voor de kijker */
-const kijkgat = (x, z) => { const a = x + 66, b = z - 89, l = a * .722 - b * .691; return l > -6 && l < 48 && Math.abs(a * .691 + b * .722) < 4 + l * .3; };
+const kijkgat = (x, z) => { if (EILAND) return false; const a = x + 66, b = z - 89, l = a * .722 - b * .691; return l > -6 && l < 48 && Math.abs(a * .691 + b * .722) < 4 + l * .3; };
 export function zaai({ land, zet, R, kr, vrij, dicht, heeft }) { const W = land.leef, tik = {}; let q = 0; for (const L of [BOOM, HEESTER, KRUID]) for (const n in L) tik[n] ??= q++ * 17.3;
   const groep = (n, x, z, s) => .25 + 1.9 * glad(.42, .6, fbm(x * s + tik[n], z * s - tik[n], 2));   // waar deze soort haar groepen heeft
   const kies = (L, x, z, s) => { let t = 0; const g = L.map(([n, w]) => { const v = w * groep(n, x, z, s); t += v; return v; }); let r = R() * t; for (let i = 0; i < L.length; i++) { r -= g[i]; if (r < 0) return L[i][0]; } return null; };

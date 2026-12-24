@@ -6,6 +6,7 @@ export const PROEF = !!globalThis.__wild, JAAR1 = !!globalThis.__jaar1, WILD = P
 /* CORSICA: dezelfde compositie in graniet, met maquis en dennen (enkel op corsica.html) */
 export const CORSICA = !!globalThis.__corsica;
 import { vlakPlek, pasVlak } from './jaar1/plekken.js';
+import { EILAND } from './eilanden/nu.js';   // een ander eiland (?eiland=naam): eigen rivier, kloof en voorden
 export const HALF = 210, N = 421, STAP = 1;           // vierkant van 420 m, hoogteraster van 1 m
 const klem = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * t, glad = (a, b, v) => { const t = klem((v - a) / (b - a)); return t * t * (3 - 2 * t); };
 const h2 = (i, j) => { let n = Math.imul(i | 0, 374761393) + Math.imul(j | 0, 668265263); n = Math.imul(n ^ n >>> 13, 1274126177); return ((n ^ n >>> 16) >>> 0) / 4294967296; };
@@ -21,13 +22,13 @@ export const zacht = (P, n = 7) => { const uit = []; for (let k = 0; k + 1 < P.l
 //                 x     z   bodem breedte steil
 /* de laatste meters bij de uitgewerkte kust: achter de strandwal naar het noorden en dan langs de rotsen naar zee (zie mond.js) */
 const MONDLOOP = [[68, 61.6, .98, 4.4, .2], [74, 63.6, .98, 5.4, .2], [80, 63, .98, 5.4, .2], [85.6, 59.6, .98, 4, .2], [90, 56, .98, 2.8, .2], [94.6, 54.2, .8, 2.3, .2], [99.5, 54, .5, 3, .2]];
-export const RIVIER = zacht([[-158, -132, 104, .8, 1], [-128, -116, 74, 1.2, 1.7], [-104, -92, 50, 1.5, 3], [-88, -74, 21, 2.2, 4.4], [-70, -46, 14.5, 2.8, 4.2], [-52, -26, 12.2, 3, 3], [-40, 2, 10.4, 3, .8], [-18, 26, 8, 3.4, .32], [8, 46, 5.4, 3.6, .22], [34, 50, 3.6, 4, .22], [60, 58, 1.8, 4.6, .24], ...JAAR1 || globalThis.__kust ? MONDLOOP : [[88, 70, .2, 6, .2], [116, 78, -1.6, 9, .16]]]);
-export const KLOOF = zacht([[-84, -146, 82, .8, 1.2], [-62, -130, 50, 1.2, 2.4], [-36, -113, 15, 2.2, 4.4], [2, -98, 5.5, 3, 4.6], [40, -92, 1.4, 4, 4.6], [70, -89, -1.4, 5, 4], [116, -84, -5, 8, 2.4]]);
+export const RIVIER = EILAND ? zacht([...EILAND.rivier, ...MONDLOOP]) : zacht([[-158, -132, 104, .8, 1], [-128, -116, 74, 1.2, 1.7], [-104, -92, 50, 1.5, 3], [-88, -74, 21, 2.2, 4.4], [-70, -46, 14.5, 2.8, 4.2], [-52, -26, 12.2, 3, 3], [-40, 2, 10.4, 3, .8], [-18, 26, 8, 3.4, .32], [8, 46, 5.4, 3.6, .22], [34, 50, 3.6, 4, .22], [60, 58, 1.8, 4.6, .24], ...JAAR1 || globalThis.__kust ? MONDLOOP : [[88, 70, .2, 6, .2], [116, 78, -1.6, 9, .16]]]);
+export const KLOOF = EILAND ? zacht(EILAND.kloof ?? [[400, 400, -20, 3, 1], [420, 400, -20, 3, 1]]) : zacht([[-84, -146, 82, .8, 1.2], [-62, -130, 50, 1.2, 2.4], [-36, -113, 15, 2.2, 4.4], [2, -98, 5.5, 3, 4.6], [40, -92, 1.4, 4, 4.6], [70, -89, -1.4, 5, 4], [116, -84, -5, 8, 2.4]]);
 export const DORP = { x: 34, z: 4, as: zacht([[64, 47], [58, 36], [48, 27], [37, 18], [30, 6], [26, -8], [18, -20], [8, -30]]), plein: [31, 8] };
 export const PAD = zacht([[-118, 128], [-92, 112], [-66, 98], [-44, 78], [-20, 62], [4, 53], [14, 40], [30, 30], [37, 19]]);   // van de heuvel naar de brug en het dorp
 export const BRUG = { x: 9, z: 46.6 };
 /* voorden: waar de rivier breed en ondiep over een grindbank loopt en de oevers zacht aflopen. Hier steekt iedereen over. De eerste ligt op de weg van het strand naar de vallei, de tweede waar de rivier de lagune in loopt en haar grind laat vallen */
-export const VOORDEN = [{ x: 25, z: 48.2, r: 3.4 }, { x: 60.5, z: 58.3, r: 3.6 }];
+export const VOORDEN = [EILAND ? EILAND.voorde : { x: 25, z: 48.2, r: 3.4 }, { x: 60.5, z: 58.3, r: 3.6 }];
 export const bijVoorde = (x, z, m = 0) => VOORDEN.some(v => Math.hypot(v.x - x, v.z - z) < v.r + m);
 /* percelen: elk punt is een akker; het dichtste punt wint. soort: 0 weide, 1 koren, 2 hooi, 3 geploegd, 4 boomgaard, 5 wijngaard */
 export const PERCELEN = [[-70, 70, 2, .5], [-46, 52, 1, .42], [-24, 74, 1, .7], [-62, 36, 0, .2], [-2, 82, 2, .1], [22, 74, 3, .15], [-96, 60, 0, .9], [-34, 98, 3, .6], [48, 80, 0, .2], [-88, 28, 4, .5], [20, 100, 1, -.1], [-8, 108, 0, .3], [70, 100, 5, -.2], [46, 112, 2, -.3], [-20, 40, 0, .5]];
@@ -58,7 +59,7 @@ export function hoogte(x, z) {
   const zee = -1.2 - 11 * glad(0, 55, -K) - 3 * glad(0, 6, -K); const br = mix(30, 4, C), t = glad(-1, br, K); return K < -1 ? zee : mix(zee, h, C > .5 ? Math.pow(t, .7) : t);
 }
 let vlak = null; const metPlek = (x, z) => JAAR1 ? vlakPlek(hoogte(x, z), x, z, vlak ??= pasVlak(hoogte)) : hoogte(x, z);
-export function reken() { const H = new Float32Array(N * N), vak = new Uint8Array(N * N * 4); for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const k = j * N + i, x = i - HALF, z = j - HALF, h = H[k] = Math.round(metPlek(x, z) * 200) / 200;
+export function reken(hoogte_ = metPlek) { const H = new Float32Array(N * N), vak = new Uint8Array(N * N * 4); for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const k = j * N + i, x = i - HALF, z = j - HALF, h = H[k] = Math.round(hoogte_(x, z) * 200) / 200;
     const r = langs(RIVIER, x, z), kl = langs(KLOOF, x, z), nat = klem(Math.max(1 - (r.d - r.v[1]) / 26, .7 * (1 - kl.d / 14), glad(6, 1.5, h) * .5)), pad = WILD ? 0 : Math.max(CORSICA ? glad(1.9, 1, langs(PAD.slice(35), x, z).d) : glad(2.3, 1.2, langs(PAD, x, z).d), glad(2.8, 1.9, langs(DORP.as, x, z).d), glad(8, 6.8, Math.hypot(x - DORP.plein[0], (z - DORP.plein[1]) * 1.2)));
     vak.set([nat * 255, akkerZone(x, z) * (1 - dorpZone(x, z)) * 255, pad * 255, dorpZone(x, z) * 255], k * 4); } return { H, vak }; }
 export function maakLand({ H, vak }) {

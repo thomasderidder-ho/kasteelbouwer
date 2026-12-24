@@ -1,0 +1,24 @@
+<!DOCTYPE html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Eilandproef</title>
+<meta name="claude:search" content="Interactief blokdiagram van een klein mediterraan eiland dat volgt uit zijn gesteente. Kies ondergrond, ouderdom en grootte, draai het eiland, snijd het open en lees wat eruit volgt: vorm, water, begroeiing, grondstoffen, bouwwijze en of een eerste jaar leefbaar is. Geologische doorsnede en landschapsgenerator in 3D.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light;--zee:#1f4a52;--diep:#173a41;--licht:#f3efe4;--ink:#22302f;--oker:#e0a33c;--grijs:#5c6a67}
+:root[data-theme=dark]{--licht:#22302f;--ink:#f0ebdd;--grijs:#b3bdb6;color-scheme:dark}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--licht:#22302f;--ink:#f0ebdd;--grijs:#b3bdb6;color-scheme:dark}}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--zee);color:var(--ink);font:17px/1.45 "Alegreya Sans",system-ui,sans-serif;overflow-x:clip}
+main{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(320px,1fr);min-height:100vh}
+#links{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;color:#f4efe2}
+#vak{position:relative;flex:1;min-height:0;overflow:hidden}canvas{display:block;width:100%;height:100%;touch-action:pan-y}
+h1{position:absolute;left:24px;top:18px;margin:0;font-size:34px;line-height:1.05;font-weight:700;pointer-events:none}h1 small{display:block;font-size:17px;font-weight:400;margin-top:6px;max-width:34ch;line-height:1.3}
+.lab{position:absolute;left:0;top:0;padding:1px 8px;border-radius:4px;background:#f3efe4;color:#22302f;font-size:14px;font-weight:500;white-space:nowrap;pointer-events:none}.lab.w{background:#9fd3e0}
+#knop{padding:12px 24px 18px;display:grid;gap:8px;background:var(--diep)}.rij{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.rij>span{width:92px;font-weight:500}
+button{min-height:44px;padding:0 14px;border:1px solid #f4efe244;border-radius:5px;background:none;color:inherit;font:inherit;cursor:pointer}button[aria-pressed=true]{background:#f3efe4;color:#22302f}#nieuw{background:var(--oker);color:#22302f;border-color:var(--oker);font-weight:700}button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2px}input[type=range]{flex:1;min-width:140px;height:44px;accent-color:var(--oker)}
+aside{background:var(--licht);padding:26px 28px 40px}h2{font-size:21px;margin:20px 0 4px;line-height:1.15}h2:first-child{margin-top:0}p{margin:0 0 6px;max-width:62ch}aside .v{color:var(--grijs)}
+.balk{display:grid;grid-template-columns:118px 1fr 44px;gap:8px;align-items:center;font-size:15px}.balk i{height:9px;background:var(--ink);opacity:.85;border-radius:2px}.balk b{height:9px;background:color-mix(in srgb,var(--ink) 14%,transparent);border-radius:2px;display:block;overflow:hidden}.balk b i{display:block}
+ul{list-style:none;margin:6px 0;padding:0}li{padding:5px 0;border-top:1px solid color-mix(in srgb,var(--ink) 16%,transparent);display:grid;grid-template-columns:26px 1fr;font-size:16px}li.nee{font-weight:700}#oordeel{font-size:19px;font-weight:700}
+.steen{display:inline-flex;align-items:center;gap:6px;margin:0 12px 4px 0;font-size:15px}.steen i{width:16px;height:16px;border-radius:3px}
+@media(max-width:900px){main{display:block}#links{position:static;height:auto}#vak{flex:none;height:50vh;margin-top:86px;overflow:visible}canvas{position:absolute;inset:0}h1{left:16px;right:16px;top:-74px;font-size:28px}h1 small{max-width:none;font-size:16px}#knop{padding:12px 16px}.rij>span{width:100%}aside{padding:22px 16px 40px}}
+</style></head><body><main><div id="links"><div id="vak"><canvas id="cv" aria-label="Eiland in drie dimensies, met doorsnede"></canvas><h1>Eilandproef<small id="titel">Het eiland wordt berekend.</small></h1><div id="labs"></div></div>
+<div id="knop"><div class="rij" id="grond"><span>Ondergrond</span></div><div class="rij" id="oud"><span>Ouderdom</span></div><div class="rij" id="maat"><span>Grootte</span></div><div class="rij" id="kijk"><span>Toon</span></div><div class="rij"><span><label for="snede">Doorsnede</label></span><input type="range" id="snede" min="0" max="100" value="38"><button id="nieuw">Ander eiland</button></div></div></div>
+<aside id="tekst" aria-live="polite"></aside></main>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js"}}</script><script type="module" src="js/beeld.js"></script></body></html>
