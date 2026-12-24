@@ -106,3 +106,10 @@ Lokale server op deze map, dan `/` openen. Met `?nieuw` begin je zonder bewaard 
 
 - `hulp/scherm.mjs` opent `jaar1.html` met een eigen klok en geeft enkel wat zichtbaar en raakbaar is. `hulp/bot.mjs <type> <zaad> [breed hoog] [plek]` speelt als `ongeduldig`, `lezer`, `snuffelaar`, `kind`, `dwars` of `goed`, en schrijft per beurt een verslag met alles wat er te lezen was. Met `HERLAAD=1` bewaart en heropent de dwarsligger af en toe.
 - `hulp/apen.mjs <plek> <van> <tot>` doet hetzelfde op de regels zelf, met willekeurige keuzes, en kijkt na elke heropening of er niets veranderd is.
+
+## De raad kan nee zeggen (`raadOordeel` in `jaar.js`, 24 december)
+
+- Eén gezin mag tegen zijn, twee niet: dan zegt de raad nee. De speler belooft iets of kiest een andere plek.
+- Wie tegen is, gaat mee, maar niet graag: het gezin staat op van het vuur. Had het dat jaar al een slecht einde (`welzijn.leed`), dan vertrekt het met de boot. Dat staat er vóór de beslissing bij.
+- Er blijven altijd minstens drie gezinnen over. Een jaar mislukt nooit door de raad.
+- `node hulp/raadproef.mjs` rekent alle verdelingen van wensen na: er is altijd minstens één plek die mag (het dal, met twee beloftes).
