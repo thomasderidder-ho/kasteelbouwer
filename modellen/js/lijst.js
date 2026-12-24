@@ -14,6 +14,7 @@ export const BRON = {
   muur2: ['Conservation Handbooks: een droge muur opbouwen', 'https://conservationhandbooks.com/dry-stone-walling-introduction/rebuilding-a-free-standing-wall/building/'],
   zeil: ['Vikings Online: tenten van zeildoek', 'https://wiki.vikingsonline.org.uk/Sail_tents'],
   muur: ['Conservation Handbooks: droge muren', 'https://conservationhandbooks.com/?p=569'],
+  stapelen: ['Wood Heat: brandhout stapelen', 'https://woodheat.org/stacking-firewood.html'],
   brand: ['Cornell: brandhout drogen', 'https://franklin.cce.cornell.edu/energy-and-environment/storing-and-drying-firewood'],
   vis: ['FAO: droogrekken voor vis', 'https://www.fao.org/fishery/docs/DOCUMENT/Burundi/lakeTanganyika.pdf'],
   kastanje: ['Educorsica: kastanjes drogen op Corsica', 'https://educorsica.fr/phocadownload/pdf/u_mio_mondu/2_les_savoir_faire_insulaires.pdf'],
@@ -25,9 +26,24 @@ export const BRON = {
   vlieger3: ['Wikipedia: diamond kite', 'https://en.wikipedia.org/wiki/Diamond_kite'],
 };
 const b = (id, o = {}) => ({ id, soort: id, ...o }), v = (id, op) => ({ id, soort: id, op }), d = (id, ding, o = {}) => ({ id, ding, ...o }), w = (id, o) => d(id, 'vondst', o);
-const HOUT = 'De houtstapels worden al aangepakt in de thread over het spel in het echte landschap.';
 export const LIJST = [
   { groep: 'Vernieuwd', L: [
+    { m: d('leemput', 'leemput'), naam: 'Leem steken aan de beek', nieuw: 1, kort: 'Nieuw, na jouw opmerking dat de leem niet goed was. Een plek waar gestoken is, in plaats van losse blokken.', punten: [
+      ['Hoe het werkt', 'De put is echt uit de helling gesneden: je loopt er aan de lage kant in. Bovenaan zie je de graszode en de donkere grond met wortels, daaronder de leem met de happen van de schop.'], ['Hoop', 'Kluiten van een schop groot, met een mand om ze te dragen. Dezelfde hoop ligt op de bouwplaats en groeit en slinkt met de voorraad.'], ['Bron', 'Ik vond geen goede foto van een kleine leemput. De vorm is dus mijn eigen redenering.']] },
+    { m: d('stapel-brand', 'stapel', { mat: 'brand', n: 3 }), naam: 'Brandhout', nieuw: 1, kort: 'Opnieuw gemaakt: langer, hoger, en de blokken liggen in elkaar. De stapel wordt korter als er minder hout is.', punten: [
+      ['Constructie', 'De twee koppen zijn kruiselings gestapeld en houden de rest tegen. Onderaan liggen leggers, zodat het hout niet op natte grond ligt.'], ['Regen', 'Schors als dak, met stenen erop. De zijkanten blijven open, want hout droogt door de wind.'], ['Windkering', 'De stapel staat haaks op het vuur en breekt de wind. Dat zie je; in de spelregels telt het nog niet mee.']], bron: ['brand', 'stapelen'] },
+    { m: d('stapel-twijg', 'stapel', { mat: 'twijg', n: 130 }), naam: 'Twijgen', nieuw: 1, kort: 'Opnieuw gemaakt: dunnere twijgen in grote bossen, rechtop tegen elkaar en bovenaan samengebonden.', punten: [
+      ['Constructie', 'Vier of vijf bossen leunen tegen elkaar. Zo blijven ze staan en loopt het water eraf.']] },
+    { m: d('stapel-knot', 'stapel', { mat: 'knot', n: 70 }), naam: 'Dunne palen', nieuw: 1, kort: 'Opnieuw gemaakt: ongelijke palen op leggers, tussen staken.', punten: [
+      ['Constructie', 'Rond hout rolt weg. De vier staken staan in de grond en zijn aan de leggers gebonden.']] },
+    { m: d('stapel-balk', 'stapel', { mat: 'balk', n: 26 }), naam: 'Balken', nieuw: 1, kort: 'Opnieuw gemaakt: zwaardere stammen, dikste onderaan, vastgezet met wiggen.', punten: [
+      ['Constructie', 'Wiggen in plaats van staken, want deze stammen wegen te veel voor een staak. Hefboom en touw liggen klaar.']] },
+    { m: b('klieven'), naam: 'Boom in stukken', nieuw: 1, kort: 'Opnieuw gemaakt: een lage, brede hoop gekloofde stukken met een kapblok en een bijl.', punten: [] },
+    { m: b('palen'), naam: 'Bouwpalen', nieuw: 1, kort: 'Opnieuw gemaakt: lange stammen op twee leggers, met takresten en een dun en een dik einde.', punten: [] },
+    { m: d('werf', 'werf', { el: .4 }), naam: 'Materiaal op de bouwplaats', nieuw: 1, kort: 'Opnieuw gemaakt: niet meer op een rij, elk materiaal ligt waar je het nodig hebt.', punten: [
+      ['Schikking', 'Hout aan de lange kant, riet rechtop tegen een rek zodat het droog blijft, leem en stenen dicht bij het werk.'], ['Aflezen', 'Je ziet hoeveel er van elk materiaal ligt.']], bron: [] },
+    { m: d('natafdak', 'natafdak'), naam: 'Schuilzeiltje met werkbank', nieuw: 1, kort: 'Opnieuw gemaakt: een zeiltje met een werkbank om te schaven en te zagen, een kruk, gereedschap en eten.', punten: [
+      ['Constructie', 'Eén lage kant, zodat het water daar afloopt. De palen staan in de grond met stenen rond de voet.']] },
     { m: b('hut'), naam: 'Hut', nieuw: 1, kort: 'Helemaal opnieuw gemodelleerd, op dezelfde plattegrond. In het spel verandert er niets aan werk of materiaal.', punten: [
       ['Dak', 'Helling 47 graden in plaats van 37, want riet moet steil liggen. Negen rijen riet over elkaar, 27 cm dik, met een nok van omgeslagen riet onder gekruiste stokken. Boven de deur is de dakrand opgelicht, anders stoot je je hoofd.'],
       ['Wand', 'Vlechtwerk met leem tussen de palen. De leem staat op een voet van veldstenen en blijft zo droog. Op een helling wordt die voet een muurtje.'],
@@ -112,16 +128,6 @@ export const LIJST = [
     { m: b('moes'), naam: 'Zomerveld', advies: 'bij', kort: 'Losse stroken met gras ertussen, geen veld.', punten: [['Beeld', 'Maak één bewerkt vlak met zachte randen en voren die de helling dwars volgen.'], ['Maat', 'Ongeveer 25 m² is symbolisch voor twaalf mensen (eigen schatting). Voor het spel vind ik dat aanvaardbaar.']] },
     { m: v('mest', 'moes'), naam: 'Mest op het veld', advies: 'goed', kort: 'Klopt, maar je ziet het nauwelijks.', punten: [['Beeld', 'Iets donkerdere hoopjes tussen de rijen zouden helpen.']] },
     { m: b('akker'), naam: 'Akker', advies: 'bij', kort: 'Zelfde opmerking als het zomerveld.', punten: [['Beeld', 'Eén bewerkt vlak in plaats van stroken met harde randen.']] },
-  ] },
-  { groep: 'Hout en bouwplaats', L: [
-    { m: d('stapel-brand', 'stapel', { mat: 'brand', n: 3 }), naam: 'Brandhout', advies: 'bij', gemeld: HOUT, kort: 'Leg het van de grond en dek enkel de bovenkant af.', punten: [['Gebruik', 'Op twee staken, hoogstens twee blokken diep, met open zijkanten zodat de wind erdoor kan.']], bron: ['brand'] },
-    { m: d('stapel-twijg', 'stapel', { mat: 'twijg', n: 70 }), naam: 'Twijgen', advies: 'bij', gemeld: HOUT, kort: 'Bundels in plaats van een gelijkmatige stapel.', punten: [['Beeld', 'Samengebonden bossen van verschillende lengte, schuin tegen een boom of een legger.']] },
-    { m: d('stapel-knot', 'stapel', { mat: 'knot', n: 70 }), naam: 'Dunne palen', advies: 'bij', gemeld: HOUT, kort: 'Al ongelijker dan voordien, maar nog te net.', punten: [['Constructie', 'Rond hout rolt. Aan elke kant horen twee staken in de grond of een wig.']] },
-    { m: d('stapel-balk', 'stapel', { mat: 'balk', n: 26 }), naam: 'Balken', advies: 'bij', gemeld: HOUT, kort: 'Al ongelijker dan voordien, maar nog te net.', punten: [['Constructie', 'Zware stammen liggen hoogstens twee lagen hoog, op leggers en met wiggen.']] },
-    { m: b('klieven'), naam: 'Boom in stukken', advies: 'bij', gemeld: HOUT, kort: 'Een wand van stammen, één rij dik en hoger dan een mens. Die valt om.', punten: [['Maat', 'Maak er een lage, brede hoop van gekloofde stukken van, dicht bij de plek waar de boom viel.']] },
-    { m: b('palen'), naam: 'Bouwpalen', advies: 'bij', kort: 'Een kaarsrechte piramide zonder wiggen.', punten: [['Constructie', 'Zelfde opmerking als de houtstapels: leggers, wiggen en ongelijke koppen.'], ['Gewicht', 'Een paal van 25 cm dik en 4,2 m lang weegt ongeveer 185 kg (eigen berekening). Dat dragen twee mensen niet; de ezel sleept hem.']] },
-    { m: d('werf', 'werf', { el: .4 }), naam: 'Materiaal op de werf', advies: 'goed', kort: 'Je ziet wat er al ligt voor de hut.', punten: [['Beeld', 'De bundels riet mogen even dik worden als in het voorstel bij de rietdroger.']] },
-    { m: d('natafdak', 'natafdak'), naam: 'Schuilzeiltje op de werf', advies: 'goed', kort: 'Goed als tijdelijk zeiltje bij regen.', punten: [] },
   ] },
   { groep: 'Samenzijn', L: [
     { m: d('vuur', 'vuur'), naam: 'Kampvuur', advies: 'goed', kort: 'Maat, stenen en gloed kloppen.', punten: [] },
