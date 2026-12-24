@@ -9,7 +9,7 @@ export function ruimteBij(R) { // enkel opnieuw rekenen als er iets veranderd is
   const P = R.plannen.filter(p => DICHT.has(p.soort) && (p.klaar != null || p.soort === 'afdak' && p.delen.some((d, i) => d.mat === 'zeil' && p.gezet[i])) && !p.vernield && !isLijn(p)), S = R.extra.filter(b => b.stapel && b.rest > 0);
   const sleutel = [R.boom, R.vuur?.x, R.vuur?.z, ...P.map(p => p.id), 's', ...S.map(b => b.id)].join(); if (sleutel === R.net.sleutel) return; R.net.sleutel = sleutel;
   const l = []; if (R.vuur) l.push({ x: R.vuur.x, z: R.vuur.z, r: .7 + LIJF }); if (R.boom) l.push({ x: R.kamp.x, z: R.kamp.z, r: .55 + LIJF }); for (const b of S) { const [a, c] = STAPEL[b.mat] || [.9, .9]; l.push({ id: b.id, x: b.x, z: b.z, c: 1, s: 0, a: a + LIJF, b: c + LIJF }); }
-  R.net.vol.fill(0); for (const p of P) { const [a, b] = maat(p), h = p.vorm.hoek || 0, laag = p.soort === 'afdak', [mx, mz] = laag ? wereld(p.vorm, 0, -.75) : [p.vorm.x, p.vorm.z], m = { id: p.id, x: mx, z: mz, c: Math.cos(h), s: Math.sin(h), a: a / 2 + LIJF, b: (laag ? .85 : b / 2) + LIJF }; l.push(m); for (let i = -m.a + .3; i < m.a; i += .8) for (let j = -m.b + .3; j < m.b; j += .8) R.net.vol[celVan(m.x + i * m.c + j * m.s, m.z - i * m.s + j * m.c)] = 1; }
+  R.net.vol.fill(0); for (const p of P) { const [a, b] = maat(p), h = p.vorm.hoek || 0, laag = p.soort === 'afdak', [mx, mz] = laag ? wereld(p.vorm, 0, -.75) : [p.vorm.x, p.vorm.z], m = { id: p.id, x: mx, z: mz, c: Math.cos(h), s: Math.sin(h), a: a / 2 + LIJF, b: (laag ? .85 : b / 2) + LIJF }; if (laag) { /* een kind kan verder onder het zeil dan een volwassene, die er rechtop pas vooraan onder past */ const [gx, gz] = wereld(p.vorm, 0, -.38); l.push({ ...m, voor: 'kind' }, { ...m, x: gx, z: gz, b: 1.22 + LIJF, voor: 'groot' }); } else l.push(m); for (let i = -m.a + .3; i < m.a; i += .8) for (let j = -m.b + .3; j < m.b; j += .8) R.net.vol[celVan(m.x + i * m.c + j * m.s, m.z - i * m.s + j * m.c)] = 1; }
   R.net.muren = l; vergeet(R.net);
 }
 const binnen = (m, x, z) => { const dx = x - m.x, dz = z - m.z; if (m.r) { const d = Math.hypot(dx, dz); return d < m.r ? m.r - d : 0; } const u = dx * m.c - dz * m.s, v = dx * m.s + dz * m.c, d = Math.min(m.a - Math.abs(u), m.b - Math.abs(v)); return d > 0 ? d : 0; };
@@ -20,9 +20,10 @@ const uitstap = (m, x, z, vx, vz) => { // het punt op de rand dat bij (x, z) hoo
   if (du > 0 && dv > 0) { if (du < dv) u = Math.sign(u || 1) * m.a; else v = Math.sign(v || 1) * m.b; } else { u = Math.max(-m.a, Math.min(m.a, u)); v = Math.max(-m.b, Math.min(m.b, v)); }
   return [m.x + u * m.c + v * m.s, m.z - u * m.s + v * m.c]; };
 
-export const inIets = (R, q) => R.net.muren.some(m => binnen(m, q.x, q.z) > .02);
+export const inIets = (R, q) => R.net.muren.some(m => m.voor !== 'groot' && binnen(m, q.x, q.z) > .02);
 // een doel dat in iets dichts ligt, wordt een plek ernaast
-export function ernaast(muren, w, x, z, mag) { for (const m of muren) if (!mag?.includes(m.id) && binnen(m, x, z) > .02) return uitstap(m, x, z, w.x, w.z); return [x, z]; }
+const nietVoor = (m, w) => m.voor && (m.voor === 'kind') !== !!w.kind;
+export function ernaast(muren, w, x, z, mag) { for (const m of muren) if (!nietVoor(m, w) && !mag?.includes(m.id) && binnen(m, x, z) > .02) return uitstap(m, x, z, w.x, w.z); return [x, z]; }
 
 // één stap van w naar (nx, nz), op weg naar (tx, tz): wie ergens tegenaan loopt, schuift erlangs aan de kortste kant
 export function schuif(muren, w, nx, nz, tx, tz, mag) {
@@ -32,7 +33,7 @@ export function schuif(muren, w, nx, nz, tx, tz, mag) {
   return uit;
 }
 function schuifLangs(muren, w, nx, nz, tx, tz, mag, st) {
-  for (const m of muren) { if (mag?.includes(m.id) || !binnen(m, nx, nz)) continue;
+  for (const m of muren) { if (nietVoor(m, w) || mag?.includes(m.id) || !binnen(m, nx, nz)) continue;
     if (binnen(m, w.x, w.z) > .05) { const [x, z] = uitstap({ ...m }, w.x, w.z, w.x, w.z), d = Math.hypot(x - w.x, z - w.z) || 1, s = Math.min(d, st); return [w.x + (x - w.x) / d * s, w.z + (z - w.z) / d * s]; } // hij stond er al in: rustig naar buiten
     if (m.r) { const a = Math.atan2(w.z - m.z, w.x - m.x), b = Math.atan2(tz - m.z, tx - m.x), v = Math.atan2(Math.sin(b - a), Math.cos(b - a)), h = a + Math.sign(v || 1) * Math.min(Math.abs(v), st / m.r); return [m.x + Math.cos(h) * m.r, m.z + Math.sin(h) * m.r]; }
     const L = (x, z) => [(x - m.x) * m.c - (z - m.z) * m.s, (x - m.x) * m.s + (z - m.z) * m.c], p = L(w.x, w.z), t = L(tx, tz), H = [m.a, m.b], k = H[0] - Math.abs(p[0]) < H[1] - Math.abs(p[1]) ? 0 : 1, o = 1 - k, kant = Math.sign(p[k] || 1); // k: haaks op de wand, o: langs de wand

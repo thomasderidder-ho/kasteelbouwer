@@ -10,7 +10,7 @@ import { isWeg } from './welzijn.js';
 import { KINDVAN } from './gezin.js';
 import { avondNeer } from './avond.js';
 import { legNeer, leeg } from './ochtend.js';
-import { samen, zitplek, vuurkring, staOp, spelUit, warmgroep, kleine, rustNeer, speelNeer, HOU } from './samen.js';
+import { samen, zitplek, vuurkring, staOp, spelUit, warmgroep, kleine, rustNeer, speelNeer, opBed, HOU } from './samen.js';
 const naar = (w, q) => Math.atan2(q.x - w.x, q.z - w.z), ver = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), VOLGORDE = [2, 6, 9, 4, 0, 10, 7, 1, 5, 3, 8, 11]; // de ouderen (2 en 6) zijn het eerst wakker
 const er = (R, w) => !w.uit && !isWeg(R, w);
 
@@ -26,7 +26,8 @@ export function gloren(R, laat = false) {
   const bij = vrij.filter(i => R.wie[i] !== stoker).slice(0, R.nu ? G.kring : 3); let p = 0; bij.forEach((i, n) => { const w = R.wie[i]; for (; p < K.wie.length; p++) { const q = zitplek(K, p); if (inIets(R, q) || [stoker, ...kids].some(k => Math.hypot(k.x - q.x, k.z - q.z) < .75)) continue; const wat = !laat && n % 3 === 1 ? 'dutten' : R.sz > 2 ? 'warmen' : null; Object.assign(w, { x: q.x, z: q.z, kring: K, plek: p, zit: true, stil: true, aan: w.rol === 'bouw' ? 22 + S.r() * 26 : 0, bezig: wat, deken: wat === 'dutten' || R.sz > 2 ? 1 : 0, vorige: null, lui: false, duurt: 60 + S.r() * 60, hs: 20 + S.r() * 30, houding: kleine(S.r, wat === 'dutten' ? [0, 2] : [0, 1, 2, 3, 6]), bz: { soort: wat, s: (wat === 'dutten' ? 9 : 20) + S.r() * 20 } }); w.hoek = naar(w, V); K.wie[p++] = w; break; } });
   if (laat) { R.wie.forEach(w => { if (er(R, w) && w !== stoker && !w.kring && !w.zit) rustNeer(R, w); }); if (!G.kluit) speelNeer(R); return; }
   R.wie.forEach((w, i) => { if (w.rol !== 'ziek' || !er(R, w)) return; const q = ziekbed(R, i); Object.assign(w, { x: q.x, z: q.z, zit: true, stil: true, deken: 1, houding: R.sz === 4 ? 2 : 5 }); w.hoek = naar(w, V); });
-  slapers(R, op.map(i => R.wie[i]).filter(w => w !== stoker && !w.kring)); if (!R.nu) beesten(R);
+  slapers(R, op.map(i => R.wie[i]).filter(w => w !== stoker && !w.kring)); /* de honden slapen dicht bij het vuur, waar nog plaats is */ R.honden.forEach((h, n) => { for (let i = 0; i < 40; i++) { const a = n * 3 + i * .5, d = 1.7 + (i >> 3) * .8, x = V.x + Math.cos(a) * d, z = V.z + Math.sin(a) * d; if (opBed(R, x, z) || inIets(R, { x, z }) || [...R.wie, ...R.kinderen, ...R.honden].some(w => w !== h && !w.uit && Math.hypot(w.x - x, w.z - z) < .9)) continue; Object.assign(h, { x, z, stil: true, lig: true, zit: false, snuffel: false, wacht: 25 + S.r() * 30 }); h.hoek = naar(h, V) + 1.1; break; } });
+  R.leger = [...R.wie, ...R.kinderen].filter(w => w.deken && !w.uit && !w.bed?.voor).map(w => [w.x, w.z]); if (!R.nu) beesten(R);
 }
 
 /* wie ziek is, ligt dicht bij het vuur (jaar.js ligZiek) */
@@ -36,7 +37,7 @@ export const ziekbed = (R, i) => { const a = i * 1.9 + .6; return { x: R.vuur.x 
 function bedden(R) {
   const l = []; for (const q of R.plannen) { if (!['hut', 'afdak'].includes(q.soort) || q.klaar == null || q.vernield || isLijn(q)) continue; const v = q.vorm, W = (x, z) => { const [X, Z] = wereld(v, x, z); return { x: X, z: Z }; }, h = v.hoek || 0;
     if (q.soort === 'hut') { const uit = [[.55, 1.9], [.1, 1.5], [1.2, 1.6]].map(([x, z]) => W(x, maat(q)[1] / 2 + z)); if (uit.every(u => inIets(R, u))) continue; for (let i = 0; i < SOORTEN.hut.bedden + 1; i++) l.push({ q, ...W(.55, .9), binnen: true, a: 0, uit: uit[i % 3] }); }
-    else for (let i = 0; i < 3; i++) l.push({ q, ...W((i - 1) * .98, .3), a: Math.atan2(-Math.cos(h), -Math.sin(h)) }); }
+    else for (let i = 0; i < 3; i++) l.push({ q, ...W((i - 1) * .98, .3), voor: W((i - 1) * .98, 1.3), uit: W((i - 1) * 1.15, 3), a: Math.atan2(-Math.cos(h), -Math.sin(h)) }); }
   return l;
 }
 function slapers(R, groot) {

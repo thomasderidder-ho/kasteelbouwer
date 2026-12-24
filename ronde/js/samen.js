@@ -86,6 +86,8 @@ export function bezigheid(R, w, dt, k = w.kring) {
   const i = R.wie.indexOf(w), koud = R.sz > 2 || R.fase === 'avond', hond = R.honden.find(h => h.vrij && !h.baas && ver(h, w) < 30), l = LIJST.filter(([s]) => s !== b.vorig && k.wie.filter(q => q && q !== w && q.bezig === s).length < (s === 'warmen' ? 3 : 1) && (s !== 'aaien' || hond) && (s !== 'warmen' || k.vuur && koud) && (s !== 'dutten' || OUD.has(i) && R.sz === 2) && (R.fase !== 'avond' || s !== 'dutten')), som = l.reduce((q, [, n]) => q + n, bezet(k) < 2 ? 0 : 2); // wie alleen zit, heeft altijd iets omhanden
   let r = samen(R).r() * som; const s = l.find(([, n]) => (r -= n) < 0)?.[0] || null; w.bz = { soort: s, s: s ? 25 + samen(R).r() * 35 : 6 + samen(R).r() * 8 }; if (s === 'aaien') { w.hond = hond; hond.baas = w; } if (s && LIGT.has(w.houding)) w.houding = 0; w.bezig = s;
 }
+/* ligt hier iemand onder een deken? Daar gaat een hond niet bovenop liggen */
+export const opBed = (R, x, z) => [...R.wie, ...R.kinderen].some(w => w.deken && !w.uit && Math.hypot(w.x - x, w.z - z) < 1.5);
 /* de plek van de hond: naast zijn baas, aan de rechterkant, met zijn rug onder de hand */
 export const hondplek = w => { const c = Math.cos(w.hoek), s = Math.sin(w.hoek); return { x: w.x + s * .28 - c * .5, z: w.z + c * .28 + s * .5, hoek: w.hoek + .5 }; };
 
@@ -182,6 +184,6 @@ export const droog = (R, kids, n) => { const S = samen(R); if (S.schuil?.[n]) { 
 export function hondRust(R, h, i, dt) {
   h.vrij = true; const w = h.baas; if (w) { if (w.hond !== h || !w.zit) { h.baas = null; } else { const q = hondplek(w); if (h.lig && ver(h, q) < .4) { h.stil = true; return; } const p = omheen(h, w.kring || w, (w.kring?.r || 0) + .55, q); h.lig = false; h.stil = loop(R.net, h, p.x, p.z, dt, false, .6) && p === q; if (h.stil) { h.x = q.x; h.z = q.z; h.hoek = q.hoek; h.lig = true; } return; } }
   if (avonds(R)) { const q = hondAvond(R, i), p = omheen(h, R.vuur, 1.6, q); if (h.lig && ver(h, q) < .5) { h.stil = true; return; } h.lig = false; h.stil = loop(R.net, h, p.x, p.z, dt, false, .5) && p === q; if (h.stil) { h.hoek = naar(h, R.vuur) + 1.1; h.lig = true; } return; }
-  h.wacht = (h.wacht ?? 0) - dt; if (h.wacht < 0) { h.wacht = 25 + samen(R).r() * 40; const K = samen(R).kringen.filter(k => bezet(k)), k = K.length ? kies(R, K) : { ...hart(R), r: 2.4 }, a = samen(R).r() * TAU; h.nx = k.x + Math.cos(a) * (k.r + 1.1); h.nz = k.z + Math.sin(a) * (k.r + 1.1); h.lig = false; h.tl = 0; }
+  h.wacht = (h.wacht ?? 0) - dt; if (h.wacht < 0) { h.wacht = 25 + samen(R).r() * 40; const K = samen(R).kringen.filter(k => bezet(k)), k = K.length ? kies(R, K) : { ...hart(R), r: 2.4 }, a0 = samen(R).r() * TAU; let a = a0; for (let n = 0; n < 9; n++) { const v = a0 + n * .7; if (opBed(R, k.x + Math.cos(v) * (k.r + 1.1), k.z + Math.sin(v) * (k.r + 1.1))) continue; a = v; break; } h.nx = k.x + Math.cos(a) * (k.r + 1.1); h.nz = k.z + Math.sin(a) * (k.r + 1.1); h.lig = false; h.tl = 0; }
   if (h.lig) { h.stil = true; return; } h.stil = loop(R.net, h, h.nx, h.nz, dt, false, .55); if (h.stil && (h.tl += dt) > 2.5) h.lig = true;
 }
