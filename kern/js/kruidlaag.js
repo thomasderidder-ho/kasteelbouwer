@@ -21,6 +21,7 @@
      hoogstens 11 m, stengel blijft vaak de winter door staan, verdwijnt enkele jaren na verstoring (USDA Forest Service, FEIS, Verbascum thapsus)
    - platgewaaid hooi: door regen, wind, hagel en uitgesteld maaien; nieuwe scheuten groeien door de liggende massa (Iowa State University Extension, 2008)
    Kleuren, precieze bloei-aandelen en de grenzen per soort zijn schattingen of algemene kennis. */
+import { inKuil } from './kuilen.js';
 import { kruidvormen } from './habitus.js';
 import * as THREE from 'three';
 import { JAAR1, N, HALF, h2, klem, glad, mix, fbm, langs, RIVIER, KLOOF, perceel } from './land.js';
@@ -139,7 +140,7 @@ export function maakVelden(land, K) { const W = land.leef, Q = new Uint8Array(N 
     let hoog = 0, hooi = 0, akker = 0; if (q && ak > .6) { if (q.soort === 2 && q.rand > .9) { hoog = 1; hooi = 1; } else if (q.rand < 1.3) hoog = .8; if ((q.soort === 1 || q.soort === 3) && q.rand > .8) akker = 1; }
     const grp = glad(.44, .6, fbm(x * .07 + 15, z * .07 + 40, 3)); if (!hooi && ak < .5) hoog = Math.max(glad(.48, .7, v) * glad(.62, .3, d), glad(.03, .2, kr) * glad(.75, .4, kr) * glad(.55, .2, d) * .8) * grp * glad(95, 60, h); if (oever < a.v[1] * .7 + 1.4 || langs(KLOOF, x, z).d < 3) hoog = 0;
     if (JAAR1) for (const p of PLEKKEN) hoog *= glad(19, 31, Math.hypot(x - p.x, z - p.z));   // op de drie kampplekken staat geen hoog gras: daar moet je mensen en bouwsels zien
-    Q[k * 4] = 255 * hoog * vlak * (hooi ? 1 : open); Q[k * 4 + 1] = 255 * hooi; if (akker || globalThis.__kust && a.d < 16 && h < a.v[0] + .45) continue; /* in de bedding van de rivier bloeit niets */ const nat = hooi ? .9 : glad(.6, .82, v) * open, wei = q && q.soort !== 2 ? .9 : glad(.3, .62, d) * glad(.24, .4, v);
+    Q[k * 4] = 255 * hoog * vlak * (hooi ? 1 : open); Q[k * 4 + 1] = 255 * hooi; if (akker || globalThis.__kust && a.d < 16 && h < a.v[0] + .45 || globalThis.__kust && inKuil(x, z, .3)) continue; /* in de bedding van de rivier bloeit niets */ const nat = hooi ? .9 : glad(.6, .82, v) * open, wei = q && q.soort !== 2 ? .9 : glad(.3, .62, d) * glad(.24, .4, v);
     T[k * 4] = 255 * klem(wei * open * (1 - nat) * vlak); T[k * 4 + 1] = 255 * nat * vlak; T[k * 4 + 2] = 255 * glad(.2, .6, kr) * glad(.28, .45, v) * glad(.62, .8, ny); T[k * 4 + 3] = 255 * klem(Math.max(glad(.42, .28, v), glad(44, 62, h) * .9) * open * (1 - nat) * (1 - wei * .7)) * vlak; }
   UK.tWei.value?.dispose(); UK.tWei.value = kaart(Q); UK.tTap.value = kaart(T); land.wei = Q; land.tap = T; }
 

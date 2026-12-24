@@ -3,13 +3,12 @@
 import * as THREE from 'three';
 import { langs, RIVIER } from './land.js';
 import { strand, PEIL } from './kust/baai.js';
-export const BRONSPIEGEL = { lijst: [] };   // bronnen, elk met zijn waterhoogte van nu
 export const SPIEGEL = { tSpiegel: { value: null }, uSpM: { value: new THREE.Matrix4() }, uSpY: { value: new THREE.Vector2(0, 0) } };   // uSpY: hoogte van het spiegelvlak, sterkte
 /* w = punt op het water, n = helling van de rimpels; geeft kleur en dekking */
 export const SPIEGELS = `uniform sampler2D tSpiegel; uniform mat4 uSpM; uniform vec2 uSpY;
 vec4 spiegel(vec3 w, vec2 n) { if (uSpY.y <= 0.) return vec4(0.); vec4 p = uSpM * vec4(w.x, uSpY.x, w.z, 1.); vec2 u = p.xy / p.w + n * vec2(.16, .3) / max(1., p.w * .12); if (min(u.x, u.y) < .002 || max(u.x, u.y) > .998) return vec4(0.); vec4 m = texture2D(tSpiegel, u); return vec4(m.rgb / max(m.a, .02), m.a) * vec4(1., 1., 1., uSpY.y * smoothstep(1., .25, abs(w.y - uSpY.x))); }`;
 export function maakSpiegel(ren, sc, S, weg, grond) { const licht = S.raster > 2, B = licht ? 384 : S.raster > 1.2 ? 576 : 960, ver = licht ? 20 : S.raster > 1.2 ? 30 : 46, doel = new THREE.WebGLRenderTarget(B, B, { type: THREE.HalfFloatType, samples: 0 }), sp = new THREE.PerspectiveCamera(), vlak = new THREE.Plane(), P = new THREE.Vector4(), q = new THREE.Vector4(), n = new THREE.Vector3(0, 1, 0), v = new THREE.Vector3(), r = new THREE.Matrix4(), t = new THREE.Vector3(), wis = new THREE.Color(), dicht = new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide }); SPIEGEL.tSpiegel.value = doel.texture; let beeld = 0, telKlein = 0, klein = [];
-  const hoogte = (x, z, peil, lag) => { for (const b of BRONSPIEGEL.lijst) if (b.water && Math.hypot(b.x - x, b.z - z) < 4) return b.water; const k = langs(RIVIER, x, z), zee = strand(x, z).s < 12 && x > 78; if (k.d > (zee ? 9 : 16)) return zee ? PEIL + .03 : null; const y = k.v[0] - .42 + peil; return x > 64 ? Math.max(lag, x < 70 ? y : 0) : y; };
+  const hoogte = (x, z, peil, lag) => { const k = langs(RIVIER, x, z), zee = strand(x, z).s < 12 && x > 78; if (k.d > (zee ? 9 : 16)) return zee ? PEIL + .03 : null; const y = k.v[0] - .42 + peil; return x > 64 ? Math.max(lag, x < 70 ? y : 0) : y; };
   return { doel, stap(cam, C, peil, lag) { const y = C.r > ver * 1.25 || C.el > 62 ? null : hoogte(C.x, C.z, peil, lag); if (y === null || cam.position.y < y + .2) { SPIEGEL.uSpY.value.y = 0; return; } if (licht && beeld++ % 2) return;
       SPIEGEL.uSpY.value.set(y, Math.min(1, (ver * 1.25 - C.r) / (ver * .25)));
       /* de gespiegelde camera, zoals Reflector van three.js: plaats en kijkpunt omgeklapt rond het vlak, en alles onder water weggesneden */
