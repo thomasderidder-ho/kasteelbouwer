@@ -1,0 +1,9 @@
+import json,shutil,os
+from reeks import REEKS,STEEN
+c=json.load(open('uit/cijfers.json'));L=[]
+for e in REEKS:
+    st=STEEN[e['steen']]['naam'];L.append(dict(id=e['id'],naam=e['naam'],steen=st+(' en '+e['tweede'].lower() if e.get('tweede') else ''),groep=e['steen'],soort=e['soort'],tekst=e['tekst'],**{k:c[e['id']][k] for k in('lengte','breedte','top','ha','vlak','bos')}))
+if any(e['id']=='m2' for e in REEKS):
+    for l in L:
+        if l['id']=='m2': l['steen']='Kalk op leisteen'
+json.dump(L,open('web/lijst.json','w'),ensure_ascii=False,indent=0)

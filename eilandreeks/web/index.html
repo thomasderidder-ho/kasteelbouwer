@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dertig eilanden om uit te kiezen</title>
+<meta name="claude:search" content="Keuzepagina met dertig grove eilanden, allemaal op dezelfde schaal en onder dezelfde hoek getekend op een doorlopende blauwgroene zee. Per eiland duid je aan: gewoon, bijzonder of weg, plus een vinkje voor startkeuze en een opmerking. Een klik op het beeld opent het eiland draaibaar in 3D.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700;800&display=swap">
+<style>
+:root{color-scheme:dark;--zee:#346270;--diep:#24474f;--ink:#f6f3e8;--zacht:#cfe0dd;--zand:#f0d58c;--donker:#17302f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--zee);color:var(--ink);font:17px/1.5 'Alegreya Sans',system-ui,sans-serif;overflow-x:clip}
+.w{max-width:1320px;margin:auto;padding:0 20px}
+h1{font-size:clamp(32px,5vw,50px);line-height:1.05;font-weight:800;margin:34px 0 10px;text-wrap:balance}
+header p{max-width:66ch;margin:0 0 10px}
+.verg{display:grid;grid-template-columns:1fr 1fr;margin-top:8px}.verg figure{margin:0}.verg img,.kaart img{width:100%;display:block;aspect-ratio:1200/520}
+figcaption{text-align:center;color:var(--zacht);margin-top:-14px;padding:0 8px}
+.balk{position:sticky;top:0;z-index:3;background:var(--diep);margin-top:22px}
+.balk .w{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-block:10px}
+button,textarea{font:inherit;color:inherit}
+button{min-height:44px;border:1.5px solid #7fa5a6;background:transparent;border-radius:22px;padding:0 16px;cursor:pointer}
+button:hover{border-color:var(--ink)}button[aria-pressed=true]{background:var(--ink);color:var(--donker);border-color:var(--ink);font-weight:700}
+button.start[aria-pressed=true]{background:var(--zand);border-color:var(--zand)}
+:focus-visible{outline:3px solid var(--zand);outline-offset:2px}
+#stand{margin-left:auto;font-variant-numeric:tabular-nums}
+main{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,560px),1fr));gap:34px 36px;padding-block:26px 60px}
+.kaart{display:flex;flex-direction:column}.kaart.weg .beeld,.kaart.weg .info{opacity:.4}
+.beeld{border:0;padding:0;border-radius:0;width:100%;display:block;min-height:0;cursor:zoom-in}
+.kaart h2{font-size:25px;line-height:1.15;margin:0;font-weight:800}
+.info p{margin:4px 0 0}.maat{color:var(--zacht);font-variant-numeric:tabular-nums}
+.soort{color:var(--zand);font-weight:700}
+.keuze{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 8px}
+textarea{width:100%;min-height:46px;background:var(--diep);border:1.5px solid transparent;border-radius:8px;padding:9px 12px;resize:vertical;field-sizing:content}textarea::placeholder{color:#a9c3c1}
+dialog{width:100vw;height:100dvh;max-width:none;max-height:none;border:0;padding:0;background:var(--zee);color:var(--ink);overflow:hidden}
+dialog canvas{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+.boven{position:absolute;inset:14px 16px auto;display:flex;gap:10px;align-items:start;justify-content:space-between;pointer-events:none}.boven>*{pointer-events:auto}
+.boven div{pointer-events:none;text-shadow:0 1px 6px #14302f}.boven h2{margin:0;font-size:26px;line-height:1.1}.boven button{background:var(--diep)}.boven nav{display:flex;gap:8px;flex:none}
+#hint{position:absolute;bottom:14px;left:0;right:0;text-align:center;color:var(--zacht);pointer-events:none}
+@media(max-width:620px){.boven{flex-direction:column}.boven button{padding:0 13px}.verg{grid-template-columns:1fr}#stand{margin:0;width:100%}.balk{position:static}h1{margin-top:24px}}
+</style></head><body>
+<header class="w"><h1>Dertig eilanden om uit te kiezen</h1>
+<p>Alle beelden hebben dezelfde schaal en dezelfde blikhoek. Klik op een eiland om het te draaien en dichterbij te komen. De huisjes tonen de schaal, het zijn nog geen echte dorpen. Begroeiing is een eerste schatting.</p>
+<p>Duid per eiland aan of het bij de gewone of de bijzondere hoort, of weg mag. Zet daarnaast bij drie eilanden <b>Startkeuze</b>.</p>
+<div class="verg"><figure><img src="beeld/nu.jpg" alt="Het huidige vulkaaneiland, klein en steil"><figcaption id="c1"></figcaption></figure><figure><img src="beeld/c3.jpg" alt="Een van de nieuwe eilanden, breder en lager"><figcaption id="c2"></figcaption></figure></div></header>
+<div class="balk"><div class="w" id="filter"><span id="stand" aria-live="polite"></span></div></div>
+<main class="w" id="lijst"></main>
+<dialog id="groot" aria-label="Eiland in 3D"><canvas id="cv"></canvas><div class="boven"><div><h2 id="gn"></h2><span id="gm"></span></div><nav><button id="vorig" type="button">Vorige</button><button id="volg" type="button">Volgende</button><button id="dicht" type="button">Sluiten</button></nav></div><div id="hint">Sleep om te draaien, scrol of knijp om dichterbij te komen</div></dialog>
+<script type="module">
+const $ = i => document.getElementById(i), el = (t, k, x) => { const e = document.createElement(t); if (k) e.className = k; if (x != null) e.textContent = x; return e; };
+const L = await fetch('lijst.json').then(r => r.json()), G = await fetch('nu.json').then(r => r.json()), stand = {}, kaart = {}, wacht = {}, vuil = new Set(); let db = null, filter = 'alles', melding = '';
+const maat = l => `${l.lengte} op ${l.breedte} m, ${l.top} m hoog, ${l.ha} ha`;
+$('c1').textContent = `Nu: vulkaaneiland, ${maat(G)}`; $('c2').textContent = `Nieuw: ${maat(L.find(l => l.id === 'c3'))}`;
+/* bewaren: één document per eiland; zonder verbinding blijft het in deze browser staan tot het wel lukt */
+const lokaal = { lees() { try { return JSON.parse(localStorage.eilandkeuze || '{}'); } catch { return {}; } }, schrijf() { try { localStorage.eilandkeuze = JSON.stringify(Object.fromEntries([...vuil].map(i => [i, stand[i]]))); } catch {} } };
+const bezig = {};
+async function stuur(id) { if (!db || bezig[id]) return; bezig[id] = true; try { while (vuil.has(id)) { vuil.delete(id); try { await db.doc('keuzes/' + id).set({ keuze: stand[id].keuze || '', start: !!stand[id].start, opmerking: stand[id].opmerking || '', tijd: new Date().toISOString() }); melding = 'Bewaard'; } catch { vuil.add(id); melding = 'Niet bewaard, probeer opnieuw'; break; } } } finally { bezig[id] = false; lokaal.schrijf(); tel(); } }
+function zet(id, v, traag) { stand[id] = { ...stand[id], ...v }; vuil.add(id); lokaal.schrijf(); melding = db ? 'Bewaren…' : 'Nog niet bewaard'; toon(id); tel(); clearTimeout(wacht[id]); wacht[id] = setTimeout(() => stuur(id), traag ? 700 : 0); }
+function toon(id) { const k = kaart[id], s = stand[id] || {}; for (const b of k.knoppen) b.setAttribute('aria-pressed', String(b.dataset.k === 'start' ? !!s.start : s.keuze === b.dataset.k)); k.e.classList.toggle('weg', s.keuze === 'weg'); if (document.activeElement !== k.t && k.t.value !== (s.opmerking || '')) k.t.value = s.opmerking || ''; }
+function tel() { const v = Object.values(stand), n = k => v.filter(s => s.keuze === k).length; $('stand').textContent = `${n('gewoon')} gewoon, ${n('bijzonder')} bijzonder, ${n('weg')} weg, ${v.filter(s => s.start).length} van 3 startkeuzes${melding ? '. ' + melding : ''}`; }
+const F = [['alles', 'Alle 30', () => 1], ['gewoon', 'Gewone', l => l.soort === 'gewoon'], ['bijzonder', 'Bijzondere', l => l.soort !== 'gewoon'], ['mijn', 'Wat ik hield', l => ['gewoon', 'bijzonder'].includes(stand[l.id]?.keuze) || stand[l.id]?.start], ['open', 'Nog te kiezen', l => !stand[l.id]?.keuze]];
+const zeef = () => { const f = F.find(f => f[0] === filter)[2]; for (const l of L) kaart[l.id].e.hidden = !f(l), kaart[l.id].e.style.display = f(l) ? '' : 'none'; };
+F.forEach(([k, t]) => { const b = el('button', '', t); b.type = 'button'; b.setAttribute('aria-pressed', String(k === filter)); b.onclick = () => { filter = k; for (const c of $('filter').querySelectorAll('button')) c.setAttribute('aria-pressed', String(c === b)); zeef(); }; $('filter').insertBefore(b, $('stand')); });
+L.forEach((l, i) => { const e = el('article', 'kaart'), b = el('button', 'beeld'), im = el('img'), info = el('div', 'info'), p = el('p'), kn = el('div', 'keuze'), t = el('textarea'), knoppen = [];
+  b.type = 'button'; b.setAttribute('aria-label', `${l.naam} in 3D openen`); im.src = `beeld/${l.id}.jpg`; im.alt = ''; im.loading = i < 4 ? 'eager' : 'lazy'; b.append(im); b.onclick = () => groot(i);
+  p.append(l.steen + (l.soort === 'gewoon' ? '' : ', '), l.soort === 'gewoon' ? '' : el('span', 'soort', 'bijzonder')); info.append(el('h2', '', l.naam), p, el('p', 'maat', `${maat(l)}. ${l.vlak} % vlak, ${l.bos} % bos.`), el('p', '', l.tekst));
+  for (const [k, x] of [['gewoon', 'Gewoon'], ['bijzonder', 'Bijzonder'], ['weg', 'Weg'], ['start', 'Startkeuze']]) { const q = el('button', k === 'start' ? 'start' : '', x); q.type = 'button'; q.dataset.k = k; q.onclick = () => zet(l.id, k === 'start' ? { start: !stand[l.id]?.start } : { keuze: stand[l.id]?.keuze === k ? '' : k }); knoppen.push(q); kn.append(q); }
+  t.id = 'op-' + l.id; t.rows = 1; t.placeholder = 'Opmerking'; t.setAttribute('aria-label', `Opmerking bij ${l.naam}`); t.oninput = () => zet(l.id, { opmerking: t.value }, true); t.onblur = () => { clearTimeout(wacht[l.id]); stuur(l.id); };
+  e.append(b, info, kn, t); $('lijst').append(e); kaart[l.id] = { e, t, knoppen }; toon(l.id); });
+for (const [i, s] of Object.entries(lokaal.lees())) if (kaart[i]) { stand[i] = s; vuil.add(i); toon(i); } tel();
+(async () => { const klok = setTimeout(() => { if (!db) { melding = 'Geen verbinding met de bewaarplaats: keuzes blijven enkel in deze browser'; tel(); } }, 12000);
+  try { db = await window.claude?.use?.('db') ?? null; } catch {} if (!db) return; clearTimeout(klok); melding = '';
+  db.collection('keuzes').onSnapshot(q => { for (const d of q.docs) if (kaart[d.id] && !vuil.has(d.id) && !bezig[d.id]) { stand[d.id] = { ...d.data() }; toon(d.id); } tel(); }, () => { melding = 'Lezen lukte niet, herlaad de pagina'; tel(); }); for (const i of [...vuil]) stuur(i); tel(); })();
+/* het draaibare beeld */
+let M = null, R = null, cam = null, scene = null, nu = 0, az = 0, hg = .45, af = 1150, beurt = 0; const D = $('groot'), cv = $('cv'), mik = { x: 0, z: 0 };
+function beeld() { if (!scene || !R) return; const w = D.clientWidth, h = D.clientHeight; R.setPixelRatio(Math.min(2, devicePixelRatio)); R.setSize(w, h, false); cam.aspect = w / h; cam.fov = w < h ? 60 : 38; cam.updateProjectionMatrix(); const y = scene.op(mik.x, mik.z), cy = Math.sin(hg) * af + y, r = Math.cos(hg) * af, x = mik.x + Math.sin(az) * r, z = mik.z + Math.cos(az) * r; cam.position.set(x, Math.max(cy, scene.op(x, z) + 4), z); cam.lookAt(mik.x, y, mik.z); R.render(scene.s, cam); }
+let vraag = 0; const straks = () => { if (!vraag) vraag = requestAnimationFrame(() => { vraag = 0; beeld(); }); };
+async function groot(i) { nu = (i + L.length) % L.length; const l = L[nu], b = ++beurt; if (!D.open) D.showModal(); $('gn').textContent = l.naam; $('gm').textContent = `${l.steen}, ${maat(l)}`; $('hint').textContent = 'Eiland laden…';
+  try { M ??= await import('./eiland3d.js'); R ??= M.teken(cv); cam ??= new M.T.PerspectiveCamera(38, 1, 2, 6000); const s = await M.laad(l.id); if (b !== beurt || !D.open) return s.weg(); scene?.weg(); scene = s; Object.assign(mik, { x: 0, z: 0 }); az = 0; hg = .45; af = D.clientWidth < D.clientHeight ? 1700 : 1350; $('hint').textContent = 'Sleep om te draaien, scrol of knijp om dichterbij te komen'; beeld(); } catch (f) { console.error(f); $('hint').textContent = 'Het draaibare beeld lukt niet op dit toestel.'; } }
+$('dicht').onclick = () => D.close(); $('vorig').onclick = () => groot(nu - 1); $('volg').onclick = () => groot(nu + 1); D.onclose = () => { beurt++; scene?.weg(); scene = null; };
+D.addEventListener('keydown', e => { if (e.key === 'ArrowLeft') groot(nu - 1); if (e.key === 'ArrowRight') groot(nu + 1); });
+const V = new Map(); let knijp = 0; const zoom = f => { af = Math.max(70, Math.min(2200, af * f)); straks(); };
+cv.onpointerdown = e => { cv.setPointerCapture(e.pointerId); V.set(e.pointerId, [e.clientX, e.clientY]); knijp = 0; }; cv.onpointerup = cv.onpointercancel = e => { V.delete(e.pointerId); knijp = 0; };
+cv.onpointermove = e => { const p = V.get(e.pointerId); if (!p) return; const dx = e.clientX - p[0], dy = e.clientY - p[1]; V.set(e.pointerId, [e.clientX, e.clientY]);
+  if (V.size === 2) { const [a, b] = [...V.values()], q = Math.hypot(a[0] - b[0], a[1] - b[1]); if (knijp) zoom(knijp / q); knijp = q; schuif(dx / 2, dy / 2); } else if (e.shiftKey || e.buttons === 2) schuif(dx, dy); else { az -= dx * .005; hg = Math.max(.06, Math.min(1.45, hg + dy * .004)); straks(); } };
+function schuif(dx, dy) { const s = af / 900; mik.x = Math.max(-600, Math.min(600, mik.x - (dx * Math.cos(az) + dy * Math.sin(az)) * s)); mik.z = Math.max(-450, Math.min(450, mik.z + (dx * Math.sin(az) - dy * Math.cos(az)) * s)); straks(); }
+cv.oncontextmenu = e => e.preventDefault(); cv.addEventListener('wheel', e => { e.preventDefault(); /* zoom naar de muis: het mikpunt schuift een beetje mee */ if (e.deltaY < 0) { const r = cv.getBoundingClientRect(); schuif(-(e.clientX - r.width / 2) * .12, -(e.clientY - r.height / 2) * .12); } zoom(Math.exp(e.deltaY * .0012)); }, { passive: false }); addEventListener('resize', straks);
+</script></body></html>
