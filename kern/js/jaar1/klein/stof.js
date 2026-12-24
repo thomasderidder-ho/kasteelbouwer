@@ -9,15 +9,17 @@ const BUIG = {
   vlinder: `if (aD.x > 1.5) { float h = iS.z * 1.5, r = abs(p.z); p.z = cos(h) * r * aD.y; p.y += sin(h) * r; float b = iS.y * .35 * cos(iS.x) * aD.z * aD.z; p.y -= b * .010; } else p.y += iS.y * -.002 * iS.z;`,
   bij: `if (aD.x > 1.5) { float h = iS.y * 1.1 * sin(iS.x) - (1. - iS.y) * .1, r = abs(p.z); p.z = cos(h) * r * aD.y; p.y += sin(h) * r; if (iS.y < .5) p.x -= r * .8; }`,
   vis: `p.z += (.0012 + .0050 * iS.y) * sin(-p.x * 95. - iS.x) * smoothstep(.024, -.030, p.x);`,
+  forel: `p.y *= .3; p.z += (.004 + .011 * iS.y) * sin(-p.x * 24. - iS.x) * smoothstep(.10, -.12, p.x);`,
 };
 const VERF = {
   hagedis: `if (vD.x < .5) { float rug = smoothstep(.0068, .0095, vR.y) + smoothstep(-.02, -.05, vR.x); vec4 n = texture2D(uRuis, vR.xz * vec2(46., 62.) + vT * 3.7), n2 = texture2D(uRuis, vR.xy * 71. + vT); float vl = smoothstep(.50, .60, n.r * .55 + n2.g * .45 + .10 * cos(abs(vR.z) * 900.)); vec3 g = mix(c, vec3(.115, .120, .038), .35 + .35 * step(0., vT)) * .55; c = mix(g, vec3(.030, .024, .016), vl * .8); c *= .85 + .3 * n2.r; float zij = smoothstep(.0008, 0., abs(abs(vR.z) - .0052)) * step(vR.x, .04) * step(-.03, vR.x); c = mix(c, vec3(.36, .33, .20), zij * .55); } `,
   kikker: `c *= .84 + .32 * texture2D(uRuis, vR.xz * 24. + vR.y * 9. + vT).r; if (vD.x > 2.5 && vD.x < 3.5) { vec2 q = vec2(vR.x - .0125, (vR.y - .0234) * 1.6); c = mix(vec3(.34, .20, .05), vec3(.006), smoothstep(.0017, .0012, length(q))); }`,
   vlinder: `if (vD.x > 1.5) { float rand = smoothstep(.45, .75, vD.w + .25 * (texture2D(uRuis, vR.xz * 30.).r - .5)); vec3 bov = mix(vK, vec3(.035, .026, .022), rand * vT); vec3 ond = mix(vK, vec3(.42, .40, .33), .62) * (.9 + .2 * texture2D(uRuis, vR.xz * 55.).g); c = gl_FrontFacing ? bov : ond; c *= .86 + .14 * smoothstep(.0, .006, abs(fract(atan(vR.x + .002, abs(vR.z)) * 5.) - .5) * .02); }`,
-  bij: '', vis: `c *= .42; c *= .85 + .3 * texture2D(uRuis, vR.xy * 40. + vT).r;`,
+  forel: `vec4 n = texture2D(uRuis, vR.xz * vec2(9., 11.) + vT); float st = smoothstep(.60, .68, texture2D(uRuis, vR.xz * 31. + vT * 3.).r); c = mix(c * (.26 + .16 * n.r), vec3(.012, .012, .008), st * .8); diffuseColor.a = .88 * (1. - vK.x) * smoothstep(.0, .012, .13 - abs(vR.x));`,
+  bij: '', vis: `c *= vT > 1.5 ? 1.15 : .42; c *= .85 + .3 * texture2D(uRuis, vR.xy * 40. + vT).r;`,
 };
 export function maakStof(soort) {
-  const m = new THREE.MeshLambertMaterial({ vertexColors: true, side: soort === 'vlinder' || soort === 'bij' || soort === 'vis' ? THREE.DoubleSide : THREE.FrontSide });
+  const m = new THREE.MeshLambertMaterial({ vertexColors: true, side: soort === 'vlinder' || soort === 'bij' || soort === 'vis' || soort === 'forel' ? THREE.DoubleSide : THREE.FrontSide }); if (soort === 'forel') { m.transparent = true; m.depthWrite = false; }
   m.onBeforeCompile = sh => { Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 aD, iS; attribute vec3 iK; ${soort === 'kikker' ? 'attribute vec3 position2;' : ''} varying vec4 vD; varying vec3 vR, vWk, vK; varying float vT;`).replace('#include <begin_vertex>', `vec3 p = position; vD = aD; vR = position; vT = iS.w; vK = iK; ${BUIG[soort]} vec3 transformed = p; vWk = (modelMatrix * instanceMatrix * vec4(p, 1.)).xyz;`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec4 vD; varying vec3 vR, vWk, vK; varying float vT; ${WOLK}`).replace('#include <color_fragment>', `#include <color_fragment>\n{ vec3 c = diffuseColor.rgb; ${VERF[soort]} diffuseColor.rgb = c; }`)
@@ -28,4 +30,4 @@ export function maakStof(soort) {
       }`); };
   m.customProgramCacheKey = () => 'klein ' + soort; return m;
 }
-export function maakTroep(geo, soort, max) { const g = geo.clone(), m = new THREE.InstancedMesh(g, maakStof(soort), max), S = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4), K = new THREE.InstancedBufferAttribute(new Float32Array(max * 3).fill(1), 3); S.setUsage(THREE.DynamicDrawUsage); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); g.setAttribute('iS', S); g.setAttribute('iK', K); m.count = 0; m.visible = false; m.frustumCulled = false; m.receiveShadow = true; m.castShadow = false; m.renderOrder = 2; m.name = 'klein ' + soort; return { m, S, K }; }
+export function maakTroep(geo, soort, max) { const g = geo.clone(), m = new THREE.InstancedMesh(g, maakStof(soort), max), S = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4), K = new THREE.InstancedBufferAttribute(new Float32Array(max * 3).fill(1), 3); S.setUsage(THREE.DynamicDrawUsage); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); g.setAttribute('iS', S); g.setAttribute('iK', K); m.count = 0; m.visible = false; m.frustumCulled = false; m.receiveShadow = true; m.castShadow = false; m.renderOrder = soort === 'forel' ? 4 : 2; m.name = 'klein ' + soort; return { m, S, K }; }
