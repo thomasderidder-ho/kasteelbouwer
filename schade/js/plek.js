@@ -17,16 +17,22 @@ export const LIJN = Array.from({ length: 20 }, (_, i) => { const x = (i / 19 - .
 export const RAND = [-4.35, 2.5];                                                                   // waar de grond afscheurt, en hoe ver ze half zo breed is
 const scheur = x => RAND[0] + .55 * (x / RAND[1]) ** 2 + .16 * ruis3(x * 1.3, 4, 1), GEUL = x => -5.35 + .1 * x + .012 * x * x + .12 * ruis3(x * .9, 8, 2);
 const bult = (a, b, v) => zacht(0, 1, (v - a) / (b - a));
+/* de muur houdt grond tegen: erachter ligt een bijna vlak stuk, en aan de voet zit de onderste laag in de aarde */
+const AAN = (x, z) => z > -.05 ? 0 : Math.max(0, .56 - .245 * Math.max(0, -z - .3)) * (1 - zacht(-.3, -.05, z)) * (1 - zacht(3.1, 4.7, Math.abs(x) + .25 * ruis3(z, x, 13)));
+const VOET = (x, z) => { const d = Math.hypot(Math.max(0, Math.abs(x) - LANG / 2), Math.max(0, Math.abs(z - .1 * Math.sin(x * .55 + .4)) - .27)); return zacht(.42, 0, d) * (.085 + .05 * ruis3(x * 2.3, z * 2.3, 12)); };
 export function grond(x, z, { duw = 0, door = 0, werk = 0, oud: later = 0 } = {}) {
-  const h = land(x, z), br = 1 - zacht(.55, 1.12, Math.abs(x) / RAND[1] + .1 * ruis3(z * 1.1, 3, 7)), t = z - scheur(x); let y = 0, kaal = 0, nat = 0;
+  const h = land(x, z), br = 1 - zacht(.55, 1.12, Math.abs(x) / RAND[1] + .1 * ruis3(z * 1.1, 3, 7)), t = z - scheur(x); const aan = AAN(x, z), voet = VOET(x, z); let y = 0, kaal = 0, nat = 0;
   /* boven: een steile scheurrand, daaronder is de grond gezakt; beneden komt hij omhoog tegen de muur */
   const zak = bult(-.05, .3, t) * (1 - zacht(1.1, 2.9, t)), toe = bult(1.5, 3.4, t) * (1 - zacht(-.36, -.1, z)), kluit = .05 * ruis3(x * 2.1, z * 2.1, 5) + .035 * ruis3(x * 4.6, z * 4.6, 2);
-  y += br * duw * (-.52 * zak + .46 * toe + kluit * zacht(0, .5, t) * (1 - zacht(-.4, -.1, z)));
+  y += br * duw * (-.52 * zak + .2 * toe + kluit * zacht(0, .5, t) * (1 - zacht(-.4, -.1, z)));
   kaal = Math.max(kaal, br * duw * bult(-.1, .06, t) * (1 - zacht(.45, .95, t + .3 * ruis3(x * 2, 1, 1)))); nat = kaal;
   /* de tong die door de bres loopt: breed waar ze stopt, met een bolle voorrand */
-  if (door > 0) { const vr = meng(-.4, 2.35, door) + .28 * ruis3(x * 1.4, 2, 9), w = meng(1.25, 1.75, zacht(-.2, 2, z)), q = 1 - zacht(.5, 1, Math.abs(x + .1) / w + .16 * ruis3(z * 1.7, x, 6)), tong = q * zacht(vr + .05, vr - .75, z) * zacht(-2.6, -.6, z); y += tong * (.3 * zacht(-.7, .2, z) + kluit * .9) - door * br * .3 * bult(1.2, 3.2, t) * (1 - zacht(-.5, .1, z)); kaal = Math.max(kaal, zacht(.12, .5, tong) * (z > -.7 ? 1 : zacht(-2, -.7, z)) * (.75 + .3 * ruis3(x * 1.7, z * 1.7, 3))); nat = Math.max(nat, tong); }
-  if (werk > 0) { const g = Math.abs(z - GEUL(x)), lengte = 1 - zacht(4.3, 5.1, Math.abs(x)), oud = y; y = meng(y, oud * zacht(-.6, -2.4, z) * .55, werk); const kuil = zacht(.5, .12, g), wal = zacht(.3, .5, z - GEUL(x)) * zacht(1, .6, z - GEUL(x)); y += werk * lengte * (-.4 * kuil + .17 * wal * (1 + .4 * ruis3(x * 3, z * 3, 4)));
+  if (door > 0) { const vr = meng(-.4, 2.35, door) + .28 * ruis3(x * 1.4, 2, 9) + .16 * ruis3(x * 4.1, z * 2, 10), w = meng(1.25, 1.75, zacht(-.2, 2, z)), q = 1 - zacht(.5, 1, Math.abs(x + .1) / w + .16 * ruis3(z * 1.7, x, 6) + .1 * ruis3(z * 5, x * 4, 14)), tong = q * zacht(vr + .15, vr - 1.5, z) * zacht(-2.6, -.6, z); y += tong * (.3 * zacht(-.7, .2, z) + kluit * 1.5) - door * (1 - zacht(.75, 1.5, Math.abs(x + .1) + .2 * ruis3(z * 2, x, 15))) * (.75 * aan + .2 * br * bult(1.2, 3.2, t) * (1 - zacht(-.5, .1, z))); kaal = Math.max(kaal, zacht(.12, .5, tong) * (z > -.7 ? 1 : zacht(-2, -.7, z)) * (.75 + .3 * ruis3(x * 1.7, z * 1.7, 3))); nat = Math.max(nat, tong); }
+  if (werk > 0) { const g = Math.abs(z - GEUL(x)), lengte = 1 - zacht(4.3, 5.1, Math.abs(x)), oud = y; y = meng(y, oud * zacht(-1.4, -3, z) * .55, werk); const kuil = zacht(.5, .12, g), wal = zacht(.3, .5, z - GEUL(x)) * zacht(1, .6, z - GEUL(x)); y += werk * lengte * (-.4 * kuil + .17 * wal * (1 + .4 * ruis3(x * 3, z * 3, 4)));
     kaal = Math.max(kaal * (1 - .45 * werk), werk * lengte * Math.max(kuil, wal * .8)); nat = meng(nat, .7 * kuil * lengte, werk); }
   kaal *= 1 - later * (.62 + .3 * ruis3(x * 1.1, z * 1.1, 11)) * (Math.abs(z - GEUL(x)) < .34 ? .12 : 1); nat *= 1 - .6 * later;   // gras en kruid komen terug, eerst in plekken
+  /* waar de muur weg is, staat de grond bloot: een ruwe aarden wand in de plaats van gras */
+  { const los = br * door * zacht(-1.15, -.55, z + .3 * ruis3(x * 2.6, z * 2.6, 16)) * (1 - zacht(-.1, .1, z)); kaal = Math.max(kaal, los * (1 - .6 * zacht(.75, 1, werk))); y -= los * (.12 + .1 * ruis3(x * 3.1, z * 3.1, 17)) + door * br * duw * .2 * toe; }
+  y += aan + voet; kaal = Math.max(kaal, zacht(.02, .1, voet) * .5);
   const rand = zacht(6.2, 5.5, Math.abs(x)) * zacht(-7.9, -7.4, z) * zacht(4.6, 4.1, z); return [h + y * rand, klem(kaal) * rand, klem(nat)];
 }
