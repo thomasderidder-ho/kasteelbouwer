@@ -35,6 +35,8 @@ import { schaduwboom } from '../../../ronde/js/kamp.js';
 import { maakLevend, maakWissel } from './levend.js';
 import { maakDingen } from './dingen.js';
 import { maakKlussen } from './klussen.js';
+import { maakAanwezig } from './vogels/aanwezig.js';
+import { VOGELS } from './vogels/aan.js';
 import { SPOOR } from './plek.js';
 import { maakAankomst, ROLLEN } from './aankomst.js';
 import { maakMomentlicht, welk } from './licht.js';
@@ -95,6 +97,7 @@ else if (vI.y < 1.5) { float n = texture2D(uRuis, vU * .13 + vec2(vI.z * 7., -uT
   const K = { x: STRAND.x, z: STRAND.z, yaw: .35, afst: 62, kantel: 0, dx: STRAND.x, dz: STRAND.z, dyaw: .35, dafst: 62, dkantel: 0, hoog: 0, dhoog: 0, volg: null };
   let Vlieg = null; const HAND = new THREE.Vector3();
   const Dg = maakDingen({ KERN, blok, rond, T, K, mens: vreemd, geit, vuurIs, vlieg: (k, t) => { Vlieg ??= maakVlieger(groep); Vlieg.zet(k.x, k.z, k.hoek, 6.2, 7.6); const s = Math.sin(k.hoek), c = Math.cos(k.hoek); Vlieg.beeld(t, HAND.set(k.x + s * .2, g(k.x, k.z) + .78, k.z + c * .2), cam); } });
+  const Vg = VOGELS ? maakAanwezig(KERN, g) : null; if (Vg) groep.add(Vg.groep);
 
   // ---- bouwwerken ----
   let val = []; const VAL = .45, OPAF = new Set(['klieven']), vliegt = [];
@@ -218,9 +221,9 @@ else if (vI.y < 1.5) { float n = texture2D(uRuis, vU * .13 + vec2(vI.z * 7., -uT
     uitzicht(R, x, z, afst, naar, kantel = 0) { let best = K.dyaw, bs = 1e9; const y0 = g(x, z), kuil = R.plannen.find(p => p.soort === 'kuil'), last = B.hinder(R, x, z, afst, K.dyaw, basis(afst) + kantel, 2.2); for (let i = 0; i < 24; i++) { const y = K.dyaw + i * .2618, dx = -Math.sin(y), dz = -Math.cos(y); let h = 0; for (let s = 25; s < 130; s += 15) h += klem(g(x + dx * s, z + dz * s) - y0, -6, 24) / 8; const q = (naar === 'dal' ? h * .7 : Math.abs(h - 10)) + (last(y) - Math.abs(hoek(y - K.dyaw)) * .3) * 4 + (kuil && (kuil.vorm.x - x) * -dx + (kuil.vorm.z - z) * -dz > Math.hypot(kuil.vorm.x - x, kuil.vorm.z - z) * .8 ? 4 : 0); if (q < bs) { bs = q; best = y; } } return best; },
     licht: ML, teken(R, dt, t) { const j0 = performance.now(); R.vol ??= vol; klokNu = t; stap_ = dt; nat_ = regent(R); warm_ = warmte(R.sz, ['uitvoeren', 'storm'].includes(R.fase) ? R.t : R.fase === 'avond' ? .98 : ['raad', 'einde'].includes(R.fase) ? 1 : 0, nat_, R.fase === 'avond'); if (R.fase !== faseWas) { faseWas = R.fase; B.vuil.plannen = 1; } slijtT -= dt; if (slijtT < 0 && B.vuil.grond !== 0 || slijtT < -4) { slijtT = 1.5; if (!R.zoek) grondBij(R); B.vuil.grond = 0; B.vuil.delen = 1; }
       camera(dt); lodBij(dt); const w = weer(R, t, dt); boomVooraf(R, dt); boomBij(R, t, w); if (valt.size) valBij(); if (val.length) B.vuil.delen = 1; if (B.vuil.planten) plantenBij(R); if (B.vuil.delen || B.vuil.gewas) { putBij(R); delenBij(R); } if (B.vuil.plannen) { plannenBij(R); B.vuil.planten = 1; } else B.vuil.planten = 0; B.vuil.delen = B.vuil.plannen = B.vuil.gewas = 0; nevelBij(R, dt); if (modellen.kies(R)) KERN.vuil = true;
-      if (film?.loopt) { film.stap(dt); if (film.loopt) { los.begin(); Fi.nabij?.zetOog(cam); Fi.begin(); Di.begin(); vuurIs(0, -50, 0, 0); film.teken(); ONB.uOnb.value = 0; { const D = KERN.D; ML.leg('aankomst', 1 - .65 * zacht(2.5, 6, film.fase), { sleutel: JAAR[KERN.J.a], az: 118, x: STRAND.x, z: STRAND.z, r: D.r, dt, meteen: film.nr === 0 }); ML.vuur({ y: -50 }, t); } los.eind(); Fi.eind(); Di.eind(); if (teller++ % (licht ? 4 : 2) === 0) ren.shadowMap.needsUpdate = true; B.js = performance.now() - j0; KERN.stap(performance.now()); return; } }
+      if (film?.loopt) { film.stap(dt); if (film.loopt) { los.begin(); Fi.nabij?.zetOog(cam); Fi.begin(); Di.begin(); vuurIs(0, -50, 0, 0); film.teken(); Vg?.stap(R, dt, { weer: B.weer, wie: [] }); ONB.uOnb.value = 0; { const D = KERN.D; ML.leg('aankomst', 1 - .65 * zacht(2.5, 6, film.fase), { sleutel: JAAR[KERN.J.a], az: 118, x: STRAND.x, z: STRAND.z, r: D.r, dt, meteen: film.nr === 0 }); ML.vuur({ y: -50 }, t); } los.eind(); Fi.eind(); Di.eind(); if (teller++ % (licht ? 4 : 2) === 0) ren.shadowMap.needsUpdate = true; B.js = performance.now() - j0; KERN.stap(performance.now()); return; } }
       AF.stap(R, dt); zeilen = R.plannen.filter(p => p.soort === 'afdak' && !p.vernield && p.delen.some((d, i) => d.mat === 'zeil' && p.gezet[i])); KL.begin(R, dt, t); los.begin(); los_ = 0; Fi.nabij?.zetOog(cam); Fi.begin(); Di.begin(); vuurIs(0, -50, 0, 0); const weg = leeg(R); weg || R.wie.forEach((q, i) => q.uit || mens(q, i)); bootBij(R, dt); terugBij(R, dt); if (!weg) { R.kinderen.forEach((k, i) => mens(k, 12 + i, { zwaai: k.bij && Math.sin(t * .9 + i * 2) > .4 })); R.geiten.forEach((g0, i) => { const q = KL.dier(g0), [, m] = beest(q, 'geit', i, t, { eet: q.stil && q === g0 ? zacht(-.2, .3, Math.sin(t * .23 + i * 1.7)) : q.melk ? .75 * zacht(.1, .5, Math.sin(t * .9)) : 0, blik: q.melk ? .75 * zacht(.2, .7, Math.sin(t * .9 + 2.4)) : 0 } /* wie gemolken wordt, snuffelt en kijkt om */, g0); KL.naDier(g0, m); }); R.honden.forEach((q, i) => { const [B, m] = beest(q, 'hond', i, t, { eet: q.snuffel ? 1 : 0 }), k = R.samen?.stok; if (k && (k.bek ? k.bek === q : i === 0)) { T('hout'); if (k.bek) { const p = T3.set(.44, .5, 0).applyMatrix4(m.kop).applyMatrix4(m.root); blok(p.x, p.y, p.z, Math.PI - (Math.PI / 2 - q.hoek), .025, .025, .42, .75); } else blok(k.x, k.y, k.z, k.draai * .3, .025, .025, .42, .75, k.draai); } }); ezel(R.ezel, t); }
-      T('hout'); for (const p of stronken) blok(p.x, g(p.x, p.z) + .16, p.z, p.hoek, .3 * (p.m || 1), .4, .3 * (p.m || 1), .56); if (Vlieg && !R.actief.has('vlieger')) Vlieg.uit(); Dg.teken(R, t, storm); vliegBij(t); los.eind(); KL.eind(); Fi.eind(); Di.eind();
+      T('hout'); for (const p of stronken) blok(p.x, g(p.x, p.z) + .16, p.z, p.hoek, .3 * (p.m || 1), .4, .3 * (p.m || 1), .56); if (Vlieg && !R.actief.has('vlieger')) Vlieg.uit(); Dg.teken(R, t, storm); Vg?.stap(R, dt, { dag: B.dag, weer: B.weer }); vliegBij(t); los.eind(); KL.eind(); Fi.eind(); Di.eind();
       if (teller++ % (K.afst > 100 ? 12 : licht ? 4 : 2) === 0) ren.shadowMap.needsUpdate = true; kleinVuur(R, t); ML.vuur(vu.uV.value, t); B.js = performance.now() - j0; KERN.stap(performance.now()); },
   };
   /* shaders vooraf: alles wat nu bestaat, plus de stoffen die pas later in beeld komen (mensen van dichtbij, bouwwerken) */
@@ -230,5 +233,5 @@ else if (vI.y < 1.5) { float n = texture2D(uRuis, vU * .13 + vec2(vI.z * 7., -uT
   const VO = maakVooraf(KERN); B.vooraf = async () => { const tijdelijk = new THREE.Group(); Fi.nabij?.vooraf(tijdelijk); modellen.vooraf(tijdelijk); return VO.warm(sc, tijdelijk); };
   /* en de aankomst: enkel nodig bij een nieuw spel, dus klaargezet terwijl het voorblad openstaat */
   B.aankomstVooraf = R => { filmBij(R); film.L.maakAllesNat(); return VO.warm(film.L.groep, Fi.group, Di.groep); };
-  B.warm = VO.warm; B.kern = KERN; B.klussen = KL; B.modellen = modellen; B.boom = () => boom; return B;
+  B.warm = VO.warm; B.kern = KERN; B.klussen = KL; B.vogels = Vg; B.modellen = modellen; B.boom = () => boom; return B;
 }
