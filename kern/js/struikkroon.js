@@ -12,8 +12,6 @@ import { NAMEN } from './bladeren.js';
 const V = (...a) => new THREE.Vector3(...a), GULDEN = 2.39996, klem = v => Math.max(0, Math.min(1, v));
 const KEUZE = new URLSearchParams(globalThis.location?.search ?? '').get('struikkroon');
 export const STRUIKKROON = globalThis.__kruid && KEUZE !== 'oud';
-/* enkel wat nagekeken is, staat standaard aan; de rest is een eerste versie en verschijnt met ?struikkroon=alle */
-const AF = new Set(['arbousier', 'boomheide', 'brem', 'filaria', 'sneeuwbal', 'mirte', 'cytisus']);
 /* twijg: tekening; kaart: halve kaartmaat in meter (de tekening is daarop gemaakt, dus hier zit de bladmaat in); dicht: uiteinden per m² bol; stap: afstand tussen zijtwijgjes op een pluim in kaartmaten;
    op: hoe sterk een twijg zich opricht; bloei: deel van de uiteinden met bloem op bollen; bm: maat van het bloemkaartje; dik: dikte van een eindtwijg in meter */
 const SOORT = {
@@ -23,16 +21,17 @@ const SOORT = {
   sneeuwbal: { twijg: 'sneeuwtak', kaart: .18, dicht: 18, op: .35, dik: .0034 },
   cytisus: { twijg: 'bremtak', kaart: .17, stap: .45, op: .55, bm: .7, dik: .0024 },
   brem: { twijg: 'roedetak', kaart: .21, stap: .5, op: .95, bm: .62, dik: .0026 },
-  cistusr: { twijg: 'rozetak', kaart: .115, dicht: 34, op: .4, dik: .0024 },
-  cistus: { twijg: 'cistustak', kaart: .125, dicht: 30, stap: .55, op: .6, dik: .0022 },
-  wolfsmelk: { twijg: 'wolfstak', kaart: .125, dicht: 34, op: .5, bloei: .34, bm: .6, dik: .0042 },
-  braam: { twijg: 'braamtak', kaart: .17, dicht: 14, stap: .6, op: .3, dik: .0028 },
-  mastiek: { twijg: 'mastiektak', kaart: .14, dicht: 24, stap: .7, op: .4, bloei: .05, bm: .5, dik: .003 },
+  cistusr: { twijg: 'rozetak', kaart: .115, dicht: 46, op: .4, dik: .0024 },
+  cistus: { twijg: 'cistustak', kaart: .125, dicht: 52, stap: .5, op: .6, dik: .0022 },
+  cistus2: { twijg: 'rozetak', kaart: .105, dicht: 60, op: .4, dik: .002 },   /* saliebladige cistus: blad eirond, niet smal */
+  wolfsmelk: { twijg: 'wolfstak', kaart: .125, dicht: 34, op: .5, bloei: .34, bm: .6, dik: .0027 },
+  braam: { twijg: 'braamtak', kaart: .17, dicht: 14, stap: .6, op: .3, dik: .0017 },
+  mastiek: { twijg: 'mastiektak', kaart: .14, dicht: 40, stap: .6, op: .4, bloei: .05, bm: .5, dik: .003 },
   mirte: { twijg: 'mirtetak', kaart: .125, stap: .5, op: .75, bm: .6, dik: .0022 },
   vuur: { twijg: 'pruiktak', kaart: .16, dicht: 17, op: .35, dik: .0034 },
   vlam: { twijg: 'terptak', kaart: .2, dicht: 14, op: .3, dik: .0036 } };
-const van = naam => SOORT[naam.replace(/\d$/, '')];
-export const isStruik = naam => STRUIKKROON && !!van(naam) && (KEUZE === 'alle' || AF.has(naam.replace(/\d$/, '')));
+const van = naam => SOORT[naam] || SOORT[naam.replace(/\d$/, '')];
+export const isStruik = naam => STRUIKKROON && !!van(naam);
 export const plan = () => ({ tak: [], bol: [], pluim: [], bloem: [] });
 
 function groei(naam, L, zaad) { const o = van(naam), R = (a, b) => h2(zaad * 23 + a, b + 11), K = [], uit = [], bollen = L.bol, w = Math.max(...bollen.map(b => Math.hypot(b.c.x, b.c.z) + b.r), .3);
@@ -66,5 +65,5 @@ export function maakStruik(naam, L, klaar, blad, stam, bloem, zaad = 3) { const 
 export function struikKaarten(s, B1, vak, KOL, RIJ, fijn) { const { G, n, o } = s.struikkroon, [vx, vy] = vak(NAMEN.indexOf(o.twijg)), bv = vak(B1.bloem).map((v, a) => v - [vx, vy][a]), P = [], NO = [], UV = [], S0 = [], BL = [], bron = [], tint = [], per = fijn > 1.2 ? 3 : 2, R = (q, j) => h2(s.nr * 7 + q * 3 + 1, j), hoek = [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]];
   const kaart = (hart, X, Y, nn, src, tt) => { for (const [x, y] of hoek) { P.push(X.x * x + Y.x * y, X.y * x + Y.y * y, X.z * x + Y.z * y); S0.push(hart.x, hart.y, hart.z); NO.push(nn.x, nn.y, nn.z); UV.push(10 + vx + (x * .5 + .5) / KOL, vy + (y * .5 + .5) / RIJ); BL.push(...bv); } bron.push(src); tint.push(tt); };
   G.uit.forEach((q, i) => { const w0 = R(i, 3) * 3.14, src = n + i * 3, m = o.kaart * (.82 + .36 * R(i, 4)) * (fijn > 1.2 ? 1 : 1.12) * (q.bloem ? .5 + .5 * (o.bm || 1) : 1); for (let c = 0; c < per; c++) { const Y = q.d.clone().add(V(R(i, c + 5) - .5, R(i, c + 9) - .5, R(i, c + 13) - .5).multiplyScalar(.45)).normalize(), D = q.n.clone().addScaledVector(Y, -q.n.dot(Y)); if (D.lengthSq() < .02) D.set(Y.z, .01, -Y.x); D.normalize().applyAxisAngle(Y, c ? w0 * .4 + c * 3.14 / per : (R(i, 21) - .5) * .7); const X = Y.clone().cross(D).multiplyScalar(R(i, c + 29) < .5 ? m : -m), nn = q.n.clone().addScaledVector(D, .4 * Math.sign(D.dot(q.n) || 1)).normalize(); kaart(q.p.clone().addScaledVector(Y, m * .9), X, Y.multiplyScalar(m), nn, src, .82 + .36 * R(i, c + 33)); } });
-  G.bloemen.forEach((q, i) => { const m = q.r * 2.6, Y = V(R(i, 41) - .5, R(i, 42) - .5, R(i, 43) - .5).addScaledVector(q.n, -.0), D = q.n.clone(); Y.addScaledVector(D, -Y.dot(D)).normalize(); kaart(q.p.clone(), Y.clone().cross(D).multiplyScalar(m), Y.multiplyScalar(m), q.n, n + (G.uit.length + i) * 3, .9 + .2 * R(i, 44)); });
+  G.bloemen.forEach((q, i) => { const m = q.r * 1.6, Y = V(R(i, 41) - .5, R(i, 42) - .5, R(i, 43) - .5).addScaledVector(q.n, -.0), D = q.n.clone(); Y.addScaledVector(D, -Y.dot(D)).normalize(); kaart(q.p.clone(), Y.clone().cross(D).multiplyScalar(m), Y.multiplyScalar(m), q.n, n + (G.uit.length + i) * 3, .9 + .2 * R(i, 44)); });
   const g = new THREE.BufferGeometry(), zet = (k, v, m) => g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(v), m)); zet('position', P, 3); zet('hart', S0, 3); zet('normal', NO, 3); zet('uv', UV, 2); zet('bl', BL, 2); return { geo: g, bron, tint, n: P.length / 3 }; }
