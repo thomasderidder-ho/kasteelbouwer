@@ -89,6 +89,7 @@ export function maakMomentlicht(K) {
     /* zon opnieuw kiezen voor een ander standpunt */
     richt(az, x, z) { if (naam && !DAGS.test(naam)) { zonBij(MOMENTEN[naam], x, z, az); keer++; if (stilNu || zs < .5 || !bron) bron && (richt.copy(doelR), bron = naam + keer); } },
     /* plaats en grootte van het vuur (0 tot 1), na het tekenen van het kamp */
+    kleinVuur(i, x, y, z, w) { M.uKv.value[i].set(x, y + .5, z, w * vuurS); },
     vuur(p, t) { M.uVuur.value.set(p.x, p.y + .5, p.z, p.y < -20 ? 0 : Math.min(1.2, p.w) * vuurS * (1 + .07 * Math.sin(t * 9.1) + .05 * Math.sin(t * 14.7 + 1))); },
   }; const zonKlaar = () => { if (gezet.distanceTo(U.uZon.value) > .004) { gezet.copy(U.uZon.value); K.ren.shadowMap.needsUpdate = true; } };
   return B; }
