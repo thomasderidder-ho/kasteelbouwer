@@ -1,0 +1,131 @@
+From 96a3d6090a4abd1753149e12d4a1c160546583d4 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 14:35:32 +0000
+Subject: [PATCH] Steenarend zweeft hoogstens twee keer per jaar boven de kam;
+ zeldzaam.js houdt alle getallen voor wilde dieren
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01EMzyLwYssva4qyqThpizSP
+---
+ kern/js/jaar1/vogels/aanwezig.js |  9 +++++++--
+ kern/js/jaar1/vogels/arend.js    | 20 ++++++++++++++++++++
+ kern/js/jaar1/vogels/index.js    |  2 +-
+ kern/js/jaar1/vogels/soorten.js  | 12 ++++++++++++
+ kern/js/jaar1/zeldzaam.js        | 18 ++++++++++++++++++
+ 5 files changed, 58 insertions(+), 3 deletions(-)
+ create mode 100644 kern/js/jaar1/vogels/arend.js
+ create mode 100644 kern/js/jaar1/zeldzaam.js
+
+diff --git a/kern/js/jaar1/vogels/aanwezig.js b/kern/js/jaar1/vogels/aanwezig.js
+index b640863..af8284a 100644
+--- a/kern/js/jaar1/vogels/aanwezig.js
++++ b/kern/js/jaar1/vogels/aanwezig.js
+@@ -4,6 +4,8 @@
+ import * as THREE from 'three';
+ import { maakVogels } from './index.js';
+ import { hoogte, helling, STRAND, X0, Z0, NX, STAP } from '../../../../ronde/js/land.js';
++import { bijzonder } from '../zeldzaam.js';
++import { stuurArend, kam, mag } from './arend.js';
+ const SEIZOEN = ['groei', 'oogst', 'droog', 'zaai', 'regen', 'bloei'];
+ /* per soort: [hoeveel samen, om het hoeveelste seconden wordt nagekeken of er een bij komt of weg moet] */
+ const AANTAL = { meeuw: 7, kraai: 3, merel: 2, roodborst: 1, gierzwaluw: 8 };
+@@ -36,7 +38,10 @@ export function maakAanwezig(KERN, land = hoogte) {
+       else if (L.length > n) { const b = L[0]; b.vertrek = true; } for (const b of L) if (G) b.gebied = b.vertrek ? { x: b.x + (b.x - G.x) * 9 + 200, z: b.z + (b.z - G.z) * 9, r: 20 } : G; } eerste = false; }
+   function vondsten() { const k = R.actief?.get('kraanvogels'), L = van('kraanvogel'); if (k && !L.length) { kraan = rond(k.x, k.z, 0, 6.5, 7, .7); for (let i = 0; i < Math.min(7, kraan.length); i++) V.bij('kraanvogel', { x: k.x, z: k.z, r: 30 }); } else if (!k && L.length) for (const b of L) if (!b.vertrek) { b.vertrek = true; b.gebied = { x: b.x + 260, z: b.z + 200, r: 25 }; b.lucht = 1e9; }
+     const z = R.actief?.get('zwaluw'), Z = van('zwaluw'); if (z && !Z.length) { const y = (z.y ?? land(z.x, z.z) + 1.7) + .1; nest = [{ x: z.x, y, z: z.z, tak: true }, { x: z.x + .16, y, z: z.z, tak: true }]; for (let i = 0; i < 2; i++) V.bij('zwaluw', { x: z.x, z: z.z + 3, r: 13 }, i === 0); } else if (!z && Z.length) Z.forEach(V.weg); }
+-  const uit = { ...V, los: V.stap, stil: false, /* stil = voor proeven en de kijkpagina: de vogels zelf neerzetten en sturen met los() */ stap(R_, dt, { dag, weer, wie } = {}) { if (uit.stil) return V.teken(); R = R_; t += dt; const sl = `${R.zaad ?? ''}${R.boom}${R.kamp?.x}`; if (sl !== sleutel) { for (const b of [...V.lijst]) if (sleutel && b.soort !== 'meeuw') V.weg(b); sleutel = sl; if (dt > 1 || t < 1) eerste = true; nogEens = 0; }
+-    if ((nogEens -= dt) <= 0) { nogEens = 2.5; volk(dag, weer); vondsten(); for (const b of [...V.lijst]) if (b.vertrek) { if (b.staat === 'zit') { b.vlucht = b.yaw; b.opvliegen({ x: b.x - 3, z: b.z }, Math.random() * 2); } b.lucht = 1e9; const c = KERN.cam.position; if (Math.hypot(b.x - c.x, b.z - c.z) > 170) V.weg(b); } }
++  /* de arend: hoogstens één keer per seizoen, en enkel in de seizoenen die het jaarplan geeft (zeldzaam.js) */
++  let gezien = ''; plekken.arend = () => []; const arend = () => { const k = hier(), T = k && kam(land, k); if (!T) return null; const b = V.bij('arend', { x: T.x, z: T.z, r: 60 }, false); return b && stuurArend(b, T, V.ruim, V.weg); };
++  function zeldzaam(dag, weer) { const sl = `${R.zaad}${R.jaar}${R.sz}`; if (gezien === sl || !hier() || bijzonder(R) !== 'arend' || !mag(dag, weer)) return; gezien = sl; arend(); }
++  const uit = { ...V, arend, los: V.stap, stil: false, /* stil = voor proeven en de kijkpagina: de vogels zelf neerzetten en sturen met los() */ stap(R_, dt, { dag, weer, wie } = {}) { if (uit.stil) return V.teken(); R = R_; t += dt; const sl = `${R.zaad ?? ''}${R.boom}${R.kamp?.x}`; if (sl !== sleutel) { for (const b of [...V.lijst]) if (sleutel && b.soort !== 'meeuw') V.weg(b); sleutel = sl; if (dt > 1 || t < 1) eerste = true; nogEens = 0; }
++    if ((nogEens -= dt) <= 0) { nogEens = 2.5; volk(dag, weer); vondsten(); zeldzaam(dag, weer); for (const b of [...V.lijst]) if (b.vertrek && b.soort !== 'arend') { if (b.staat === 'zit') { b.vlucht = b.yaw; b.opvliegen({ x: b.x - 3, z: b.z }, Math.random() * 2); } b.lucht = 1e9; const c = KERN.cam.position; if (Math.hypot(b.x - c.x, b.z - c.z) > 170) V.weg(b); } }
+     V.W.wind = [-.5 - (weer?.wind ?? .2), -.2]; V.stap(dt, wie ?? [...(R.wie ?? []), ...(R.kinderen ?? []), ...(R.honden ?? []).map(h => ({ x: h.x, z: h.z, ren: true }))].filter(w => !w.uit)); } }; return uit;
+ }
+diff --git a/kern/js/jaar1/vogels/arend.js b/kern/js/jaar1/vogels/arend.js
+new file mode 100644
+index 0000000..7f330c3
+--- /dev/null
++++ b/kern/js/jaar1/vogels/arend.js
+@@ -0,0 +1,20 @@
++/* De steenarend: komt van over de kam aangegleden, vindt stijgende lucht boven de helling, schroeft in ruime bochten omhoog en glijdt weer weg. Hij slaat zelden met de vleugels en landt niet.
++   Een bocht met straal r bij snelheid v vraagt een helling van atan(v²/(g·r)): bij 12 m/s en 34 m is dat ongeveer 23 graden. */
++import { BIJZONDER } from '../zeldzaam.js';
++import { slag, zweef } from './houding.js';
++const klem = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), hoek = d => Math.atan2(Math.sin(d), Math.cos(d)), G = 9.81;
++export const mag = ({ uur, op, onder } = { uur: 12, op: 6, onder: 18 }, weer) => uur > op + 2.5 && uur < onder - 1.5 && !((weer?.regen ?? 0) > .1 || (weer?.wind ?? 0) > .6);
++/* waar stijgt de lucht? boven de hoogste helling op een afstand waar je hem kan zien */
++export function kam(land, k) { let b = null, bs = -1e9; for (let x = k.x - 75; x <= k.x + 75; x += 7) for (let z = k.z - 85; z <= k.z + 40; z += 7) { const d = Math.hypot(x - k.x, z - k.z); if (d < 45 || d > 100) continue; const s = land(x, z) - d * .12; if (s > bs) { bs = s; b = { x, z, y: land(x, z) }; } } return b; }
++export function stuurArend(b, thermiek, ruim, weg) {
++  const h = b.h, a0 = Math.atan2(thermiek.z, thermiek.x) + (b.nr % 2 ? .9 : -.9), k = b.nr % 2 ? 1 : -1, top = Math.max(thermiek.y + 34, 46), duur = BIJZONDER.arend.duur; let t = 0, koers = 0, v = 13, rol = 0, slaan = 0, f = 0, sinds = 9;
++  Object.assign(b, { x: thermiek.x + Math.cos(a0) * 260, y: top + 22, z: thermiek.z + Math.sin(a0) * 260, staat: 'vlieg' }); koers = Math.atan2(thermiek.z - b.z, thermiek.x - b.x);
++  b.stap = dt => { t += dt; const dx = thermiek.x + Math.min(30, t * .25) * k - b.x, dz = thermiek.z - b.z, d = Math.hypot(dx, dz) || 1, r = 34 + 8 * Math.sin(t * .11), gaat = t > duur || b.vertrek;
++    /* ver weg: recht op de thermiek af; dichtbij: eromheen blijven draaien; daarna wegglijden */
++    const wil = gaat ? koers + .02 * k : Math.atan2(dz, dx) + (d > r * 2.2 ? Math.asin(klem(r / d)) : Math.PI / 2 - klem((d - r) / r, -.7, .9)) * -k, dr = hoek(wil - koers), maxA = G * Math.tan(.5), zij = klem(dr * v * .5, -maxA, maxA);
++    rol += (Math.atan(zij / G) - rol) * Math.min(1, dt * 1.6); koers += G * Math.tan(rol) / v * dt; const stijg = gaat ? -1.1 : d < r * 1.8 ? (b.y < top + 26 ? 1.3 : -.2) : -.9; b.vy += (stijg - b.vy) * Math.min(1, dt * .8); b.x += Math.cos(koers) * v * dt; b.z += Math.sin(koers) * v * dt; b.y = Math.max(b.y + b.vy * dt, ruim(b.x, b.z) + 12); b.vx = Math.cos(koers) * v; b.vz = Math.sin(koers) * v;
++    /* een paar trage slagen bij het aankomen en af en toe tussendoor */ sinds += dt; if (sinds > 17 + 6 * Math.sin(t)) sinds = 0; slaan += ((sinds < 1.9 && Math.abs(rol) < .3 ? 1 : 0) - slaan) * Math.min(1, dt * 3.5); f = (f + dt * b.P.slag) % 1;
++    zweef(h); h.e = .17 + .02 * Math.sin(t * .9); h.el = -.02; h.eh = .05; h.tip = .30; h.pijl = gaat || d > r * 2.2 ? .22 : .02; h.waaier = .25 + .55 * klem(Math.abs(rol) * 2.4); h.staartR = .16 * Math.sin(t * .7) - rol * .25; if (slaan > .02) { const z = { e: h.e, el: h.el, eh: h.eh, tip: h.tip, tw: h.tw, buig: h.buig }; slag(h, f, .62, .12, .8); for (const q in z) h[q] = z[q] + (h[q] - z[q]) * slaan; }
++    Object.assign(h, { x: b.x, y: b.y, z: b.z, yaw: -koers, kantel: .02, rol, vouw: 0, been: 0, nek: .02, kort: 0, kopY: .5 * Math.sin(t * .37) * k, kopK: -.35, staartK: 0, scheef: 0 }); if (gaat && d > 330) weg(b); };
++  b.stap(1e-4); return b;
++}
+diff --git a/kern/js/jaar1/vogels/index.js b/kern/js/jaar1/vogels/index.js
+index b288f25..630eb11 100644
+--- a/kern/js/jaar1/vogels/index.js
++++ b/kern/js/jaar1/vogels/index.js
+@@ -28,7 +28,7 @@ export function maakVogels({ KERN, hoogte, plekken, soorten = SOORT }) {
+   let rij = 0; function stap(dt, wie = []) {
+     mensen = wie; for (const b of lijst) { b.stap(Math.min(dt, .12)); if (b.alarm) { b.alarm = 0; for (const o of lijst) if (o !== b && o.soort === b.soort && o.staat === 'zit') { const d = Math.hypot(o.x - b.x, o.z - b.z); if (d < 14) o.opvliegen({ x: b.x - Math.cos(b.vlucht) * 6, z: b.z + Math.sin(b.vlucht) * 6 }, .12 + d * .05 + Math.random() * .35); } } }
+     teken(); }
+-  function teken() { for (const s in netten) for (const n of netten[s]) n.geometry.instanceCount = 0; rij = 0; vlek.begin(); const ver = VER[lod?.toestel ?? 'vol']; for (const b of lijst) { const d = lod ? lod.afstand(b.x, b.y, b.z) : 0; if (d > ver) continue; b.niv = lod ? Math.min(2, lod.niveau('vogel', d, b.niv)) : 0; zetHouding(veren.data, rij, b.P, b.h, b.s); const n = netten[b.soort][b.niv], k = n.geometry.instanceCount++; n.userData.lijst.setXY(k, rij, b.tint);
++  function teken() { for (const s in netten) for (const n of netten[s]) n.geometry.instanceCount = 0; rij = 0; vlek.begin(); const ver = VER[lod?.toestel ?? 'vol']; for (const b of lijst) { const d = lod ? lod.afstand(b.x, b.y, b.z) : 0; if (d > (b.P.ver ?? ver)) continue; b.niv = lod ? Math.min(2, lod.niveau('vogel', d, b.niv)) : 0; zetHouding(veren.data, rij, b.P, b.h, b.s); const n = netten[b.soort][b.niv], k = n.geometry.instanceCount++; n.userData.lijst.setXY(k, rij, b.tint);
+       /* waar hij de grond raakt: een zachte vlek onder elke poot en een lichtere onder het lijf */ if (b.staat === 'zit' && d < 40) { const [gx, gz] = b.plek?.helt ?? [0, 0], D = veren.data, o = rij * BREED * 4; vlek.zet(b.x - Math.cos(b.yaw) * .03 * b.s, b.y, b.z + Math.sin(b.yaw) * .03 * b.s, gx, gz, -b.yaw, .2 * b.s, .11 * b.s, .34); for (const K of [BOT.R, BOT.L]) { const q = o + (K + DEEL.voet) * 8 + 4; vlek.zet(D[q] + Math.cos(b.yaw) * .02 * b.s, b.y, D[q + 2] - Math.sin(b.yaw) * .02 * b.s, gx, gz, -b.yaw, .05 * b.s, .03 * b.s, .6); } } rij++; }
+     vlek.eind();
+     for (const s in netten) for (const n of netten[s]) { n.visible = n.geometry.instanceCount > 0; if (n.visible) n.userData.lijst.needsUpdate = true; } if (rij) veren.tabel.needsUpdate = true; }
+diff --git a/kern/js/jaar1/vogels/soorten.js b/kern/js/jaar1/vogels/soorten.js
+index fe52004..4bf642b 100644
+--- a/kern/js/jaar1/vogels/soorten.js
++++ b/kern/js/jaar1/vogels/soorten.js
+@@ -89,4 +89,16 @@ export const SOORT = {
+     kleurLijf(x, h, o, P) { const p = pluis(x, h); if (x > .315 && x < .345 && h > .72) return P.rood; if (x > .322) return P.donker; if (x > .16) return mix(P.donker, P.wit, zacht(-.12, .12, h - .05 + .1 * p + (x > .29 ? (x - .29) * 8 : 0))); return mix(P.grijs, h > .3 ? P.wit : P.donker, zacht(.125, .165, x + .02 * p + (h < 0 ? .02 : 0))); },
+     kleurPen: (i, u, P) => P.donker, kleurArm: (i, u, P) => u > .5 ? P.donker : P.grijs, kleurDek: (c, s, P) => s > .78 && c > .5 ? P.donker : P.grijs, kleurStaart: (i, u, P) => u > .75 ? P.donker : P.grijs, kleurVouw: (l, u, k, P) => l === 'pluim' ? mix(P.grijs, P.donker, zacht(.2, .95, u + (k % 3) * .1)) : l === 'hand' || l === 'binnen' && u > .35 ? P.donker : P.grijs,
+   },
++  /* steenarend: spanwijdte ruim 2 m, brede vleugel met losse vingers, licht opgetild in de glijvlucht; goudbruine nek. Vorm en kleur uit algemene kennis */
++  arend: {
++    naam: 'steenarend', maat: 1.42, slag: 2.6, kruis: 13, traag: 7, glij: 1, hoog: [40, 70], schrik: 0, loop: 0, pas: .1, wip: 0, rust: [1, 2], lucht: [1e9, 1e9], uitslag: [.3, .7], ver: 900,
++    lijf: [[-.2, .008, .014, .024], [-.165, .004, .032, .04], [-.12, -.002, .05, .054], [-.06, -.008, .066, .066], [0, -.01, .073, .072], [.055, -.006, .069, .069], [.1, .002, .057, .058], [.135, .011, .046, .047], [.165, .018, .039, .039], [.19, .021, .035, .034], [.212, .0205, .03, .0285], [.23, .018, .023, .0215], [.244, .015, .015, .0135]], nek: [[.08, -.002], [.12, .008], [.165, .018]], oog: [.214, .0285, .0245, .0052], oogkleur: ['#7a5420', '#1a1410'],
++    snavel: { van: .232, tot: .287, y: .0155, h: .027, b: .0125, haak: .017, knik: .4, kleur: '#2a2826', vlek: ['#caa02c', .2], punt: '#1a1919' },
++    vleugel: { schouder: [.075, .03, .044], arm: [.12, .15, .1], hand: 10, armpen: 15, dek: [.15, .16, .13, .09, .035], armlang: .235, handlang: [.24, .245, .255, .272, .295, .318, .332, .335, .32, .275], breed: .047, spits: .42, vinger: .3 },
++    vouw: { schil: SCHIL.map(r => [r[0] * 1.2, r[1] * 1.3, r[2], r[3] * 1.3, r[4] * 1.35]), tip: -.34, lift: .75 }, staart: { x: -.15, y: .006, lang: .215, breed: .046, n: 12, dicht: .07, open: .5, vork: 0, spits: .25, onder: 0 },
++    poot: { x: -.02, y: -.056, z: .026, lang: .07, dij: .04, dik: .009, teen: .055, achter: .8, trek: .9, kleur: '#8a6a2c' }, stand: { kantel: .5, nek: .2, kort: .3, dik: .06 },
++    zoom: ['#6b5136', .2], bruin: '#38291c', licht: '#5d442b', goud: '#a87a3c', pen: '#241b14', grijs: '#6a5b49', onder: ['#5e4a36', .5], doorschijn: .16, ...effen('bruin'),
++    kleurPen: (i, u, P) => u > .5 ? P.pen : P.grijs, kleurArm: (i, u, P) => u > .8 ? P.pen : P.grijs, kleurDek: (c, s, P) => c < .4 ? P.licht : P.bruin, kleurStaart: (i, u, P) => u > .72 ? P.pen : P.grijs,
++    kleurLijf: (x, h, o, P) => mix(P.bruin, P.goud, zacht(.105, .18, x + .02 * pluis(x, h)) * zacht(-.75, .1, h)),
++  },
+ };
+diff --git a/kern/js/jaar1/zeldzaam.js b/kern/js/jaar1/zeldzaam.js
+new file mode 100644
+index 0000000..d92ff2b
+--- /dev/null
++++ b/kern/js/jaar1/zeldzaam.js
+@@ -0,0 +1,18 @@
++/* Hoe zeldzaam zijn wilde dieren? Alle getallen op één plek (Thomas 24-12-2026: "Wilde dieren spaarzaam"). Enkel beeld: de spelregels lezen dit niet en er komt nooit een melding.
++   Bijzondere dieren (arend, vos) krijgen per jaar een vast plan uit het zaad van het spel: hoogstens één per seizoen, dus nooit twee tegelijk. */
++import { SEIZOEN } from './wanneer.js';
++export const BIJZONDER = {
++  /* perJaar = [minst, meest]; seizoenen waarin het kan; duur = hoelang hij blijft (s) */
++  arend: { perJaar: [1, 2], seizoenen: ['bloei', 'groei', 'oogst', 'zaai'], duur: 85 },   // zweeft op stijgende lucht, dus op warme uren
++  vos: { perJaar: [1, 2], seizoenen: ['zaai', 'regen', 'bloei', 'groei'], duur: 26 },       // schemering
++};
++/* gewone kleine dieren: hoeveel tegelijk in beeld (op de pc), en hoe vaak een soort er in een seizoen überhaupt is */
++export const KLEIN_MAX = { hagedis: 2, kikker: 2, vlinder: 3, bij: 5, vis: 26, forel: 2 };
++export const KLEIN_KANS = { hagedis: .6, kikker: .7, vlinder: .65, bij: .8, vis: .7, forel: .7 };
++export const SPRONG = 75;   // gemiddeld zoveel seconden tussen twee sprongen van een vis in zee, enkel als je naar het water kijkt
++const lot = (...a) => { let h = 2166136261; for (const v of a) for (const c of String(v) + ';') h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; h = Math.imul(h ^ h >>> 15, 2246822519) >>> 0; h = Math.imul(h ^ h >>> 13, 3266489917) >>> 0; return ((h ^ h >>> 16) >>> 0) / 4294967296; };
++export const erIs = (soort, R) => lot(R.zaad ?? 1, R.jaar ?? 1, R.sz, soort) < (KLEIN_KANS[soort] ?? 1);
++const bewaard = new Map();
++/* het plan van een jaar: { [seizoen als getal]: soort } */
++export function jaarplan(zaad = 1, jaar = 1) { const k = zaad + ',' + jaar; if (bewaard.has(k)) return bewaard.get(k); const plan = {}; for (const s of ['vos', 'arend']) { const q = BIJZONDER[s], [a, b] = q.perJaar, n = a + Math.floor(lot(k, s, 'n') * (b - a + 1)), vrij = q.seizoenen.map(z => SEIZOEN.indexOf(z)).filter(z => !(z in plan)).sort((x, y) => lot(k, s, x) - lot(k, s, y)); for (const z of vrij.slice(0, n)) plan[z] = s; } bewaard.set(k, plan); return plan; }
++export const bijzonder = R => jaarplan(R.zaad, R.jaar)[R.sz] ?? null;
+-- 
+2.43.0
+
