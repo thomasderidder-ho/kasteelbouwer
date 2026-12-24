@@ -11,7 +11,7 @@ export const STOF = { hout: 60, riet: 120, leem: 60, veldsteen: 30, plaat: 250, 
 /* het land zonder kleine bulten: gemiddelde over drie meter, één keer berekend per meter */
 export function gladLand(hoog) { const m = new Map(), r = (i, j) => { const k = i * 4096 + j; let v = m.get(k); if (v === undefined) { let s = 0, t = 0; for (let a = -3; a <= 3; a++) for (let b = -3; b <= 3; b++) { const w = Math.exp(-(a * a + b * b) / 6); s += hoog(i + a, j + b) * w; t += w; } m.set(k, v = s / t); } return v; }; return (x, z) => { const i = Math.floor(x), j = Math.floor(z), f = x - i, g = z - j; return meng(meng(r(i, j), r(i + 1, j), f), meng(r(i, j + 1), r(i + 1, j + 1), f), g); }; }
 
-export function maakOmgeving({ hoog, bron, landing, wind = WIND, gesteente = 'graniet', stof = {}, gezinnen = 23, zee = true, plein = null, top = null, straal = 60, droog = .8, woord = {}, blok = 28 /* zo lang mag een rij huizen worden zonder doorgang (m) */, ruimte = 1 /* groter = langere straten, als er gezinnen zonder plaats zijn */ }) {
+export function maakOmgeving({ hoog, bron, landing, wind = WIND, gesteente = 'graniet', stof = {}, gezinnen = 23, zee = true, plein = null, top = null, straal = 60, droog = .8, woord = {}, rivier = null /* punten [x, z, .., halve breedte, oever] van bron tot zee */, blok = 28 /* zo lang mag een rij huizen worden zonder doorgang (m) */, ruimte = 1 /* groter = langere straten, als er gezinnen zonder plaats zijn */ }) {
   const zh = gladLand(hoog), S = { ...STOF, ...stof }, wl = Math.hypot(...wind), W = wind.map(v => v / wl);
   const val = (x, z, e = 1) => [(zh(x - e, z) - zh(x + e, z)) / 2 / e, (zh(x, z - e) - zh(x, z + e)) / 2 / e], helling = (x, z) => Math.hypot(...val(x, z));
   const kring = (x, z, r, n = 8) => Array.from({ length: n }, (_, i) => [x + Math.cos(i / n * 6.28318) * r, z + Math.sin(i / n * 6.28318) * r]), gem = L => L.reduce((a, b) => a + b, 0) / L.length, vlakte = (x, z, r) => gem([[x, z], ...kring(x, z, r * .5, 6), ...kring(x, z, r)].map(p => helling(...p)));
@@ -45,5 +45,5 @@ export function maakOmgeving({ hoog, bron, landing, wind = WIND, gesteente = 'gr
   const woorden = { aankomst: zee ? 'het strand' : 'de weg in het dal', zicht: zee ? 'de baai' : 'het dal', riet: 'de oever', rots: gesteente, ...woord };
   const kap = s => s[0].toUpperCase() + s.slice(1);
   /* de kleur van de steen per gesteente zit in steentint.js, voor alle steen tegelijk */ const steen = [1, 1, 1];
-  return { nood: [], steen, blok, ruimte, hoog, zh, val, helling, vlakte, luw, bol, bron, landing, wind: W, windstreek: windstreek(W), gesteente, zuur, stof: S, gezinnen, zee, droog, plein, voorstel, top, dal, op, steil, soort, rijen, veldBij, dors, gaard, vak, gvak, bouw, woord: woorden, kap, bijStreek, windstreek_: windstreek };
+  return { nood: [], steen, rivier, blok, ruimte, hoog, zh, val, helling, vlakte, luw, bol, bron, landing, wind: W, windstreek: windstreek(W), gesteente, zuur, stof: S, gezinnen, zee, droog, plein, voorstel, top, dal, op, steil, soort, rijen, veldBij, dors, gaard, vak, gvak, bouw, woord: woorden, kap, bijStreek, windstreek_: windstreek };
 }

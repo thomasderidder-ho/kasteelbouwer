@@ -10,6 +10,8 @@ const KOMST = [[1, 'boer', [-6, -3, 2, 5]], [1, 'herder', [-4, 1, 4]], [1, 'hout
 /* een lijn die één hoogte volgt, vanaf een punt, in één richting (1 = links van de val, -1 = rechts), en stopt bij een steile rand */
 function hoogtelijn(zh, x, z, h, kant, ver, stop) { const P = [[x, z]], e = .8; let dx = 0, dz = 0; for (let i = 0; i < ver / .5; i++) { const gx = (zh(x + e, z) - zh(x - e, z)) / 2 / e, gz = (zh(x, z + e) - zh(x, z - e)) / 2 / e, g = Math.hypot(gx, gz) || 1; let tx = -gz / g * kant, tz = gx / g * kant; const f = klem((h - zh(x, z)) / g, -.4, .4); tx += gx / g * f; tz += gz / g * f; if (i) { tx = meng(dx, tx, .25); tz = meng(dz, tz, .25); } const l = Math.hypot(tx, tz); dx = tx / l; dz = tz / l; x += dx * .5; z += dz * .5; if (stop(x, z)) break; P.push([x, z]); } return P; }
 
+/* de rivier staat in het net als een straat die nooit komt: alle regels die een straat vrij houden (huizen, erven, akkers, gaard) houden dan ook de bedding vrij, met 2 m oever */
+function metRivier(net, omg) { if (omg.rivier?.length > 1) net.straten.push({ id: 'rivier', soort: 'water', br: 2 * (Math.max(...omg.rivier.filter(q => afst(q, omg.plein) < 90).map(q => q.at(-2)), 1) + 2), jaar: 99, steen: 99, berg: 1, lat: lat(omg.rivier.map(q => [q[0], q[1]])), hoogte: () => 0 }); return net; }
 export function maakNet(omg) {
   const { hoog, zh, bron, landing, plein, top, soort, vak } = omg, W = omg.woord, streek = omg.bijStreek;
   const helling = (x, z) => Math.hypot(zh(x + 1, z) - zh(x - 1, z), zh(x, z + 1) - zh(x, z - 1)) / 2, droog = (x, z) => hoog(x, z) < omg.droog ? 1e9 : 0;
@@ -51,7 +53,7 @@ function maakPlein(net) { const [x, z] = net.plein.m, dal = [[0, 0], [-7, -5], [
 /* vindt niet elk gezin een plaats, dan legt het dorp langere straten aan en begint de berekening opnieuw */
 export function groei(land) { let D = null; for (const ruimte of [1, 1.3, 1.65, 2, 2.4]) { const E = groeiMet({ ...land, ruimte }); if (!D || E.wacht.length < D.wacht.length) D = E; if (!D.wacht.length) break; } return D; }
 function groeiMet({ zaad = 3, tot = 30, ...land }) {
-  const omg = maakOmgeving(land), { hoog, bron, vak, bouw, gvak } = omg, net = maakNet(omg), r = lot(zaad), PL = net.pleinV = maakPlein(net), S = Object.fromEntries(net.straten.map(s => [s.id, s])), huizen = [], cellen = [], muren = [], tuinen = [], publiek = [], log = [];
+  const omg = maakOmgeving(land), { hoog, bron, vak, bouw, gvak } = omg, net = metRivier(maakNet(omg), omg), r = lot(zaad), PL = net.pleinV = maakPlein(net), S = Object.fromEntries(net.straten.map(s => [s.id, s])), huizen = [], cellen = [], muren = [], tuinen = [], publiek = [], log = [];
   /* wegen die op het plein uitkomen, beginnen op de hoogte van het plein en lopen dan over zeven meter naar de helling */
   for (const s of net.straten) { const P = s.lat.P, vl = p => PL.h - ((p[0] - PL.m[0]) * PL.u[0] + (p[1] - PL.m[1]) * PL.u[1]) * .035, in_ = P.map(p => inVeelhoek(PL.rand, ...p)); if (!in_.some(Boolean)) continue; const st = s.lat.L / (P.length - 1), kop = in_[0], rand = kop ? in_.lastIndexOf(true) : in_.indexOf(true), e = vl(P[rand]) - s.h[rand]; s.h.forEach((h, i) => { if (in_[i]) s.h[i] = vl(P[i]); else s.h[i] = h + e * (1 - glad(0, 7, Math.abs(i - rand) * st)); }); }
   const zeg = (jaar, wat, waarom, waar) => log.push({ jaar, wat, waarom, waar }), loop = maakLoop({ cellen, huizen, r: lot(zaad + 21), zeg, zaad, omg });
