@@ -7,6 +7,7 @@ export const LAAGDB = { wind: 0, zee: 0, beek: 0, vogels: 0, insecten: 0, vee: 0
 /* 2 ELK GELUID: hoe luid (LUFS, een maat voor hoe luid het oor iets vindt) als je er met je aandacht bij bent. Hoger, dus dichter bij 0, is luider. */
 export const PEIL = { donder: -13, donderver: -19, boomval: -15, klief: -22, paal: -22, bijl: -23, kiel: -23, ezel: -24, stenen: -25, sneeuwbal: -27, spade: -26, riem: -26, plons: -26, geiten: -26, hout: -27, riet: -29, twijg: -29, zeil: -28,
   meeuw: -29, merel: -24, roodborst: -25, nachtegaal: -24, koekoek: -27, kraai: -28, gierzwaluw: -29, uil: -31, bel: -34,
+  /* het dorp */ klok: -20, aambeeld: -25, hond: -28, haan: -27, was: -26, beitel: -27, hak: -27, emmer: -30, deur: -29, maalsteen: -32, gemurmel: -30, kinderen: -29, fontein: -32,
   hardregen: -23, golf: -23, zee: -25, wind: -26, regen: -28, winter: -30, beek: -28, vuur: -29, kikker: -28, cicade: -34, krekel: -35 };
 
 /* 3 DE DAG VAN ELK SEIZOEN, van ochtendgloren tot avond. Vijf momenten: gloren (net voor zonsopgang), ochtend, middag, avond (net voor zonsondergang), vuur (na zonsondergang). Ertussen loopt alles vloeiend.

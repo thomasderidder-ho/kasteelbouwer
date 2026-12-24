@@ -13,7 +13,7 @@ TABEL = {('regen', 'd'): ('rain.m4a', 8, 48, 70, None), ('regen', 'e'): ('forest
     ('wind', 'd'): ('dennen.m4a', 1, 48, 90, None), ('wind', 'e'): ('wind-veld.ogg', 6, 48, 130, None),
     ('winter', 'd'): ('wind-texas.m4a', 20, 48, 110, (2500, -6)), ('winter', 'e'): ('wind-veld.ogg', 90, 48, 110, (2500, -6)),
     ('zee', 'd'): ('waves.m4a', 60, 52, 60, (4500, -7)), ('zee', 'e'): ('hawaii.mp3', 30, 58, 60, (4500, -4)),
-    ('beek', 'd'): ('stream.m4a', 30, 48, 120, None), ('beek', 'e'): ('stream.ogg', 20, 48, 120, None), ('beek', 'f'): ('beekje.wav', 0, 25, 100, None), ('kikker', 'd'): ('boomkikker.mp3', .5, 37, 600, None)}
+    ('beek', 'd'): ('stream.m4a', 30, 48, 120, None), ('beek', 'e'): ('stream.ogg', 20, 48, 120, None), ('beek', 'f'): ('beekje.wav', 0, 25, 100, None), ('fontein', 'd'): ('37209.mp3', 1, 32, 180, (2500, -7)), ('kikker', 'd'): ('boomkikker.mp3', .5, 37, 600, None)}
 # losse golven: tijdstip van de top (s); voor en na = hoeveel seconden meegaan
 GOLF = {'d': ('waves.m4a', [7.8, 12.7, 29.8, 42.1, 71.1, 86, 103.8], 1.1, 3.2), 'e': ('hawaii.mp3', [9.8, 24.1, 34.5, 49.3, 67.5, 78.7], 2.4, 4.4), 'f': ('strand.wav', [11.4, 19, 22.3, 38, 42.2, 46.2], 1.6, 2.6)}
 # losse handelingen: bestand, alles onder deze toon weg (Hz), en waar elke slag zit [begin, duur] in seconden; met de hand gekozen op het spectrogram
@@ -24,6 +24,12 @@ LOS = {('spade', 'd'): ('spade-zand.mp3', 60, {'spade': [[.95, 1.2], [7.65, 1.3]
     ('boomval', 'd'): ('boom-dood.mp3', 45, {'kraak': [[.35, 5.6]], 'val': [[6.05, 3.4]]}), ('boomval', 'e'): ('boom-bos.mp3', 45, {'kraak': [[0, 2.2]], 'val': [[2.2, 4.2]]}), ('boomval', 'f'): ('boom-den.mp3', 45, {'kraak': [[.7, 1.8]], 'val': [[2.5, 2.4]]}),
     ('bel', 'd'): ('bel.mp3', 200, {'bel': [[1.12, 2.2], [3.75, 2.5], [6.62, 2.2], [10.25, 1.9], [12.65, 1.3], [14.02, 1.3]]}), ('bel', 'e'): ('geitenbel.mp3', 350, {'bel': [[.6, 1.7], [4.3, 2.2], [9.6, 1.5], [14, 1.6]]}),
     ('sneeuwbal', 'd'): ('sneeuwbal.mp3', 60, {'sneeuwbal': [[.235, .4], [1.975, .3], [3.655, .5], [5.505, .35]]}),
+    # het dorp (dorp/js/dorpsgeluid.js)
+    ('aambeeld', 'd'): ('137836.mp3', 350, {'aambeeld': [[4.7, .5], [5.22, .5], [5.76, 1.1], [7.16, .5], [7.7, .5], [8.22, 1.2], [11.58, .5], [12.1, .9], [13.26, .5], [13.82, .5], [14.36, .6], [18.14, 1.1]]}), ('hak', 'd'): ('503672.mp3', 70, {'hak': [[.04, .55], [1.44, .55], [2.8, .5], [3.98, .55], [5.18, .5], [6.26, .55], [7.36, .55], [8.52, .5], [9.4, .55]]}),
+    ('beitel', 'd'): ('240981.mp3', 90, {'beitel': [[.37, .3], [1.25, .4], [1.95, .4], [3.1, .4], [4.43, .4], [5.29, .4], [6.29, .5], [7.39, .5], [8.27, .5], [9.47, .5], [12.03, .5], [14.13, .5]]}), ('klok', 'd'): ('115409.mp3', 180, {'klok': [[.5, 4.7], [10.5, 4.7]]}),
+    ('deur', 'd'): ('182495.mp3', 90, {'deur': [[4.75, 2.1], [14, 1.6], [30.2, 1.7], [40.4, 1.7]]}), ('emmer', 'd'): ('421184.mp3', 150, {'emmer': [[.12, 2.5]]}), ('maalsteen', 'd'): ('232102.mp3', 220, {'maalsteen': [[2.6, 1.8], [6, 1.8], [10.5, 1.8], [15, 1.8], [20, 1.8], [27, 1.8], [33, 1.8]]}),
+    ('was', 'a'): ('was1.mp3', 90, {'was': [[1.35, .95], [2.46, 1], [3.57, .95], [4.58, 1], [5.69, .95], [6.75, 1.1]]}), ('was', 'b'): ('was3.mp3', 90, {'was': [[.16, 1.1], [2.2, 1.3], [3.75, 1.2], [5.22, 1.3], [6.65, 1.1]]}),
+    ('hond', 'd'): ('161924.mp3', 400, {'hond': [[188.1, 1], [191.15, 1.55], [198.75, 2.1], [202.2, 1.2], [226.4, 1.4], [339.65, 2.55], [348.75, 1.45], [397.55, 1.15], [402, 1.1], [415.3, 1], [416.9, 2.1], [422.9, 1.7], [486.6, 1.4], [490.2, 3.1]]}, 5000), ('haan', 'd'): ('161924.mp3', 480, {'haan': [[14.8, 2.2], [48.6, 2.1], [228.2, 2.1], [350.7, 2], [412.1, 2.1]]}, 5000),
     # vogels: hele zinnen, zoals gezongen
     ('roodborst', 'd'): ('roodborst-laat.mp3', 1500, {'roodborst': [[.4, 2.8], [7.2, 2.6], [15.1, 3.4], [27.3, 3], [39.3, 3.1], [45.5, 4.9], [63.2, 3], [71.2, 3.6], [102, 3.2], [110.1, 2.5]]}), ('roodborst', 'e'): ('roodborst-kort.mp3', 1500, {'roodborst': [[1.55, 1.2], [6.3, 1.9], [12.55, 2.6]]}),
     ('nachtegaal', 'd'): ('nachtegaal-a.mp3', 800, {'nachtegaal': [[.6, 3.6], [10.1, 3.5], [20.2, 3.3], [28.3, 2.9], [36.6, 3], [51.5, 3.2], [63.3, 4], [83.5, 4.2], [94.6, 3.2], [123.7, 3.9]]}), ('nachtegaal', 'e'): ('nachtegaal-b.mp3', 800, {'nachtegaal': [[7, 3.5], [14.1, 4.4], [28.3, 3.7], [35.7, 4.3], [51.1, 4.2], [73.5, 5], [90.8, 4.7], [127.1, 4.4], [175.1, 4.9], [191.2, 5.7]]}),
@@ -32,7 +38,7 @@ LOS = {('spade', 'd'): ('spade-zand.mp3', 60, {'spade': [[.95, 1.2], [7.65, 1.3]
 ENKEL = set(sys.argv[2:]); TABEL, LOS = ({k: v for k, v in T.items() if not ENKEL or k[0] in ENKEL} for T in (TABEL, LOS)); GOLF = GOLF if not ENKEL or 'golf' in ENKEL else {}
 MUZIEK = {'d': ('ney.mp3', None), 'e': ('oud.mp3', 83), 'f': ('leeg.mp3', None)} if not ENKEL or 'muziek' in ENKEL else {}
 
-VOGELS = {'roodborst', 'nachtegaal', 'koekoek', 'kraai', 'gierzwaluw'}
+VOGELS = {'hond', 'haan', 'roodborst', 'nachtegaal', 'koekoek', 'kraai', 'gierzwaluw'}
 def lees(f): return np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', RUW / f, '-ac', '2', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout, np.float32).reshape(-1, 2).astype(np.float64)
 def hoog(x, f): return sosfiltfilt(butter(2, f, 'high', fs=SR, output='sos'), x, axis=0)
 def zachter(x, q): return x if not q else (lambda laag: laag + (x - laag) * 10 ** (q[1] / 20))(sosfiltfilt(butter(1, q[0], 'low', fs=SR, output='sos'), x, axis=0))

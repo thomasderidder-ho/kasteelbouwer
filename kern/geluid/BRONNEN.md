@@ -28,3 +28,6 @@ Volumes, dagverloop per seizoen en grenzen per toestel: alles staat in `../js/ge
 
 ## Muziek per sfeer (map `muz/`, 24-12-2026)
 Vertrekt van de gekozen muziekproef f (ElevenLabs Music v2 via Magnific), geknipt in negen frases `z1` tot `z9`. De losse tonen (oud, ney, cetera, pifana, gamba, stem, qanun, trom, onrust) zijn gemaakt met ElevenLabs Sound Effects via Magnific en op meting gestemd op Es. Opnieuw knippen: `python3 hulp/muziek-bak.py MAP_MET_ORIGINELEN`. Welk instrument wanneer, hoe vaak en hoe luid: `../js/muziekregel.js`. Luisteren: `../muziek-proef.html`.
+
+## Het dorp (24-12-2026)
+Opgehaald van freesound.org (de luisterversie in mp3), licentie nagekeken op de pagina van elke opname: smidse, hamer en beitel, spade in aarde, kerkklok, deur, water gieten, schurende steen, fontein, en een dorpsochtend met honden en hanen. Makers en links in `../js/geluidbron.js`. De klap van nat linnen op steen (was-a, was-b) is gemaakt met Magnific, want een bruikbare opname vond ik niet. Geroezemoes: `python3 ../dorp/hulp/gemurmel-bak.py MAP_MET_STEMPAKKEN`.
