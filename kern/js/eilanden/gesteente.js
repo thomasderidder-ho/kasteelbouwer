@@ -23,3 +23,6 @@ export const GESTEENTE = {
 /* losse keien en grind (rotsen op het strand, blokken in de rivier): de tint van hun gesteente; null = het graniet van het eigen eiland */
 export const TINT = { kalk: [1.12, 1.06, .93], lei: [.62, .67, .72], lava: [.4, .37, .36], zand: [1.18, .93, .66] };
 export const TINTGLSL = g => TINT[g] ? `c = mix(c, vec3(${TINT[g].map(v => v.toFixed(3))}) * dot(c, vec3(.35, .45, .2)), .85);` : '';
+/* de kleur van zand en grind op het strand, als factor op het zand van het eigen eiland: kalk bijna wit (schelpgruis), lei grijs grind, lava zwart, zandsteen goudgeel. zand('.7, .6, .5') geeft de kleur voor de shader */
+export const ZAND = { kalk: [1.2, 1.3, 1.46], lei: [.66, .74, .86], lava: [.24, .255, .3], zand: [1.12, 1.03, .84] };
+export const zandKleur = g => c => { const f = ZAND[g]; return f ? `vec3(${c.split(',').map((v, i) => Math.min(.92, v * f[i]).toFixed(3))})` : `vec3(${c})`; };

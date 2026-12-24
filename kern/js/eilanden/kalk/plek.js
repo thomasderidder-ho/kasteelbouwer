@@ -5,6 +5,7 @@ export const PLEK = {
   steen: "kalkklei",
   water: {
   steen: "kalk", "km2": 22, "helling": 0.02, "nat": 0.85, "sneeuw": 0, "korrel": 8
+ }, "baai": { "van": 122, "kaap": 74, "recht": -0.35, "golf": 0.5, "steil": 0.9, "breed": 0.8, "mond": 1.15, "plaat": 1, "rots": [ [ 76, 118, -3, 4, 16, 3.4, 0.55, 1 ], [ 84, 124, -12, -4, 7, 2.2, 0.45, 1 ], [ 64, 80, -4, 5, 8, 4, 0.8, 0 ] ]
  },
   rivier: [ [ -36, -40, 21.5, 1, 1.5 ], [ -31, -27, 16.9, 1, 1.1 ], [ -26, -14, 12.2, 1, 0.7 ], [ -8, 8, 6.5, 1.2, 0.5 ], [ 4, 30, 4.6, 1.5, 0.4 ], [ 24, 46, 3.3, 1.8, 0.3 ], [ 46, 55, 2.1, 2.6, 0.24 ] ],
   kloof: null,
@@ -14,7 +15,7 @@ export const PLEK = {
   grot: null,
   geiten: [ [ 10, 76 ], [ 11, 76 ] ],
   bronnen: [ [ -106, -104 ], [ -60, -102 ], [ -10, -88 ] ],
-  bron1: [ [ 66, 128 ], [ 66, -40 ] ],
+  bron1: [ [ 40, 158 ], [ 66, -40 ] ],
   plekken: [
   { "id": "eik", "soort": "steeneik",
   naam: "De oude steeneik", "x": 10, "z": 76
@@ -28,14 +29,14 @@ export const PLEK = {
   vorm: { "eik": [ "steeneik1", 1.8, "steeneik1", 1.05 ], "den": [ "zeeden1", 1.35, "zeeden1", 0.85 ], "kurk": [ "olijf1", 2, "olijf2", 1.2 ]
  },
   bronplek: { "eik": {
-  steen: [ -22, 44 ], "hout": [ -16.1, 81.7 ], "beek": [ 30, 54 ], "riet": [ 26, 52 ], "leem": [ 20, 48 ], "balk": [ -23.1, 63.4 ], "kastanjes": [ -14.3, 111.6 ], "wilgen": [ [ 16, 46 ], [ 12, 42 ], [ 36, 56 ] ]
+  steen: [ -22, 44 ], "hout": [ -17.2, 70.3 ], "beek": [ 30, 54 ], "riet": [ 26, 52 ], "leem": [ 20, 48 ], "balk": [ -15.1, 103.6 ], "kastanjes": [ -29, 105.9 ], "wilgen": [ [ 16, 46 ], [ 12, 42 ], [ 36, 56 ] ]
   }, "den": {
-  steen: [ 14, 144 ], "hout": [ 21.5, 119.7 ], "beek": [ 67.6, 128 ], "riet": [ 70, 70 ], "leem": [ 62, 66 ], "balk": [ 10.7, 112 ], "kastanjes": [ -9.7, 125.2 ], "wilgen": [ [ 66, 68 ], [ 58, 64 ] ]
+  steen: [ 4, 140 ], "hout": [ 25.2, 114.2 ], "beek": [ 41.6, 158 ], "riet": [ 72, 70 ], "leem": [ 66, 68 ], "balk": [ 10.4, 112.2 ], "kastanjes": [ -9.7, 125.2 ], "wilgen": [ [ 62, 66 ], [ 40, 58 ] ]
   }, "kurk": {
-  steen: [ 34, -30 ], "hout": [ 12.5, -54.1 ], "beek": [ 67.6, -40 ], "riet": [ -34, -42 ], "leem": [ -4, 8 ], "balk": [ 9.5, -37.1 ], "kastanjes": [ -23.1, 98 ], "wilgen": [ [ -8, 2 ], [ -2, 12 ] ]
+  steen: [ 34, -30 ], "hout": [ 12.5, -54.1 ], "beek": [ 67.6, -40 ], "riet": [ -34, -42 ], "leem": [ 14, 34 ], "balk": [ 9.5, -37.1 ], "kastanjes": [ -23.1, 98 ], "wilgen": [ [ 18, 38 ], [ 10, 32 ] ]
   }
  },
-  punten: { "dal": [ -16, -24 ], "rug": [ -30, 124 ], "ruine": [ -76, 84 ], "weide": [ 96, 118 ], "verder": [ 60, -32 ],
+  punten: { "dal": [ -16, -24 ], "rug": [ -30, 124 ], "ruine": [ -76, 84 ], "weide": [ 76, 146 ], "verder": [ 60, -32 ],
   grot: null
  },
   tekst: { "riet": { "zin": "Aan de beek groeit veel riet. Daar maken we daken van.", "waar": "aan de beek"
