@@ -1,5 +1,6 @@
 /* Het dorp als groeiend plan: zuivere rekenregels, zonder beeld. Uit het land (hoogte), een bron en een aanvoerweg volgen een plein, een hoofdstraat, zijstraten op de hoogtelijn,
    en daarna jaar na jaar huizen, kamers, erven en muren. Alles wat er staat heeft een jaar en een reden. Zelfde zaad en zelfde land = zelfde dorp, op elk toestel. */
+import { maakAkkers, veldwegen } from './akkers.js'; import { VAK as AKKERVAK } from './grond.js';
 import { klem, meng, glad, lot, afst, lengte, verdeel, strijk, lat, raakt, inVeelhoek, naarLijnstuk, midden, opp } from './meet.js';
 import { zoekRoute, rond } from '../../kern/js/padregels.js';
 export const MUUR = .55, DIEP = 4.6, STRAAT = 2.3, AS = 2.9;      // dikte van een muur, diepte van een kamer met één dakvlak, breedte van een steeg en van de hoofdstraat (m)
@@ -24,13 +25,15 @@ export function maakNet({ hoog, bron, landing, plein, top, vak }) {
     { id: 'boven', naam: 'Bovenstraat', soort: 'steeg', br: STRAAT, jaar: 9, pts: Z(boven, 1, 44), reden: 'Tweede hoogtelijn, vier meter hoger: net genoeg voor een huis met erf tussen beide straten, met zicht over de daken heen.' },
     { id: 'top', naam: 'Rotssteeg', soort: 'steeg', br: STRAAT, jaar: 14, pts: Z(boven, -1, 26), reden: 'De Bovenstraat loopt door naar het zuiden: de zonnigste rij, met de rots als rug.' },
     { id: 'aanvoer', naam: 'Weg naar het strand', soort: 'pad', br: 2.2, jaar: 0, pts: aanvoer, reden: 'Hierlangs komt alles van de boot.' },
-    { id: 'water', naam: 'Pad naar de bron', soort: 'pad', br: 1.6, jaar: 0, pts: water, reden: 'Elke dag water halen.' }];
+    { id: 'water', naam: 'Pad naar de bron', soort: 'pad', br: 1.6, jaar: 0, pts: water, reden: 'Elke dag water halen.' },
+    { id: 'dors', naam: 'Pad naar de dorsvloer', soort: 'pad', br: 1.8, jaar: 8, pts: route(top, veldwegen.dors, .2), reden: 'Van het hoogste punt van de hoofdstraat naar de kam, breed genoeg voor een ezel met twee korven.' }];
+  { const o = straten[1].pts.at(-1); straten.push({ id: 'noord', naam: 'Pad naar de noordakkers', soort: 'pad', br: 1.6, jaar: 3, pts: route(o, veldwegen.noord, .2), reden: 'De Onderstraat loopt als veldpad door naar de vlakke kom in het noorden.' }); }
   /* een trapsteeg tussen onder- en bovenstraat, waar de omweg langs de hoofdstraat het langst wordt */
   const A = lat(straten[1].pts), B = lat(straten.find(q => q.id === 'boven').pts), sa = Math.min(A.L - 9, 25), q = A.punt(sa), [sb] = B.plaats(q[0] - 9, q[1] - 2), t1 = B.punt(sb); straten.push({ id: 'trap', naam: 'Trapsteeg', soort: 'trap', br: 1.7, jaar: 12, pts: verdeel([q, [meng(q[0], t1[0], .5), meng(q[1], t1[1], .5)], t1], .5), reden: 'Spaart wie onderaan woont een omweg van ' + Math.round(sa + sb) + ' m. Te steil voor de ezel: brede luie treden.' });
   /* bestraten: eerst de hoofdstraat, dan de steilste en natste stukken. rang bepaalt wie doorloopt op een kruising */
   { const ST = { as: [8, 0], onder: [12, 1], zuid: [14, 2], trap: [12, 5], boven: [18, 3], top: [22, 4], water: [10, 6] }; for (const s of straten) [s.steen, s.rang] = ST[s.id] ?? [0, 9]; }
   for (const s of straten) { s.lat = lat(s.pts); let h = s.lat.P.map(p => zh(...p)); for (let k = 0; k < 2; k++) h = h.map((_, i) => { let a = 0, t = 0; for (let j = -6; j <= 6; j++) if (h[i + j] !== undefined) { const w = 7 - Math.abs(j); a += h[i + j] * w; t += w; } return a / t; }); s.h = h; const st = s.lat.L / (h.length - 1); s.hoogte = q => { const i = klem(q / st, 0, h.length - 1.001), k = i | 0; return meng(h[k], h[k + 1], i - k); }; }
-  return { straten, zh, helling, plein: { m: plein, h: h0 }, bron };
+  return { straten, zh, helling, hoogtelijn: (...a) => hoogtelijn(zh, ...a), plein: { m: plein, h: h0 }, bron };
 }
 
 /* het plein: een vlak stuk op de knik van de helling, met de dorpsboom. De vorm volgt de wegen die erop uitkomen en de hoogtelijn erachter */
@@ -99,6 +102,7 @@ export function groei({ hoog, bron, landing, plein, top, vak, zaad = 3, tot = 30
     /* daken: riet gaat een jaar of twaalf mee. Vanaf jaar 9 haalt het dorp steenplaten */
     for (const c of cellen) if (ploeg > 0 && !c.publiek && !c.aanbouw && c.dak.at(-1).soort === 'riet' && j >= 9 && j - c.dak.at(-1).jaar >= 9 + c.id % 5 && !['stal', 'berging'].includes(c.nut)) { c.dak.push({ jaar: j, soort: 'plaat', reden: `Het riet was ${j - c.dak.at(-1).jaar} jaar oud. Steenplaten gaan generaties mee en branden niet.` }); for (const q of cellen) if (q.achter === c.id) q.dak.push({ jaar: j, soort: 'plaat', reden: '' }); ploeg--; zeg(j, `Dak van steenplaten op huis ${huizen[c.huis].naam}`, c.dak.at(-1).reden, midden(c.hoek)); } }
   /* een stal zonder plaats voor een deur is geen stal */ for (const c of cellen) if (c.onder) { const [mx, mz] = midden([c.hoek[2], c.hoek[3]]), [a, b] = midden(c.hoek), l = afst([mx, mz], [a, b]); if (cellen.some(q => q !== c && q.achter !== c.id && [.35, .9].some(d => inVeelhoek(q.hoek, mx + (mx - a) / l * d, mz + (mz - b) / l * d)))) c.onder = null; }
-  log.sort((a, b) => a.jaar - b.jaar); return { net, terras, huizen, cellen, tuinen, publiek, log, tot, wacht };
+  const veld = maakAkkers({ net, cellen, tuinen, huizen, bron, vak: AKKERVAK, r: lot(zaad + 5), zeg, tot });
+  log.sort((a, b) => a.jaar - b.jaar); return { ...veld, net, terras, huizen, cellen, tuinen, publiek, log, tot, wacht };
 }
 export const PLEK = { bron: [80, -6], landing: [80, 86], plein: [69.5, -.5], top: [38, -14], vak: [20, -60, 118, 60] };
