@@ -3,7 +3,7 @@
 import { Bouw, meng, zacht, ruis3 } from './bouw.js';
 export const MUURHOOG = 1.02;
 /* lijn = [[x, z], ...] in eigen assen; deel(s, laag) geeft het nummer van het deel in de bouwregels op plaats s (meter) en laag 0..2 */
-export function maakMuur({ grond, zaad, fijn = 1, lijn, deel, luw = 1 }) {
+export function maakMuur({ grond, zaad, fijn = 1, lijn, deel, luw = 1, oud = 0 }) {
   const b = new Bouw(grond, zaad, fijn), r = b.r, F = fijn >= 1, wr = q => b.wr(q), S = [0]; for (let i = 1; i < lijn.length; i++) S.push(S[i - 1] + Math.hypot(lijn[i][0] - lijn[i - 1][0], lijn[i][1] - lijn[i - 1][1])); const T = S.at(-1);
   /* vloeiende lijn: richting gemiddeld over 60 cm, zodat de muur buigt in plaats van knikt */
   const pt0 = s => { s = Math.max(0, Math.min(T, s)); let i = 1; while (i < S.length - 1 && S[i] < s) i++; const f = (s - S[i - 1]) / (S[i] - S[i - 1] || 1); return [meng(lijn[i - 1][0], lijn[i][0], f), meng(lijn[i - 1][1], lijn[i][1], f)]; }, pt = s => { const A = pt0(s - .3), C = pt0(s + .3), M = pt0(s), e = Math.min(1, s / .3, (T - s) / .3); return [meng(M[0], (A[0] + C[0]) / 2, Math.max(0, e) * .6), meng(M[1], (A[1] + C[1]) / 2, Math.max(0, e) * .6)]; }, as = s => { const A = pt(Math.max(0, s - .2)), C = pt(Math.min(T, s + .2)); return Math.atan2(-(C[1] - A[1]), C[0] - A[0]); };
@@ -34,7 +34,7 @@ export function maakMuur({ grond, zaad, fijn = 1, lijn, deel, luw = 1 }) {
   /* ---- materiaal ertegen, aan de luwe kant: palen, een vlechtscherm, rietbossen, een mand en een hoop reservestenen ---- */
   if (F && T > 2.4) { b.stuk((z, k) => k); const leun = (s, uit, h, f) => { const [x0, z0] = plek(s, luw * (.3 + uit)), [x1, z1] = plek(s + wr(.3), luw * (breed(h) + .03)); f([x0, grond(x0, z0) - .01, z0], [x1, vloei(s) + h, z1]); }, door = (a, c, e) => a.map((q, i) => q + (c[i] - q) * e);
     const s1 = T * (.2 + .08 * r()); b.kleur(1, .95, .88); for (let i = 0; i < 5; i++) leun(s1 + i * .1 + wr(.05), .42 + wr(.12), .96, (a, c) => b.paal(a, door(a, c, 1.75 + wr(.5)), .034 + r() * .012, .026, { m: 7, krom: .012 })); const s2 = T * (.47 + .06 * r()); for (let i = 0; i < 3; i++) leun(s2 + i * .29 + wr(.1), .28 + wr(.18), .74 + wr(.14), (a, c) => { b.kleur(.96, .93, .86); b.bos(a, door(a, c, 1.5 + wr(.5)), .115 + wr(.05), { n: 60, band: 2 }); });
-    if (T > 4) { const s3 = T * .73; b.kleur(1); const [x, z] = plek(s3, luw * .72); b.mand([x, grond(x, z), z], .25, .27); leun(s3 + .42, .3, .86, (a, c) => { b.kleur(1, .95, .88); b.paal(a, door(a, c, 1.35), .02, .018, { m: 6, krom: .008 }); const p = door(a, c, .13), q = door(a, c, -.02); b.kleur(.8, .72, .6); b.steen([p[0], (p[1] + q[1]) / 2 + .05, p[2]], .17, .24, .03, { ry: as(s3), rx: -luw * .3, hak: 1 }); }); }
+    if (T > 4 && !oud) { /* mand en schop gaan mee naar het volgende werk */ const s3 = T * .73; b.kleur(1); const [x, z] = plek(s3, luw * .72); b.mand([x, grond(x, z), z], .25, .27); leun(s3 + .42, .3, .86, (a, c) => { b.kleur(1, .95, .88); b.paal(a, door(a, c, 1.35), .02, .018, { m: 6, krom: .008 }); const p = door(a, c, .13), q = door(a, c, -.02); b.kleur(.8, .72, .6); b.steen([p[0], (p[1] + q[1]) / 2 + .05, p[2]], .17, .24, .03, { ry: as(s3), rx: -luw * .3, hak: 1 }); }); }
     for (let i = 0; i < 9; i++) { const s = T - .55 + wr(.5), g = .13 + r() * .13, h = i > 6 ? .15 : 0; const [x, z] = plek(s, luw * (.62 + r() * .4)); b.kleur(...KL[i % 5]); b.steen([x, grond(x, z) + g * .25 + h, z], g * 1.6, g, g * 1.2, { ry: r() * 6, rz: wr(.4), hak: 4 }); } }
   return b.maak();
 }
