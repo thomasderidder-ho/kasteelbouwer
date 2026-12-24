@@ -3,7 +3,7 @@
 import { Vector3, Mesh } from 'three';
 import { K as KERN } from '../../kern/js/kern.js';
 import { maakBeeld } from '../../ronde/js/beeld.js';
-import { BRONNEN, hoogte, STRAND, BUREN, klem, strandpunt } from '../../ronde/js/land.js';
+import { BOMEN, BRONNEN, zetPlek, hoogte, STRAND, BUREN, klem, strandpunt } from '../../ronde/js/land.js';
 import { SOORTEN, plekFout, wereld, maat, isLijn, langs } from '../../ronde/js/kamp.js';
 import * as Q from '../../ronde/js/jaar.js';
 import { figuur } from '../../kern/js/kamp/figuur.js';
@@ -54,7 +54,7 @@ function vorigRek(p) { const v = p.vorm, h0 = hoogte(v.x, v.z), D = []; const ze
 const bak = p => { p.gezet.fill(true); p.klaar = p.begonnen = 0; };
 function zetPlan(soort, vorm, op) { const p = Q.maakPlan(R, soort, op ? { op: op.id } : vorm, { akker: 'gerst', moes: 'mix' }[soort]); R.volgnr++; R.plannen.push(p); return p; }
 /* bouwmaterialen van het dorp: een stuk gevel op een vlakke plek, met de voorkant half in de zon */
-let gevelnet = null; const gevelWeg = () => { if (gevelnet) { gevelnet.removeFromParent(); gevelnet.geometry.dispose(); gevelnet = null; delete R.slijt; } };
+let vuur0 = null; let gevelnet = null; const gevelWeg = () => { if (gevelnet) { gevelnet.removeFromParent(); gevelnet.geometry.dispose(); gevelnet = null; delete R.slijt; } };
 function zetGevel({ stuk, lod = 1 }) { B.teken(R, 0, klok); /* dan staat de zon juist */ const { x, z } = zoekPlek('hut', false).vorm, y = hoogte(x, z), zon = B.kern.zon ?? KERN.zon, zr = Math.atan2(zon.position.x - (zon.target?.position.x ?? 0), zon.position.z - (zon.target?.position.z ?? 0)), h = zr - .75, c = Math.cos(h), s = Math.sin(h), m = maakGevelstuk({ soort: stuk, fijn: lod, zaad: 5, grond: (a, b) => hoogte(x + a * c + b * s, z - a * s + b * c) - y }); m.toon([], true, {}); T.driehoeken = m.driehoeken; gevelnet = new Mesh(m.geo, maakModelstof()); gevelnet.position.set(x, y, z); gevelnet.rotation.y = h; gevelnet.castShadow = gevelnet.receiveShadow = true; B.kern.sc.add(gevelnet); /* rond een huis is het gras weggelopen */ R.slijt = Array.from({ length: 13 }, (_, i) => { const a = (i / 12 - .5) * 6, b = .45 + .25 * Math.sin(i * 2.3); return [x + a * c + b * s, z - a * s + b * c, .55, .75, .8 + .25 * Math.sin(i * 1.7)]; }); return { x: x + s * .2, z: z + c * .2, r: 2.9, h: 3, op: 1.65, vanaf: h + .35, ex: .06 }; }
 const DING = {                                                 // voorwerpen die geen bouwplan zijn: [vullen, straal, hoogte]
   gevel: zetGevel,
@@ -76,6 +76,7 @@ export function zet(m, { schuin = false, sz = 1, voorstel = 0, houd = false, wee
   Object.assign(R, { plannen: [], extra: [], eten: 0, hout: 0, mand: {}, fase: 'uitvoeren', t: weer?.t ?? m.t ?? 0, sz: weer?.sz ?? m.sz ?? sz, stenen: null, plekken: null }); R.nu = R.sz; delete R.vind.leem; R.actief.clear(); R.kinderen = []; VLIEG.uit();
   if (m.sz == null && m.id === 'kisten') R.nu = 0;
   let p = null, q = null;
+  /* de waterplaats hoort bij een kampplek: dan verhuist het kamp even mee */ if (R.boom !== (m.plek ?? 'eik')) { R.boom = m.plek ?? 'eik'; const b = BOMEN.find(q => q.id === R.boom); vuur0 ??= { kamp: R.kamp, vuur: R.vuur }; if (R.boom === 'eik') Object.assign(R, vuur0); else { R.kamp = b; R.vuur = { ...R.vuur, x: b.x + vuur0.vuur.x - vuur0.kamp.x, z: b.z + vuur0.vuur.z - vuur0.kamp.z }; } zetPlek(R.boom); }
   if (m.soort) {
     if (m.id === 'klieven') { const { vorm } = zoekPlek('hut', false); R.stapel = { x: vorm.x, z: vorm.z }; R.val = vorm.hoek; R.hout = 3; }
     if (m.soort === 'oogst') { const h = zetPlan('moes', zoekPlek('moes', schuin).vorm); bak(h); p = Q.maakPlan(R, 'oogst', { ...h.vorm }, h.gewas); R.volgnr++; R.plannen.unshift(p); }
