@@ -1,10 +1,10 @@
 /* Jaar 1: niemand staat in een ander. De regels sturen twee mensen soms naar dezelfde plek; het beeld schuift ze dan rustig een halve meter uit elkaar. De regels zelf merken daar niets van. */
-const NIETS = [0, 0], DWARS = { mens: .37, kind: .29, hond: .27, geit: .36, ezel: .62 }, VER = 1.3, NAAST = .86, TUSSEN = 2.4, RAAP = 1.4, ZWAAR = new Set(['stam', 'balk', 'knot']); /* twee die samen stappen; twee paren onder elkaar; en wie samen raapt */
+const NIETS = [0, 0], DWARS = { mens: .37, kind: .29, hond: .27, geit: .36, ezel: .62 }, VER = 1.3, NAAST = .86, TUSSEN = 2, RAAP = 1.4, ZWAAR = new Set(['stam', 'balk', 'knot']); /* twee die samen stappen; twee paren onder elkaar; en wie samen raapt */
 /* langs een kei: hoever moet wie hier stapt opzij? s = afstand van de kei tot zijn looplijn, al = hoe ver ze nog voor of al achter hem ligt */
 const omKei = (s, al, r) => { const q = al / (r + 1.1); if (Math.abs(q) >= 1) return 0; const nodig = r * Math.sqrt(1 - q * q); return Math.abs(s) >= nodig ? 0 : (s < 0 ? -1 : 1) * nodig - s; };
 /* wie links loopt, blijft links: anders wisselen ze bij elke bocht van kant en lopen ze door elkaar */
 const flank = (a, b, zij) => { if (a.u.naast !== b.w || b.u.naast !== a.w) { a.u.naast = b.w; b.u.naast = a.w; a.u.flank = zij < 0 ? -1 : 1; } return a.u.flank; };
-export function maakAfstand(keien = []) {
+export function maakAfstand(keien = [], struiken = () => []) { /* struiken(x, z) geeft wat daar in de buurt groeit, als [x, z, straal] */
   const U = new WeakMap(); let L = [];
   return {
     van: w => U.get(w) || NIETS,
@@ -20,7 +20,7 @@ export function maakAfstand(keien = []) {
       /* langs een kei. Wie samen stapt, gaat er samen langs, als één breder geheel; anders drukt de kei de een tegen de ander */
       const gedaan = new Set(); for (const o of L) { const w = o.w; if (gedaan.has(o)) continue; const p = o.duo?.[0], G = p ? [o, p] : [o], gem = f => G.reduce((t, q) => t + f(q), 0) / G.length; let m = 0, h = 0; G.forEach(q => { q.kei = false; gedaan.add(q); });
         if (!(o.rust || w.stil || w.halt > 0)) { h = Math.PI / 2 - (w.hoek || 0); const c = Math.cos(h), n = Math.sin(h), X = gem(q => q.w.x), Z = gem(q => q.w.z), zij = (gem(q => q.x) - X) * -n + (gem(q => q.z) - Z) * c;
-          for (const [kx, kz, kr] of keien) { const dx = kx - X, dz = kz - Z; if (dx > 5 || dx < -5 || dz > 5 || dz < -5 || kr > 3) continue; const r = kr * .8 + .32 + (p ? NAAST / 2 : 0), d = omKei(zij - (dx * -n + dz * c), dx * c + dz * n, r); if (Math.abs(d) > Math.abs(m)) m = d; } }
+          for (const Q of [keien, struiken(X, Z)]) for (const [kx, kz, kr] of Q) { const dx = kx - X, dz = kz - Z; if (dx > 5 || dx < -5 || dz > 5 || dz < -5 || kr > 3) continue; const r = kr * .8 + .32 + (p ? NAAST / 2 : 0), d = omKei(zij - (dx * -n + dz * c), dx * c + dz * n, r); if (Math.abs(d) > Math.abs(m)) m = d; } }
         const ux = gem(q => q.px) - Math.sin(h) * m * .8, uz = gem(q => q.pz) + Math.cos(h) * m * .8; /* ook wie van buiten duwt, duwt het paar als geheel */
         for (const q of G) { q.kei = !!m; q.px = ux + (q.duo?.[1] || 0); q.pz = uz + (q.duo?.[2] || 0); } }
       const op = Math.min(1, dt * 5), rug = Math.max(0, 1 - dt * .7);
