@@ -56,7 +56,7 @@
 localStorage.removeItem('raad-proef-1');
 await import('./kern/js/kern.js'); await import('./ronde/js/scherm.js');
 const $ = id => document.getElementById(id), P = window.PROEF;
-const STAND = [['den', 'Jouw raad van vanavond', 'Het kamp bij de den, na jouw storm en jouw winter.'], ['kurk', 'Een andere raad', 'Het kamp bij de kurkeik. Daar bouwden ze bijna niets, en dat hoor je.']];
+const STAND = [['den', 'Jouw raad van gisteren', 'Het kamp bij de den, na jouw storm en jouw winter.'], ['kurk', 'Een andere raad', 'Het kamp bij de kurkeik. Daar bouwden ze bijna niets, en dat hoor je.']];
 function kies(titel = 'De raad', zin = 'Het jaar is voorbij. Vier gezinnen zitten rond het vuur, en jij zit erbij. Blijven jullie hier, of verhuizen jullie?') {
   const e = [Object.assign(document.createElement('h1'), { textContent: titel }), Object.assign(document.createElement('p'), { textContent: zin })];
   for (const [id, naam, uitleg] of STAND) { const b = document.createElement('button'); b.className = 'raadstart'; b.dataset.id = id; b.innerHTML = `<b>${naam}</b><small>${uitleg}</small>`; b.onclick = async () => { b.disabled = true; const o = await (await fetch(`./kern/data/raad-${id}.json`)).json(); P.begin(o); for (let i = 0; i < 260; i++) P.Q.stap(P.R, .1); }; e.push(b); }

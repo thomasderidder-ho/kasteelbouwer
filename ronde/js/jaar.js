@@ -533,7 +533,8 @@ export function beginRaad(R) {
 export const MAXBELOFTE = 2; // per plek: volgend jaar zijn er maar handen voor twee grote werken
 export const opPlek = (R, plek) => R.beloftes.filter(b => b.plek === plek);
 export const waarde = (R, g, plek) => R.beloftes.some(b => b.gezin === g && b.plek === plek) ? 2.5 + .01 * R.beloftes.findIndex(b => b.gezin === g && b.plek === plek) /* de laatste belofte telt het zwaarst */ : past(R, plek, R.zorgen[g]) + (plek === 'kamp' ? .3 : 0);
-export function steen(R, g) { const l = R.plekken || (R.plekken = ['kamp', ...['dal', 'rug'].filter(id => R.bekend(id))]); return l.reduce((b, p) => waarde(R, g, p) > waarde(R, g, b) ? p : b, l[0]); }
+export const plekken = R => R.plekken ||= ['kamp', ...['dal', 'rug'].filter(id => R.bekend(id))];
+export function steen(R, g) { const l = plekken(R); return l.reduce((b, p) => waarde(R, g, p) > waarde(R, g, b) ? p : b, l[0]); }
 export const kanBeloven = (R, g, plek) => R.zorgen[g] !== 'plaats' && past(R, plek, R.zorgen[g]) < 2;
 export function beloof(R, g, plek) { const i = R.beloftes.findIndex(b => b.gezin === g && b.plek === plek); if (i >= 0) { R.beloftes.splice(i, 1); return true; } if (opPlek(R, plek).length >= MAXBELOFTE || !kanBeloven(R, g, plek)) return false; R.beloftes.push({ gezin: g, plek, zorg: R.zorgen[g] }); return true; }
 export function kiesPlek(R, plek) { R.keuze = plek; R.beloftes = R.beloftes.filter(b => b.plek === plek); R.fase = 'einde'; return [0, 1, 2, 3].map(g => ({ g, mee: waarde(R, g, plek) >= 1 && (waarde(R, g, plek) >= 2 || steen(R, g) === plek || past(R, plek, R.zorgen[g]) >= 1) })); }

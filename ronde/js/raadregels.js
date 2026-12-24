@@ -1,7 +1,8 @@
 // De raad in de wereld: waar de kringen liggen, wie spreekt en wie een steen verlegt. Zuivere regels, zonder beeld.
 // R.raadHoek  = de kant van waar de speler kijkt. Daar blijft de kring van mensen open: de speler zit mee rond het vuur.
-// R.raadSteen = per gezin { x, z, op, hand }: waar de steen ligt, in welke kring (naam van de plek) en wie hem draagt.
-// R.stenen    = per gezin de plek die het gezin het liefst heeft. Klopt die niet met 'op', dan staat iemand op en verlegt de steen.
+// In het zand ligt één kring: de plek die de speler nu voorstelt. Een gezin dat meedoet, legt zijn steen erin. Wie niet meedoet, houdt de steen bij zich.
+// R.raadSteen = per gezin { x, z, op, hand }: waar de steen ligt ('in' de kring of 'thuis' bij het gezin) en of iemand hem draagt.
+// R.stenen    = per gezin waar de steen hoort. Klopt die niet met 'op', dan staat iemand op en verlegt de steen.
 // R.spreekt   = wie aan het woord is (nummer in R.wie), of null. R.oog = waar de speler zit: daar kijkt de spreker naar.
 import { loop } from './wegen.js';
 import { omheen, staOp, HOU } from './samen.js';
@@ -11,7 +12,7 @@ const naarSpeler = R => Math.PI / 2 - R.raadHoek, HALF = 1.12;
 /* de hoek waar de eerste familie begint en hoeveel plaats elke familie krijgt; null zolang niemand kijkt (automatische spelers) */
 export const opening = R => R.raadHoek == null ? null : { a: naarSpeler(R) + HALF - .5, breed: (Math.PI * 2 - HALF * 2) / 4 };
 export function ringPlek(R, i, n) { const a = R.raadHoek, u = (i - (n - 1) / 2) * 2.9, v = 3.5 - Math.abs(u) * .12; return [R.vuur.x + Math.cos(a) * u + Math.sin(a) * v, R.vuur.z - Math.sin(a) * u + Math.cos(a) * v]; }
-export function steenPlek(R, g, plek) { const [x, z] = ringPlek(R, Math.max(0, R.plekken.indexOf(plek)), R.plekken.length), a = g * 1.57 + .6; return { x: x + Math.cos(a) * .58, z: z + Math.sin(a) * .58 }; }
+export function steenPlek(R, g, op) { if (op !== 'in') { const o = opening(R), h = o.a + .5 + (g + .5) * o.breed; return { x: R.vuur.x + Math.cos(h) * 2.2, z: R.vuur.z + Math.sin(h) * 2.2 }; } const [x, z] = ringPlek(R, 0, 1), a = g * 1.57 + .6; return { x: x + Math.cos(a) * .58, z: z + Math.sin(a) * .58 }; }
 export function legStenen(R) { R.raadSteen = R.stenen.map((op, g) => ({ ...steenPlek(R, g, op), op, hand: false })); }
 /* wie van een gezin spreekt en wie de steen draagt: de twee die vooraan zitten */
 export const vooraan = (R, g) => { const P = R.samen?.plan, l = P?.raad ? P.stoel.filter(q => q.f === g && !q.achter && q.wie != null && q.wie < 12).map(q => q.wie) : []; return l.length ? l : [g * 3 + 1, g * 3 + 2]; };
