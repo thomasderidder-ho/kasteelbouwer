@@ -5,8 +5,9 @@ import { maakMuur } from '../../kern/js/jaar1/model/muur.js';
 import { maakLijven } from './lijven.js';
 import { rapen, dragen, leggen, TIL, ONDER } from './metsel.js';
 import { maakLap, NATTE } from './grondlap.js';
+import * as WAAR from './plek.js';
 import { PLEK, lokaal, LIJN, ZAAD, LOS, LANG, Y0, POELBODEM, land, wereld, grond } from './plek.js';
-import { T, lees, baanT, grondStand, NR, KLAP, DUW, klem, meng, zacht } from './verloop.js';
+import { T, DELEN, lees, baanT, grondStand, NR, KLAP, DUW, klem, meng, zacht } from './verloop.js';
 const { T: TT, O, R, B, KERN, beeld: teken } = window.TONEEL, sc = KERN.sc;
 const [cx, cz] = wereld(0, 0); TT.q = { x: cx, z: cz, r: 3.2, h: 1.2 }; TT.model = { id: 'schade' }; TT.plan = null; { /* waar gegraven wordt, staan geen hoge stengels */ const v = KERN.planten.verberg, S = KERN.planten.S, hier = p => { const [x, z] = lokaal(p.x, p.z); return Math.abs(x) < 7.5 && z > -15 && z < 4 && S[p.s].h * p.sy < 4; }; KERN.planten.verberg = f => v(p => f(p) || hier(p)); KERN.planten.verberg(() => false); }
 Object.assign(R, { oogst: {}, plannen: [], extra: [], eten: 0, hout: 0, mand: {}, fase: 'uitvoeren', t: +(new URLSearchParams(location.search).get("t") ?? .4), sz: 5, nu: 5 }); R.actief.clear(); B.vuil.planten = B.vuil.delen = B.vuil.plannen = B.vuil.grond = 1;
@@ -17,7 +18,7 @@ METING.muur = performance.now() - t0; const EIND = L.map((_, i) => baan(i, 1e3))
 const oud = maakLijven(o.geo, L), nieuw = maakLijven(geo2, L), plaats = m => { m.position.set(cx, Y0, cz); m.rotation.y = PLEK.hoek; m.castShadow = m.receiveShadow = true; m.frustumCulled = false; sc.add(m); return m; };
 const eindGrond = { duw: 1, door: 1 }; t0 = performance.now(); oud.eindlicht(i => EIND[i], (x, z) => grond(x, z, eindGrond)[0], o.st); METING.licht = performance.now() - t0;
 const mOud = plaats(new THREE.Mesh(o.geo, oud.stof)), mNieuw = plaats(new THREE.Mesh(geo2, nieuw.stof)); mOud.customDepthMaterial = oud.diep; mNieuw.customDepthMaterial = nieuw.diep; METING.lijven = n; METING.driehoeken = o.driehoeken;
-const lap = maakLap(KERN); sc.add(lap.M); METING.punten = lap.punten; METING.vakjes = lap.vakjes;
+const lap = maakLap(KERN, WAAR); sc.add(lap.M); METING.punten = lap.punten; METING.vakjes = lap.vakjes;
 /* ---- losse kluiten die meekomen: elk volgt zijn eigen worp vanaf een harde klap ---- */
 const KL = (() => { const g = new THREE.IcosahedronGeometry(1, 0), m = new THREE.MeshLambertMaterial({ color: new THREE.Color(.085, .063, .044) }), N = 220, M = new THREE.InstancedMesh(g, m, N), h = (i, k) => { const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); }, P = Array.from({ length: N }, (_, i) => { const w = KLAP[Math.floor(h(i, 0) * KLAP.length * .8)], x = w[2] + (h(i, 1) - .5) * .7, z = .1 + h(i, 2) * 1.3; return { t: w[0] + h(i, 3) * .3, x, z, y: .35 * h(i, 4), v: [(h(i, 5) - .5) * 1.3, .5 + 1.3 * h(i, 6), .5 + 1.5 * h(i, 7)], s: .009 + .05 * h(i, 8) ** 3 }; }), d = new THREE.Object3D(); M.castShadow = M.receiveShadow = true; plaats(M);
   return (bt, ruim, nu) => { P.forEach((p, i) => { const u = bt - p.t; if (u < 0 || h(i, 9) < ruim) d.scale.setScalar(0); else { const g0 = q => grond(p.x + p.v[0] * q, p.z + p.v[2] * q, eindGrond)[0]; let q = u; const y = q => g0(0) + p.y + p.v[1] * q - 4.9 * q * q; let lo = 0; for (let k = 0; k < 24 && lo < u; k++) { const e = k * .04; if (y(e) < g0(e)) break; lo = e; } q = Math.min(u, lo + .04); const x = p.x + p.v[0] * q, z = p.z + p.v[2] * q; d.position.set(x, Math.max(y(q), g0(q)) + p.s * .4 + (nu.werk ? grond(x, z, nu)[0] - g0(q) : 0), z); d.rotation.set(q * 9 + i, i, q * 7); d.scale.set(p.s * 1.3, p.s, p.s); } d.updateMatrix(); M.setMatrixAt(i, d.matrix); }); M.instanceMatrix.needsUpdate = true; M.visible = bt >= DUW - .2; }; })();
@@ -74,4 +75,5 @@ export function zet(t) { if (t === was) return; { let i = 0; while (i < WEER.len
 export const LEGT = ritten.flat().map(q => q.neer);
 /* wie iets zegt, en waar dat op het scherm staat */
 export const zegt = t => { const w = t > 4.4 && t < 8.4 ? [KIND, 'Kijk! De muur helt over.'] : t > T.val - .3 && t < T.val + 2.2 ? [A1, 'Kom weg daar!'] : null, k = w && B.kop(w[0]); return k ? { tekst: w[1], ...B.scherm(...k) } : null; };
-export { O, KERN, teken, THREE, T, sc, R };
+export { O, KERN, teken, THREE, T, sc, R, DELEN, PLEK, Y0, wereld };
+export const KLANK = { nul: T.val, bestand: './schade/geluid/val.mp3', leg: './schade/geluid/leg.mp3' };

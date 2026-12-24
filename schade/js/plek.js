@@ -41,3 +41,5 @@ export function grond(x, z, { duw = 0, door = 0, werk = 0, oud: later = 0 } = {}
   nat = Math.max(nat, .8 * plas); kaal = Math.max(kaal, plas * .55);
   const rand = zacht(6.2, 5.5, Math.abs(x)) * zacht(-7.9, -7.4, z) * zacht(4.6, 4.1, z); return [h + y * rand, klem(kaal) * rand, klem(nat), klem(plas) * rand];
 }
+/* voor grondlap.js */
+export const GAT = { x: 0, z: -1.7, r: 6.3 }, voet = (x, z) => .85 * klem(1 - Math.hypot(Math.max(0, Math.abs(x) - LANG / 2), Math.max(0, Math.abs(z - .1 * Math.sin(x * .55 + .4)) - .22)) / .38), bereik = (eerst, groot) => eerst ? [99, -99, 99] : groot ? [5.4, -6.3, 3.4] : [3.5, -5.1, 3.4];
