@@ -39,7 +39,7 @@ REEKS=[
  E('b4','Kalk met één kloof','kalk','tafel',74,263,'Een kalkplateau, bijna middendoor gesneden door een kloof met water en bomen.','bijzonder',vorm=[[0,0,430,300,0]],kloof=[[60,420,0],[40,240,0],[-40,110,0],[10,-20,0],[-70,-150,0]],klif=1.,wind=250),
  E('b5','Gebroken kraterring','lava','ring',52,279,'Een oude kraterring rond een binnenzee, in twee stukken gebroken. Je raakt enkel per boot aan de overkant.','bijzonder',vorm=[[0,0,430,400,0]],baai=[[0,0,215,195,0],[250,60,190,42,14]],ring=[0,0,290,110],klif=.35,grillig=.7,open=14),
  E('b6','Twee eilanden, één strand','leisteen','heuvels',60,286,'Twee verschillende helften, verbonden door een smalle strook zand.','bijzonder',vorm=[[-330,-40,240,210,0],[320,50,250,190,20],[0,10,200,34,4]],klif=.45,grillig=.8,dorpen=(2,13)),
- E('b7','Rotstorens','zandsteen','laag',88,297,'Laag groen land met enkele hoge ronde rotsen. Bovenop is plaats voor hoogstens een paar huizen.','bijzonder',vorm=[[-60,0,380,280,0],[210,90,230,180,0]],klif=.35,torens=[[-190,-70,62,64],[-90,-150,44,46],[-60,40,38,38],[120,-60,56,56],[215,70,34,32]]),
+ E('b7','Steile rotsplateaus','zandsteen','laag',88,297,'Laag groen land met twee steile rotsplateaus. Bovenop is plaats voor hoogstens een paar huizen.','bijzonder',vorm=[[-60,0,380,280,0],[210,90,230,180,0]],klif=.35,torens=[[-215,-60,78,66],[-120,-120,46,40],[-150,20,34,20],[150,-50,50,44],[60,-110,30,16]]),
  E('b8','Hoge muur','kalk','schuin',118,303,'Een lange witte kam met hoge steile wanden en smalle stroken grond aan de voet.','bijzonder',vorm=[[0,0,520,170,-14]],kant=258,klif=1.1,wind=258,grillig=.8),
 ]
 

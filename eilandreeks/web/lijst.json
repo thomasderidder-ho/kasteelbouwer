@@ -393,17 +393,17 @@
 },
 {
 "id": "b7",
-"naam": "Rotstorens",
+"naam": "Steile rotsplateaus",
 "steen": "Zandsteen",
 "groep": "zandsteen",
 "soort": "bijzonder",
-"tekst": "Laag groen land met enkele hoge ronde rotsen. Bovenop is plaats voor hoogstens een paar huizen.",
+"tekst": "Laag groen land met twee steile rotsplateaus. Bovenop is plaats voor hoogstens een paar huizen.",
 "lengte": 1114,
 "breedte": 639,
 "top": 62,
 "ha": 46,
-"vlak": 44,
-"bos": 13
+"vlak": 48,
+"bos": 15
 },
 {
 "id": "b8",

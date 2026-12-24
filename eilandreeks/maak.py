@@ -130,7 +130,7 @@ def maak(e):
         h=np.minimum(h,.5+bo**1.6*T*.62+np.maximum(0,dd-(16-9*bo))*1.7)
     if e.get('torens'):
         for x,z,r,hh in e['torens']:
-            d=np.hypot(X-x+f1*26,Z-z+f2*26)/r;h=h+hh*(1-glad(.72,1.06,d))*(1-.12*d*d)*glad(-1,4,h)
+            d=np.hypot((X-x+m1*150+f1*50)*(1+.35*math.sin(x)),(Z-z+m2*150+f2*50)*(1+.35*math.cos(x)))/r;h=h+hh*((1-glad(.5,1.1,d))*(1-.3*d*d)+.16*np.exp(-(d/1.5)**2))*glad(-1,4,h)
     if e.get('steen2',[0])[0]=='graniet': m=glad(e['steen2'][2]+20,e['steen2'][2]-20,X);h=h+m*glad(3,14,h)*(11*np.maximum(0,1-np.abs(2*ruis(s+61,60,2)-1)-.45)+5*(.5-np.abs(2*ruis(s+62,22,2)-1)))
     # landtongen smaller dan ongeveer 35 m spoelen weg, punten worden rond
     if e['id'] not in('g3',):
