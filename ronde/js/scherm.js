@@ -117,7 +117,7 @@ function eetBij(x, y) { let b = null; for (const k of verzamelNu(R)) { const q =
 function toonEten(k) {
   const V = VERZAMEL[k], q = R.oogst[k], l = Q.verzamelt(R), plan = R.fase === 'plannen'; tijd.tel('eten aangetikt'); if (R.eters && l.includes(k) && (plan || k === R.wijze)) { if (k === R.wijze) return werken.open('eten', true); return zeg({ x: q.x, z: q.z, h: 2.4 }, `${V.naam}. Hier zoekt al iemand eten.`); }
   const vrij = Q.ploegVrij(R) >= 1, kan = vrij || R.eters > 0, meer = vrij && !(R.eters && l.length >= 6);
-  zeg({ x: q.x, z: q.z, h: 2.4 }, `${V.naam}. ${V.zin.replace(' De anderen zoeken ander eten.', '')} ${kan ? 'Er is nog niemand.' : 'Er is nog niemand, en iedereen heeft al werk.'}`, kan ? () => { spreker = null; $('zegt').hidden = true; WERK.eten(meer ? 1 : 0, k, true); werken.open('eten', true); } : null, meer ? 'Stuur 1 mens' : 'Stuur wie al eten zoekt');
+  zeg({ x: q.x, z: q.z, h: 2.4 }, `${V.naam}. ${V.zin.replace(' De anderen zoeken ander eten.', '')} ${kan ? 'Er is nog niemand.' : 'Er is nog niemand, en iedereen heeft al werk.'}`, kan ? () => { spreker = null; $('zegt').hidden = true; WERK.eten(meer ? 1 : 0, k, true); werken.open('eten', true); } : null, R.eters && V.vol > 1 ? 'Zoek eerst hier eten' : meer ? 'Stuur 1 mens' : 'Stuur wie al eten zoekt'); /* de keuze geldt voor de hele groep: wie al eten zoekt, komt ook eerst hierheen tot de plek vol is */
 }
 function tik(x, y) {
   if (kring && R.fase === 'raad') return kring.tik(x, y);
