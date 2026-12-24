@@ -1,5 +1,7 @@
 /* Kust: grote, afgeronde granietblokken. Graniet barst in de diepte langs rechte naden; water en zout ronden daarna de hoeken af. Elk blok begint daarom als een
    afgeronde kist met enkele afgesneden vlakken, niet als een bol. Alles samen is één tekenopdracht. */
+import { EILAND } from '../eilanden/nu.js';
+import { TINTGLSL } from '../eilanden/gesteente.js';
 import * as THREE from 'three';
 import { h2, fbm } from '../land.js';
 import { U, WOLK } from '../stof.js';
@@ -22,7 +24,7 @@ export function maakKeien(land, S) { const g = land.raster.grof, pos = [], nor =
       float km = smoothstep(.5, .66, g0.g * .6 + g1.r * .4) * smoothstep(.1, .7, n.y) * smoothstep(1.2, 2.6, p.y); c = mix(c, mix(vec3(.4, .41, .36), vec3(.55, .42, .16), smoothstep(.6, .72, g1.b)), km * .6);   /* korstmos boven de spatzone */
       float w = p.y - ${PEIL.toFixed(2)} + (g0.b - .5) * .5 + (g1.r - .5) * .18; c = mix(c, vec3(.15, .14, .115) * (.7 + .6 * g1.g), smoothstep(.75, .3, w) * smoothstep(-.35, .1, w) * .78); c = mix(c, vec3(.19, .17, .09) * (.6 + .8 * g1.b), smoothstep(.12, -.12, w) * .72); c = mix(c, c * 1.16 + .03, smoothstep(.5, .9, w) * smoothstep(1.9, 1.1, w) * .5);   /* donkere band van wieren op de waterlijn, bruin eronder, zoutwit erboven */
       c *= mix(1., .6, uStorm * smoothstep(3., .7, w));   /* storm: nat tot waar het water opspat */
-      c = mix(vec3(.64, .54, .42) * (.8 + .3 * g1.g), c, smoothstep(-.05, .09, p.y - vE.y + (g1.r - .5) * .18)); diffuseColor.rgb = c; }`)
+      ${TINTGLSL(EILAND?.gesteente)} c = mix(vec3(.64, .54, .42) * (.8 + .3 * g1.g), c, smoothstep(-.05, .09, p.y - vE.y + (g1.r - .5) * .18)); diffuseColor.rgb = c; }`)
       .replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>\n{ float d = 1. - smoothstep(6., 26., distance(cameraPosition, vW)); if (d > 0.) { vec3 a3 = abs(normalize(vN2)); a3 /= a3.x + a3.y + a3.z; vec3 px = dFdx(vW), py = dFdy(vW), dx = dFdx(vViewPosition), dy = dFdy(vViewPosition), r1 = cross(dy, normal), r2 = cross(normal, dx); float h0 = bult(vW, a3), dt = dot(dx, r1); normal = normalize(mix(normal, normalize(abs(dt) * normal + sign(dt) * ((bult(vW + px, a3) - h0) * r1 + (bult(vW + py, a3) - h0) * r2)), d)); } }`)
       .replace('#include <aomap_fragment>', 'reflectedLight.directDiffuse *= wolk(vW); { float o = mix(.45, 1., smoothstep(-.05, .8, vW.y - vE.y)); reflectedLight.indirectDiffuse *= mix(o, 1., .3 + .3 * normalize(vN2).y); }'); zeeStof(sh, 'vW', 0); };
   const m = new THREE.Mesh(geo, mat); m.castShadow = m.receiveShadow = true; return { mesh: m, lijst: uit.filter(q => q.r > .9).sort((a, b) => b.r - a.r) }; }

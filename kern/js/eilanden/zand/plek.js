@@ -30,7 +30,7 @@ export const PLEK = {
   bronplek: { "eik": {
   steen: [ -36, 78 ], "hout": [ -2.8, 38.7 ], "beek": [ 24, 46 ], "riet": [ 20, 44 ], "leem": [ 12, 40 ], "balk": [ -13.2, 111.1 ], "kastanjes": [ -43.7, -40.6 ], "wilgen": [ [ 16, 42 ], [ 6, 36 ], [ 2, 32 ] ]
   }, "den": {
-  steen: [ 86, 90 ], "hout": [ 38.8, 130.9 ], "beek": [ 87.6, 120 ], "riet": [ 70, 70 ], "leem": [ 66, 66 ], "balk": [ 26.3, 123.8 ], "kastanjes": [ 16, 128 ], "wilgen": [ [ 76, 70 ], [ 60, 64 ], [ 56, 62 ] ]
+  steen: [ 86, 90 ], "hout": [ 38.8, 130.9 ], "beek": [ 87.6, 120 ], "riet": [ 70, 70 ], "leem": [ 66, 66 ], "balk": [ 26.3, 123.8 ], "kastanjes": [ -43.7, -40.6 ], "wilgen": [ [ 76, 70 ], [ 60, 64 ], [ 56, 62 ] ]
   }, "kurk": {
   steen: [ 32, -68 ], "hout": [ 6.5, -48.8 ], "beek": [ 37.6, -22 ], "riet": [ -12, 2 ], "leem": [ -18, -2 ], "balk": [ 2.8, -24.8 ], "kastanjes": [ -18.7, -62.7 ], "wilgen": [ [ -8, 6 ], [ -6, 10 ] ]
   }
@@ -47,5 +47,5 @@ export const PLEK = {
   }, "kastanjes": { "waar": "in het koele bos"
   }
  },
-  zonder: [ "den kastanjes" ]
+  zonder: []
 };
