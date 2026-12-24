@@ -115,29 +115,6 @@
 /* een bordje toont enkel wie er werkt; hoeveel er nog bij mogen, staat op de kaart */
 .wb-bord .wb-pop i:not(.vol){display:none}
 .wb-lijst .wb-nodig em{display:inline-block;margin-top:7px;padding:9px 14px 10px;border-radius:7px;background:var(--rood);color:#fff;font-style:normal;font-weight:600;font-size:16px;line-height:1.1}
-
-/* ---- dingen in de wereld donker, stemmen licht (klasse stemmen op body) ---- */
-.stemmen{--nacht:33 32 28;--licht:#8cc4ef}
-.stemmen .wb-bord>button{background:rgb(var(--nacht)/calc(.88 - .42*var(--v,0)));color:#f7f3e8;box-shadow:0 0 0 1px #fff3,0 1px 5px #0005;scale:calc(1 - .12*var(--v,0));transform-origin:0 0;text-shadow:0 1px 2px #000a}
-.stemmen .wb-bord small{color:#d8d2c2}.stemmen .wb-bord .ja{color:var(--licht)}.stemmen .wb-bord .nodig{color:#ffb3a2}.stemmen .wb-bord .wb-beeld{opacity:calc(1 - .4*var(--v,0))}
-.stemmen .wb-bord .wb-pop .vol svg{fill:var(--licht);stroke:var(--licht)}.stemmen .wb-bord u{background:#fff3}.stemmen .wb-bord u i{background:var(--licht)}.stemmen .wb-bord .wb-vlagje{color:var(--licht)}
-.stemmen .wb-bord::after{background:rgb(var(--nacht));opacity:calc(.8 - .4*var(--v,0))}
-.stemmen .wb-bord.fout>button{box-shadow:0 0 0 2px #ff9179,0 1px 6px #0006}
-.stemmen .wb-bord>button:hover,.stemmen .wb-bord>button:focus-visible{background:rgb(var(--nacht));scale:1}
-.stemmen .wb-bord.open>button{background:rgb(var(--nacht));box-shadow:0 0 0 2.5px #fff,0 2px 10px #0008;scale:1}
-/* wat moet, vervaagt nooit */
-.stemmen .wb-bord.dringend>button{background:var(--rood);color:#fff;box-shadow:0 0 0 2px #fff,0 1px 8px #0008;scale:1;text-shadow:none}.stemmen .wb-bord.dringend small{color:#fff}.stemmen .wb-bord.dringend::after{background:var(--rood);opacity:1}.stemmen .wb-bord.dringend .wb-pop .vol svg{fill:#fff;stroke:#fff}
-.stemmen .tk{background:rgb(var(--nacht)/calc(.82 - .4*var(--v,0)))}.stemmen .tk::after{border-top-color:rgb(var(--nacht)/calc(.82 - .4*var(--v,0)))}.stemmen .tk.vast{background:#1f5f94}.stemmen .tk.vast::after{border-top-color:#1f5f94}.stemmen .tk.rand::after{border-top-color:#0000}
-.stemmen .loopt .tk{opacity:.85}
-
-/* de knoppen: één donkere plaat, enkel wat je bij het spelen nodig hebt; de rest achter Meer */
-#knoppen #bMeer{display:none}
-.bord.stemmen #knoppen{display:grid;width:auto;gap:0;padding:3px;border-radius:12px;background:rgb(var(--nacht)/.66);box-shadow:0 0 0 1px #fff2,0 1px 6px #0004;grid-template-columns:none;grid-auto-flow:row}
-.bord.stemmen #knoppen button{width:62px;height:50px;min-height:0;padding:3px 0;background:none;border:0;border-radius:9px;color:#f7f3e8;box-shadow:none}.bord.stemmen #knoppen span{font-size:13px}.bord.stemmen #knoppen button:hover,.bord.stemmen #knoppen #bMeer[aria-expanded=true]{background:#fff2}.bord.stemmen #knoppen #bGeluid[aria-pressed=false]{color:#f7f3e888}
-.stemmen #knoppen #bMeer{display:grid}.stemmen #knoppen:not(.meer) #bMeer~button{display:none}
-@media(min-width:760px),(max-height:480px){.bord.stemmen #knoppen{grid-auto-flow:column}.bord.stemmen #knoppen button{width:66px}}
-@media(max-height:480px){.bord.stemmen #knoppen button{height:44px}}
-.stemmen.film #knoppen,.stemmen.bord.plaatst #knoppen{display:none}
 /* de raad in de wereld (ronde/js/raadkring.js): zelfde kaart, strook en kleuren als het stappenplan */
 #raadbal{position:fixed;inset:0;pointer-events:none;z-index:4}#raadbal[hidden]{display:none}
 .rb{position:fixed;transform:translate(-50%,-100%);background:#fffdf6;border:0;border-radius:18px;padding:8px 14px 9px 10px;min-height:44px;width:max-content;max-width:250px;display:grid;grid-template-columns:auto auto 1fr;gap:0 8px;align-items:center;text-align:left;font-size:18px;line-height:1.15;box-shadow:0 2px 12px #0005;transition:opacity .1s}.rb p{display:grid;gap:1px;text-wrap:balance}.rb:hover{background:#fff}
@@ -170,7 +147,64 @@
 @media(max-width:600px){.bord.stemmen.raadt #knoppen{grid-auto-flow:column}.bord.stemmen.raadt #knoppen button{width:54px}}
 @media(max-height:480px){.bord.stemmen.raadt #knoppen{display:none}}
 
+/* ---- dingen in de wereld donker, stemmen licht (klasse stemmen op body) ---- */
+.stemmen{--nacht:33 32 28;--licht:#8cc4ef}
+.stemmen .wb-bord>button{background:rgb(var(--nacht)/calc(.88 - .42*var(--v,0)));color:#f7f3e8;box-shadow:0 0 0 1px #fff3,0 1px 5px #0005;scale:calc(1 - .12*var(--v,0));transform-origin:0 0;text-shadow:0 1px 2px #000a}
+.stemmen .wb-bord small{color:#d8d2c2}.stemmen .wb-bord .ja{color:var(--licht)}.stemmen .wb-bord .nodig{color:#ffb3a2}.stemmen .wb-bord .wb-beeld{opacity:calc(1 - .4*var(--v,0))}
+.stemmen .wb-bord .wb-pop .vol svg{fill:var(--licht);stroke:var(--licht)}.stemmen .wb-bord u{background:#fff3}.stemmen .wb-bord u i{background:var(--licht)}.stemmen .wb-bord .wb-vlagje{color:var(--licht)}
+.stemmen .wb-bord::after{background:rgb(var(--nacht));opacity:calc(.8 - .4*var(--v,0))}
+.stemmen .wb-bord.fout>button{box-shadow:0 0 0 2px #ff9179,0 1px 6px #0006}
+.stemmen .wb-bord>button:hover,.stemmen .wb-bord>button:focus-visible{background:rgb(var(--nacht));scale:1}
+.stemmen .wb-bord.open>button{background:rgb(var(--nacht));box-shadow:0 0 0 2.5px #fff,0 2px 10px #0008;scale:1}
+/* wat moet, vervaagt nooit */
+.stemmen .wb-bord.dringend>button{background:var(--rood);color:#fff;box-shadow:0 0 0 2px #fff,0 1px 8px #0008;scale:1;text-shadow:none}.stemmen .wb-bord.dringend small{color:#fff}.stemmen .wb-bord.dringend::after{background:var(--rood);opacity:1}.stemmen .wb-bord.dringend .wb-pop .vol svg{fill:#fff;stroke:#fff}
+.stemmen .tk{background:rgb(var(--nacht)/calc(.82 - .4*var(--v,0)))}.stemmen .tk::after{border-top-color:rgb(var(--nacht)/calc(.82 - .4*var(--v,0)))}.stemmen .tk.vast{background:#1f5f94}.stemmen .tk.vast::after{border-top-color:#1f5f94}.stemmen .tk.rand::after{border-top-color:#0000}
+.stemmen .loopt .tk{opacity:.85}
+
+/* de knoppen: één donkere plaat, enkel wat je bij het spelen nodig hebt; de rest achter Meer */
+#knoppen #bMeer{display:none}
+.bord.stemmen #knoppen{display:grid;width:auto;gap:0;padding:3px;border-radius:12px;background:rgb(var(--nacht)/.66);box-shadow:0 0 0 1px #fff2,0 1px 6px #0004;grid-template-columns:none;grid-auto-flow:row}
+.bord.stemmen #knoppen button{width:62px;height:50px;min-height:0;padding:3px 0;background:none;border:0;border-radius:9px;color:#f7f3e8;box-shadow:none}.bord.stemmen #knoppen span{font-size:13px}.bord.stemmen #knoppen button:hover,.bord.stemmen #knoppen #bMeer[aria-expanded=true]{background:#fff2}.bord.stemmen #knoppen #bGeluid[aria-pressed=false]{color:#f7f3e888}
+.stemmen #knoppen #bMeer{display:grid}.stemmen #knoppen:not(.meer) #bMeer~button{display:none}
+@media(min-width:760px),(max-height:480px){.bord.stemmen #knoppen{grid-auto-flow:column}.bord.stemmen #knoppen button{width:66px}}
+@media(max-height:480px){.bord.stemmen #knoppen button{height:44px}}
+.stemmen.film #knoppen,.stemmen.bord.plaatst #knoppen{display:none}
+
+/* geen dubbele lijnen: een bordje heeft geen rand meer; dat er nog niemand werkt, zie je aan een leeg poppetje */
+.stemmen .wb-bord>button{box-shadow:0 1px 5px #0005}.stemmen .wb-bord.fout>button{box-shadow:0 1px 5px #0005}.stemmen .wb-bord.dringend>button{box-shadow:0 1px 8px #0008}.stemmen .wb-bord.open>button{box-shadow:0 0 0 2px #fff,0 2px 10px #0008}
+.stemmen .wb-bord .wb-leeg{display:block;margin-top:3px}.wb-bord .wb-leeg{display:none}.wb-leeg svg{display:block;width:9px;height:15px;overflow:visible;fill:none;stroke:#ff9c86;stroke-width:1.8;stroke-dasharray:3 2}
+.stemmen :is(.wb-lijst,.wb-kaart,.wb-zeker,.wb-menu,.wb-plaats) button{border-color:transparent}.stemmen :is(.wb-iets,.wb-wijzen button:not([aria-pressed=true]),.wb-onder button,.wb-acties button:not(.groot),.wb-kies button:not([aria-pressed=true]),.wb-eerst:not([aria-pressed=true]),.wb-plekraad button,.wb-zeker button:not(.groot)){background:#e4dfd1!important;border-color:transparent!important;color:var(--inkt)}
+.stemmen .wb-plekraad{background:none;border:0;padding:4px 0}
+.stemmen .wb-begin.wacht,.stemmen .rbalk>button.groot:disabled{border-color:transparent!important;background:#e4dfd1!important}
+.stemmen .rplek button{border-color:transparent;background:#e9e4d7}.stemmen .rplek button[aria-pressed=true]{border-color:var(--blauw);box-shadow:none;background:#dce9f4}
+.stemmen .rb{border-radius:15px;padding:6px 11px 7px 8px;gap:0 7px;font-size:17px}.stemmen .rb p small{font-size:13.5px}.stemmen .rb.ruim{padding:9px 14px 10px 10px;font-size:18px;line-height:1.2}.stemmen .rb.ruim p{gap:2px}
+.stemmen .wb-voet.stap #begin.wb-begin.wacht,.stemmen .wb-voet.stap #begin.wb-begin.eerst{border-color:transparent;box-shadow:none;background:#e4dfd1}.stemmen #raad.kring .rvoet button:not(.groot){border-color:transparent;background:#e4dfd1}
+/* panelen dekken geen knoppen af */
+.stemmen #knoppen.meer{z-index:9}.wb-menu{padding-top:10px}.wb-menu .wb-dicht{position:sticky;top:0;right:auto;justify-self:end;grid-column:-2/-1;grid-row:1;background:#e4dfd1!important;color:var(--inkt)!important;width:44px;height:44px;text-align:center;font-size:24px;z-index:2}.wb-menu h2{grid-column:1/-1;grid-row:1;align-self:center}.wb-wat:disabled{opacity:.55}
+.bord:has(.wb-voet.stap) .wb-menu{bottom:104px;max-height:calc(100% - 178px)}.wb-kop{flex-wrap:wrap;row-gap:0}.wb-kop h2{flex:none}
+@media(max-width:760px) and (min-height:600px){.stemmen .wb-lijst{max-height:max(300px,calc(100% - 398px))}.bord:has(.wb-voet.stap) .wb-menu{bottom:112px;max-height:max(300px,calc(100% - 398px))}.wb-stappen{gap:3px}.wb-stappen .wb-stap b{letter-spacing:-.01em}}
+@media(max-height:480px){.bord:has(.wb-voet.stap) .wb-menu{bottom:66px;max-height:calc(100% - 128px)}}
+/* één ding tegelijk: wat al geregeld is of mag, is een klein bordje met teken en mensen; de naam staat er weer bij als je het opent */
+.stemmen .wb-bord.klein>button{min-height:36px;padding:3px 8px 3px 3px;gap:6px;border-radius:18px}.stemmen .wb-bord.klein .wb-beeld{display:block;width:30px;height:30px}.stemmen .wb-bord.klein b,.stemmen .wb-bord.klein small{display:none}
+.stemmen .wb-bord.klein .wb-pop{margin:0}.stemmen .wb-bord.klein :is(.wb-pop svg,.wb-leeg svg){width:11px;height:19px}.stemmen .wb-bord.klein .wb-pop i{width:11px}.stemmen .wb-bord.klein .wb-leeg{margin:0}.stemmen .wb-leeg svg{stroke-dasharray:none;stroke-width:1.6}
+.stemmen .wb-bord.klein>button::before{content:"";position:absolute;inset:-5px}
+.wb-lijst .wb-tip{color:var(--inkt);font-weight:600;padding-top:4px}
+/* geul en muurtje: groene zone waar het zin heeft, en twee grepen aan de uiteinden */
+.lijnzones{opacity:.3}.lijnzones .zone{stroke:#8fd06a;stroke-linecap:round}
+.lijngreep{position:fixed;left:0;top:0;width:46px;height:46px;min-height:0;padding:0;border:0;border-radius:50%;background:var(--blauw);color:#fff;display:grid;place-items:center;z-index:5;touch-action:none;cursor:grab;box-shadow:0 1px 6px #0007}.lijngreep[hidden]{display:none}.lijngreep:active{cursor:grabbing}.lijngreep svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+/* wat mag staat in dezelfde rijen als wat moet: teken, naam, één zin, knop rechts */
+.wb-nodig button>span{flex:1;min-width:0}.wb-lijst .wb-nodig em{flex:none;align-self:center;margin:0;min-width:76px;text-align:center}.wb-lijst .wb-mag i,.wb-lijst .wb-mag em{background:var(--blauw)}.wb-lijst .wb-mag i{font-size:17px;line-height:1}
+.wb-voorraad{display:block;position:relative;height:7px;margin-top:6px;border-radius:4px;background:#ddd7c8;overflow:visible;max-width:230px;white-space:nowrap;font-size:0}.wb-voorraad i{display:inline-block;height:7px;background:#5d5748;border-radius:4px}.wb-voorraad i.komt{background:var(--blauw)}.wb-voorraad u{position:absolute;top:-3px;width:2.5px;height:13px;margin-left:-2px;background:var(--inkt)}.wb-voorraad.kort{background:#f0c3b8}.wb-voorraad.kort u{background:var(--rood)}.wb-voorraad.zelf{background:#ddd7c8}.wb-kaart>.wb-voorraad{max-width:none;margin:2px 0 10px}
+/* één teken per werk, hetzelfde op het land en in de lijst */
+.wb-ico{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;display:block;width:22px;height:22px}.wb-teken{flex:none;display:grid;place-items:center;width:28px;height:28px}
+.stemmen .wb-bord>button{padding-left:7px}.stemmen .wb-bord.klein>button{min-height:38px;padding:4px 9px 4px 7px;gap:5px}.stemmen .wb-bord.klein u{width:34px;margin:0}.wb-lijst .wb-mag i{width:34px;height:34px}.wb-mag .wb-ico{width:21px;height:21px}.wb-lijst .wb-mag button{align-items:center}
+@media(max-height:480px){.stemmen #kop{right:auto}}
+/* iedereen bezig: kies wie er komt helpen */
+.wb-leen{display:grid;gap:5px;padding:9px 10px 10px;margin:2px 0 8px;background:#e8f0f7;border-radius:10px;width:100%;box-sizing:border-box}.wb-leen>b{font-weight:600;font-size:16px;line-height:1.2}.stemmen .wb-leen button{display:flex;align-items:center;gap:8px;min-height:44px;width:100%;padding:4px 12px 4px 8px;border-radius:9px;background:#fff!important;text-align:left;font-size:16px;font-weight:600;color:var(--inkt)}.wb-leen button span{flex:1}.wb-leen button small{color:var(--zacht);font-size:14px;font-weight:400}.wb-lijst li.wb-leenrij{padding:0 10px;display:block}
+.wb-keuze.groot b small{display:block;font-size:14px;font-weight:400;color:var(--zacht);line-height:1}
+.wb-plaats.maar{border-top-color:#c98a1b!important}.uitleg .rijen{padding-top:8px!important}
+.wb-lijst .wb-leen .wb-teken{background:none;color:var(--inkt);width:26px;height:26px}.wb-leen .wb-ico{width:21px;height:21px}
 .wb-waarom{position:fixed;transform:translate(-50%,-100%);z-index:9;margin:0;width:max-content;max-width:min(260px,calc(100vw - 16px));background:var(--inkt,#1f1c17);color:#fffdf6;border-radius:9px;padding:8px 13px 9px;font-size:16px;line-height:1.25;pointer-events:none;box-shadow:0 2px 12px #0006}
 /* knijpen vergroot nooit de pagina, enkel het spel; lijsten blijven schuiven */
-html,body,body *{touch-action:pan-x pan-y}#doek,#handvat{touch-action:none}
+html,body,body *{touch-action:pan-x pan-y}#doek,#handvat,.lijngreep{touch-action:none}
 input[type=range]{touch-action:none}
