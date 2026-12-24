@@ -27,6 +27,8 @@ export function maakNet({ hoog, bron, landing, plein, top, vak }) {
     { id: 'water', naam: 'Pad naar de bron', soort: 'pad', br: 1.6, jaar: 0, pts: water, reden: 'Elke dag water halen.' }];
   /* een trapsteeg tussen onder- en bovenstraat, waar de omweg langs de hoofdstraat het langst wordt */
   const A = lat(straten[1].pts), B = lat(straten.find(q => q.id === 'boven').pts), sa = Math.min(A.L - 9, 25), q = A.punt(sa), [sb] = B.plaats(q[0] - 9, q[1] - 2), t1 = B.punt(sb); straten.push({ id: 'trap', naam: 'Trapsteeg', soort: 'trap', br: 1.7, jaar: 12, pts: verdeel([q, [meng(q[0], t1[0], .5), meng(q[1], t1[1], .5)], t1], .5), reden: 'Spaart wie onderaan woont een omweg van ' + Math.round(sa + sb) + ' m. Te steil voor de ezel: brede luie treden.' });
+  /* bestraten: eerst de hoofdstraat, dan de steilste en natste stukken. rang bepaalt wie doorloopt op een kruising */
+  { const ST = { as: [8, 0], onder: [12, 1], zuid: [14, 2], trap: [12, 5], boven: [18, 3], top: [22, 4], water: [10, 6] }; for (const s of straten) [s.steen, s.rang] = ST[s.id] ?? [0, 9]; }
   for (const s of straten) { s.lat = lat(s.pts); let h = s.lat.P.map(p => zh(...p)); for (let k = 0; k < 2; k++) h = h.map((_, i) => { let a = 0, t = 0; for (let j = -6; j <= 6; j++) if (h[i + j] !== undefined) { const w = 7 - Math.abs(j); a += h[i + j] * w; t += w; } return a / t; }); s.h = h; const st = s.lat.L / (h.length - 1); s.hoogte = q => { const i = klem(q / st, 0, h.length - 1.001), k = i | 0; return meng(h[k], h[k + 1], i - k); }; }
   return { straten, zh, helling, plein: { m: plein, h: h0 }, bron };
 }
@@ -36,6 +38,8 @@ function maakPlein(net) { const [x, z] = net.plein.m, dal = [[0, 0], [-7, -5], [
 
 export function groei({ hoog, bron, landing, plein, top, vak, zaad = 3, tot = 30 }) {
   const net = maakNet({ hoog, bron, landing, plein, top, vak }), r = lot(zaad), PL = net.pleinV = maakPlein(net), S = Object.fromEntries(net.straten.map(s => [s.id, s])), huizen = [], cellen = [], muren = [], tuinen = [], publiek = [], log = [];
+  /* wegen die op het plein uitkomen, beginnen op de hoogte van het plein en lopen dan over zeven meter naar de helling */
+  for (const s of net.straten) { const P = s.lat.P, vl = p => PL.h - ((p[0] - PL.m[0]) * PL.u[0] + (p[1] - PL.m[1]) * PL.u[1]) * .035, in_ = P.map(p => inVeelhoek(PL.rand, ...p)); if (!in_.some(Boolean)) continue; const st = s.lat.L / (P.length - 1), kop = in_[0], rand = kop ? in_.lastIndexOf(true) : in_.indexOf(true), e = vl(P[rand]) - s.h[rand]; s.h.forEach((h, i) => { if (in_[i]) s.h[i] = vl(P[i]); else s.h[i] = h + e * (1 - glad(0, 7, Math.abs(i - rand) * st)); }); }
   const zeg = (jaar, wat, waarom, waar) => log.push({ jaar, wat, waarom, waar });
   /* vlak in de meetlat van een straat: van s0 tot s1 langs de straat, van d0 tot d1 ervan weg (k = 1 bergkant, -1 dalkant) */
   const vlak = (st, k, s0, s1, d0, d1) => [st.lat.punt(s0, k * d0), st.lat.punt(s1, k * d0), st.lat.punt(s1, k * d1), st.lat.punt(s0, k * d1)];
