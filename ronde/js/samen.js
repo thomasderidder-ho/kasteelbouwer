@@ -10,6 +10,7 @@
 // HOUDING Iedereen wisselt van houding: kleermaker, knieën, hielen, een knie op, gehurkt, achterover, op een zij.
 // WERK   Wie elkaar kruist, groet. Wie naast elkaar werkt, zegt nu en dan iets en kijkt elkaar even aan.
 // Uitkomst, om te tekenen: zit, houding (nummer), bezig, kijk { x, z }, praat, groet, lig (hond), en R.samen.stok (de stok die door de lucht vliegt).
+import { inIets } from './ruimte.js';
 import { hoogte, klem, inBeek, landing, PLANTEN, toeval } from './land.js';
 import { loop } from './wegen.js';
 import { erin, isLijn, langs, wereld, lokaal } from './kamp.js';
@@ -42,8 +43,8 @@ function nieuweKring(R) { const S = samen(R), p = zoekPlek(R, STRAAL + .35, R.bo
 function vuurkring(R) { const S = samen(R); let k = S.kringen.find(q => q.vuur); if (!k) { k = { x: R.vuur.x, z: R.vuur.z, r: VUUR, vuur: true, hoek: .4, wie: new Array(9).fill(null), spreker: null, s: 2 }; S.kringen.push(k); } return k; }
 const bezet = k => k.wie.filter(Boolean).length;
 export const zitplek = (k, i) => { const a = k.hoek + (k.vuur ? i / k.wie.length * TAU : PLAATS[i]); return { x: k.x + Math.cos(a) * k.r, z: k.z + Math.sin(a) * k.r, a }; };
-function kiesPlek(k, w) { // naast iemand die er al zit, liefst van het eigen gezin; anders de dichtste
-  let b = null; k.wie.forEach((q, i) => { if (q) return; const n = k.wie.length, l = k.wie[(i + n - 1) % n], r = k.wie[(i + 1) % n], v = ver(zitplek(k, i), w) - (l || r ? 6 : 0) - (l?.gezin === w.gezin || r?.gezin === w.gezin ? 2 : 0); if (!b || v < b.v) b = { i, v }; }); return b?.i ?? -1;
+function kiesPlek(R, k, w) { // naast iemand die er al zit, liefst van het eigen gezin; anders de dichtste
+  let b = null; k.wie.forEach((q, i) => { if (q || inIets(R, zitplek(k, i))) return; const n = k.wie.length, l = k.wie[(i + n - 1) % n], r = k.wie[(i + 1) % n], v = ver(zitplek(k, i), w) - (l || r ? 6 : 0) - (l?.gezin === w.gezin || r?.gezin === w.gezin ? 2 : 0); if (!b || v < b.v) b = { i, v }; }); return b?.i ?? -1;
 }
 function kiesKring(R, w) {
   const S = samen(R), vuur = R.boom && !warm(R), l = S.kringen.filter(k => (!k.vuur || vuur) && bezet(k) < k.wie.length && k !== w.vorige), n = k => (k.wie.some(q => q?.gezin === w.gezin) ? 3 : 0) + (k.wie.includes(R.wie[VRIEND[R.wie.indexOf(w)]]) ? 2 : 0) + (bezet(k) === 1 ? 5 : bezet(k) ? 2 : k.vuur ? 1 : -3) - ver(k, w) * .04;
@@ -59,8 +60,8 @@ export function staOp(w, dt) { if (w.zit && LIGT.has(w.houding)) { ontspan(w); w
 // ---- volwassenen ----
 export function rust(R, w, dt, nat) {
   const S = samen(R); w.doet = null; w.draagt = false; if (w.avond) w.avond = false; if (w.op > 0 || w.zit && !w.kring) { staOp(w, dt); return; }
-  const slecht = k => k.vuur ? ver(k, R.vuur) > .1 || warm(R) && !nat : k.over || nat && bezet(vuurkring(R)) < 9; if (w.kring && slecht(w.kring) && w.zit) { staOp(w, dt); return; }
-  if (!w.kring) { if (S.druk > 0 && w.vorige) { w.stil = true; return; } const k = nat && bezet(vuurkring(R)) < 9 ? vuurkring(R) : kiesKring(R, w), i = k ? kiesPlek(k, w) : -1; if (i < 0) { w.stil = true; return; } k.wie[i] = w; w.kring = k; w.plek = i; w.zit = false; w.duurt = 45 + samen(R).r() * 65; w.buiten = false; w.lui = !k.vuur && samen(R).r() < .3; w.houding = undefined; w.hs = 12 + samen(R).r() * 30; }
+  const slecht = k => k.vuur ? ver(k, R.vuur) > .1 || warm(R) && !nat || inIets(R, zitplek(k, w.plek)) : k.over || k.wie.some((_, i) => inIets(R, zitplek(k, i))) || nat && bezet(vuurkring(R)) < 9; if (w.kring && slecht(w.kring) && w.zit) { staOp(w, dt); return; }
+  if (!w.kring) { if (S.druk > 0 && w.vorige) { w.stil = true; return; } const k = nat && bezet(vuurkring(R)) < 9 ? vuurkring(R) : kiesKring(R, w), i = k ? kiesPlek(R, k, w) : -1; if (i < 0) { w.stil = true; return; } k.wie[i] = w; w.kring = k; w.plek = i; w.zit = false; w.duurt = 45 + samen(R).r() * 65; w.buiten = false; w.lui = !k.vuur && samen(R).r() < .3; w.houding = undefined; w.hs = 12 + samen(R).r() * 30; }
   const k = w.kring, q = zitplek(k, w.plek); if (w.lui) { q.x += Math.cos(q.a) * .55; q.z += Math.sin(q.a) * .55; } if (!w.zit) {
     const b = { x: k.x + Math.cos(q.a) * (k.r + .75), z: k.z + Math.sin(q.a) * (k.r + .75) }; if (!w.buiten && ver(w, k) > k.r + .4) { const p = omheen(w, k, k.r + .7, b); w.stil = false; const er = loop(R.net, w, p.x, p.z, dt, false, w.haast || (nat ? .9 : LOOP)); if (er && p === b) w.buiten = true; return; }
     w.stil = loop(R.net, w, q.x, q.z, dt, false, .25); if (!w.stil) return; w.x = q.x; w.z = q.z; w.hoek = naar(w, k); w.draai = (w.draai || 0) + dt; if (w.draai < .7) return; w.draai = 0; w.zit = true; w.vorige = null; w.bz = { soort: null, s: 1.5 + samen(R).r() * 3 }; if (w.lui) { w.houding = 4; w.bz.s += 15 + samen(R).r() * 20; } }
