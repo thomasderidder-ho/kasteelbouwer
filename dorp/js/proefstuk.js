@@ -2,7 +2,7 @@
    In het dorp zelf wordt dit niet gebruikt; daar tekent huis.js de muren. */
 import { Bouw, V, meng, ruis3 } from '../../kern/js/jaar1/model/bouw.js';
 import { rietvlak, rietkant } from '../../kern/js/jaar1/model/riet.js';
-import { wand } from './skelet.js'; import { steendak, kap } from './steendak.js'; import { stapelmuur } from './stapelmuur.js'; import { openingen } from './opening.js';
+import { wand } from './skelet.js'; import { steendak, kap } from './steendak.js'; import { stapelmuur } from './stapelmuur.js'; import { openingen } from './opening.js'; import { aarde, spat } from './voet.js';
 const { een } = V;
 export const STUK = {
   leem: { oud: 14, zaad: 4 }, leemnieuw: { oud: 1, zaad: 4 }, plank: { vul: 'plank', oud: 12, zaad: 7 }, planknieuw: { vul: 'plank', oud: 1, zaad: 7 }, skelet: { kaal: true, oud: 0, zaad: 4 },
@@ -26,6 +26,7 @@ export function maakGevelstuk({ grond, zaad = 1, fijn = 1, soort = 'leem' }) {
   const t2 = (z0, z1, l) => u => top + hell * -(z0 + (z1 - z0) * u / l), kant = [[1, 0], [2, 1], [3, 2], [0, 3]], o = { bot: () => voet, fijn, richel: .09, ...S, open: [] }, gat = (S.open?.() ?? []).map(q => ({ ...q, v0: q.v0 + voet, v1: q.v1 + voet }));
   /* A naar B met buiten rechts: de voorgevel loopt van oost naar west */
   const uitk = []; [[P[1], P[0]], [P[2], P[1]], [P[3], P[2]], [P[0], P[3]]].forEach(([A, B], i) => { const l = Math.hypot(B[0] - A[0], B[1] - A[1]); b.stuk(() => true); if (S.steen) { const top_ = i === 0 ? () => top : i === 2 ? () => top + hell * D : t2(A[1], B[1], l); stapelmuur(b, { A, B, bot: u => grond(meng(A[0], B[0], u / l), meng(A[1], B[1], u / l)) - .05, top: top_, fijn: i === 2 ? Math.min(fijn, .5) : fijn, zaad: 5, oud: S.oud, ...(i ? {} : { open: gat, ...S.muur?.(voet) }) }); if (!i && gat.length) openingen(b, { open: gat, fijn, zaad: S.zaad, oud: S.oud }); return; } uitk.push(wand(b, { A, B, top: i === 0 ? () => top : i === 2 ? () => top + hell * D : t2(A[1], B[1], l), ...o, zaad: S.zaad + (i ? i * 13 : 0), ...(i ? {} : { open: gat }), ...(i ? { per: null, schoen: [], fijn: i === 2 ? Math.min(fijn, .5) : fijn } : {}), over: i ? .2 : .55 })); if (!i && gat.length) openingen(b, { open: gat, fijn, zaad: S.zaad, oud: S.oud }); });
+  spat(b, 0, b.P.length / 3, grond, S.oud); aarde(b, { P: [P[1], P[0], P[3], P[2]], grond, zaad: S.zaad, fijn, druip: [.42, 0, .15, 0], loop: (S.open?.() ?? []).filter(q => q.deur).map(q => [L / 2 - (q.u0 + q.u1) / 2, .5]) });
   /* dak: sporen en riet, enkel om de muur in een echte schaduw te zetten */
   b.stuk(() => true); const over = .42, zv = over, za = -D - .15, lg = Math.hypot(zv - za, (zv - za) * hell), nn = een([0, 1, hell]); const dak = (u, s, d) => { const z = meng(zv, za, s); return [meng(-L / 2 - .28, L / 2 + .28, u) + nn[0] * d, top + .02 - z * hell + nn[1] * d + .06, z + nn[2] * d]; };
   kap(b, { P: dak, BB: L + .56, LG: lg, soort: S.dak ?? 'riet', fijn, zaad: S.zaad, oud: S.oud }); if (S.dak) { steendak(b, { P: dak, BB: L + .56, LG: lg, fijn, zaad: S.zaad, oud: S.oud, lap: S.lap }); return b.maak(); }

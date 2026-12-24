@@ -37,7 +37,7 @@ function spijl(b, o, u, v0, v1, e, R, kl) { const N = 4, { W, n, t } = o, id = [
    luik 0, 1 of 2 bladen; vulling 'spijlen' | 'doek' | 'roeden' | null; kozijn (los raamwerk, nodig in metselwerk); dorpel 'hout' | 'steen' | null
    Zet o.diepte = 1.4 VOOR de muur getekend wordt als de deur openstaat: dan laat de muur het donkere vlak weg en tekent deze functie de kamer erachter. */
 export function openingen(b, { open, fijn = 1, zaad = 1, oud = 0 }) {
-  const F = fijn >= 1; open.forEach((o, i) => { if (!o.W || o.dicht) return; const zd = zaad * 13 + i * 7, r = lot(zd), br = o.u1 - o.u0, ho = o.v1 - o.v0, N = [o.n[0], 0, o.n[1]], ou = o.oud ?? oud, kl = houtkleur(ou, .4), k = o.kant ?? (r() < .5 ? -1 : 1), st = o.stand ?? 0, u_ = s => s < 0 ? o.u0 : o.u1;
+  const F = fijn >= 1; open.forEach((o, i) => { if (!o.W || o.dicht) return; const zd = zaad * 13 + i * 7, r = lot(zd), br = o.u1 - o.u0, ho = o.v1 - o.v0, N = [o.n[0], 0, o.n[1]], ou = 2 + 1.35 * (o.oud ?? oud) /* deuren en luiken vangen de meeste zon en regen */, kl = houtkleur(ou, .22 + .3 * r()), k = o.kant ?? (r() < .5 ? -1 : 1), st = o.stand ?? 0, u_ = s => s < 0 ? o.u0 : o.u1;
     const lat = (p, q, w, voor, D = 1) => balk(b, (u, v, e) => o.W(u, v, e), N, { a: p, b: q, w, soort: 'regel', voor }, { fijn: D ? fijn : .5, oud: ou, kl, klim: DROOG, zd: zd + p[0] + q[1] });
     if (o.diepte) kamer(b, o);
     if (o.kozijn) { const w = .075, e = o.deur ? -.06 : -.1; for (const s of [-1, 1]) lat([u_(s) - s * w / 2, o.v0], [u_(s) - s * w / 2, o.v1], w, e); lat([o.u0, o.v1 - w / 2], [o.u1, o.v1 - w / 2], w, e + .004); if (!o.deur) lat([o.u0, o.v0 + w / 2], [o.u1, o.v0 + w / 2], w, e + .004); }
