@@ -5,7 +5,7 @@ import { HUTMAAT, vloerVan } from './hut.js';
 const { plus, een } = V, op = i => z => !!z[i], HX = HUTMAAT.L / 2, UIT = 1.36, BZ = 1.42, DIK = .17;
 /* delen in kamp.js: 2 palen, 1 ligger, 3 riet, 9 hout (3 lagen van 3) */
 export function maakLuifel({ grond, zaad, fijn = 1, kant = 1 }) {
-  const b = new Bouw(grond, zaad), r = b.r, F = fijn >= 1, wr = q => b.wr(q), W = (x, y, z) => [kant * x, y, kant * z], G = (x, z) => grond(kant * x, kant * z), nr = i => kant > 0 ? i : 2 - i;
+  const b = new Bouw(grond, zaad, fijn), r = b.r, F = fijn >= 1, wr = q => b.wr(q), W = (x, y, z) => [kant * x, y, kant * z], G = (x, z) => grond(kant * x, kant * z), nr = i => kant > 0 ? i : 2 - i;
   const { vl } = vloerVan(grond), boven = vl + HUTMAAT.wand + .33, X1 = HX + UIT, gr = [-1, 1].map(j => G(X1, j * BZ)), onder = Math.min(boven - .8, Math.max(Math.max(...gr) + 1.02, boven - 1.12));
   const hel = Math.atan2(boven - onder, UIT), vlak = (s, z, dik) => { const x = meng(X1 + .3, HX + .1, s), y = onder + (boven - onder) * (X1 - x) / UIT - .035 * Math.sin(s * Math.PI) + .02 * ruis3(z * 1.6, s * 2, zaad); return W(x + Math.sin(hel) * dik, y + Math.cos(hel) * dik, z); };
   /* ---- palen met een gaffel, ligger, en een lat die met touw aan de palen van de hut hangt ---- */
