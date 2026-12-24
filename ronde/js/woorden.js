@@ -22,7 +22,7 @@ export function belofteZin(R, p) {
   if (!b.ok && komtVanzelf(R, p)) return { soort: 'af', kort: 'Wie vrij is, begint hier zelf aan', zin: `Er ${b.mensen > 1 ? 'zijn' : 'is'} ${te}. Wie nog vrij is, begint er zelf aan. Dan is het klaar op het einde van het seizoen.` };
   if (b.mist.length) return { soort: 'niet', kort: `We hebben nog geen ${MAT[b.mist[0]] || b.mist[0]}`, zin: 'De verkenners moeten dat eerst vinden.' };
   if (b.nee) return { soort: 'niet', kort: te[0].toUpperCase() + te.slice(1), zin: `Nee, we werken niet meer langer door. We hebben rust nodig. Er is ${te}.` };
-  return { soort: 'niet', kort: te[0].toUpperCase() + te.slice(1), zin: 'Zo begint dit werk nog niet.' };
+  return { soort: 'niet', kort: te[0].toUpperCase() + te.slice(1), zin: b.mensen ? 'Zo is het niet zeker dat dit klaar raakt. Haal iemand weg bij ander werk, of wacht tot iemand klaar is.' : 'Zo begint dit werk nog niet.' };
 }
 // Wat ze zeggen als je bij het begin van een seizoen extra werk vraagt.
 export const extraZin = moed => ['We doen het nog één keer. Volgend seizoen willen we rust.', 'Alweer langer doorwerken? We worden moe.', 'Goed, dan werken we vanavond wat langer door.'][Math.min(2, moed)];

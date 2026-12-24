@@ -8,7 +8,7 @@ export const VERZAMEL = {
   vissen: { naam: 'Vissen', q: [.24, .26, .25, .23, .16, .2], vol: 6, last: 'vis', doet: 'vissen', bezig: 'vissen', zin: 'Vis is er het hele jaar. In de winter is er minder.', zegt: 'Sst. Ik heb bijna een vis.' },
   schelpen: { naam: 'Schelpen', q: [.36, 0, 0, 0, .3, 0], vol: 2, bezig: 'schelpen rapen', zin: 'Mosselen op de rotsen aan het strand.', zegt: 'Onder de natte stenen zitten de meeste mosselen.' },
   blad: { naam: 'Wilde groenten', q: [.34, 0, 0, 0, 0, 0], vol: 2, bezig: 'wilde groenten plukken', zin: 'Jonge blaadjes die je kan eten. Ze groeien dicht bij het kamp.', zegt: 'Ik pluk alleen de jonge blaadjes. Oude zijn bitter.' },
-  honing: { naam: 'Honing', q: [0, .5, 0, 0, 0, 0], vol: 1, bezig: 'honing halen', zin: 'Er is één bijennest, in een boom. Eén mens is genoeg.', zegt: 'Ik beweeg traag. Dan steken de bijen niet.' },
+  honing: { naam: 'Honing', q: [0, .5, 0, 0, 0, 0], vol: 1, bezig: 'honing halen', zin: 'Er is één bijennest, in een boom. Eén mens haalt de honing. De anderen zoeken ander eten.', zegt: 'Ik beweeg traag. Dan steken de bijen niet.' },
   vijgen: { naam: 'Vijgen', q: [0, 0, .42, 0, 0, 0], vol: 2, bezig: 'vijgen plukken', zin: 'Zoete vruchten. Gedroogd kan je ze lang bewaren.', zegt: 'De zachte vijgen zijn rijp.' },
   bramen: { naam: 'Bramen', q: [0, 0, .36, 0, 0, 0], vol: 2, bezig: 'bramen plukken', zin: 'Een grote struik vol bramen, met veel doornen.', zegt: 'Au, doornen! Maar de bramen zijn lekker.' },
   kastanjes: { naam: 'Kastanjes', q: [0, 0, 0, .44, 0, 0], vol: 4, kent: 'kastanjes', bezig: 'kastanjes rapen', zin: 'Ver lopen, maar er liggen er heel veel.', zegt: 'Met mijn voet rol ik de stekels eraf.' },
