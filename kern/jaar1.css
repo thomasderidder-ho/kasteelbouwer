@@ -259,3 +259,8 @@ body:has(#stormregel:not([hidden])) #knoppen{display:none!important}
 /* een nieuw icoontje leert eerst zijn woord */
 .stemmen .wb-bord.klein.leer>button{opacity:1}.stemmen .wb-bord.klein.leer b{display:block;font-size:15px;line-height:1.1;animation:leer .35s ease-out}@keyframes leer{from{opacity:0}}@media(prefers-reduced-motion:reduce){.stemmen .wb-bord.klein.leer b{animation:none}}
 .wb-lijst .wb-nodig li.loopt>button>i{background:var(--groen,#2f7d32)}.wb-lijst .wb-nodig li.loopt>button em{background:var(--blauw)}
+/* na het spelen als kind (24-12): ringen boven alles, geen balk over een open kaart, meelopen met de kinderen in beeld */
+#labels .roep{pointer-events:auto;cursor:pointer;z-index:3}#metkind{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(76px + var(--on))}
+body:has(#wijszin:not([hidden]),.wb-kaart:not([hidden]),.wb-lijst:not([hidden]),.raadt) #metkind{display:none}
+@media(max-width:760px),(max-height:480px){body:has(.wb-kaart:not([hidden]),.wb-lijst:not([hidden])) :is(#wijszin,.wijs,#labels .roep){display:none!important}body:has(.wb-lijst:not([hidden])) #feed .lijst{display:none}}
+.wb-zeker li{display:flex;align-items:center;gap:10px}.wb-zeker li span{flex:1}.stemmen .wb-zeker .wb-laatweg{flex:none;min-height:40px;padding:0 12px;border-radius:8px;font-size:15px;background:#e4dfd1!important}
