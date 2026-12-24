@@ -1,0 +1,22 @@
+/* Proef zonder scherm: node kern/hulp/momenten-proef.mjs [zaad]. De automatische spelers van ronde/proef.mjs spelen een heel jaar; hier wordt meegeluisterd welke sleutelmomenten klinken, bij wie en wanneer.
+   Zinnen die nog niet opgenomen zijn, krijgen een geschatte duur, zodat de regels ook vooraf te toetsen zijn. */
+import { readFileSync, writeFileSync, unlinkSync } from 'node:fs';
+import { PAK } from '../js/stemlijst.js';
+import { MOMENT } from '../js/jaar1/momentzinnen.js';
+const op = new Set(); for (const p in PAK) for (const q of PAK[p]) if (q[1][0] === '!') op.add(q[1].slice(1)); const proef = PAK.proef = []; let nr = 9000; for (const id in MOMENT) if (!op.has(id)) for (const [wie, z] of MOMENT[id].zin) proef.push([wie, '!' + id, 0, 1, Math.max(.8, z.length / 13), nr++]);
+const { maakStemmen } = await import('../js/jaar1/stemmen.js'), { hoogte } = await import('../../ronde/js/land.js');
+let S, spel = null, zaad = null, t = 0, spelen = 0, volg = false; const lade = { d: {}, getItem(k) { return this.d[k] ?? null; }, setItem(k, v) { this.d[k] = v; } }, tel = {}, fout = [], beurt = []; let eind = 0, n = 0, laatst = null, spraak = 0;
+S = maakStemmen(() => {}, hoogte, Math.random, { nu: () => 1000 + t / 60, bewaar: lade, aan: true });
+const Q = await import('../../ronde/js/jaar.js'); const loop = (R, s) => { for (let i = 0; i < s * 10; i++) { Q.stap(R, .1); luister(R, .1); } };
+globalThis.__na = (R, dt) => { luister(R, dt); if (R.fase === 'avond') { loop(R, 45); if (R.nu === 5) { const K = Q.uitpakken(JSON.parse(JSON.stringify(Q.inpakken(R)))); S.momenten.stap(K, t, {}); spel = K; Q.verder(K); loop(K, 25); if (K.fase === 'raad') { const o = [...K.plekken].sort(() => Math.random() - .5).find(p => Q.kiesPlek(K, p)); if (o) loop(K, 30); } } } };
+const gebeurd = new Set(); let kijk = { tot: -1 }, aantal = 0; const tik = R => { const l = Object.keys(R.gevonden ?? {}), k = l.at(-1); if (l.length !== aantal) { aantal = l.length; if (k && R.plek?.[k] && !R.plek[k].zee) kijk = { x: R.plek[k].x, z: R.plek[k].z, tot: t + 15 }; } return t < kijk.tot; }; // wie iets aantikt, kijkt ernaar
+
+function luister(R, dt) { for (const p of R.plannen) if (p.klaar != null) gebeurd.add(p.soort); for (const k in R.gevonden ?? {}) gebeurd.add(k);
+  t += dt; if (R.nu === 0 && R.fase === 'aankomst' && R !== spel) { spelen++; spel = R; beurt.push([]); } if (R.fase === 'uitvoeren' || R.fase === 'storm') R.tempo = 1; volg = spelen % 2 === 0;
+  const k = R.wie[11], c = tik(R) ? kijk : R.fase === 'dagmars' || volg && R.fase === 'uitvoeren' ? k : R.vuur; S.stap(R, t, { x: c.x, y: Math.max(0, hoogte(c.x, c.z)) + 12, z: c.z + 18 }, {}); const g = S.gehoord.at(-1); if (g === laatst || !g) return; laatst = g; if (g.t < eind - .01) fout.push('door elkaar: ' + g.id); eind = g.t + g.duur; spraak += g.duur; if (g.soort !== 'moment') return;
+  n++; (tel[g.moment] ??= new Set()).add(g.zin); beurt.at(-1).push([g.moment, R.nu, R.fase === 'uitvoeren' ? +R.t.toFixed(2) : R.fase, g.wie, Math.round(g.ver)]); const w = MOMENT[g.moment].zin.map(q => q[0]); if (!w.includes(g.wie)) fout.push('verkeerde spreker ' + g.moment);
+}
+const bron = new URL('../../ronde/proef.mjs', import.meta.url), tijdelijk = new URL('../../ronde/.momenten-proef.mjs', import.meta.url); writeFileSync(tijdelijk, readFileSync(bron, 'utf8').replace(/Q\.stap\(R, ([\d.]+)\)/g, '(Q.stap(R, $1), globalThis.__na(R, $1))')); const zeg = console.log; console.log = (a, ...r) => { if (/VAST/.test(a)) zeg(a, ...r); };
+process.on('exit', () => { try { unlinkSync(tijdelijk); } catch { /* al weg */ } }); process.argv[2] ??= '1'; await import(tijdelijk); console.log = zeg;
+beurt.forEach((b, i) => { if (process.argv.includes('alles') || i < 2) console.log(`spel ${i + 1} (${b.length}):`, b.map(q => `${q[0]}[${q[1]}/${q[2]} w${q[3]} ${q[4]}m]`).join(' ')); if (new Set(b.map(q => q[0] + q[1])).size < b.length - 6) fout.push('veel dubbele momenten in spel ' + (i + 1)); });
+const FILM = ['land', 'strand', 'schipweg']; console.log(`${beurt.length} spellen, ${n} momenten, gemiddeld ${(n / beurt.length).toFixed(0)} per jaar; ${(100 * spraak / t).toFixed(1)} % van de tijd spraak`); console.log('nooit gehoord:', Object.keys(MOMENT).filter(k => !tel[k] && !FILM.includes(k)).join(' ') || 'geen'); console.log('wel gebeurd, nooit gehoord:', [...gebeurd].filter(k => MOMENT[k] && !tel[k]).join(' ') || 'geen'); console.log(fout.length ? 'FOUT\n' + [...new Set(fout)].slice(0, 12).join('\n') : 'alles in orde'); process.exit(fout.length ? 1 : 0);
