@@ -67,7 +67,7 @@ export function waarschuwing(R) {
 }
 // "Wat stel je voor?": wat, waar en waarom. gezin = wie je het vraagt, dus elk gezin kan iets anders aanraden.
 export function tips(R) {
-  const hier = plekRaad(R), gezinVan = { trap: 3, kuil: 3, muur: 1, geul: 2, stal: 1 };
+  const hier = plekRaad(R), gezinVan = { trap: 3, oever: 3, kuil: 3, muur: 1, geul: 2, stal: 1 };
   const l = hier.map(q => ({ soort: 'plek', gezin: gezinVan[q.soort] ?? 2, zin: q.zin, wat: q.soort || 'hout', stappen: [q.waarom] })), doe = (soort, gezin, zin, wat, stappen) => { if (!wat || !SOORTEN[wat] || (kanSoort(R, wat) && !gepland(R, wat) && !hier.some(q => q.soort === wat))) l.push({ soort, gezin, zin, wat, stappen }); }, teWeinigHutten = droog(R) + open(R).filter(p => p.soort === 'hut').length * 3 < 10;
   if (R.eten < 2) l.push({ soort: 'nood', gezin: 0, zin: 'Laat meer mensen eten zoeken.', wat: 'eten', stappen: ['Kies Eten zoeken.', 'Tik op + tot er genoeg eten bij komt.', R.sz === 3 && R.bekend('kastanjes') ? `Kies ${VERZAMEL.kastanjes.naam.toLowerCase()}. Die geven nu het meeste eten.` : 'Vergelijk: niet alles geeft evenveel eten.'] });
   doe('nood', 1, 'Maak eerst een geitenweide.', 'weide', ['Nu moet iemand de geiten de hele dag vasthouden.', 'Zet de weide naast een van de kleinere bomen. Daar hebben de geiten schaduw.', 'Een kleine weide is sneller klaar.']);
