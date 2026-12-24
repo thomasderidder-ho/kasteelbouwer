@@ -76,7 +76,7 @@ function droog(v, x, z) {
 // één stap naar het doel; geeft true bij aankomst
 export function loop(net, w, x, z, dt, modder, traag = 1) {
   const klim = w.klim || KLIM.mens; [x, z] = staplek(x, z, klim); [x, z] = ernaast(net.muren, w, x, z);
-  const dx = x - w.x, dz = z - w.z, d = Math.hypot(dx, dz);
+  const dx = x - w.x, dz = z - w.z, d = Math.hypot(dx, dz); w.heen = w.heen?.[0] === x && w.heen[1] === z ? w.heen : [x, z]; // waar hij heen gaat: het beeld kijkt daarmee vooruit
   if (d < .25) { if (d > .01) w.hoek = Math.atan2(dx, dz); w.x = x; w.z = z; return true; } // wie een ander volgt, komt elke stap aan: ook dan kijkt hij waar hij heen gaat
   let tx = x, tz = z; const c = celVan(w.x, w.z);
   if (d > 4) {
