@@ -25,3 +25,6 @@ Spade, riet, twijgen, stenen, vallende boom en bel (d, e, f): rechtstreeks van f
 Balans: `python3 hulp/geluid-sterkte.py` meet hoe luid elk bestand is en schrijft `../js/geluidsterkte.js`; draai dat na elke nieuwe opname. Hoe luid iets in het spel hoort te zijn, staat in `PEIL` in `../js/geluid.js`. Proef met eigen camera: `../geluid-proef.html`.
 
 Volumes, dagverloop per seizoen en grenzen per toestel: alles staat in `../js/geluidregel.js`. Vogels en kikker (d, e) toegevoegd op 24-12-2026; de licentie is telkens nagekeken op de pagina van de opname op freesound.org.
+
+## Muziek per sfeer (map `muz/`, 24-12-2026)
+Vertrekt van de gekozen muziekproef f (ElevenLabs Music v2 via Magnific), geknipt in negen frases `z1` tot `z9`. De losse tonen (oud, ney, cetera, pifana, gamba, stem, qanun, trom, onrust) zijn gemaakt met ElevenLabs Sound Effects via Magnific en op meting gestemd op Es. Opnieuw knippen: `python3 hulp/muziek-bak.py MAP_MET_ORIGINELEN`. Welk instrument wanneer, hoe vaak en hoe luid: `../js/muziekregel.js`. Luisteren: `../muziek-proef.html`.
