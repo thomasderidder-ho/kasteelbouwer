@@ -25,6 +25,6 @@ export function maakWijs({ beeld, stop }) {
   return { stap(R, mag) {
     const d = mag ? doelen(R) : { l: [] }; while (ringen.length < d.l.length) { const e = document.createElement('div'); e.className = 'wijs'; e.append(document.createElement('i')); document.body.append(e); ringen.push(e); }
     ringen.forEach((e, i) => { const p = d.l[i], s = p && beeld.scherm(...p); e.hidden = !s?.voor; if (s?.voor) e.style.transform = `translate(${s.x.toFixed(1)}px,${s.y.toFixed(1)}px)`; });
-    const n = d.hulp ? d.l.length : 0, t = n ? `${HULP[R.nu].doe} ${n === 1 ? 'Nog één.' : `Er liggen er nog ${n}.`}` : ''; if (t !== was) { was = t; if (t) tekst.textContent = t; zin.hidden = !t; }
+    const n = d.hulp ? d.l.length : 0, H_ = HULP[R.nu], t = n ? `${n === 1 ? 'Tik op de laatste ring.' : `Tik op de ${n} ringen.`} ${H_.eten ? 'Dat geeft extra eten.' : H_.vuur ? 'Dat geeft extra brandhout.' : 'Dat geeft extra takken.'}` : ''; if (t !== was) { was = t; if (t) tekst.textContent = t; zin.hidden = !t; }
   } };
 }
