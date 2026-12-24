@@ -2,7 +2,7 @@
 // WIE    Een volwassene zonder werk zoekt gezelschap. Eerst bij zijn gezin, dan waar al iemand alleen zit. Nooit meer dan één volwassene tegelijk onderweg voor zijn plezier.
 // WAAR   In kringetjes van twee tot vier, op vlakke grond, niet op een pad naar een bouwwerk. In de warme maanden onder de oude boom, anders bij het vuur. Bij regen kruipt iedereen rond het vuur.
 // WAT    Handwerk van 25 tot 60 seconden: kleren herstellen, hout snijden, een mand vlechten, de hond aaien, handen warmen, even dutten. Daartussen gewoon zitten.
-// GESPREK Eén spreekt (3 tot 8 seconden), de anderen kijken op. Wie handwerk heeft, kijkt na een ogenblik weer naar zijn handen.
+// GESPREK Eén spreekt iemand aan, wacht even en krijgt antwoord, één tot drie keer heen en weer. Daarna is het stil, of er wordt gelachen. De anderen draaien hun hoofd mee, de een vlugger dan de ander. Wie handwerk heeft, kijkt na een ogenblik weer naar zijn handen.
 // HOE LANG Minstens drie kwartier in het spel, dat is 45 tot 110 seconden. Roept het werk, dan staat iemand eerst op en vertrekt daarna.
 // KINDEREN Altijd met twee of drie: tikkertje, stok gooien met de hond, de geiten bezoeken, tekenen in het zand. 's Avonds zitten ze bij hun gezin (avond.js). Tijdens de raad spelen ze stil aan de rand; één komt soms luisteren.
 // REGEN  Kinderen rennen naar de dichtste boom of het schaduwzeil en blijven daar bij elkaar zitten kijken tot het over is.
@@ -26,7 +26,7 @@ export const warm = R => (R.sz === 1 || R.sz === 2) && R.fase !== 'avond';
 export const HOU = { kleermaker: 0, knieen: 1, hielen: 2, eenknie: 3, achterover: 4, zijlig: 5, hurken: 6, ruglig: 7, benenopzij: 8, slapen: 9 }, OPWERK = new Set([0, 1, 2, 3, 8]), LIGT = new Set([4, 5, 7, 9]);
 export const kleine = (r, l, nu) => { const m = l.filter(h => h !== nu); return m.length ? m[Math.floor(r() * m.length)] : l[0]; };
 const VRIEND = [3, 7, 6, 0, 9, 11, 2, 1, 10, 4, 8, 5]; // buiten het gezin heeft elk iemand bij wie hij graag zit
-const echt = (R, dt) => dt / Math.max(1, R.tempo || 1); // gesprekken lopen altijd op ware snelheid, ook als het spel sneller gaat
+const echt = (R, dt) => dt / Math.max(.4, R.tempo || 1); // gesprekken lopen altijd op ware snelheid, ook als het spel sneller gaat
 const kies = (R, l) => l[Math.floor(samen(R).r() * l.length)];
 
 // ---- plekken ----
@@ -55,7 +55,7 @@ function kiesKring(R, w) {
 export function omheen(w, c, r, q) { const dx = q.x - w.x, dz = q.z - w.z, l = Math.hypot(dx, dz); if (l < .3) return q; const t = klem(((c.x - w.x) * dx + (c.z - w.z) * dz) / l / l, 0, 1), px = w.x + dx * t - c.x, pz = w.z + dz * t - c.z, d = Math.hypot(px, pz); if (d > r - .05 || ver(w, c) > r + 6 || t <= .001) return q; const a = Math.atan2(w.z - c.z, w.x - c.x), b = Math.atan2(q.z - c.z, q.x - c.x), v = Math.atan2(Math.sin(b - a), Math.cos(b - a)), n = a + Math.sign(v || 1) * Math.min(Math.abs(v), .8), R1 = r + .15; return { x: c.x + Math.cos(n) * R1, z: c.z + Math.sin(n) * R1 }; }
 
 // ---- opstaan: wie zit en weer aan het werk moet, komt eerst recht ----
-export function ontspan(w) { const k = w.kring; if (k) { const i = k.wie.indexOf(w); if (i >= 0) k.wie[i] = null; if (k.spreker === w) k.spreker = null; } w.kring = null; w.loopt = null; w.bz = null; w.bezig = null; if (w.hond) { w.hond.baas = null; w.hond = null; } w.praat = 0; w.kijk = null; w.rust = null; }
+export function ontspan(w) { const k = w.kring; if (k) { const i = k.wie.indexOf(w); if (i >= 0) k.wie[i] = null; if (k.spreker === w) k.spreker = null; } w.kring = null; w.loopt = null; w.bz = null; w.bezig = null; if (w.hond) { w.hond.baas = null; w.hond = null; } w.praat = 0; w.kijk = null; w.rust = null; w.lachT = w.lacht = w.zij = 0; }
 export function staOp(w, dt) { if (w.zit && LIGT.has(w.houding)) { ontspan(w); w.houding = 0; w.recht = 1.6; } if (w.recht > 0) { w.recht -= dt; w.stil = true; w.doet = null; return true; } if (w.zit) { ontspan(w); w.zit = false; w.op = 1.25; } if (!(w.op > 0)) return false; w.op -= dt; w.stil = true; w.doet = null; return true; }
 
 // ---- volwassenen ----
@@ -67,7 +67,7 @@ export function rust(R, w, dt, nat) {
   const k = w.kring, q = zitplek(k, w.plek); if (w.lui) { q.x += Math.cos(q.a) * .55; q.z += Math.sin(q.a) * .55; } if (!w.zit) {
     const b = { x: k.x + Math.cos(q.a) * (k.r + .75), z: k.z + Math.sin(q.a) * (k.r + .75) }; if (!w.buiten && ver(w, k) > k.r + .4) { const p = omheen(w, k, k.r + .7, b); w.stil = false; const er = loop(R.net, w, p.x, p.z, dt, false, w.haast || (nat ? .9 : LOOP)); if (er && p === b) w.buiten = true; return; }
     w.stil = loop(R.net, w, q.x, q.z, dt, false, .25); if (!w.stil) return; w.x = q.x; w.z = q.z; w.hoek = naar(w, k); w.draai = (w.draai || 0) + dt; if (w.draai < .7) return; w.draai = 0; w.zit = true; w.vorige = null; w.bz = { soort: null, s: 1.5 + samen(R).r() * 3 }; if (w.lui) { w.houding = 4; w.bz.s += 15 + samen(R).r() * 20; } }
-  w.stil = true; w.hoek = naar(w, k); bezigheid(R, w, dt); if ((w.hs -= echt(R, dt)) < 0) { w.hs = 30 + samen(R).r() * 45; w.houding = kleine(samen(R).r, w.lui && !w.bz.soort ? [4, 0, 4, 5] : w.bz.soort && w.bz.soort !== 'warmen' ? [0, 1, 2, 3, 8] : [0, 1, 2, 3, 8, 6], w.houding); } if ((w.duurt -= dt) > 0) return;
+  w.stil = true; w.hoek = wend(w, naar(w, k), echt(R, dt)); bezigheid(R, w, dt); if ((w.hs -= echt(R, dt)) < 0) { w.hs = 30 + samen(R).r() * 45; w.houding = kleine(samen(R).r, w.lui && !w.bz.soort ? [4, 0, 4, 5] : w.bz.soort && w.bz.soort !== 'warmen' ? [0, 1, 2, 3, 8] : [0, 1, 2, 3, 8, 6], w.houding); } if ((w.duurt -= dt) > 0) return;
   if (bezet(k) < 2 || samen(R).r() < .3 && S.druk <= 0) { const oud = k; w.vorige = oud; S.druk = 7; staOp(w, dt); } else w.duurt = 25 + samen(R).r() * 40; // meestal blijft iemand gewoon zitten
 }
 const LIJST = [['kleren', 3], ['snijden', 3], ['vlechten', 2], ['aaien', 3], ['warmen', 2], ['dutten', 1]];
@@ -81,11 +81,18 @@ export function bezigheid(R, w, dt, k = w.kring) {
 export const hondplek = w => { const c = Math.cos(w.hoek), s = Math.sin(w.hoek); return { x: w.x + s * .28 - c * .5, z: w.z + c * .28 + s * .5, hoek: w.hoek + .5 }; };
 
 // ---- gesprekken ----
+/* wie zit, draait zijn hele lijf een eind mee met wie hij aankijkt; basis = waar hij anders naartoe zit */
+export function wend(w, basis, e, ruim = .75) { const v = w.kijk ? naar(w, w.kijk) - basis : 0, d = w.kijk ? klem(Math.atan2(Math.sin(v), Math.cos(v)) * .6, -ruim, ruim) : 0; w.zij = (w.zij || 0) + (d - (w.zij || 0)) * Math.min(1, e * 1.4); return basis + w.zij; }
 export function gesprek(R, k, dt) {
   const l = k.wie.filter(q => q?.zit), e = echt(R, dt); if (l.length < 2) { l.forEach(q => { q.praat = 0; q.kijk = null; }); k.spreker = null; k.s = 1; return; }
-  if (!l.includes(k.spreker)) k.spreker = null; k.u = (k.u || 0) + e; if ((k.s -= e) < 0) { const was = k.spreker; k.u = 0; if (was && samen(R).r() < .45) { k.spreker = null; k.laatste = was; k.s = 1.2 + samen(R).r() * 5; } else { const m = l.filter(q => q !== (was || k.laatste) && q.bezig !== 'dutten'); k.spreker = m.length ? kies(R, m) : null; k.tegen = null; k.s = 3 + samen(R).r() * 5; } k.kijkt = l.map(() => samen(R).r()); }
-  const s = k.spreker; l.forEach((q, i) => { const hand = q.bezig && q.bezig !== 'warmen', r = k.kijkt?.[i] ?? .5; q.praat = q === s ? 1 : 0; if (q.bezig === 'dutten') { q.kijk = null; return; }
-    if (q === s) { if (!l.includes(k.tegen) || k.tegen === q || k.u > 2.6 && k.u - e <= 2.6) k.tegen = buur(k, q, l, r); q.kijk = hand && k.u % 4 > 2.4 ? null : k.tegen; } else if (s) q.kijk = k.u > r * .5 && k.u < (hand ? 1.4 + r * 1.8 : 99) ? s : null; else q.kijk = !hand && r > .6 ? buur(k, q, l, r) : null; });
+  const r = samen(R).r; if (k.spreker && !l.includes(k.spreker) || k.tegen && !l.includes(k.tegen)) { k.spreker = k.tegen = null; k.deel = 'stil'; k.s = Math.min(k.s, 1.5); } k.u = (k.u || 0) + e;
+  if ((k.s -= e) < 0) { k.u = 0; // stil, spreekt, wacht (allebei blijven kijken), antwoord, wacht, stil
+    if (k.deel === 'spreekt') { k.deel = 'wacht'; k.s = .45 + r() * .7; }
+    else if (k.deel === 'wacht' && k.beurten > 0) { k.beurten--; [k.spreker, k.tegen] = [k.tegen, k.spreker]; k.deel = 'spreekt'; k.s = 1.6 + r() * 2.6; k.kijkt = l.map(() => r()); } // de ander antwoordt
+    else if (k.deel === 'wacht') { if (r() < .35) for (const q of l) if (q.bezig !== 'dutten' && r() < .75) q.lachT = 1.4 + r() * 1.2; k.laatste = k.spreker; k.spreker = k.tegen = null; k.deel = 'stil'; k.s = 2 + r() * 5; }
+    else { const m = l.filter(q => q.bezig !== 'dutten'), n = m.filter(q => q !== k.laatste); k.spreker = m.length > 1 ? kies(R, n) : null; k.tegen = k.spreker && buur(k, k.spreker, m, r()); k.deel = k.spreker ? 'spreekt' : 'stil'; k.beurten = 1 + Math.floor(r() * 3); k.s = 2.4 + r() * 3.4; k.kijkt = l.map(() => r()); } }
+  const s = k.spreker, praat = k.deel === 'spreekt'; l.forEach((q, i) => { const hand = q.bezig && q.bezig !== 'warmen', v = k.kijkt?.[i] ?? .5; q.praat = praat && q === s ? 1.45 : 0; if (q.bezig === 'dutten') { q.kijk = null; return; }
+    if (q === s) q.kijk = k.tegen; else if (q === k.tegen) q.kijk = s; else if (!s) q.kijk = !hand && v > .75 ? buur(k, q, l, v) : null; else if (k.u > .2 + v * .9 || !praat) q.kijk = hand && k.u > 1.6 + v * 2 ? null : s; });
 }
 const buur = (k, w, l, r) => { const m = l.filter(q => q !== w).sort((a, b) => ver(a, w) - ver(b, w)); return m[k.vuur ? 0 : Math.floor(r * m.length)] || null; };
 
@@ -94,10 +101,11 @@ export function omgang(R, dt) { onderling(R, dt); gezinnen(R, dt); }
 function onderling(R, dt) {
   const S = samen(R), e = echt(R, dt), W = R.wie; S.druk -= dt; if (avonds(R)) avondpraat(R, dt); for (const k of S.kringen) gesprek(R, k, dt); S.kringen = S.kringen.filter(k => bezet(k) || (k.leeg = (k.leeg || 0) + dt) < 6 && !k.over); for (const k of S.kringen) if (bezet(k)) k.leeg = 0;
   if ((S.keur = (S.keur || 0) - dt) < 0) { S.keur = 1; const n = R.plannen.length; if (n !== S.plannen) { S.plannen = n; for (const k of S.kringen) if (!k.vuur && !vrijePlek(R, k.x, k.z, k.r)) k.over = true; } for (const k of S.kringen) if (!k.vuur && ver(k, hart(R)) > 34) k.over = true; } // het kamp is verhuisd: iedereen gaat mee
-  for (const w of [...W, ...R.kinderen]) { if (w.groet > 0) w.groet -= e; if (w.praatje) { const p = w.praatje; if ((p.s -= e) < 0 || ver(w, p.met) > 7) { w.praatje = null; w.kijk = null; w.praat = 0; } else { w.kijk = p.met; w.praat = p.eerst === (p.s > p.half) ? 1 : 0; if (p.pauze && w.stil && w.doet) { w.doet = null; w.hoek = naar(w, p.met); } } } }
+  for (const w of [...W, ...R.kinderen]) { if (w.groet > 0) w.groet -= e; if (w.opT > 0 && (w.opT -= e) <= 0 && w.praatje && !w.last) w.groet = 1.2; if (w.lachT > 0) { w.lachT -= e; w.lacht = w.lachT > 0 && !w.uit && w.zit ? 1 : 0; } if (w.praatje) { const p = w.praatje; if ((p.s -= e) < 0 || ver(w, p.met) > 7) { w.praatje = null; w.kijk = null; w.praat = 0; } else { w.kijk = p.met; w.praat = p.eerst === (p.s > p.half) && Math.abs(p.s - p.half) > .25 ? 1.45 : 0; /* tussen vraag en antwoord een halve seconde stilte */ if (p.pauze && w.stil && w.doet) { w.doet = null; w.hoek = naar(w, p.met); } } } }
   if (R.fase === 'storm' || avonds(R)) return; for (let i = 0; i < W.length; i++) { const a = W[i]; if (a.kring || a.praatje || a.op > 0) continue; for (let j = i + 1; j < W.length; j++) { const b = W[j]; if (b.kring || b.praatje || b.op > 0) continue; const d = ver(a, b); if (d > 4.4) continue; const nr = i * 20 + j, nu = S.paar.get(nr) || 0; if (R.klok < nu) continue;
       if (!a.stil && !b.stil) { const voor = Math.sin(a.hoek) * (b.x - a.x) + Math.cos(a.hoek) * (b.z - a.z), tegen = Math.cos(a.hoek - b.hoek); if (voor > .5 && tegen < -.2) { S.paar.set(nr, R.klok + 25); a.kijk = b; b.kijk = a; const s = 1.5; a.praatje = { met: b, s, half: 9, eerst: false }; b.praatje = { met: a, s, half: 9, eerst: false }; if (!a.last) a.groet = s; if (!b.last && samen(R).r() < .6) b.groet = s; break; } }
-      else if (a.stil && b.stil && (a.doet || b.doet)) { S.paar.set(nr, R.klok + 9 + samen(R).r() * 16); if (samen(R).r() < .25) continue; const s = 2.6 + samen(R).r() * 3, half = s * (.35 + samen(R).r() * .3), pauze = samen(R).r() < .4; a.praatje = { met: b, s, half, eerst: true, pauze }; b.praatje = { met: a, s, half, eerst: false, pauze }; break; } } }
+      else if (a.stil !== b.stil && (a.stil ? a : b).doet && d < 3.2) { /* wie voorbijkomt, groet wie aan het werk is: die komt recht, kijkt op en groet terug */ S.paar.set(nr, R.klok + 45); if (samen(R).r() < .4) continue; const w = a.stil ? a : b, l = a.stil ? b : a, s = 2.2; l.praatje = { met: w, s, half: 1.2, eerst: true }; w.praatje = { met: l, s, half: 1.2, eerst: false, pauze: true }; if (!l.last) l.groet = 1.1; w.opT = .7; break; }
+      else if (a.stil && b.stil && (a.doet || b.doet)) { S.paar.set(nr, R.klok + 9 + samen(R).r() * 16); if (samen(R).r() < .25) continue; const s = 2.6 + samen(R).r() * 3, half = s * (.35 + samen(R).r() * .3), pauze = samen(R).r() < .75; a.praatje = { met: b, s, half, eerst: true, pauze }; b.praatje = { met: a, s, half, eerst: false, pauze }; break; } } }
 }
 
 // ---- kinderen ----

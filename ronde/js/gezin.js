@@ -14,7 +14,7 @@ export const STAM = ['vader', 'moeder', 'grootvader', 'vader', 'moeder', 'tante'
 export const VROUW = [0, 1, 0, 0, 1, 1, 0, 1, 0, 1, 0, 1], LEEFTIJD = [34, 31, 58, 41, 37, 22, 45, 39, 27, 33, 26, 24, 8, 9, 11, 6, 10]; // bewoner 0-11, dan de kinderen; zelfde als ROL en LFT in kern/js/jaar1/beeld.js
 export const KINDVAN = [0, 1, 2, 0, 1]; // bij welk gezin elk kind hoort
 const GROEPEN = [[0, 1, 2], [3, 4]], GEDULD = 3, MEEVER = 80;
-const ver = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), naar = (w, q) => Math.atan2(q.x - w.x, q.z - w.z), echt = (R, dt) => dt / Math.max(1, R.tempo || 1);
+const ver = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), naar = (w, q) => Math.atan2(q.x - w.x, q.z - w.z), echt = (R, dt) => dt / Math.max(.4, R.tempo || 1);
 
 // ---- wie er is ----
 export const kindWeg = (R, k) => R.welzijn.weg.includes(KINDVAN[k]);
@@ -44,13 +44,16 @@ function ouder(R, k, i) { let b = null; R.wie.forEach((a, n) => { if (a.gezin !=
 export function beginMee(R, g, nrs) { // geeft true als er iemand is om mee mee te gaan. Vindt één kind niemand, dan gaan ze samen
   const lang = gebruik(R, 'mee'); if (!lang) return false; const l = nrs.map(i => ouder(R, R.kinderen[i], i)), een = l.find(n => n != null); if (een == null) return false; g.met = l.map(n => n ?? een); g.fase = 'mee'; g.s = g.op = 0; g.duur = (16 + samen(R).r() * 10) * lang; return true;
 }
-export const laatLos = kids => { for (const k of kids) { if (k.metWie == null) continue; k.metWie = null; k.doet = null; k.kijk = null; k.draagt = false; k.draagMat = null; } };
+export const laatLos = kids => { for (const k of kids) { if (k.metWie == null) continue; k.metWie = null; k.toont = 0; if (k.bezig === 'tonen') k.bezig = null; k.doet = null; k.kijk = null; k.draagt = false; k.draagMat = null; } };
 export function meeStap(R, g, kids, dt) { // geeft false als het voorbij is
-  const e = echt(R, dt); g.op += e; if (kids.some(k => k.metWie != null && ver(k, R.wie[k.metWie]) < 4)) g.s += e; /* de tijd telt pas als ze er zijn */ if (g.s > g.duur || g.op > g.duur + 14 || g.s > 10 && R.hulp && !R.hulp.klaar) { laatLos(kids); return false; }
+  const e = echt(R, dt), sp = dt / Math.max(1, R.tempo || 1); /* hoe lang ze mee zijn, loopt trager als iedereen trager stapt; praten en tonen gaan op ware snelheid */ g.op += sp; if (kids.some(k => k.metWie != null && ver(k, R.wie[k.metWie]) < 4)) g.s += sp; /* de tijd telt pas als ze er zijn */ if (g.s > g.duur || g.op > g.duur + 14 || g.s > 10 && R.hulp && !R.hulp.klaar) { laatLos(kids); return false; }
   for (const [n, k] of kids.entries()) {
     const nr = g.met[n], a = R.wie[nr]; if (!a || !kanMee(R, a) || ver(a, k) > 60) { laatLos(kids); return false; }
     k.metWie = nr; const samenMet = g.met[1 - n] === nr, er = ernaast(R, k, a, samenMet && n ? -1 : 1, dt); k.stil = er && a.stil; const mat = a.last?.mat; k.draagt = !!mat && !ZWAAR.has(mat); k.draagMat = k.draagt ? KLEIN.has(mat) ? 'twijg' : mat : null;
     if (!k.stil) { k.doet = null; } else { k.hoek = a.doet ? a.hoek : naar(k, a); k.doet = a.doet === 'bukken' ? 'bukken' : null; }
+    /* nu en dan toont het kind wat het vond: de ouder komt recht van zijn werk, kijkt en zegt er iets over */
+    if (k.toont > 0) { k.toont -= e; if (!k.stil || !a.stil || k.toont <= 0) { k.toont = 0; k.bezig = null; } else { k.bezig = 'tonen'; k.doet = null; k.hoek = naar(k, a); k.kijk = a; } }
+    else if (k.stil && a.stil && a.doet && (k.toonT = (k.toonT ?? 1.6) - e) < 0) { k.toonT = 12 + samen(R).r() * 12; k.toont = 5.2; if (a.praatje && a.praatje.met !== k) a.praatje.met.praatje = null; praatje(R, k, a, 5); }
     if (!k.praatje) { k.kijk = a.stil && a.doet && a.doet !== 'bukken' ? a : null; if ((k.zegT = (k.zegT ?? 3) - echt(R, dt)) < 0 && ver(a, k) < 3 && !a.praatje) { k.zegT = 6 + samen(R).r() * 9; praatje(R, k, a, 3 + samen(R).r() * 3); } }
   }
   return true;
@@ -68,7 +71,7 @@ const onderweg = w => !w.stil && !w.kring && !w.zit && !w.uit && !(w.op > 0);
 function maten(R, e) { // wie toevallig dezelfde kant uit gaat, loopt samen verder
   const S = samen(R), W = R.wie; for (const w of W) { const m = w.maat; if (m && (!onderweg(w) || !onderweg(m) || m.maat !== w || ver(w, m) > 7 || Math.cos(w.hoek - m.hoek) < -.1)) { if (m.maat === w) m.maat = null; w.maat = null; } }
   for (let i = 0; i < W.length; i++) { const a = W[i]; if (a.maat || !onderweg(a)) continue; for (let j = i + 1; j < W.length; j++) { const b = W[j]; if (b.maat || !onderweg(b) || ver(a, b) > 5.5 || Math.cos(a.hoek - b.hoek) < .75) continue; a.maat = b; b.maat = a; a.maatT = b.maatT = 1 + S.r() * 2; a.links = true; b.links = false; break; } }
-  for (const w of W) { const m = w.maat; if (!m) continue; const voor = Math.sin(m.hoek) * (w.x - m.x) + Math.cos(m.hoek) * (w.z - m.z); w.maatF = klem(1 - voor * .09, .86, 1.12); if (w.links && !w.praatje && !m.praatje && ver(w, m) < 3 && (w.maatT -= e) < 0) { w.maatT = 5 + S.r() * 8; S.r() < .5 ? praatje(R, w, m, 3 + S.r() * 3) : praatje(R, m, w, 3 + S.r() * 3); } }
+  for (const w of W) { const m = w.maat; if (!m) continue; const voor = Math.sin(m.hoek) * (w.x - m.x) + Math.cos(m.hoek) * (w.z - m.z); w.maatF = klem(1 - voor * .09, .86, 1.12); if (w.links && !w.praatje && !m.praatje && ver(w, m) < 3 && (w.maatT -= e) < 0) { w.maatT = 3 + S.r() * 6; S.r() < .5 ? praatje(R, w, m, 3 + S.r() * 3) : praatje(R, m, w, 3 + S.r() * 3); } }
 }
 const ALLEEN = new Set(['water', 'sprokkel', 'haal', 'eten']);
 /* wie niets te doen heeft, wandelt mee met iemand die alleen gaat. Hoogstens één tegelijk; roept het werk, dan stopt het vanzelf (jaar.js vraagt elke halve seconde) */
@@ -105,7 +108,7 @@ function thuiskomst(R) { // wie geladen terugkomt, wordt gezien door zijn eigen 
 // ---- wanneer iemand te horen is ----
 export function klink(R, soort, w, duur = 2) { const l = samen(R).stem ||= [], i = R.wie.indexOf(w); if (w.uit || l.length > 12) return; l.push({ soort, wie: i >= 0 ? i : 12 + R.kinderen.indexOf(w), w, duur }); }
 function stemmen(R, e) {
-  const S = samen(R), avond = R.fase === 'avond'; for (const w of [...R.wie, ...R.kinderen]) { const p = w.praat > 0 && !w.uit; if (p && !w.sprak) klink(R, w.kind && !w.zit && !w.praatje ? 'spel' : avond && S.plan?.modus === 'al' ? 'vertel' : ['raad', 'einde'].includes(R.fase) ? 'raad' : 'praat', w, w.praatje ? w.praatje.half : 4); if (!p && w.sprak && w.zit && S.r() < .16) { const l = [...R.wie, ...R.kinderen].filter(q => q !== w && q.zit && !q.uit && q.bezig !== 'dutten' && q.rol !== 'ziek' && ver(q, w) < 5); if (l.length > 1) klink(R, 'lach', l[Math.floor(S.r() * l.length)], 1.5); } w.sprak = p; }
+  const S = samen(R), avond = R.fase === 'avond'; for (const w of [...R.wie, ...R.kinderen]) { const p = w.praat > 0 && !w.uit; if (p && !w.sprak) klink(R, w.kind && !w.zit && !w.praatje ? 'spel' : avond && S.plan?.modus === 'al' ? 'vertel' : ['raad', 'einde'].includes(R.fase) ? 'raad' : 'praat', w, w.praatje ? w.praatje.half : 4); if (!p && w.sprak && w.zit && S.r() < .16) { const l = [...R.wie, ...R.kinderen].filter(q => q !== w && q.zit && !q.uit && q.bezig !== 'dutten' && q.rol !== 'ziek' && ver(q, w) < 5); if (l.length > 1) { const q = l[Math.floor(S.r() * l.length)]; q.lachT = 1.8; klink(R, 'lach', q, 1.5); } } w.sprak = p; }
   if ((S.neurie = (S.neurie ?? 20) - e * gebruik(R, 'neurie')) < 0) { S.neurie = 35 + S.r() * 40; const l = R.wie.filter(w => !w.uit && w.rol !== 'ziek' && !w.praat && !w.praatje && (w.zit && ['kleren', 'snijden', 'vlechten'].includes(w.bezig) || w.stil && w.doet === 'bukken')); if (l.length) klink(R, 'neurie', l[Math.floor(S.r() * l.length)], 7); }
 }
 export function gezinnen(R, dt) { const e = echt(R, dt); if (R.fase === 'uitvoeren' || R.fase === 'plannen') { maten(R, e); thuiskomst(R); } kijkOp(R, e); stemmen(R, e); }

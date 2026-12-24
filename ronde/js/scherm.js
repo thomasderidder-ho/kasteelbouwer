@@ -29,7 +29,7 @@ import { maakBelang } from './belang.js';
 import { wieTeken } from './spraak.js';
 
 const $ = id => document.getElementById(id), url = new URLSearchParams(window.__q ?? location.search), SLEUTEL = window.__sleutel ?? 'eerste-jaar-grijs-3',  VORIG = window.__sleutel ? '' : 'eerste-jaar-grijs-1', VERSIE = 3, test = url.has('test');
-const WANDEL = { aan: false, tempo: .55 }; // trager van dichtbij: staat uit tot daarover beslist is
+const WANDEL = { aan: true, tempo: .55 }; // trager van dichtbij: voorlopig aan (Thomas, 24-12-2026), later te evalueren
 const TEMPI = [.5, .7, 1, 1.4, 2], RUST = 3 /* sneller dan deze stand gaat het enkel zolang je de schuif vasthoudt */, tempoVan = v => { const i = Math.min(TEMPI.length - 2, Math.floor(v)), f = v - i; return TEMPI[i] * (1 - f) + TEMPI[i + 1] * f; }, doek = $('doek'), gsm = matchMedia('(pointer:coarse)').matches;
 const lees = () => { try { return JSON.parse(localStorage.getItem(SLEUTEL)); } catch { return null; } }, schrijf = v => { try { localStorage.setItem(SLEUTEL, JSON.stringify(v)); } catch { /* geen opslag: het spel loopt gewoon door */ } };
 let R, beeld, tijd, S = { schetsen: {}, film: [], tempo: 2 }; const geluid = maakGeluid(), kluis = maakKluis();
