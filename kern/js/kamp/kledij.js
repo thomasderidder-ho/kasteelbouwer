@@ -7,7 +7,7 @@ import { hash } from './handen.js';
 const C = c => new THREE.Color(c), klem = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const WOL = ['#5d4833', '#6f6a60', '#a3947a', '#46413b', '#6a5a3c'], DOEK = ['#6a473d', '#4d565c', '#766c4c', '#857d70', '#584b3f'], WINDSEL = ['#7b6a52', '#6b655b', '#978a72'];
 /* hoe warm het is door het jaar: 0 = hartje winter, 1 = droge tijd. [seizoen, warmte]; de seizoenen lopen in elkaar over */
-const JAAR = [[0, .4], [.6, .56], [1, .66], [2, .92], [2.6, .95], [3, .74], [3.6, .42], [4, .26], [4.45, .03], [4.8, .05], [5, .14], [5.6, .3], [6, .4]];
+const JAAR = [[0, .4], [.6, .56], [1, .66], [2, .92], [2.6, .95], [3, .74], [3.6, .42], [4, .08], [4.45, .03], [4.8, .05], [5, .14], [5.6, .3], [6, .4]];
 export function warmte(sz, t = 0, regen = 0, avond = false) { const x = sz + klem(t); let i = 0; while (i < JAAR.length - 2 && x > JAAR[i + 1][0]) i++; const [a, p] = JAAR[i], [b, q] = JAAR[i + 1]; return klem(p + (q - p) * klem((x - a) / (b - a)) - .14 * regen - (avond ? .12 : 0)); }
 /* wat iemand bij deze warmte draagt */
 function keuze(f, T, werkt, regen) {
@@ -27,7 +27,7 @@ function kleed(f, k) {
 /* de kleerkast van één bewoner: geeft de figuur terug zoals hij er nu bij loopt. dicht = de camera kijkt van dichtbij: dan wacht het wisselen even */
 export function maakKleerkast(f) {
   let nu = null, uit = f, werkt = 0, vorigeT = 0; const wacht = {}, oud = new Map();
-  return (T, { werk = false, regen = 0, dicht = false } = {}, dt = 0) => { werkt += ((werk ? 1 : 0) - werkt) * (1 - Math.exp(-dt / 9)); const wil = keuze(f, T, werkt, regen); let anders = false;
-    if (!nu || Math.abs(T - vorigeT) > .25) { nu = wil; anders = true; /* begin, of een sprong in de tijd */ } else for (const d of DELEN) { if (wil[d] === nu[d]) { wacht[d] = null; continue; } wacht[d] ??= (regen > .4 ? 1 : 4) + 11 * hash(f.id, DELEN.indexOf(d), Math.floor(T * 50)); wacht[d] -= dt * (dicht ? .3 : 1); if (wacht[d] <= 0) { nu = { ...nu, [d]: wil[d] }; wacht[d] = null; anders = true; break; } }
+  return (T, { werk = false, regen = 0, dicht = false, meteen = false } = {}, dt = 0) => { werkt += ((werk ? 1 : 0) - werkt) * (1 - Math.exp(-dt / 9)); const wil = keuze(f, T, werkt, regen); let anders = false;
+    if (!nu || meteen || Math.abs(T - vorigeT) > .25) { nu = wil; anders = true; /* begin, of een sprong in de tijd */ } else for (const d of DELEN) { if (wil[d] === nu[d]) { wacht[d] = null; continue; } wacht[d] ??= (regen > .4 ? 1 : 4) + 11 * hash(f.id, DELEN.indexOf(d), Math.floor(T * 50)); wacht[d] -= dt * (dicht ? .3 : 1); if (wacht[d] <= 0) { nu = { ...nu, [d]: wil[d] }; wacht[d] = null; anders = true; break; } }
     vorigeT = T; if (anders) { const s = DELEN.map(d => nu[d]).join(); uit = oud.get(s); if (!uit) { oud.set(s, uit = kleed(f, nu)); if (oud.size > 6) oud.delete(oud.keys().next().value); } } return uit; };
 }
