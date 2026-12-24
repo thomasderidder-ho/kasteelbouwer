@@ -16,10 +16,11 @@ export function maakWijs({ beeld, stop }) {
   const zin = Object.assign(document.createElement('div'), { id: 'wijszin', hidden: true }), tekst = document.createElement('span'), weg = Object.assign(document.createElement('button'), { textContent: 'Nu niet', type: 'button' }); weg.onclick = () => stop();
   tekst.setAttribute('aria-live', 'polite'); zin.append(tekst, weg); document.body.append(zin); const ringen = []; let was = '';
   const ver = (x, z) => Math.hypot(x - beeld.K.x, z - beeld.K.z);
+  const inBeeld = (x, y, z) => { const s = beeld.scherm(x, y, z); return s.voor && s.x > 10 && s.x < innerWidth - 10 && s.y > 60 && s.y < innerHeight - 90; }; // geen opdracht over iets dat buiten beeld ligt
   // wat ligt er nu dat je kunt aantikken, en kijkt de speler ernaar?
   function doelen(R) {
-    const H = R.hulp; if (H && !H.klaar && ver(H.x, H.z) < 14 && beeld.K.afst < 45) return { hulp: H, l: H.stuk.filter(s => !s[2]).map(([x, z]) => [x, hoogte(x, z) + .2, z]) };
-    return { l: (R.speur || []).filter(g => g.fase === 'kijk' && g.doel).map(g => plekVan(R, g)).filter(v => v && ver(v.x, v.z) < 16 && beeld.K.afst < 45).map(v => [v.x, v.y + .5, v.z]) };
+    const H = R.hulp; if (H && !H.klaar && !R.zoek && ver(H.x, H.z) < 30 && beeld.K.afst < 60 && H.stuk.some(s => !s[2] && inBeeld(s[0], hoogte(s[0], s[1]) + .2, s[1]))) return { hulp: H, l: H.stuk.filter(s => !s[2]).map(([x, z]) => [x, hoogte(x, z) + .2, z]) };
+    return { l: (R.speur || []).filter(g => g.fase === 'kijk' && g.doel).map(g => plekVan(R, g)).filter(v => v && ver(v.x, v.z) < 45 && beeld.K.afst < 80).map(v => [v.x, v.y + .5, v.z]) };
   }
   return { stap(R, mag) {
     const d = mag ? doelen(R) : { l: [] }; while (ringen.length < d.l.length) { const e = document.createElement('div'); e.className = 'wijs'; e.append(document.createElement('i')); document.body.append(e); ringen.push(e); }

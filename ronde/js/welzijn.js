@@ -4,13 +4,11 @@
 //   Blijft het nog een seizoen slecht, dan vertrekt er één gezin met de boot. Zijn er twee gezinnen weg, dan is het jaar mislukt.
 //   Was het eten al op bij het begin van de Bloeitijd, en is het op het einde nog altijd op, dan vertrekt iedereen: honger treft alle gezinnen tegelijk.
 //   Een goed seizoen (een dak en eten) maakt iedereen weer beter. Er sterft nooit iemand.
+import { ZWAARTE } from './zwaarte.js';
 import { SOORTEN, bedden, stukkeZeilen } from './kamp.js';
 
 export const RIJ = [3, 1, 2, 0];                      // wie eerst een slaapplaats krijgt. De laatste in de rij heeft het eerst last, en vertrekt ook eerst
-export const MIN_GEZINNEN = 3;                        // met minder kan je geen dorp beginnen
-const ZONDER = [0, 0, 1, 1, 2, 1];                    // leed zonder dak, van Grastijd tot Bloeitijd. In het begin is het zacht weer
 const ZIEKEN = [[1, 0], [5, 4], [7, 6], [9]];         // wie er per gezin ziek wordt. Niet de herder (3) en niet de verkenners (10, 11)
-const HONGER = [.2, .6];                              // zo lang van een seizoen was het eten op: 1 of 2 leed
 
 export const OP = .15;                                // minder planken dan dit: het eten is op
 
@@ -28,9 +26,9 @@ export function slaapt(R) { // per gezin: 'hut', 'vast' (zeil met stenen), 'zeil
 }
 
 export function beoordeel(R) { // 's avonds, op het einde van een seizoen
-  const Z = R.welzijn, plek = slaapt(R), honger = Z.leeg > HONGER[1] ? 2 : Z.leeg > HONGER[0] ? 1 : 0, waait = R.plannen.some(p => p.soort === 'muur' && p.klaar != null && !p.vernield), zwaar = [];
+  const Z = R.welzijn, plek = slaapt(R), honger = Z.leeg > ZWAARTE.honger[1] ? 2 : Z.leeg > ZWAARTE.honger[0] ? 1 : 0, waait = R.plannen.some(p => p.soort === 'muur' && p.klaar != null && !p.vernield), zwaar = [];
   for (const g of hier(R)) {
-    const dak = plek[g] ? 0 : ZONDER[R.sz], nat = R.sz === 4 && plek[g] === 'zeil' && !waait, erbij = honger + dak;
+    const dak = plek[g] ? 0 : ZWAARTE.dak[R.sz], nat = R.sz === 4 && plek[g] === 'zeil' && !waait, erbij = honger + dak;
     if (erbij) { Z.leed[g] += erbij; Z.reden[g] = honger >= dak ? 'honger' : 'dak'; zwaar.push(g); } else if (nat) { Z.leed[g] = 1; Z.reden[g] = 'nat'; } else { Z.leed[g] = 0; Z.reden[g] = null; }
   }
   const gaat = [...RIJ].reverse().find(g => Z.dreigt.includes(g) && zwaar.includes(g)); // wie gewaarschuwd heeft en het nog altijd slecht heeft; hoogstens één gezin per seizoen
@@ -39,5 +37,5 @@ export function beoordeel(R) { // 's avonds, op het einde van een seizoen
   Z.ziek = hier(R).flatMap(g => ZIEKEN[g].slice(0, Math.min(2, Math.floor(Z.leed[g]))));
   if (Z.ziek.length) Z.kroniek.push({ nu: R.nu, wat: 'ziek', n: Z.ziek.length, reden: Z.reden[hier(R).filter(g => Z.leed[g]).at(-1)] });
   if (R.nu === 5 && honger === 2 && R.begin.eten < OP && R.eten < OP) { Z.honger = true; Z.kroniek.push({ nu: R.nu, wat: 'leeg' }); }
-  Z.mislukt = !!Z.honger || hier(R).length < MIN_GEZINNEN;
+  Z.mislukt = !!Z.honger || hier(R).length < ZWAARTE.gezinnen;
 }
