@@ -89,4 +89,16 @@ export const SOORT = {
     kleurLijf(x, h, o, P) { const p = pluis(x, h); if (x > .315 && x < .345 && h > .72) return P.rood; if (x > .322) return P.donker; if (x > .16) return mix(P.donker, P.wit, zacht(-.12, .12, h - .05 + .1 * p + (x > .29 ? (x - .29) * 8 : 0))); return mix(P.grijs, h > .3 ? P.wit : P.donker, zacht(.125, .165, x + .02 * p + (h < 0 ? .02 : 0))); },
     kleurPen: (i, u, P) => P.donker, kleurArm: (i, u, P) => u > .5 ? P.donker : P.grijs, kleurDek: (c, s, P) => s > .78 && c > .5 ? P.donker : P.grijs, kleurStaart: (i, u, P) => u > .75 ? P.donker : P.grijs, kleurVouw: (l, u, k, P) => l === 'pluim' ? mix(P.grijs, P.donker, zacht(.2, .95, u + (k % 3) * .1)) : l === 'hand' || l === 'binnen' && u > .35 ? P.donker : P.grijs,
   },
+  /* steenarend: spanwijdte ruim 2 m, brede vleugel met losse vingers, licht opgetild in de glijvlucht; goudbruine nek. Vorm en kleur uit algemene kennis */
+  arend: {
+    naam: 'steenarend', maat: 1.42, slag: 2.6, kruis: 13, traag: 7, glij: 1, hoog: [40, 70], schrik: 0, loop: 0, pas: .1, wip: 0, rust: [1, 2], lucht: [1e9, 1e9], uitslag: [.3, .7], ver: 900,
+    lijf: [[-.2, .008, .014, .024], [-.165, .004, .032, .04], [-.12, -.002, .05, .054], [-.06, -.008, .066, .066], [0, -.01, .073, .072], [.055, -.006, .069, .069], [.1, .002, .057, .058], [.135, .011, .046, .047], [.165, .018, .039, .039], [.19, .021, .035, .034], [.212, .0205, .03, .0285], [.23, .018, .023, .0215], [.244, .015, .015, .0135]], nek: [[.08, -.002], [.12, .008], [.165, .018]], oog: [.214, .0285, .0245, .0052], oogkleur: ['#7a5420', '#1a1410'],
+    snavel: { van: .232, tot: .287, y: .0155, h: .027, b: .0125, haak: .017, knik: .4, kleur: '#2a2826', vlek: ['#caa02c', .2], punt: '#1a1919' },
+    vleugel: { schouder: [.075, .03, .044], arm: [.12, .15, .1], hand: 10, armpen: 15, dek: [.15, .16, .13, .09, .035], armlang: .235, handlang: [.24, .245, .255, .272, .295, .318, .332, .335, .32, .275], breed: .047, spits: .42, vinger: .3 },
+    vouw: { schil: SCHIL.map(r => [r[0] * 1.2, r[1] * 1.3, r[2], r[3] * 1.3, r[4] * 1.35]), tip: -.34, lift: .75 }, staart: { x: -.15, y: .006, lang: .215, breed: .046, n: 12, dicht: .07, open: .5, vork: 0, spits: .25, onder: 0 },
+    poot: { x: -.02, y: -.056, z: .026, lang: .07, dij: .04, dik: .009, teen: .055, achter: .8, trek: .9, kleur: '#8a6a2c' }, stand: { kantel: .5, nek: .2, kort: .3, dik: .06 },
+    zoom: ['#6b5136', .2], bruin: '#38291c', licht: '#5d442b', goud: '#a87a3c', pen: '#241b14', grijs: '#6a5b49', onder: ['#5e4a36', .5], doorschijn: .16, ...effen('bruin'),
+    kleurPen: (i, u, P) => u > .5 ? P.pen : P.grijs, kleurArm: (i, u, P) => u > .8 ? P.pen : P.grijs, kleurDek: (c, s, P) => c < .4 ? P.licht : P.bruin, kleurStaart: (i, u, P) => u > .72 ? P.pen : P.grijs,
+    kleurLijf: (x, h, o, P) => mix(P.bruin, P.goud, zacht(.105, .18, x + .02 * pluis(x, h)) * zacht(-.75, .1, h)),
+  },
 };
