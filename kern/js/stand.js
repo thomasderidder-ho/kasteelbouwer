@@ -5,3 +5,7 @@ const kaartnaam = () => { try { const gl = document.createElement('canvas').getC
 const kies = () => { if (STANDEN.includes(Q.get('k'))) return Q.get('k'); let bewaard = null; try { bewaard = localStorage.getItem('kern-kwaliteit'); } catch {} if (STANDEN.includes(bewaard)) return bewaard; if (/iPhone|iPad|Android/.test(globalThis.navigator?.userAgent ?? '')) return 'midden'; return /NVIDIA|Radeon RX|RTX|GeForce/i.test(kaartnaam()) ? 'vol' : 'licht'; };
 export const STAND = kies();
 export const ZWAAR = Q.has('fijn') ? Q.get('fijn') !== '0' : STAND === 'vol' || !globalThis.__jaar1;
+/* SOBER = Mac en iPhone: dezelfde struiken en bomen met echte takken, maar met minder vormen: dunne takjes als spitse staafjes, minder en grotere twijgen, minder kaartjes per twijg. Bekijken op de game-pc-stand: ?sober=1 */
+export const SOBER = Q.has('sober') ? { 1: 'midden', 2: 'licht' }[Q.get('sober')] ?? '' : STAND === 'vol' ? '' : STAND;
+/* boomkronen en struiken met echte takken staan overal aan; ?fijn=0 zet ze uit */
+export const KRONEN = Q.get('fijn') !== '0';
