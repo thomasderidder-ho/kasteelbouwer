@@ -15,7 +15,7 @@
               groet: 0..1 (zwaaien en knikken), kijk: hoek waarheen het hoofd draait }
    F.figuurVan(index) → de beschrijving van de figuur die als index-de getekend werd (voor aanklikken: F.romp is de klikbare mesh). */
 import * as THREE from 'three';
-import { maakVlekken } from './contact.js';
+import { maakVlekken, naVlekken } from './contact.js';
 import { maakMensen, maakMensenNieuw, HEUP, SCH as SCHOUDER, ARM1 as BOVENARM, ARM2 as ONDERARM, NEK, ZH, ZS, BEEN, BOT } from './mens.js';
 import { knik, bot as botM } from './viervoeter.js';
 import { U } from '../stof.js';
@@ -317,7 +317,7 @@ export function maakFiguren({ max = 700, mens = 14, fijn = 1, mat, extra = {}, d
   const M = {}, vorm = Object.entries({ ...VORM, ...(ver.mantel ? { mantelN: verMantel } : {}), ...extra }).map(([k, f]) => [k, f()]), nv = vorm.reduce((s, [, g]) => s + g.attributes.position.count, 0), B = new THREE.BatchedMesh(max, nv, 0, mat), group = new THREE.Group();
   for (const [k, g] of vorm) M[k] = { id: B.addGeometry(g) }; B.sortObjects = B.perObjectFrustumCulled = B.frustumCulled = false; B.castShadow = B.receiveShadow = true; group.add(B); const lijf = maakMensen(mens, fijn), lijfN = KLEED.tuniek ? maakMensenNieuw(mens, fijn) : null; group.add(lijf.mesh); if (lijfN) group.add(lijfN.mesh); const nabij = dichtbij && maakNabij(dichtbij); if (nabij) { group.add(nabij.groep); zetHoeden(k => { FIJN = 2; const g = VORM[k](); FIJN = 1; return g; }); nabij.aan(); } const vlek = maakVlekken(mens * 3); group.add(vlek.mesh);
   for (let i = 0; i < max; i++) { B.addInstance(0); B.setColorAt(i, C('#fff')); B.setVisibleAt(i, false); }
-  let n = 0, was = 0;
+  let n = 0, was = 0, rang = -1;
   const a = new THREE.Matrix4(), b = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), s3 = new THREE.Vector3();
   const root = new THREE.Matrix4(), bekken = new THREE.Matrix4(), romp = new THREE.Matrix4(), hoofdM = new THREE.Matrix4(), tmp = new THREE.Matrix4(), tmp2 = new THREE.Matrix4(), hand = [new THREE.Matrix4(), new THREE.Matrix4()];
   const zet = (naam, m, kleur) => { if (n >= max) return -1; const i = n++; B.setGeometryIdAt(i, M[naam].id); B.setMatrixAt(i, m); B.setColorAt(i, kleur); if (i >= was) B.setVisibleAt(i, true); return i; };
@@ -460,7 +460,7 @@ export function maakFiguren({ max = 700, mens = 14, fijn = 1, mat, extra = {}, d
     } else if (f.mee.includes('mand') && !p.werk && !p.last) zet('mand', lid(tmp, romp, .05, .02, -.28 * br, 0), MAND);
     if (nb) { const kn = (t + f.id * 1.37) % (3.1 + (f.id % 5) * .4), knip = kn < .22 ? Math.sin(kn / .22 * Math.PI) : 0; nabij.zet(nb, LF.data(), li * 16 * 12, { rok: rk + .1, hoed: dek === 'haar' || dek === 'haarLang' ? null : dek, grip, vaart: ga * Math.min(1.5, (G.v || 0) / 1.3), teen, knip, inspan: h.inspan || 0, blikx: Math.sin(t * .7 + f.id) > .4 ? -.14 : .04, bliky: 0 }); if (nb.eigen) LF.terug(); else LF.schaduw(li); }
   }
-  function eind() { nabij?.eind(); vlek.eind(); for (let i = n; i < was; i++) B.setVisibleAt(i, false); was = n; lijf.eind(); lijfN?.eind(); }
+  function eind() { nabij?.eind(); vlek.eind(); if (group.children.length + (nabij?.groep.children.length || 0) !== rang) { rang = group.children.length + (nabij?.groep.children.length || 0); naVlekken(group); vlek.mesh.renderOrder = 1; } for (let i = n; i < was; i++) B.setVisibleAt(i, false); was = n; lijf.eind(); lijfN?.eind(); }
   return { group, lijf, nabij, mesh: B, begin, teken, eind, zet, lid, get aantal() { return n; } };
 }
 export { ROL, LAST as LASTKLEUR };
