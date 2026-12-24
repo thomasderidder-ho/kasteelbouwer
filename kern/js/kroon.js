@@ -15,8 +15,8 @@ const schors = (a, b, y0) => y => y < y0 ? a : b, KROONSOORT = {
   kastanje1: ['kastanje', 8.2, 4, 12, [74, 96, 36], () => [74, 64, 54], .34], kastanje2: ['kastanje', 6.6, 3.2, 31, [76, 98, 36], () => [76, 66, 56], .34],
   laricio1: ['laricio', 14.5, 3.4, 5, [36, 47, 31], schors([92, 74, 62], [126, 90, 68], 4), .24], laricio2: ['laricio', 11.5, 3, 22, [38, 49, 32], schors([92, 74, 62], [126, 90, 68], 4), .24], zeeden1: ['den', 9.4, 2.9, 61, [43, 54, 32], schors([90, 62, 48], [104, 72, 54], 3), .21],
   /* enkel op andere eilanden (eilandflora.js): aleppoden licht en ijl, parasolden met een breed vlak scherm, johannesbrood laag, breed en donker; achteraan de twijg als die afwijkt van de bouw */
-  aleppoden1: ['den', 7.6, 3.1, 83, [58, 70, 38], schors([104, 88, 76], [122, 98, 78], 3), .21], aleppoden2: ['den', 5.6, 2.9, 29, [60, 72, 40], schors([104, 88, 76], [122, 98, 78], 2), .21],
-  parasolden3: ['laricio', 8.6, 4.3, 17, [44, 60, 30], schors([96, 72, 58], [124, 84, 62], 3), .23],
+  aleppoden1: ['den', 7.6, 3.1, 83, [58, 70, 38], schors([104, 88, 76], [122, 98, 78], 3), .19, .8], aleppoden2: ['den', 5.6, 2.9, 29, [60, 72, 40], schors([104, 88, 76], [122, 98, 78], 2), .21],
+  parasolden3: ['laricio', 8.6, 4.3, 17, [44, 60, 30], schors([96, 72, 58], [124, 84, 62], 3), .2, .7],
   johannesbrood1: ['steeneik', 3.1, 2.3, 23, [52, 68, 34], () => [82, 70, 60], .23, 1.7, 'pruiktak'],
   /* donzige eik: losse, brede kroon op een korte stam, grijsgroen blad; amandel: klein, meerstammig en ijl, donkere schors */
   donzeik1: ['kurkeik', 6.2, 3.3, 37, [72, 88, 48], () => [84, 78, 70], .3, 1, 'lobtak'], amandel2: ['steeneik', 2.7, 1.65, 53, [82, 98, 54], () => [64, 56, 50], .3, 1.5, 'amandeltak'],
@@ -26,7 +26,7 @@ const schors = (a, b, y0) => y => y < y0 ? a : b, KROONSOORT = {
   olijf1: ['steeneik', 2.2, 1.5, 71, [92, 104, 74], () => [84, 78, 68], .24, 1.9, 'olijftak'], olijf2: ['steeneik', 2.6, 1.5, 77, [92, 104, 74], () => [84, 78, 68], .24, 1.8, 'olijftak'] };
 export const isKroon = naam => KROON && naam in KROONSOORT;
 
-export function maakKroon(naam, klaar) { const [soort, H, R, zaad, blad, stam, kaart, maat = 1, twijg] = KROONSOORT[naam], G = takstructuur(soort, H * maat, R * maat, zaad), b = buizen(G, SOBER ? { stapel: 4, grof: .011, kegel: SOBER === 'licht' ? .04 : .03, stuk: SOBER === 'licht' ? 1 : 2 } : { stapel: 2, grof: .0075 }), n = b.p.length / 3, e = G.einden.length, p = new Float32Array((n + e * 3) * 3), k = new Uint8Array(p.length), t = new Uint8Array(n + e * 3), no = new Float32Array(n * 3);
+export function maakKroon(naam, klaar) { const [soort, H, R, zaad, blad, stam, kaart, maat = 1, twijg] = KROONSOORT[naam], G = takstructuur(soort, H * maat, R * maat, zaad), b = buizen(G, SOBER ? { stapel: 4, grof: .011, kegel: Math.min(2, maat) * (SOBER === 'licht' ? .04 : .03), stuk: SOBER === 'licht' ? 1 : 2 } : { stapel: 2, grof: .0075 }), n = b.p.length / 3, e = G.einden.length, p = new Float32Array((n + e * 3) * 3), k = new Uint8Array(p.length), t = new Uint8Array(n + e * 3), no = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) { const y = b.p[i * 3 + 1] / maat, c = stam(y), dun = b.u[i * 3 + 2], v = (.86 + .28 * h2(Math.floor(b.u[i * 3] * 3), Math.floor(b.u[i * 3 + 1] * 9))) * (dun < .03 ? .82 : 1); for (let a = 0; a < 3; a++) { p[i * 3 + a] = b.p[i * 3 + a] / maat; no[i * 3 + a] = b.n[i * 3 + a]; k[i * 3 + a] = Math.min(255, c[a] * v); } }
   G.einden.forEach((q, i) => { const v = .84 + .3 * h2(q.tros, zaad) * .5 + .16 * h2(i, 71); for (let j = 0; j < 3; j++) { const o = n + i * 3 + j; for (let a = 0; a < 3; a++) { p[o * 3 + a] = (q.p[a] + q.d[a] * kaart * 1.2) / maat; k[o * 3 + a] = Math.min(255, blad[a] * v); } t[o] = 255; } });
   { const st = G.takken[0], i = st.p.findIndex(q => q[1] > H * maat * .1); zetVoet(naam, { w: st.r[Math.max(1, i)] / maat * (soort === 'steeneik' ? 1.35 : 1.02), breed: soort === 'steeneik' ? 1.7 : soort === 'kurkeik' ? 1.85 : 1.7, hoog: 2.4 }); }
