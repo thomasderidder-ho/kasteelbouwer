@@ -57,8 +57,9 @@ P0,F0,UV0,D0,B0=lees(me);
 # oren krijgen hun eigen strook bovenaan het blad: elke oorkant een doorlopend vak, zodat geen smalle reep een verkeerde kleur oppikt
 UV0=UV0.copy(); UV0[...,1]*=.875; _ns,_na=I['oor']; _s0={1:len(lv),2:len(lv)+_ns*2*_na}
 for t_ in np.where(D0>=5)[0]:
+    rij_=[(F0[t_,h_]-_s0[B0[F0[t_,h_]]])%_na for h_ in range(3)]; rand_=len(set(rij_))==1   # de dunne rand tussen binnen- en buitenkant krijgt de kleur van de buitenkant
     for h_ in range(3):
-        v_=F0[t_,h_]; b_=B0[v_]; r_=v_-_s0[b_]; j_=r_%_na; k_=(r_//_na)%2; i_=r_//_na//2; UV0[t_,h_]=((b_-1)*2+k_)*.25+.008+.234*i_/(_ns-1),.885+.105*j_/(_na-1)
+        v_=F0[t_,h_]; b_=B0[v_]; r_=v_-_s0[b_]; j_=r_%_na; k_=0 if rand_ else (r_//_na)%2; i_=r_//_na//2; UV0[t_,h_]=((b_-1)*2+k_)*.25+.008+.234*i_/(_ns-1),.885+.105*j_/(_na-1)
 _q=UV0.astype(np.float32).ravel(); me.uv_layers[0].data.foreach_set('uv',_q)
 print('laag',len(F0))
 # ---- per beeldpunt: plaats in rust ----
