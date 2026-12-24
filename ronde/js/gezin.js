@@ -53,7 +53,7 @@ export function meeStap(R, g, kids, dt) { // geeft false als het voorbij is
     if (!k.stil) { k.doet = null; } else { k.hoek = a.doet ? a.hoek : naar(k, a); k.doet = a.doet === 'bukken' ? 'bukken' : null; }
     /* nu en dan toont het kind wat het vond: de ouder komt recht van zijn werk, kijkt en zegt er iets over */
     if (k.toont > 0) { k.toont -= e; if (!k.stil || !a.stil || k.toont <= 0) { k.toont = 0; k.bezig = null; } else { k.bezig = 'tonen'; k.doet = null; k.hoek = naar(k, a); k.kijk = a; } }
-    else if (k.stil && a.stil && a.doet && (k.toonT = (k.toonT ?? 1.6) - e) < 0) { k.toonT = 12 + samen(R).r() * 12; k.toont = 5.2; if (a.praatje && a.praatje.met !== k) a.praatje.met.praatje = null; praatje(R, k, a, 5); }
+    else if (k.stil && a.stil && a.doet && (k.toonT = (k.toonT ?? 6.5) - e) < 0) { k.toonT = 12 + samen(R).r() * 12; k.toont = 5.2; if (a.praatje && a.praatje.met !== k) a.praatje.met.praatje = null; praatje(R, k, a, 5); }
     if (!k.praatje) { k.kijk = a.stil && a.doet && a.doet !== 'bukken' ? a : null; if ((k.zegT = (k.zegT ?? 3) - echt(R, dt)) < 0 && ver(a, k) < 3 && !a.praatje) { k.zegT = 6 + samen(R).r() * 9; praatje(R, k, a, 3 + samen(R).r() * 3); } }
   }
   return true;
