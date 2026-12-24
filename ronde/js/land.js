@@ -97,6 +97,7 @@ export const totBeek = (x, z) => Math.abs(x - beekX(z));
 export const bovenWater = (x, z) => hoogte(x, z); // meter boven het water in de grond
 export const landing = (langs, op) => ({ x: STRAND.x + langs, z: STRAND.z - op }); // vanaf het verzamelpunt op het strand: langs het water, en landinwaarts
 export const strandpunt = (langs, op) => { const x = STRAND.x + langs; return { x, z: kust(x) - op }; }; // vanaf de waterlijn
+export const strandVrij = strandpunt; // het echte landschap ontwijkt hier de rotsblokken
 export const afstandZee = (x, z) => Math.abs(kust(x) - z);
 export const langsKust = (x, z) => x - STRAND.x;
 export const PUNT = {
