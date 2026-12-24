@@ -51,7 +51,7 @@ const px = e => { const r = doek.getBoundingClientRect(); return [e.clientX - r.
 const kijkNaar = (x, z, afst, hoog) => beeld.kijk ? beeld.kijk(R, x, z, afst, hoog) : beeld.naar(x, z, afst, undefined, hoog); // een klik brengt het onderwerp altijd vrij in beeld
 function losVolgen() { if (beeld.K.volg) { const kind = beeld.K.volg.kind; beeld.K.volg = null; if (kind && R.fase === 'uitvoeren') return; $('volg').hidden = false; clearTimeout(losVolgen.t); if (R.fase !== 'dagmars') losVolgen.t = setTimeout(() => $('volg').hidden = true, 15000); } }
 function schuif(dx, dy) { const K = beeld.K; losVolgen(); K.traag = false; K.dhoog = 0; const m = K.afst / doek.clientHeight * 1.05, s = Math.sin(K.yaw), c = Math.cos(K.yaw), u = -dx * m, v = -dy * m * 1.5; K.dx += u * c + v * s; K.dz += -u * s + v * c; }
-const zoom = f => { beeld.K.dafst *= f; beeld.K.traag = false; tijd.tel('zoom'); };
+const zoom = f => { if (beeld.film) return beeld.film.zoom?.(f); /* in de aankomst kijkt de speler zelf rond */ beeld.K.dafst *= f; beeld.K.traag = false; tijd.tel('zoom'); };
 doek.addEventListener('pointerdown', e => {
   geluid.start(); doek.setPointerCapture(e.pointerId); const [x, y] = px(e); vingers.set(e.pointerId, [x, y]);
   if (vingers.size === 1) { gebaar = { x, y, ver: 0, t: performance.now(), knop: e.button, wat: soort && SOORTEN[soort] && SOORTEN[soort].gebaar !== 'direct' && R.fase === 'plannen' && e.button === 0 ? 'teken' : e.button === 2 || e.shiftKey ? 'draai' : 'schuif' }; if (gebaar.wat === 'teken') { const p = beeld.raak(x, y); if (werken && !(p && opGhost(p, x, y))) Object.assign(gebaar, { wat: 'schuif', leg: true }); else if (p) pakGhost(p); } }
