@@ -12,7 +12,7 @@ const MODEL = { hut: 1, afdak: 1, muur: 1, vast: 2 };            // 2 = zit in h
 export const heeftModel = p => NIEUW.aan && !!MODEL[p.soort];
 const krap = KERN.kwal === 'licht' ? .6 : 1, VER = { hut: 26 * krap, afdak: 24 * krap, muur: 24 * krap };
 export function maakModellen(groep, g, cam) {
-  const er = new Map(), stof = maakModelstof(), schaduwM = new THREE.MeshBasicMaterial({ color: 0x120d08, transparent: true, vertexColors: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 });
+  const er = new Map(), stof = maakModelstof(), schaduwM = new THREE.MeshBasicMaterial({ color: 0x120d08, transparent: true, vertexColors: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, polygonOffset: true, polygonOffsetFactor: -2 });
   schaduwM.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', 'diffuseColor.a *= vColor.r;'); };
   const nummer = (p) => { const pl = langs(p.vorm.punten, .9), n = pl.length; return (s, l) => { const i = Math.max(0, Math.min(n - 1, Math.floor(s / .9 + .5))), blok = Math.floor(i / 5) * 5, m = Math.min(5, n - blok); return blok * 3 + l * m + (i - blok); }; };
   function net(p, fijn, R) { const v = p.vorm, zaad = p.id * 31 + 7; let o; if (p.soort === 'muur') { const [ox, oz] = v.punten[0], oy = g(ox, oz), grond = (x, z) => g(ox + x, oz + z) - oy, luw = (() => { const a = v.punten[0], c = v.punten.at(-1), dx = c[0] - a[0], dz = c[1] - a[1]; return (R.vuur.x - ox) * -dz + (R.vuur.z - oz) * dx > 0 ? 1 : -1; })(); o = maakMuur({ grond, zaad, fijn, lijn: v.punten.map(q => [q[0] - ox, q[1] - oz]), deel: nummer(p), luw }); o.plaats = [ox, oy, oz, 0]; }
@@ -23,6 +23,7 @@ export function maakModellen(groep, g, cam) {
   function vlek(P, K, I) { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(K, 3)); geo.setIndex(I); const m = new THREE.Mesh(geo, schaduwM); m.renderOrder = 1; groep.add(m); return m; }
   const weg = q => { for (const o of [q.dicht, q.ver]) if (o) { groep.remove(o.mesh); o.geo.dispose(); } if (q.voet) { groep.remove(q.voet); q.voet.geometry.dispose(); } };
   const T = { er,
+    vooraf(groep_) { const net = (...namen) => { const geo = new THREE.BufferGeometry(); for (const n of namen) geo.setAttribute(n, new THREE.BufferAttribute(new Float32Array(9), 3)); return geo; }; const m = new THREE.Mesh(net('position', 'normal', 'color'), stof); m.castShadow = m.receiveShadow = true; groep_.add(m, new THREE.Mesh(net('position', 'color'), schaduwM)); },
     bij(R) { const nog = new Set(); if (NIEUW.aan) for (const p of R.plannen) { if (MODEL[p.soort] !== 1 || !p.gezet.some(Boolean)) continue; nog.add(p.id); const sl = JSON.stringify(p.vorm); let q = er.get(p.id); if (q && q.sl !== sl) { weg(q); q = null; } if (!q) er.set(p.id, q = { sl, p, voet: voet(p) }); q.p = p; const vast = p.soort === 'afdak' ? R.plannen.find(o => o.soort === 'vast' && o.op === p.id && !o.vernield) : null; q.stand = [p.gezet, p.klaar != null && !p.vernield, { vast: vast?.gezet }]; q.nieuw = true; }
       for (const [id, q] of er) if (!nog.has(id)) { weg(q); er.delete(id); } T.kies(R); },
     /* dichtbij of ver: met wat speling, zodat het niet heen en weer springt */
