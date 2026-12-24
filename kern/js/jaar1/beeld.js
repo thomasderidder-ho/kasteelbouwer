@@ -76,7 +76,7 @@ export function maakBeeld(canvas) {
 
   // ---- mensen en dieren ----
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }); mat.onBeforeCompile = sh => { Object.assign(sh.uniforms, U); sh.vertexShader = sh.vertexShader.replace('void main() {', 'varying vec3 vW;\nvoid main() {').replace('#include <project_vertex>', '#include <project_vertex>\n{ vec4 q = vec4(transformed, 1.);\n#ifdef USE_BATCHING\nq = batchingMatrix * q;\n#endif\nvW = q.xyz; }'); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vW; ${WOLK}`).replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= .78 + .3 * texture2D(uRuis, vec2(vW.x + vW.z, vW.y) * 1.9).r;').replace('#include <aomap_fragment>', 'reflectedLight.directDiffuse *= wolk(vW);'); };
-  const fijn = { licht: .62, midden: .8 }[KERN.kwal] ?? 1, Fi = maakFiguren({ max: 520, mens: 22, fijn, mat, extra: TUIGVORM, dichtbij: { licht: { max: 2, laag: 5 }, midden: { max: 4, laag: 8 } }[KERN.kwal] ?? { max: 6, laag: 18 } }), Di = maakDieren({ max: { ezel: 1, geit: 8, hond: 2 }, fijn }); groep.add(Fi.group, Di.groep); { const g = KERN.lod?.grens?.('mens'); if (g?.[1] > 22) Fi.nabij?.grens(g[0], g[1]); else if (!KERN.kwal || KERN.kwal === 'vol') Fi.nabij?.grens(7, 60); } /* game-pc: eigen lijf en kleren tot 60 meter */
+  const fijn = { licht: .62, midden: .8 }[KERN.kwal] ?? 1, Fi = maakFiguren({ max: 520, mens: 22, fijn, mat, extra: TUIGVORM, dichtbij: { max: KERN.lod.max('mens')[0], fijn: KERN.lod.max('mens')[1], laag: { licht: 12, midden: 18 }[KERN.kwal] ?? 22 } }), Di = maakDieren({ max: { ezel: 1, geit: 8, hond: 2 }, fijn, grens: KERN.lod.grens('dier') }); groep.add(Fi.group, Di.groep); Fi.nabij?.grens(...KERN.lod.grens('mens')); /* waar iemand lichter getekend wordt: lod.js */
   let natTel = 0, natN = 0; const natBij = () => { const n = Fi.nabij?.vakken.length ?? 0; if (KERN.water.zoet && (natTel++ % 12 === 0 || n !== natN)) { natN = n; maakNat(Fi.group); maakNat(Di.groep); } };   // wie door het water waadt, is daar onder de waterlijn ook echt onder water
 
   /* twaalf herkenbare volwassenen, per gezin een beroep; de laatste twee zijn de verkenners */
@@ -301,7 +301,7 @@ else if (vI.y < 1.5) { float n = texture2D(uRuis, vU * .13 + vec2(vI.z * 7., -uT
   };
   /* shaders vooraf: alles wat nu bestaat, plus de stoffen die pas later in beeld komen (mensen van dichtbij, bouwwerken) */
   /* het gedeelde systeem voor afstand en toestel (lod.js) stuurt de mensen van dichtbij en de bouwwerken. Bij de bouwwerken schuift de grens geleidelijk (model/index.js), zodat een hut niet ineens van vorm wisselt */
-  const LOD = KERN.lod; let drukNu = -1; function lodBij(dt) { LOD.begin(cam); if (LOD.druk !== drukNu) { drukNu = LOD.druk; const [a, b] = LOD.grens('mens'); Fi.nabij?.grens(a, b); } }
+  const LOD = KERN.lod; let drukNu = -1; function lodBij(dt) { LOD.begin(cam); if (LOD.druk !== drukNu) { drukNu = LOD.druk; Fi.nabij?.grens(...LOD.grens('mens')); Di.grens(LOD.grens('dier')); } }
   { const q = +new URLSearchParams(location.search).get('modelver'); if (q > 0) LOD.eigen('bouw', [q, Math.max(q * 2, 150), Infinity]); }
   const VO = maakVooraf(KERN); B.vooraf = async () => { const tijdelijk = new THREE.Group(); Fi.nabij?.vooraf(tijdelijk); modellen.vooraf(tijdelijk); return VO.warm(sc, tijdelijk); };
   /* en de aankomst: enkel nodig bij een nieuw spel, dus klaargezet terwijl het voorblad openstaat */

@@ -8,14 +8,14 @@ const V = Infinity;
 export const GRENS = {
   bouw:    { vol: [60, 150, V],  midden: [25, 80, V],  licht: [15, 50, V] },    // hut, zeil, muurtje, rek: volle, lichte en verre vorm
   gerei:   { vol: [30, 70, 170], midden: [16, 45, 110], licht: [10, 30, 70] },  // kruiken, scherven, kisten, sprokkelhout, wat je enkel van dichtbij herkent
-  mens:    { vol: [4.5, 22, V],  midden: [4.5, 22, V], licht: [4.5, 22, V] },   // 0 = gezicht en vingers, 1 = eigen lijf, 2 = licht lijf
-  dier:    { vol: [25, 80, V],   midden: [14, 50, V],  licht: [9, 35, V] },
+  mens:    { vol: [27, 60, 100], midden: [7, 28, 60], licht: [5, 16, 42] },      // 0 = alles, 1 = fijne tussenversie (van zover af niet te onderscheiden), 2 = grof eigen lijf, daarna het verre lijf van mens.js
+  dier:    { vol: [32, 80, V],   midden: [16, 45, V],  licht: [10, 34, V] },    // drie roosters (beest.js)
   vogel:   { vol: [8, 30, V],    midden: [5.5, 20, V], licht: [4, 14, V] },    // kleiner dan een ezel: de losse veren zie je enkel van dichtbij
   stem:    { vol: [18, 45, 90],  midden: [16, 38, 75], licht: [14, 32, 60] },   // 0 = eigen richting en galm, 1 = samen in één doffe laag, 2 = enkel in de omgeving
   gedrag:  { vol: [40, 120, V],  midden: [22, 60, V],  licht: [14, 40, V] },    // blik, handen, gebaren: 0 = elk beeld, 1 = om de 2, 2 = om de 4 (zie beurt)
 };
-/* hoeveel er tegelijk op het zwaarste niveau mag staan: [niveau 0, niveau 1] */
-export const MAX = { mens: { vol: [6, 12], midden: [4, 8], licht: [2, 4] }, stem: { vol: [24, 2], midden: [14, 2], licht: [8, 2] } };
+/* hoeveel er tegelijk op het zwaarste niveau mag staan: [niveau 0, niveau 1]. Wie het verst staat, zakt eerst een niveau */
+export const MAX = { mens: { vol: [14, 14], midden: [4, 9], licht: [2, 5] }, stem: { vol: [24, 2], midden: [14, 2], licht: [8, 2] } };
 /* hoe fijn een vorm gebouwd wordt per niveau: 1 = alles, .5 = een vijfde van de driehoeken, .25 = silhouet */
 export const FIJN = [1, .5, .25];
 /* om de hoeveel beelden de schaduwkaart ververst wordt: [vaste dingen, wat beweegt] */
