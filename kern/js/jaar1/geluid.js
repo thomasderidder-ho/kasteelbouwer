@@ -2,6 +2,7 @@
    start(), aan(v), krak(zwaar), stap(K, t, regen, storm, R, beeld), tik(afstand, hout, plek), toon(lijst). Vervangbaar.
    De mix (luisterpunt, zee, dichtbij en ver) zit in kern/js/geluid.js; hier wordt enkel gezegd waar de camera staat, waar ze naar kijkt en waar de kust loopt. G = voor tests. */
 import { maakGeluid as maak } from '../geluid.js';
+import { OPNAMES } from '../geluidbron.js';
 import { SLAGEN } from './onweer.js';   // zelfde lijst als het beeld: flits eerst, donder na afstand / 340 seconden
 import { golfslag } from '../kust/zee.js';
 import { K as KERN } from '../kern.js';
@@ -10,6 +11,8 @@ import { hoogte, STRAND, BRONNEN, X0, Z0, NX, NZ, STAP, zeeCel } from '../../../
 /* de hele kustlijn: droge punten van het raster met zee ernaast, om de 4 m */
 const KUST = []; for (let j = 2; j < NZ - 2; j += 2) for (let i = 2; i < NX - 2; i += 2) { const k = j * NX + i; if (!zeeCel(k) && (zeeCel(k + 2) || zeeCel(k - 2) || zeeCel(k + 2 * NX) || zeeCel(k - 2 * NX))) KUST.push([X0 + i * STAP, Z0 + j * STAP]); }
 const JAAR = ['groei', 'oogst', 'droog', 'zaai', 'regen', 'bloei'];
+/* wie de geluiden opnam: bij de uitleg, onder 'Met dank aan' (verplicht bij CC BY) */
+{ const m = document.getElementById('makers')?.content; if (m && !m.querySelector('.klanken')) { const p = document.createElement('p'); p.className = 'klein klanken'; p.append('Geluid: '); OPNAMES.forEach((o, i) => { const a = document.createElement('a'); a.href = o.url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = o.wat.toLowerCase().replace(/,$/, ''); p.append(i ? ', ' : '', a, o.maker ? ` (${o.maker}, ${o.licentie})` : ` ${o.licentie.replace(/\.$/, '')}`); }); p.append('.'); m.append(p); } }
 export function maakGeluid() {
   const G = maak({ map: './kern/geluid/' }); G.wereld({ hoogte, kust: KUST }); let uit = false, T0 = 0, golfT = null, bijT = 0, flits = 0, film = null, filmT = 0, oog = null, zwaarT = -9;
   const p = (x, z, h = 1) => ({ x, y: Math.max(0, hoogte(x, z)) + h, z }), bij = d => oog ? { x: oog.x + Math.sin(d * 7) * d * .8, y: oog.y, z: oog.z + Math.cos(d * 7) * d * .8 } : null;
