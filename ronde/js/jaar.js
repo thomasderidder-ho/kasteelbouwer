@@ -361,9 +361,10 @@ function metEzel(R, w, dt) {
   w.doet = null; const [x, z] = [e.x + sn * 1.5 + cs * .75, e.z + cs * 1.5 - sn * .75]; w.stil = false; if (Math.hypot(x - w.x, z - w.z) < 8) recht(R, w, x, z, dt * 1.2); else loop(R.net, w, x, z, dt, false, 1.3);
 }
 // Een gezin dat vertrekt, stapt 's avonds met zijn bagage naar het strand. Daarna zijn ze er niet meer (w.uit): ver weg, zodat niets hen nog ziet.
+const WATERKANT = [[91.2, 93.2], [91.9, 94.9], [90.2, 91.6]]; // bij de sloep, op het droge
 function vertrekt(R, w, i, dt) {
   if (!isWeg(R, w)) return false; w.kijk = null; w.praat = 0; w.doet = null; if (w.uit || R.fase !== 'avond') { if (!w.uit) { ontspan(w); w.zit = false; w.last = null; } w.uit = true; w.stil = true; w.x = w.z = 4000; return true; }
-  if (staOp(w, dt)) return true; if (w.kring) ontspan(w); w.avond = false; w.last = { mat: 'zeil', n: 1 }; const [x, z] = [STRAND.x + (i % 3) * 1.4, STRAND.z + 2]; w.stil = loop(R.net, w, x, z, dt, false, .75); if (w.stil) w.uit = true; return true;
+  if (staOp(w, dt)) return true; if (w.kring) ontspan(w); w.avond = false; w.last = { mat: 'zeil', n: 1 }; const [x, z] = WATERKANT[i % 3]; w.stil = loop(R.net, w, x, z, dt, false, .75); if (w.stil) w.uit = true; return true;
 }
 function ligZiek(R, w, i, dt) { // wie ziek is, ligt dicht bij het vuur onder zijn deken
   if (w.kring) { staOp(w, dt); if (w.kring) ontspan(w); return true; } const a = i * 1.9 + .6, x = R.vuur.x + Math.cos(a) * 3.1, z = R.vuur.z + Math.sin(a) * 3.1; w.doet = null; w.last = null; w.draagt = false;

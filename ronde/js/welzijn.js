@@ -1,7 +1,7 @@
 // Hoe het met de gezinnen gaat, en hoe een jaar kan mislukken. Zuivere regels, geen scherm.
 // Eén zeil of hut is de slaapplaats van één gezin (drie mensen). Op het einde van elk seizoen kijkt beoordeel(R) wat elk gezin meemaakte:
 //   leed 0 = goed, 1 = iemand is ziek, 2 of meer = twee zieken, en het gezin zegt dat het weg wil.
-//   Blijft het nog een seizoen slecht, dan vertrekt er één gezin met een vissersboot. Zijn er twee gezinnen weg, dan is het jaar mislukt.
+//   Blijft het nog een seizoen slecht, dan vertrekt er één gezin met de boot. Zijn er twee gezinnen weg, dan is het jaar mislukt.
 //   Was het eten al op bij het begin van de Bloeitijd, en is het op het einde nog altijd op, dan vertrekt iedereen: honger treft alle gezinnen tegelijk.
 //   Een goed seizoen (een dak en eten) maakt iedereen weer beter. Er sterft nooit iemand.
 import { SOORTEN, bedden, stukkeZeilen } from './kamp.js';
