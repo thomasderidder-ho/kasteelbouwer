@@ -30,7 +30,7 @@ const VRAAG = {
   },
   storm(R) {
     if (R.sz !== 2 || R.stormGeweest || R.t < Q.STORMUUR - .03) return null; const k = [], staat = s => R.plannen.filter(p => p.soort === s && !p.vernield), vast = new Set(staat('vast').filter(p => p.klaar != null).map(p => p.op));
-    if (staat('schaduw').some(p => p.klaar != null) || staat('afdak').filter(p => !vast.has(p.id) && p.klaar != null).length > 1) k.push(['De zeilen losmaken', () => { R.red = 'zeilen'; }]);
+    if (staat('schaduw').some(p => p.klaar != null) || staat('afdak').filter(p => !vast.has(p.id) && p.klaar != null).length > 1) k.push(['De losse zeilen oprollen', () => { R.red = 'zeilen'; }]);
     if (staat('hooi').some(p => p.klaar != null) && !staat('net').some(p => p.klaar != null)) k.push(['Het hooi vastbinden', () => { R.red = 'hooi'; }]); if (staat('oogst').some(p => p.klaar == null)) k.push(['De oogst binnenhalen', () => { R.red = 'oogst'; }]);
     return k.length > 1 && { wie: 3, naam: 'Een herder', tekst: 'De lucht wordt zwart. Er komt een storm! We hebben nog tijd voor één ding.', keuzes: k };
   },
