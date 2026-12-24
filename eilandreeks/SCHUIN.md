@@ -20,3 +20,11 @@ C. Zuiden: zandbaai in de klei met beekmonding, breed en open, goede grond.
 ## Werkwijze
 Slijtage op 2 m met hardheid per laag, dan verfijnen naar 1 m met banken en richels. Kaart 1.092 x 672 m, minstens 15 m zee rondom. Toets: doorsneden naast hoogtekaart van Malta (terreintegels zoals in eilandreeks/echt.py), beelden blind naast foto's.
 Eisen landing en kampplaats: zie eilanden-reeks.md in het geheugen.
+
+## Leveren aan "Kruidlaag en struiklaag"
+Per punt, zelfde raster als leef in leefwereld.js: laag (geheel getal 1 tot 4), vochtigheid 0 tot 1, bronafstand in m. Naam van het gesteente: kalkklei. Zij maken een regel per laag in eilandflora.js, vier nieuwe planten (kappertje, espartogras, zeevenkel, lamsoor) en bakken de plantenlijst zelf zodra het land gemeld is.
+
+## Leveren aan "Kust, schip en landing" (hun commit a20f27b, tak 36nu5a, uitleg in kern/js/kust/aanleg.js)
+In eilanden/<naam>/plek.js: aanleg: { A: { x, z, naar: [dx, dz], soort, vaart: [[x, z], ...], schip: [x, z], keien: [...] }, B, C }. x, z = waar de boeg het zand raakt, ongeveer 0,4 m water onder de achterkant van de sloep. vaart, schip en keien zijn niet verplicht.
+Ook: "lijn" = waterlijn [x, z] om de 4 tot 6 m, 40 m naar elke kant, van links naar rechts gezien van zee naar land. DOMEIN ruim genoeg voor de drie stranden (mensen lopen er niet buiten). Geen planten op de droge strook en in de vaarweg.
+C eerst als baai zonder werkende lagune (beekmonding zit nog vast aan de oude rivier). A en C eerst, dan maken zij B (langszij).
