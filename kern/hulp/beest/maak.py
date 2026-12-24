@@ -27,12 +27,12 @@ for _ in range(3): lv=lv-veld(lv)[:,None]*helling(lv)*.9
 deel=np.zeros(len(lf))
 # ---- oren: een blad met twee kanten ----
 def oor(s,ns=I['oor'][0],na=I['oor'][1]):
-    o=M.OOR; c0=A(*o['a']); d=o['d']; zij=nrm(np.cross(A(1,.1,.0),d)); voor=nrm(np.cross(d,zij)); kij=nrm(voor*.72+zij*np.sign(zij[2])*.69); dw=np.cross(d,kij); V=[];G=[]
+    o=M.OOR; c0=A(*o['a']); d=o['d']; zij=nrm(np.cross(A(1,.1,.0),d)); voor=nrm(np.cross(d,zij)); kij=nrm(voor*.72+zij*np.sign(zij[2])*.69) if o.get('kij') is None else nrm(o['kij']-d*(o['kij']@d)); dw=np.cross(d,kij); V=[];G=[]
     for i in range(ns):
-        u=i/(ns-1); b=o['b']*np.interp(u,[0,.12,.35,.6,.82,.95,1],[.62,.70,.95,1.0,.74,.34,.03]); op=np.interp(u,[0,.15,.4,1],[2.75,2.35,1.75,1.25]); R=b/np.sin(min(op,np.pi/2)) if op<np.pi/2 else b; c=c0+d*o['l']*(u-.07)-kij*.018*np.sin(u*2.6)
+        u=i/(ns-1); b=o['b']*np.interp(u,[0,.12,.35,.6,.82,.95,1],o.get('breed',[.62,.70,.95,1.0,.74,.34,.03])); op=np.interp(u,[0,.15,.4,1],o.get('hoek',[2.75,2.35,1.75,1.25])); R=b/np.sin(min(op,np.pi/2)) if op<np.pi/2 else b; c=c0+d*o['l']*(u-.07)-kij*o.get('boog',.018)*np.sin(u*2.6)
         for dik in(0,1):
             for j in range(na):
-                h=(j/(na-1)*2-1)*op; rr=R-dik*(.0035*(1-u*.6)*(1-(abs(j/(na-1)*2-1))**4)); V.append(c+dw*np.sin(h)*rr-kij*(np.cos(h)*rr-R*np.cos(min(op,1.57))*.8))
+                h=(j/(na-1)*2-1)*op; rr=R-dik*(o.get('dik',.0035)*(1-u*.6)*(1-(abs(j/(na-1)*2-1))**4)); V.append(c+dw*np.sin(h)*rr-kij*(np.cos(h)*rr-R*np.cos(min(op,1.57))*.8))
     q=lambda i,k,j:(i*2+k)*na+j; F=[];S=[]
     for i in range(ns-1):
         for j in range(na-1):
