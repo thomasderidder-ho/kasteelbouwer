@@ -112,7 +112,7 @@ export function maakDingen({ KERN, blok, rond, T, K, mens, geit, vuurIs }) {
             for (const e of [-1, 1]) { const v = e * om, b = a + e * kn, q = m * .25; blok(x + e * q * s, y, z + e * q * c, b, d * (v > 0 ? 1 : .86), d * (v > 0 ? .96 : .82), m * .52, t); }
             if (w(i, 9) > .55) blok(x + (w(i, 10) - .5) * m * .6 * s, y + d * .42, z + (w(i, 11) - .5) * dik * .3, a, d * .34, d * .3, d * .4, t - .16, .3);
           } } };
-        let h = S('knot'); if (h?.rest > 0) stapel(h, Math.ceil(h.rest / 2), 10, .17, 2.3, .46); h = S('balk'); if (h?.rest > 0) stapel(h, h.rest, 8, .3, 4.1, .54);
+        let h = S('knot'); if (h?.rest > 0) stapel(h, Math.ceil(h.rest / 2), 11, .14, 2.2, .46); h = S('balk'); if (h?.rest > 0) stapel(h, h.rest, 9, .22, 3.3, .54);
         T('twijg'); h = S('twijg'); if (h?.rest > 0) { const y = hoogte(h.x, h.z), n = Math.min(14, Math.ceil(h.rest / 6)); for (let i = 0; i < n; i++) blok(h.x + (i % 4 - 1.5) * .55, y + .22 + (i >> 2) * .36, h.z + (i % 2) * .12, (i % 3 - 1) * .1, .46, .36, 2, .66 + (i % 3) * .03); }
         T('kloof'); h = S('brand'); const n = Math.max(0, R.hout - (R.plannen.some(p => p.soort === 'klieven' && p.klaar != null) ? 3 : 0)); if (h && n > 0) { const y = hoogte(h.x, h.z), N = Math.min(66, Math.ceil(n * 16)); for (let i = 0; i < N; i++) blok(h.x + ((i / 11 | 0) % 2 ? .45 : -.45), y + .14 + (i / 22 | 0) * .24, h.z + (i % 11 - 5) * .24, Math.PI / 2, .22, .22, .82, .38 + (i * 5 % 7) * .02); }
       }
