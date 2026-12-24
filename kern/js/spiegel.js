@@ -2,7 +2,7 @@
    het wateroppervlak gespiegeld staat. Land, planten en zee doen niet mee: hun weerschijn zit al als benadering in de waterstof. Enkel als de camera dichtbij is én er water in de buurt ligt; anders kost het niets */
 import * as THREE from 'three';
 import { langs, RIVIER } from './land.js';
-import { strand, PEIL } from './kust/baai.js';
+import { strandThuis as strand, PEIL } from './kust/baai.js';
 export const SPIEGEL = { tSpiegel: { value: null }, uSpM: { value: new THREE.Matrix4() }, uSpY: { value: new THREE.Vector2(0, 0) } };   // uSpY: hoogte van het spiegelvlak, sterkte
 /* w = punt op het water, n = helling van de rimpels; geeft kleur en dekking */
 export const SPIEGELS = `uniform sampler2D tSpiegel; uniform mat4 uSpM; uniform vec2 uSpY;

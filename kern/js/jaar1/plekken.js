@@ -3,6 +3,7 @@
 import { EILAND as E } from '../eilanden/nu.js';
 import { NOOT } from '../eilanden/voedsel.js';
 import { waterlijn } from '../kust/baai.js';
+import { AANLEG, DRAAI, plaats, richt } from '../kust/aanleg.js';
 export const PLEKKEN = E ? E.plekken : [
   { id: 'eik', soort: 'kurkeik', naam: 'De oude kurkeik', x: -22, z: -20 },     // vallei: water en bos vlakbij, ver van zee
   { id: 'den', soort: 'den', naam: 'De oude den', x: 66, z: 120 },              // zuidheuvel: arme zandgrond, dicht bij het strand
@@ -26,9 +27,9 @@ const VORM = E ? E.vorm : { eik: ['kurkeik1', 1.75, 'kurkeik2', 1.05], den: ['ze
 export const VASTE = [...PLEKKEN.map(p => [VORM[p.id][0], p.x, p.z, VORM[p.id][1]]), ...BUREN.map((b, i) => [VORM[b.bij][2], b.x, b.z, VORM[b.bij][3] * (1 + (i % 3 - 1) * .06)])];
 /* het stuk land waar de regels mee rekenen: x van, z van, x tot, z tot */
 export const DOMEIN = [-150, -112, 134, 170];
-export const STRAND = { x: 86.5, z: 95.5 };   // verzamelpunt op droog zand, zelfde punt als in kust/baai.js
+export const STRAND = (([x, z]) => ({ x, z }))(plaats(86.5, 95.5));   // verzamelpunt op droog zand, zelfde punt als in kust/baai.js
 /* waterlijn van de baai van zuid naar noord, elk met de afstand langs het water vanaf het strand */
-const K = [[111.3, 109], [104.3, 103], [99.3, 100], [96.3, 97], [93.8, 94], [93.2, 91], [92.7, 88], [92.2, 83.7], [91.2, 79.7], [90.8, 75.5], [90.6, 71], [91.4, 66.5], [92.8, 62], [94.8, 58], [97.5, 54.5], [99.5, 51.5], [101.8, 49], [106, 45.4], [112, 43], [119, 41]]; const NUL = 4; if (E?.baai) [116, 126, 135, 143].forEach((A, i) => { K[i] = waterlijn(A).map(v => Math.round(v * 10) / 10); });   // op een ander eiland buigt het strand anders
+const K = [[111.3, 109], [104.3, 103], [99.3, 100], [96.3, 97], [93.8, 94], [93.2, 91], [92.7, 88], [92.2, 83.7], [91.2, 79.7], [90.8, 75.5], [90.6, 71], [91.4, 66.5], [92.8, 62], [94.8, 58], [97.5, 54.5], [99.5, 51.5], [101.8, 49], [106, 45.4], [112, 43], [119, 41]]; const NUL = 4; if (E?.baai) [116, 126, 135, 143].forEach((A, i) => { K[i] = waterlijn(A).map(v => Math.round(v * 10) / 10); }); if (AANLEG) { K.length = 13; K.forEach((p, i) => { K[i] = plaats(...p); }); }   // op een ander eiland buigt het strand anders
 { let s = 0; K[NUL][2] = 0; for (let i = NUL - 1; i >= 0; i--) { s -= Math.hypot(K[i][0] - K[i + 1][0], K[i][1] - K[i + 1][1]); K[i][2] = s; } s = 0; for (let i = NUL + 1; i < K.length; i++) { s += Math.hypot(K[i][0] - K[i - 1][0], K[i][1] - K[i - 1][1]); K[i][2] = s; } }
 export const PUNTEN = {
   kust: K, ruine: [122, -36], weide: [44, 60], dal: [-46, 44], rug: [112, -30], grot: [-54.5, -28], verder: [20, -20], dolfijn: [128, 84],
@@ -36,6 +37,8 @@ export const PUNTEN = {
   kijk: { keuze: [27, 16, 235, 200, -.55], keuzeStaand: [43, 20, 330, .8], kaart: [28, 20, 300, -.55], aankomst: [6, -2, 62, -.9], begin: [8, -4, 74] },
   ...E?.punten,
 };
+/* de camera kijkt bij de aankomst mee met de draaiing van het strand */
+if (AANLEG) { const k = PUNTEN.kijk = { ...PUNTEN.kijk }; for (const n of ['aankomst', 'begin']) { const [x, z, afst, yaw] = k[n]; k[n] = [...richt(x, z), afst, ...(yaw === undefined ? [] : [yaw - DRAAI])]; } }
 /* de grot: een groepje holtes in de granietwand van de rivierkloof, 35 m ten westen van de kurkeik. Uit = richting waarin de wand kijkt.
    holtes: [opzij, hoogte, halve breedte, halve hoogte, diepte, vorm, 1 = de grote]; blokken: [opzij, afstand tot de wand, straal, platheid]; muur: [van, tot, hoogte] */
 export const GROT = E ? E.grot : { x: -57.5, y: 17, z: -27, uit: [.866, -.5],

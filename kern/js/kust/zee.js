@@ -8,11 +8,14 @@ import { U, WOLK } from '../stof.js';
 import { L } from '../lucht.js';
 import { N, HALF } from '../land.js';
 import { PEIL, RICHTING, SLOEP } from './baai.js';
+import { AANLEG, omhullend, plaats } from './aanleg.js';
 import { ZW, ZOET, ZOETONDER } from '../zoet.js';
 import { NAAD } from '../mond.js';
 import { SPIEGEL, SPIEGELS } from '../spiegel.js';
 const RV = 80;                                                       // venster van de rimpels, zie rimpel.js
-export const VAK = { x: 74, z: 30, m: 96 }, DM = 3, GR = 9.81, SNEL = Math.sqrt(GR * DM);       // DM = grootste rekendiepte: dieper water geeft geen ander beeld, wel een zwaardere berekening
+/* VAK = het vierkant van de berekening, met de baai in het midden; FIJN = de branding, daar is het net dubbel zo fijn */
+const MID = plaats(122, 78), FIJN = omhullend(82, 66, 114, 108).map(Math.round);
+export const VAK = { x: Math.round(MID[0]) - 48, z: Math.round(MID[1]) - 48, m: 96 }, DM = 3, GR = 9.81, SNEL = Math.sqrt(GR * DM);       // DM = grootste rekendiepte: dieper water geeft geen ander beeld, wel een zwaardere berekening
 /* deining: [periode s, hoogte rustig, hoogte storm, hoek t.o.v. de baai]; hoogte = halve golf, in meter */
 const DEINING = [[6.4, .1, .5, -.06], [5.3, .085, .34, .16], [4.3, .05, .27, -.3], [3.5, .03, .16, .42], [7.7, .04, .42, .1], [5.8, .035, .2, -.44], [2.7, .014, .08, .05], [3.1, .016, .1, -.6]];
 const G4 = DEINING.map(([T, , , h], i) => { const w = 2 * Math.PI / T, k = w / SNEL, a = Math.atan2(RICHTING[1], RICHTING[0]) + h; return new THREE.Vector4(Math.cos(a) * k, Math.sin(a) * k, w, i * 2.39 + 1); });
@@ -37,7 +40,7 @@ export function maakSim(ren, S, rotsen) {
   const kop = `precision highp float; precision highp sampler2D; uniform sampler2D tS, tB, tV; uniform float dt; const int n = ${n}; const float dx = ${dx.toFixed(6)}, G = ${GR}; ${ZEE}
     ivec2 kl(ivec2 c) { return clamp(c, ivec2(0), ivec2(n - 1)); } vec4 S(ivec2 c) { return texelFetch(tS, kl(c), 0); } float B(ivec2 c) { return texelFetch(tB, kl(c), 0).r; } vec2 wer(ivec2 c) { return vec2(${VAK.x}., ${VAK.z}.) + (vec2(c) + .5) * dx; }
     vec4 bil(vec2 x) { vec2 i = floor(x), f = x - i; ivec2 c = ivec2(i); return mix(mix(S(c), S(c + ivec2(1, 0)), f.x), mix(S(c + ivec2(0, 1)), S(c + ivec2(1, 1)), f.x), f.y); }
-    float rand(ivec2 c) { vec2 q = (vec2(c) + .5) / float(n); float r = min(min(q.x + .5, 1. - q.x), min(q.y, 1. - q.y)) * ${VAK.m}.; return smoothstep(9., 1., r) * smoothstep(-.7, -1.6, B(c)); }`;
+    float rand(ivec2 c) { vec2 q = (vec2(c) + .5) / float(n); float r = min(min(q.x${AANLEG ? '' : ' + .5'}, 1. - q.x), min(q.y, 1. - q.y)) * ${VAK.m}.; return smoothstep(9., 1., r) * smoothstep(-.7, -1.6, B(c)); }`;
   const mat = (frag, u) => new THREE.ShaderMaterial({ uniforms: { ...Z, ...ZW, uPeil: U.uPeil, uLaag: U.uLaag, uRuis: U.uRuis, tS: { value: null }, tB: { value: bed.texture }, tV: { value: null }, dt: { value: 1 / 60 }, ...u }, vertexShader: vs, fragmentShader: frag, depthTest: false, depthWrite: false, glslVersion: null });
   const uP = { uPunt: { value: Array.from({ length: 8 }, () => new THREE.Vector4(0, 0, 1, 0)) } };
   /* 1: snelheid. Een golf loopt de helling af van hoog naar laag; de stroming voert zichzelf mee; droog zand houdt tegen, wrijving remt een dun laagje het meest */
@@ -154,7 +157,7 @@ export function maakZeevlak(land, S) {
       vec3 sk = vec3(.86, .89, .87) * (uHemel * .62 + uZonK * (.1 + .3 * zs) * (.55 + .45 * clamp(dot(n, uZon) * 1.2, 0., 1.))) * mix(1., .3 + 1.3 * bol, rol); sf = clamp(sf, 0., 1.) * mix(.92, .8, smoothstep(60., 200., af)); c = mix(c, sk, sf); a = mix(a, 1., sf);
       float zoom = smoothstep(.0015, mix(.012, .04, vI), h) * (1. - zd) * kamw; gl_FragColor = vec4(c, a) * zoom; }`.replaceAll('RICHT', `vec2(${RICHTING.map(v => v.toFixed(4))})`) });
   /* raster: fijn in de baai, naar buiten toe steeds grover tot aan de kim; wat zeker droog ligt wordt overgeslagen */
-  const st = S.raster < 1.2 ? .5 : S.raster < 3 ? .75 : 1, lijn = (a, b, c, d) => { const L = []; for (let v = a; v <= b + .01; v += v >= c && v < d ? st / 2 : st) L.push(v); let s = st; for (let v = b; v < 4200;) { s *= 1.22; v += s; L.push(Math.min(v, 4200)); } s = st; for (let v = a; v > -4200;) { s *= 1.22; v -= s; L.unshift(Math.max(v, -4200)); } return L; }, /* in de branding is het net dubbel zo fijn */ X = lijn(VAK.x, VAK.x + VAK.m, 82, 114), Q = lijn(VAK.z, VAK.z + VAK.m, 66, 108), nx = X.length, nz = Q.length, P = new Float32Array(nx * nz * 3), ix = []; for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) P.set([X[i], 0, Q[j]], (j * nx + i) * 3);
+  const st = S.raster < 1.2 ? .5 : S.raster < 3 ? .75 : 1, lijn = (a, b, c, d) => { const L = []; for (let v = a; v <= b + .01; v += v >= c && v < d ? st / 2 : st) L.push(v); let s = st; for (let v = b; v < 4200;) { s *= 1.22; v += s; L.push(Math.min(v, 4200)); } s = st; for (let v = a; v > -4200;) { s *= 1.22; v -= s; L.unshift(Math.max(v, -4200)); } return L; }, /* in de branding is het net dubbel zo fijn */ X = lijn(VAK.x, VAK.x + VAK.m, FIJN[0], FIJN[2]), Q = lijn(VAK.z, VAK.z + VAK.m, FIJN[1], FIJN[3]), nx = X.length, nz = Q.length, P = new Float32Array(nx * nz * 3), ix = []; for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) P.set([X[i], 0, Q[j]], (j * nx + i) * 3);
   const laag = (x0, x1, z0, z1) => { if (x0 < -HALF || x1 > HALF || z0 < -HALF || z1 > HALF) return true; const m = Math.max(1, Math.ceil((x1 - x0) / 3)), k = Math.max(1, Math.ceil((z1 - z0) / 3)); for (let b = 0; b <= k; b++) for (let a = 0; a <= m; a++) if (land.op(x0 + (x1 - x0) * a / m, z0 + (z1 - z0) * b / k) < 2.2) return true; return false; };
   for (let j = 0; j + 1 < nz; j++) for (let i = 0; i + 1 < nx; i++) if (laag(X[i], X[i + 1], Q[j], Q[j + 1])) { const a = j * nx + i, b = a + 1, c = a + nx, d = c + 1; (i + j) % 2 ? ix.push(a, c, b, b, c, d) : ix.push(a, c, d, a, d, b); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setIndex(ix); const m = new THREE.Mesh(g, stof); m.frustumCulled = false; m.renderOrder = 6; return m;
