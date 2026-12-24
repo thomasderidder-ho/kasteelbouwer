@@ -1,0 +1,11 @@
+// maakt van /home/user/pub/vooruit (uit bouw.py) een map met weinig bestanden: één spel.js, de plantgegevens apart (per kwaliteit), beelden en geluid
+import { build } from '/home/user/node_modules/esbuild/lib/main.js'; import fs from 'fs'; import path from 'path';
+const S='/home/user/pub/vooruit/',D='/home/user/pub/v/';fs.rmSync(D,{recursive:true,force:true});fs.mkdirSync(D,{recursive:true});
+const los={name:'los',setup(b){b.onResolve({filter:/plantdata-/},a=>({path:'../'+path.relative(S,path.resolve(path.dirname(a.importer),a.path)),external:true}));b.onResolve({filter:/^three$/},()=>({path:'three',external:true}));
+b.onLoad({filter:/jaar1\/beeld\.js$/},a=>{const t=fs.readFileSync(a.path,'utf8'),u=t.replace("new URL('../../mens/', import.meta.url).href","new URL('kern/mens/', document.baseURI).href");if(u===t)throw Error('mens niet gevonden');return {contents:u,loader:'js'};});}};
+await build({entryPoints:{kern:S+'kern/js/kern.js',scherm:S+'ronde/js/scherm.js'},bundle:true,splitting:true,chunkNames:'deel-[name]-[hash]',format:'esm',outdir:D+'js',target:'esnext',minifyWhitespace:true,charset:'utf8',legalComments:'none',plugins:[los]});
+let h=fs.readFileSync(S+'index.html','utf8');const o=h;h=h.replace("await import('./kern/js/kern.js'); await import('./ronde/js/scherm.js');","await import('./js/kern.js'); await import('./js/scherm.js');");if(h===o)throw Error('index');fs.writeFileSync(D+'index.html',h);
+const loop=d=>{for(const e of fs.readdirSync(S+d,{withFileTypes:true})){const f=d+e.name;if(e.isDirectory())loop(f+'/');else if(!f.endsWith('.js')&&f!=='index.html'||/plantdata-/.test(f)){fs.mkdirSync(path.dirname(D+f),{recursive:true});fs.copyFileSync(S+f,D+f);}}};loop('');
+/* vaste korte namen, zodat een volgende versie dezelfde bestanden vervangt */
+{const J=fs.readdirSync(D+'js').filter(f=>f.startsWith('deel-')).sort((a,b)=>fs.statSync(D+'js/'+b).size-fs.statSync(D+'js/'+a).size||(a<b?-1:1)),N=new Map(J.map((f,i)=>[f,'d'+i+'.js']));for(const f of fs.readdirSync(D+'js')){let t=fs.readFileSync(D+'js/'+f,'utf8');for(const [a,b] of N)t=t.replaceAll(a,b);fs.rmSync(D+'js/'+f);fs.writeFileSync(D+'js/'+(N.get(f)||f),t);}}
+const L=[];const l2=d=>{for(const e of fs.readdirSync(D+d,{withFileTypes:true}))e.isDirectory()?l2(d+e.name+'/'):L.push(d+e.name);};l2('');console.log(L.length,'bestanden');console.log(L.join(' '));

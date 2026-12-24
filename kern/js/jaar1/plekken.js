@@ -30,7 +30,7 @@ const K = [[111.3, 109], [104.3, 103], [99.3, 100], [96.3, 97], [93.8, 94], [93.
 export const PUNTEN = {
   kust: K, ruine: [122, -36], weide: [44, 60], dal: [-46, 44], rug: [112, -30], grot: [-54.5, -28], verder: [20, -20], dolfijn: [128, 84],
   inham: [101, 47], visser: [100, 48.5], uitzicht: [72, 100, -2.2],
-  kijk: { keuze: [52, 48, 235, 205, -.55], kaart: [28, 20, 300, -.55], aankomst: [6, -2, 62, -.9], begin: [8, -4, 74] },
+  kijk: { keuze: [27, 16, 235, 200, -.55], keuzeStaand: [43, 20, 330, .8], kaart: [28, 20, 300, -.55], aankomst: [6, -2, 62, -.9], begin: [8, -4, 74] },
 };
 /* de grot: een groepje holtes in de granietwand van de rivierkloof, 35 m ten westen van de kurkeik. Uit = richting waarin de wand kijkt.
    holtes: [opzij, hoogte, halve breedte, halve hoogte, diepte, vorm, 1 = de grote]; blokken: [opzij, afstand tot de wand, straal, platheid]; muur: [van, tot, hoogte] */
