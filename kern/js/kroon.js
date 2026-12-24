@@ -16,6 +16,7 @@ const schors = (a, b, y0) => y => y < y0 ? a : b, KROONSOORT = {
   laricio1: ['laricio', 14.5, 3.4, 5, [36, 47, 31], schors([92, 74, 62], [126, 90, 68], 4), .24], laricio2: ['laricio', 11.5, 3, 22, [38, 49, 32], schors([92, 74, 62], [126, 90, 68], 4), .24], zeeden1: ['den', 9.4, 2.9, 61, [43, 54, 32], schors([90, 62, 48], [104, 72, 54], 3), .21],
   /* enkel op andere eilanden (eilandflora.js): aleppoden licht en ijl, parasolden met een breed vlak scherm, johannesbrood laag, breed en donker; achteraan de twijg als die afwijkt van de bouw */
   aleppoden1: ['den', 7.6, 3.1, 83, [58, 70, 38], schors([104, 88, 76], [122, 98, 78], 3), .19, .8], aleppoden2: ['den', 5.6, 2.9, 29, [60, 72, 40], schors([104, 88, 76], [122, 98, 78], 2), .21],
+  parasolden2: ['laricio', 7.3, 3.4, 29, [44, 60, 30], schors([96, 72, 58], [124, 84, 62], 2.6), .19, .8],   // staat op elk eiland behalve zand; even groot als de oude vorm, dus de plantenlijsten blijven geldig
   parasolden3: ['laricio', 8.6, 4.3, 17, [44, 60, 30], schors([96, 72, 58], [124, 84, 62], 3), .2, .7],
   johannesbrood1: ['steeneik', 3.1, 2.3, 23, [52, 68, 34], () => [82, 70, 60], .23, 1.7, 'pruiktak'],
   /* donzige eik: losse, brede kroon op een korte stam, grijsgroen blad; amandel: klein, meerstammig en ijl, donkere schors */

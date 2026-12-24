@@ -1,0 +1,7 @@
+/* BRON=/pad/kern/ node portret.mjs uit [wie] : gezichten van dichtbij, van voor en van opzij */
+import fs from 'fs'; import { open } from './open.mjs'; const [uit, wie = ''] = process.argv.slice(2);
+const { p, stop, fout } = await open(720, 720, 's=rust&portret=' + wie, 'stap.html'); await p.addStyleTag({ content: '#balk,#kop{display:none!important}' }); await p.waitForFunction(() => ST.Fi.nabij.klaar, null, { timeout: 90000 });
+const info = await p.evaluate(() => { window.requestAnimationFrame = () => 0; window.__gez = () => ({ blik: { w: 1, d: 3, op: 0, knik: 0, hoek: 0, romphoek: 0, voor: 0, romp: 0, toe: 0, h: 0, y: 0, oogx: 0, oogy: 0, x: 0 }, ...window.__u }); for (let i = 0; i < 40; i++) ST.beeld(.05); return Object.keys(ST).join() }); console.log(info);
+const V = (process.env.V || 'voor,schuin,zij').split(','), AZ = { voor: 1.57, schuin: .9, zij: .1 };
+const plek = await p.evaluate(() => ST.S && 1); let n = 0; await p.evaluate(() => { for (let i = 0; i < 3; i++) ST.beeld(.02); }); for (const v of V) for (const i of [0, 1]) { const [y, z] = i ? [1.235, .31] : [1.485, -.31]; await p.evaluate(C => { Object.assign(ST.C, C); ST.beeld(.02); }, { az: AZ[v] + (+process.env.DAZ || 0), el: .02, x: .06, y: +(process.env['Y' + i] || y), z, r: +(process.env.R || .55) }); await p.screenshot({ path: `/tmp/${uit}-${v}${i}.jpg`, type: 'jpeg', quality: 93 }); }
+console.log('fouten', fout.length); await stop();
