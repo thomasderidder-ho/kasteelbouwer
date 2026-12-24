@@ -35,7 +35,7 @@ const LIEFST = { geit: 9, eten: 8, water: 6, sprokkel: 4, haal: 3, bouw: 2 }, KL
 const kanMee = (R, a) => LIEFST[a.rol] && !a.uit && !a.kring && !a.zit && (a.rol !== 'bouw' || a.taak) && ver(a, R.kamp) < MEEVER;
 function ouder(R, k, i) { let b = null; R.wie.forEach((a, n) => { if (a.gezin !== KINDVAN[i] || !kanMee(R, a)) return; const d = ver(a, k); if (d > 50) return; const p = LIEFST[a.rol] - d * .08; if (!b || p > b.p) b = { p, n }; }); return b?.n ?? null; }
 export function beginMee(R, g, nrs) { // geeft true als er iemand is om mee mee te gaan. Vindt één kind niemand, dan gaan ze samen
-  const l = nrs.map(i => ouder(R, R.kinderen[i], i)), een = l.find(n => n != null); if (een == null) return false; g.met = l.map(n => n ?? een); g.fase = 'mee'; g.s = 0; g.duur = 24 + samen(R).r() * 14; return true;
+  const l = nrs.map(i => ouder(R, R.kinderen[i], i)), een = l.find(n => n != null); if (een == null) return false; g.met = l.map(n => n ?? een); g.fase = 'mee'; g.s = 0; g.duur = 16 + samen(R).r() * 10; return true;
 }
 export const laatLos = kids => { for (const k of kids) { if (k.metWie == null) continue; k.metWie = null; k.doet = null; k.kijk = null; k.draagt = false; k.draagMat = null; } };
 export function meeStap(R, g, kids, dt) { // geeft false als het voorbij is

@@ -24,7 +24,7 @@ export const HULP = [
   { wat: 'asperges', knop: 'Help ons asperges plukken', doe: 'Tik op de asperges.', vraag: 'Hier groeien wilde asperges. Tik ze aan, dan plukken wij ze.', klaar: 'De mand is vol. Dat is extra eten.', eten: 'asperges' },
 ];
 
-const nieuwGroepje = i => ({ fase: 'thuis', doel: null, punt: null, s: 0, wacht: i ? 14 : 4 });
+const nieuwGroepje = i => ({ fase: 'thuis', doel: null, punt: null, s: 0, wacht: i ? 14 : 4, wasMee: true });
 export const groepVan = (R, k) => groepen(R).findIndex(l => l.includes(R.kinderen.indexOf(k)));
 const naarHuis = (g, wacht) => { g.fase = 'thuis'; g.doel = g.punt = g.buit = null; g.zelf = false; g.s = g.zocht = 0; g.wacht = wacht; };
 export const plekVan = (R, g) => g.doel ? R.actief.get(g.doel) : g.punt;
@@ -61,7 +61,10 @@ function groepje(R, g, i, dt, buiten) {
     if ((R.buit || []).filter(b => b.nu === R.nu && b.groep === i).length < PER_GROEP && !R.speur[1 - i].buit && R.t < .85) { const b = nieuweBuit(R); if (b) { g.buit = b; g.zelf = true; g.klein = 0; g.punt = { x: b.x, z: b.z }; g.fase = 'heen'; g.s = 0; return; } }
     let l = vrij(R, R.speur[1 - i]); if (l.length > 1) l = l.filter(id => id !== g.vorig); if (!l.length || R.t > .93) { g.wacht = 6; return; } g.doel = g.vorig = l[Math.floor(R.r() * l.length)]; g.fase = 'heen'; g.s = 0;
   }
-  if (g.fase === 'mee') { if (!meeStap(R, g, kids, dt)) naarHuis(g, 5); return; }
+  if (g.fase === 'mee') { // onderweg met hun ouders zien ze ook wat er ligt; daarna gaan ze meteen zelf op zoek
+    const zien = g.s > 6 && R.t < .9 ? vrij(R, R.speur[1 - i]).find(id => { const q = R.actief.get(id); return Math.hypot(q.x - kids[0].x, q.z - kids[0].z) < 26; }) : null; if (zien) { laatLos(kids); naarHuis(g, 0); g.doel = g.vorig = zien; g.fase = 'heen'; return; }
+    if (!meeStap(R, g, kids, dt)) naarHuis(g, 1); return;
+  }
   if (g.fase === 'hulp') { const H = R.hulp; if (!H || H.klaar) return naarHuis(g, 8); kids.forEach((k, n) => { k.stil = loop(R.net, k, H.x + (n ? 1.6 : -1.6), H.z + 2.2, dt, false, 1.05); k.bij = k.stil; if (k.stil) k.hoek = Math.atan2(H.x - k.x, H.z - k.z); }); H.wacht = kids[0].stil; if (H.wacht && (H.s = (H.s || 0) + echt) > 50) H.klaar = 'zelf'; return; }
   const v = plekVan(R, g), kop = kids[0], ver = Math.hypot(v.x - kop.x, v.z - kop.z);
   if (hond) { // de hond loopt voorop, wacht als hij te ver voor is, en blijft snuffelen waar iets ligt
