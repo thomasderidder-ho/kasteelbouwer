@@ -19,7 +19,7 @@ const anders = maak('button', { id: 'anders', className: 'groot', textContent: '
 export function begin(id) {
   const M = MOMENT.find(m => m[0] === id), o = standen[id]; P.begin({ R: structuredClone(o.R) }); const R = P.R, K = P.beeld.K; P.geluid.start(); anders.hidden = false;
   if (id === 'mee' && R.speur?.[1]) Object.assign(R.speur[1], { fase: 'thuis', wasMee: false, wacht: 1 });
-  if (id === 'avond') { P.stap(.001); /* het landschap zegt eerst waar struiken staan */ for (let i = 0; i < 150; i++) P.Q.stap(R, .1); if (R.samen?.plan) R.samen.plan.s = 7; /* na enkele seconden begint het verhaal */ $('blad').hidden = true; } // iedereen zit al
+  if (id === 'avond') { P.stap(.001); /* het landschap zegt eerst waar struiken staan */ for (let i = 0; i < 150; i++) P.Q.stap(R, .1); if (R.samen?.plan) Object.assign(R.samen.plan, { s: 7, brengT: 1 }); /* na enkele seconden begint het verhaal */ $('blad').hidden = true; } // iedereen zit al
   const w = id === 'mee' ? R.kinderen[3] : o.wie != null ? R.wie[o.wie] : null, q = w || { x: o.plek[0], z: o.plek[1] };
   const kijk = () => { K.volg = null; P.beeld.kijk(R, q.x, q.z, M[3], 0, id === 'avond' ? .8 : .6); K.volg = w; for (const k of ['x', 'z', 'afst', 'yaw', 'kantel', 'hoog']) K[k] = K['d' + k]; }; kijk();
   if (id === 'avond') { let n = 0; const later = () => { if (P.R !== R) return; if (++n < 4) return requestAnimationFrame(later); kijk(); }; requestAnimationFrame(later); } // het spel kiest 's avonds eerst zelf een blik van ver
