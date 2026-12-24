@@ -9,7 +9,7 @@ export const ONDERGROND = {
   graniet:    { wrijf: 35, kleef: .8, gewicht: 19.5, dik: 1.05, drinkt: 1,    vorm: 'plaat',  breed: .86, loop: 19, ver: .87, duur: 6.4,  steen: .07, plat: .8,  aarde: [1, 1, 1],         rots: [.2, .18, .145], naam: 'graniet met grof zand' },
   leisteen:   { wrijf: 30, kleef: 1.5, gewicht: 20,  dik: .8,  drinkt: .95,  vorm: 'plaat',  breed: .8,  loop: 20, ver: .8,  duur: 5.6,  steen: .3,  plat: .22, aarde: [.72, .8, .95],     rots: [.105, .11, .12], naam: 'leisteen' },
   kalksteen:  { wrijf: 38, kleef: 2,  gewicht: 19,   dik: .5,  drinkt: .5,   vorm: 'plaat',  breed: .8,  loop: 24, ver: .6,  duur: 4.6,  steen: .34, plat: .7,  aarde: [1.12, .82, .66],   rots: [.42, .4, .35], naam: 'kalksteen met dunne aarde' },
-  klei:       { wrijf: 16, kleef: 2.5, gewicht: 20,  dik: 2, drinkt: .8,   vorm: 'kom',    breed: 1.12, loop: 7, ver: .4,  duur: 13,   steen: .05, plat: .7,  aarde: [.88, .98, 1.1],   rots: [.42, .4, .35], naam: 'klei onder kalksteen' },
+  klei:       { wrijf: 16, kleef: 2.5, gewicht: 20,  dik: 1.55, drinkt: .8,   vorm: 'kom',    breed: 1.12, loop: 7, ver: .4,  duur: 13,   steen: .05, plat: .7,  aarde: [.88, .98, 1.1],   rots: [.42, .4, .35], naam: 'klei onder kalksteen' },
   vulkaan:    { wrijf: 37, kleef: 0,  gewicht: 15.5, dik: .85, drinkt: 1.1,  vorm: 'stroom', breed: .6,  loop: 12, ver: 1.5, duur: 4.2,  steen: .16, plat: .85, aarde: [.62, .56, .54],   rots: [.075, .07, .07], naam: 'vulkanische as en gruis' } };
 /* wat de wortels vasthouden (kPa). Gras hoogstens 2,4 en struikgewas 3 (Terwilliger en Waldron 1991), aangeplant bos 6,8 tot 23,2 en de eerste 7 jaar na kap onder 3 (Schmidt e.a. 2001) */
 export const WORTEL = { kaal: 0, gras: 1.2, struik: 3, bos: 12 };
