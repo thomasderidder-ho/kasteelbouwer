@@ -52,7 +52,14 @@
 "klim": false,
 "boom": "zeeden"
 }
-]
+],
+"bereik": {
+"vlak": 8,
+"voet": 8,
+"klim": 8,
+"deel": 100,
+"land": 96
+}
 },
 {
 "x": -512,
@@ -93,7 +100,14 @@
 "klim": false,
 "boom": "kurkeik"
 }
-]
+],
+"bereik": {
+"vlak": 8,
+"voet": 8,
+"klim": 8,
+"deel": 100,
+"land": 96
+}
 },
 {
 "x": -296,
@@ -125,16 +139,23 @@
 "boom": "kurkeik"
 },
 {
-"x": -348,
-"z": 0,
-"h": 17.0,
-"kar": "open",
-"weg": 400,
-"water": 70,
+"x": -232,
+"z": 32,
+"h": 43.7,
+"kar": "rug",
+"weg": 360,
+"water": 130,
 "klim": false,
 "boom": "steeneik"
 }
-]
+],
+"bereik": {
+"vlak": 8,
+"voet": 8,
+"klim": 8,
+"deel": 100,
+"land": 96
+}
 }
 ],
 "dorp": [
@@ -193,7 +214,7 @@
 "helling"
 ]
 ],
-"bereik": 100,
+"bereik": 96,
 "mis": 0
 },
 {
@@ -241,15 +262,22 @@
 },
 {
 "x": -20,
-"z": -108,
-"h": 30.0,
+"z": -116,
+"h": 31.7,
 "kar": "beek",
 "weg": 370,
 "water": 20,
 "klim": false,
 "boom": "zeeden"
 }
-]
+],
+"bereik": {
+"vlak": 7,
+"voet": 7,
+"klim": 7,
+"deel": 100,
+"land": 97
+}
 },
 {
 "x": -328,
@@ -290,7 +318,14 @@
 "klim": false,
 "boom": "kurkeik"
 }
-]
+],
+"bereik": {
+"vlak": 7,
+"voet": 7,
+"klim": 7,
+"deel": 100,
+"land": 97
+}
 },
 {
 "x": 244,
@@ -303,8 +338,8 @@
 "kamp": [
 {
 "x": 188,
-"z": -60,
-"h": 26.2,
+"z": -68,
+"h": 25.8,
 "kar": "beek",
 "weg": 170,
 "water": 20,
@@ -331,7 +366,14 @@
 "klim": false,
 "boom": "steeneik"
 }
-]
+],
+"bereik": {
+"vlak": 7,
+"voet": 7,
+"klim": 7,
+"deel": 100,
+"land": 97
+}
 }
 ],
 "dorp": [
@@ -390,7 +432,7 @@
 "helling"
 ]
 ],
-"bereik": 100,
+"bereik": 97,
 "mis": 0
 },
 {
@@ -446,7 +488,14 @@
 "klim": false,
 "boom": "zeeden"
 }
-]
+],
+"bereik": {
+"vlak": 3,
+"voet": 3,
+"klim": 3,
+"deel": 100,
+"land": 99
+}
 },
 {
 "x": 368,
@@ -487,7 +536,14 @@
 "klim": false,
 "boom": "kurkeik"
 }
-]
+],
+"bereik": {
+"vlak": 3,
+"voet": 3,
+"klim": 3,
+"deel": 100,
+"land": 99
+}
 },
 {
 "x": 32,
@@ -528,7 +584,14 @@
 "klim": false,
 "boom": "steeneik"
 }
-]
+],
+"bereik": {
+"vlak": 3,
+"voet": 3,
+"klim": 3,
+"deel": 100,
+"land": 99
+}
 }
 ],
 "dorp": [
@@ -587,7 +650,7 @@
 "helling"
 ]
 ],
-"bereik": 100,
+"bereik": 99,
 "mis": 0
 },
 {
@@ -643,7 +706,14 @@
 "klim": false,
 "boom": "zeeden"
 }
-]
+],
+"bereik": {
+"vlak": 5,
+"voet": 5,
+"klim": 5,
+"deel": 99,
+"land": 95
+}
 },
 {
 "x": -276,
@@ -684,7 +754,14 @@
 "klim": false,
 "boom": "kurkeik"
 }
-]
+],
+"bereik": {
+"vlak": 5,
+"voet": 5,
+"klim": 5,
+"deel": 99,
+"land": 95
+}
 },
 {
 "x": -60,
@@ -725,7 +802,14 @@
 "klim": false,
 "boom": "steeneik"
 }
-]
+],
+"bereik": {
+"vlak": 5,
+"voet": 5,
+"klim": 5,
+"deel": 99,
+"land": 95
+}
 }
 ],
 "dorp": [
@@ -784,7 +868,7 @@
 "helling"
 ]
 ],
-"bereik": 99,
+"bereik": 94,
 "mis": 0
 },
 {
@@ -840,7 +924,14 @@
 "klim": false,
 "boom": "zeeden"
 }
-]
+],
+"bereik": {
+"vlak": 7,
+"voet": 7,
+"klim": 7,
+"deel": 100,
+"land": 98
+}
 },
 {
 "x": -436,
@@ -881,7 +972,14 @@
 "klim": false,
 "boom": "kastanje"
 }
-]
+],
+"bereik": {
+"vlak": 7,
+"voet": 7,
+"klim": 7,
+"deel": 100,
+"land": 98
+}
 },
 {
 "x": 220,
@@ -903,26 +1001,33 @@
 "boom": "zeeden"
 },
 {
-"x": 308,
-"z": 32,
-"h": 12.6,
-"kar": "tafel",
-"weg": 250,
-"water": 90,
+"x": 56,
+"z": 56,
+"h": 5.0,
+"kar": "zee",
+"weg": 240,
+"water": 180,
 "klim": false,
 "boom": "kastanje"
 },
 {
-"x": -28,
-"z": 120,
-"h": 8.0,
+"x": 320,
+"z": 68,
+"h": 9.9,
 "kar": "bos",
-"weg": 360,
-"water": 160,
+"weg": 350,
+"water": 90,
 "klim": false,
 "boom": "kurkeik"
 }
-]
+],
+"bereik": {
+"vlak": 7,
+"voet": 7,
+"klim": 7,
+"deel": 100,
+"land": 98
+}
 }
 ],
 "dorp": [
@@ -975,7 +1080,7 @@
 "helling"
 ]
 ],
-"bereik": 100,
+"bereik": 98,
 "mis": 0
 },
 {
@@ -1031,7 +1136,14 @@
 "klim": false,
 "boom": "zeeden"
 }
-]
+],
+"bereik": {
+"vlak": 4,
+"voet": 4,
+"klim": 4,
+"deel": 100,
+"land": 100
+}
 },
 {
 "x": 104,
@@ -1072,7 +1184,14 @@
 "klim": false,
 "boom": "kastanje"
 }
-]
+],
+"bereik": {
+"vlak": 4,
+"voet": 4,
+"klim": 4,
+"deel": 100,
+"land": 100
+}
 },
 {
 "x": -188,
@@ -1088,19 +1207,19 @@
 "z": -148,
 "h": 18.3,
 "kar": "rug",
-"weg": 160,
+"weg": 170,
 "water": 100,
-"klim": false,
+"klim": true,
 "boom": "zeeden"
 },
 {
-"x": -124,
+"x": -144,
 "z": -28,
-"h": 4.1,
+"h": 4.2,
 "kar": "bos",
-"weg": 310,
+"weg": 320,
 "water": 40,
-"klim": false,
+"klim": true,
 "boom": "kastanje"
 },
 {
@@ -1108,12 +1227,19 @@
 "z": 52,
 "h": 4.7,
 "kar": "beek",
-"weg": 390,
+"weg": 400,
 "water": 30,
-"klim": false,
+"klim": true,
 "boom": "kurkeik"
 }
-]
+],
+"bereik": {
+"vlak": 4,
+"voet": 0,
+"klim": 4,
+"deel": 100,
+"land": 100
+}
 }
 ],
 "dorp": [
@@ -1228,7 +1354,14 @@
 "klim": false,
 "boom": "zeeden"
 }
-]
+],
+"bereik": {
+"vlak": 4,
+"voet": 4,
+"klim": 4,
+"deel": 100,
+"land": 99
+}
 },
 {
 "x": 240,
@@ -1269,7 +1402,14 @@
 "klim": false,
 "boom": "kastanje"
 }
-]
+],
+"bereik": {
+"vlak": 4,
+"voet": 4,
+"klim": 4,
+"deel": 100,
+"land": 99
+}
 },
 {
 "x": -336,
@@ -1310,7 +1450,14 @@
 "klim": false,
 "boom": "kurkeik"
 }
-]
+],
+"bereik": {
+"vlak": 4,
+"voet": 4,
+"klim": 4,
+"deel": 100,
+"land": 99
+}
 }
 ],
 "dorp": [
@@ -1369,7 +1516,7 @@
 "helling"
 ]
 ],
-"bereik": 100,
+"bereik": 99,
 "mis": 0
 },
 {
@@ -1425,7 +1572,14 @@
 "klim": false,
 "boom": "zeeden"
 }
-]
+],
+"bereik": {
+"vlak": 5,
+"voet": 5,
+"klim": 5,
+"deel": 100,
+"land": 99
+}
 },
 {
 "x": -392,
@@ -1466,7 +1620,14 @@
 "klim": false,
 "boom": "kastanje"
 }
-]
+],
+"bereik": {
+"vlak": 5,
+"voet": 5,
+"klim": 5,
+"deel": 100,
+"land": 99
+}
 },
 {
 "x": -108,
@@ -1507,7 +1668,14 @@
 "klim": false,
 "boom": "kurkeik"
 }
-]
+],
+"bereik": {
+"vlak": 5,
+"voet": 5,
+"klim": 5,
+"deel": 100,
+"land": 99
+}
 }
 ],
 "dorp": [
@@ -1566,7 +1734,7 @@
 "helling"
 ]
 ],
-"bereik": 100,
+"bereik": 99,
 "mis": 0
 },
 {
@@ -1622,7 +1790,14 @@
 "klim": false,
 "boom": "aleppoden"
 }
-]
+],
+"bereik": {
+"vlak": 2,
+"voet": 2,
+"klim": 2,
+"deel": 100,
+"land": 98
+}
 },
 {
 "x": -332,
@@ -1663,7 +1838,14 @@
 "klim": false,
 "boom": "steeneik"
 }
-]
+],
+"bereik": {
+"vlak": 2,
+"voet": 2,
+"klim": 2,
+"deel": 100,
+"land": 98
+}
 },
 {
 "x": 24,
@@ -1704,7 +1886,14 @@
 "klim": false,
 "boom": "olijf"
 }
-]
+],
+"bereik": {
+"vlak": 2,
+"voet": 2,
+"klim": 2,
+"deel": 100,
+"land": 98
+}
 }
 ],
 "dorp": [
@@ -1763,7 +1952,7 @@
 "helling"
 ]
 ],
-"bereik": 100,
+"bereik": 98,
 "mis": 0
 },
 {
@@ -1790,36 +1979,43 @@
 "luwte": "goed beschut",
 "kamp": [
 {
-"x": 372,
-"z": 56,
-"h": 34.3,
-"kar": "tafel",
-"weg": 240,
-"water": 1340,
+"x": 284,
+"z": 24,
+"h": 35.4,
+"kar": "rug",
+"weg": 230,
+"water": 1250,
 "klim": false,
 "boom": "steeneik"
 },
 {
-"x": 280,
-"z": 48,
-"h": 36.2,
-"kar": "rug",
-"weg": 240,
-"water": 1260,
+"x": 372,
+"z": 60,
+"h": 34.3,
+"kar": "tafel",
+"weg": 280,
+"water": 1340,
 "klim": false,
 "boom": "olijf"
 },
 {
-"x": 76,
-"z": -32,
-"h": 35.0,
+"x": 160,
+"z": -8,
+"h": 32.4,
 "kar": "open",
 "weg": 370,
-"water": 1050,
+"water": 1130,
 "klim": false,
 "boom": "aleppoden"
 }
-]
+],
+"bereik": {
+"vlak": 4,
+"voet": 4,
+"klim": 4,
+"deel": 100,
+"land": 93
+}
 },
 {
 "x": -300,
@@ -1842,11 +2038,11 @@
 },
 {
 "x": -164,
-"z": 156,
-"h": 34.1,
+"z": 172,
+"h": 33.5,
 "kar": "rug",
 "weg": 240,
-"water": 1040,
+"water": 1050,
 "klim": false,
 "boom": "aleppoden"
 },
@@ -1860,7 +2056,14 @@
 "klim": false,
 "boom": "steeneik"
 }
-]
+],
+"bereik": {
+"vlak": 4,
+"voet": 4,
+"klim": 4,
+"deel": 100,
+"land": 93
+}
 },
 {
 "x": 76,
@@ -1901,7 +2104,14 @@
 "klim": false,
 "boom": "olijf"
 }
-]
+],
+"bereik": {
+"vlak": 4,
+"voet": 4,
+"klim": 4,
+"deel": 100,
+"land": 93
+}
 }
 ],
 "dorp": [
@@ -1960,7 +2170,7 @@
 "helling"
 ]
 ],
-"bereik": 100,
+"bereik": 93,
 "mis": 0
 },
 {
@@ -2016,7 +2226,14 @@
 "klim": false,
 "boom": "aleppoden"
 }
-]
+],
+"bereik": {
+"vlak": 3,
+"voet": 3,
+"klim": 3,
+"deel": 100,
+"land": 98
+}
 },
 {
 "x": 392,
@@ -2057,7 +2274,14 @@
 "klim": false,
 "boom": "steeneik"
 }
-]
+],
+"bereik": {
+"vlak": 3,
+"voet": 3,
+"klim": 3,
+"deel": 100,
+"land": 98
+}
 },
 {
 "x": 136,
@@ -2069,9 +2293,9 @@
 "luwte": "matig beschut",
 "kamp": [
 {
-"x": 88,
+"x": 92,
 "z": -232,
-"h": 14.6,
+"h": 15.1,
 "kar": "zee",
 "weg": 130,
 "water": 950,
@@ -2079,9 +2303,9 @@
 "boom": "aleppoden"
 },
 {
-"x": 56,
-"z": -136,
-"h": 9.3,
+"x": 52,
+"z": -140,
+"h": 9.2,
 "kar": "open",
 "weg": 240,
 "water": 970,
@@ -2098,7 +2322,14 @@
 "klim": false,
 "boom": "olijf"
 }
-]
+],
+"bereik": {
+"vlak": 3,
+"voet": 3,
+"klim": 3,
+"deel": 100,
+"land": 98
+}
 }
 ],
 "dorp": [
@@ -2157,7 +2388,7 @@
 "vlak"
 ]
 ],
-"bereik": 100,
+"bereik": 98,
 "mis": 0
 },
 {
@@ -2213,7 +2444,14 @@
 "klim": false,
 "boom": "aleppoden"
 }
-]
+],
+"bereik": {
+"vlak": 5,
+"voet": 5,
+"klim": 5,
+"deel": 100,
+"land": 97
+}
 },
 {
 "x": 324,
@@ -2254,7 +2492,14 @@
 "klim": false,
 "boom": "donzige eik"
 }
-]
+],
+"bereik": {
+"vlak": 5,
+"voet": 5,
+"klim": 5,
+"deel": 100,
+"land": 97
+}
 },
 {
 "x": -72,
@@ -2286,16 +2531,23 @@
 "boom": "donzige eik"
 },
 {
-"x": -104,
-"z": 68,
-"h": 35.6,
+"x": -20,
+"z": 96,
+"h": 22.5,
 "kar": "tafel",
-"weg": 380,
+"weg": 390,
 "water": 40,
 "klim": false,
 "boom": "olijf"
 }
-]
+],
+"bereik": {
+"vlak": 5,
+"voet": 5,
+"klim": 5,
+"deel": 100,
+"land": 97
+}
 }
 ],
 "dorp": [
@@ -2354,7 +2606,7 @@
 "helling"
 ]
 ],
-"bereik": 100,
+"bereik": 97,
 "mis": 0
 },
 {
@@ -2410,48 +2662,62 @@
 "klim": false,
 "boom": "aleppoden"
 }
-]
+],
+"bereik": {
+"vlak": 3,
+"voet": 3,
+"klim": 3,
+"deel": 100,
+"land": 95
+}
 },
 {
-"x": -76,
-"z": -336,
-"h": 8.4,
+"x": -216,
+"z": -300,
+"h": 3.6,
 "soort": "rots",
 "naam": "Rotsinham",
 "eigen": "diep water tot aan de kant, daarna steil omhoog",
 "luwte": "matig beschut",
 "kamp": [
 {
-"x": -20,
-"z": -268,
-"h": 3.2,
-"kar": "beek",
-"weg": 130,
-"water": 10,
+"x": -332,
+"z": -236,
+"h": 10.5,
+"kar": "zee",
+"weg": 170,
+"water": 40,
 "klim": false,
 "boom": "olijf"
 },
 {
-"x": 4,
-"z": -176,
-"h": 3.2,
-"kar": "zee",
-"weg": 240,
-"water": 30,
+"x": -92,
+"z": -180,
+"h": 15.3,
+"kar": "bos",
+"weg": 250,
+"water": 60,
 "klim": false,
 "boom": "aleppoden"
 },
 {
-"x": -168,
-"z": -48,
-"h": 19.7,
-"kar": "bos",
+"x": -72,
+"z": -80,
+"h": 11.1,
+"kar": "beek",
 "weg": 370,
-"water": 40,
+"water": 10,
 "klim": false,
 "boom": "donzige eik"
 }
-]
+],
+"bereik": {
+"vlak": 3,
+"voet": 3,
+"klim": 3,
+"deel": 100,
+"land": 95
+}
 },
 {
 "x": -380,
@@ -2483,16 +2749,23 @@
 "boom": "donzige eik"
 },
 {
-"x": -124,
-"z": 72,
-"h": 13.2,
+"x": -152,
+"z": 60,
+"h": 16.3,
 "kar": "beek",
 "weg": 370,
 "water": 20,
 "klim": false,
 "boom": "olijf"
 }
-]
+],
+"bereik": {
+"vlak": 3,
+"voet": 3,
+"klim": 3,
+"deel": 100,
+"land": 95
+}
 }
 ],
 "dorp": [
@@ -2551,7 +2824,7 @@
 "helling"
 ]
 ],
-"bereik": 100,
+"bereik": 95,
 "mis": 0
 },
 {
@@ -2607,7 +2880,14 @@
 "klim": false,
 "boom": "aleppoden"
 }
-]
+],
+"bereik": {
+"vlak": 1,
+"voet": 1,
+"klim": 1,
+"deel": 100,
+"land": 99
+}
 },
 {
 "x": 128,
@@ -2648,7 +2928,14 @@
 "klim": false,
 "boom": "donzige eik"
 }
-]
+],
+"bereik": {
+"vlak": 1,
+"voet": 1,
+"klim": 1,
+"deel": 100,
+"land": 99
+}
 },
 {
 "x": -196,
@@ -2660,11 +2947,11 @@
 "luwte": "matig beschut",
 "kamp": [
 {
-"x": -80,
+"x": -84,
 "z": -244,
-"h": 15.8,
+"h": 16.2,
 "kar": "zee",
-"weg": 170,
+"weg": 190,
 "water": 40,
 "klim": false,
 "boom": "aleppoden"
@@ -2689,7 +2976,14 @@
 "klim": false,
 "boom": "olijf"
 }
-]
+],
+"bereik": {
+"vlak": 1,
+"voet": 1,
+"klim": 1,
+"deel": 100,
+"land": 99
+}
 }
 ],
 "dorp": [
@@ -2748,7 +3042,7 @@
 "helling"
 ]
 ],
-"bereik": 100,
+"bereik": 99,
 "mis": 0
 },
 {
@@ -2804,7 +3098,14 @@
 "klim": false,
 "boom": "zeeden"
 }
-]
+],
+"bereik": {
+"vlak": 1,
+"voet": 1,
+"klim": 1,
+"deel": 100,
+"land": 99
+}
 },
 {
 "x": -292,
@@ -2845,7 +3146,14 @@
 "klim": false,
 "boom": "parasolden"
 }
-]
+],
+"bereik": {
+"vlak": 1,
+"voet": 1,
+"klim": 1,
+"deel": 100,
+"land": 99
+}
 },
 {
 "x": -416,
@@ -2863,7 +3171,7 @@
 "kar": "tafel",
 "weg": 130,
 "water": 110,
-"klim": false,
+"klim": true,
 "boom": "zeeden"
 },
 {
@@ -2873,7 +3181,7 @@
 "kar": "rug",
 "weg": 250,
 "water": 60,
-"klim": false,
+"klim": true,
 "boom": "parasolden"
 },
 {
@@ -2883,10 +3191,17 @@
 "kar": "open",
 "weg": 420,
 "water": 60,
-"klim": false,
+"klim": true,
 "boom": "steeneik"
 }
-]
+],
+"bereik": {
+"vlak": 1,
+"voet": 0,
+"klim": 1,
+"deel": 100,
+"land": 99
+}
 }
 ],
 "dorp": [
@@ -2945,7 +3260,7 @@
 "helling"
 ]
 ],
-"bereik": 100,
+"bereik": 99,
 "mis": 0
 },
 {
@@ -3001,7 +3316,14 @@
 "klim": false,
 "boom": "zeeden"
 }
-]
+],
+"bereik": {
+"vlak": 4,
+"voet": 4,
+"klim": 4,
+"deel": 100,
+"land": 96
+}
 },
 {
 "x": -388,
@@ -3023,12 +3345,12 @@
 "boom": "steeneik"
 },
 {
-"x": -264,
-"z": -88,
-"h": 34.7,
+"x": -272,
+"z": -76,
+"h": 35.3,
 "kar": "tafel",
 "weg": 240,
-"water": 190,
+"water": 200,
 "klim": false,
 "boom": "zeeden"
 },
@@ -3037,12 +3359,19 @@
 "z": -120,
 "h": 33.7,
 "kar": "rug",
-"weg": 380,
+"weg": 390,
 "water": 70,
 "klim": false,
 "boom": "parasolden"
 }
-]
+],
+"bereik": {
+"vlak": 4,
+"voet": 4,
+"klim": 4,
+"deel": 100,
+"land": 96
+}
 },
 {
 "x": -44,
@@ -3058,32 +3387,39 @@
 "z": 48,
 "h": 35.6,
 "kar": "tafel",
-"weg": 230,
+"weg": 270,
 "water": 50,
 "klim": false,
 "boom": "zeeden"
 },
 {
-"x": 72,
-"z": 124,
-"h": 35.4,
+"x": 36,
+"z": 140,
+"h": 35.8,
 "kar": "rug",
-"weg": 230,
-"water": 160,
+"weg": 290,
+"water": 150,
 "klim": false,
 "boom": "parasolden"
 },
 {
-"x": 140,
-"z": -96,
-"h": 3.6,
-"kar": "beek",
-"weg": 500,
-"water": 10,
+"x": -156,
+"z": -24,
+"h": 34.6,
+"kar": "open",
+"weg": 350,
+"water": 80,
 "klim": false,
 "boom": "steeneik"
 }
-]
+],
+"bereik": {
+"vlak": 4,
+"voet": 4,
+"klim": 4,
+"deel": 100,
+"land": 96
+}
 }
 ],
 "dorp": [
@@ -3142,7 +3478,7 @@
 "helling"
 ]
 ],
-"bereik": 100,
+"bereik": 96,
 "mis": 0
 },
 {
@@ -3198,7 +3534,14 @@
 "klim": false,
 "boom": "olijf"
 }
-]
+],
+"bereik": {
+"vlak": 1,
+"voet": 1,
+"klim": 1,
+"deel": 100,
+"land": 100
+}
 },
 {
 "x": -500,
@@ -3239,7 +3582,14 @@
 "klim": false,
 "boom": "parasolden"
 }
-]
+],
+"bereik": {
+"vlak": 1,
+"voet": 1,
+"klim": 1,
+"deel": 100,
+"land": 100
+}
 },
 {
 "x": 100,
@@ -3280,7 +3630,14 @@
 "klim": false,
 "boom": "eik"
 }
-]
+],
+"bereik": {
+"vlak": 1,
+"voet": 1,
+"klim": 1,
+"deel": 100,
+"land": 100
+}
 }
 ],
 "dorp": [
@@ -3395,7 +3752,14 @@
 "klim": false,
 "boom": "parasolden"
 }
-]
+],
+"bereik": {
+"vlak": 3,
+"voet": 3,
+"klim": 3,
+"deel": 100,
+"land": 95
+}
 },
 {
 "x": 188,
@@ -3436,7 +3800,14 @@
 "klim": false,
 "boom": "steeneik"
 }
-]
+],
+"bereik": {
+"vlak": 3,
+"voet": 3,
+"klim": 3,
+"deel": 100,
+"land": 95
+}
 },
 {
 "x": 352,
@@ -3477,7 +3848,14 @@
 "klim": false,
 "boom": "olijf"
 }
-]
+],
+"bereik": {
+"vlak": 3,
+"voet": 3,
+"klim": 3,
+"deel": 100,
+"land": 95
+}
 }
 ],
 "dorp": [
@@ -3536,7 +3914,7 @@
 "helling"
 ]
 ],
-"bereik": 100,
+"bereik": 95,
 "mis": 0
 },
 {
@@ -3592,7 +3970,14 @@
 "klim": false,
 "boom": "zeeden"
 }
-]
+],
+"bereik": {
+"vlak": 4,
+"voet": 4,
+"klim": 4,
+"deel": 100,
+"land": 98
+}
 },
 {
 "x": -408,
@@ -3633,7 +4018,14 @@
 "klim": false,
 "boom": "steeneik"
 }
-]
+],
+"bereik": {
+"vlak": 4,
+"voet": 4,
+"klim": 4,
+"deel": 100,
+"land": 98
+}
 },
 {
 "x": -212,
@@ -3669,12 +4061,19 @@
 "z": -64,
 "h": 42.8,
 "kar": "tafel",
-"weg": 320,
+"weg": 330,
 "water": 190,
 "klim": false,
 "boom": "olijf"
 }
-]
+],
+"bereik": {
+"vlak": 4,
+"voet": 4,
+"klim": 4,
+"deel": 100,
+"land": 98
+}
 }
 ],
 "dorp": [
@@ -3733,7 +4132,7 @@
 "helling"
 ]
 ],
-"bereik": 100,
+"bereik": 98,
 "mis": 0
 },
 {
@@ -3789,7 +4188,14 @@
 "klim": false,
 "boom": "parasolden"
 }
-]
+],
+"bereik": {
+"vlak": 2,
+"voet": 2,
+"klim": 2,
+"deel": 100,
+"land": 94
+}
 },
 {
 "x": 24,
@@ -3811,26 +4217,33 @@
 "boom": "olijf"
 },
 {
-"x": 204,
-"z": -208,
-"h": 3.0,
+"x": 196,
+"z": -192,
+"h": 3.4,
 "kar": "zee",
 "weg": 240,
-"water": 620,
+"water": 610,
 "klim": false,
 "boom": "parasolden"
 },
 {
-"x": -204,
-"z": -4,
-"h": 25.6,
+"x": -196,
+"z": -8,
+"h": 25.0,
 "kar": "rug",
 "weg": 370,
 "water": 200,
 "klim": false,
 "boom": "steeneik"
 }
-]
+],
+"bereik": {
+"vlak": 2,
+"voet": 2,
+"klim": 2,
+"deel": 100,
+"land": 94
+}
 },
 {
 "x": 116,
@@ -3846,7 +4259,7 @@
 "z": 220,
 "h": 28.1,
 "kar": "rug",
-"weg": 320,
+"weg": 380,
 "water": 230,
 "klim": false,
 "boom": "parasolden"
@@ -3856,22 +4269,29 @@
 "z": 80,
 "h": 20.4,
 "kar": "tafel",
-"weg": 430,
+"weg": 480,
 "water": 160,
 "klim": false,
 "boom": "steeneik"
 },
 {
-"x": -72,
-"z": 332,
-"h": 5.5,
+"x": -100,
+"z": 304,
+"h": 5.0,
 "kar": "zee",
-"weg": 430,
-"water": 270,
+"weg": 470,
+"water": 230,
 "klim": false,
 "boom": "olijf"
 }
-]
+],
+"bereik": {
+"vlak": 2,
+"voet": 2,
+"klim": 2,
+"deel": 100,
+"land": 94
+}
 }
 ],
 "dorp": [
@@ -3930,7 +4350,7 @@
 "helling"
 ]
 ],
-"bereik": 100,
+"bereik": 94,
 "mis": 0
 },
 {
@@ -3986,7 +4406,14 @@
 "klim": false,
 "boom": "zeeden"
 }
-]
+],
+"bereik": {
+"vlak": 4,
+"voet": 4,
+"klim": 4,
+"deel": 100,
+"land": 97
+}
 },
 {
 "x": -196,
@@ -4008,67 +4435,81 @@
 "boom": "kurkeik"
 },
 {
-"x": -344,
-"z": 64,
-"h": 38.5,
+"x": -140,
+"z": 24,
+"h": 40.1,
 "kar": "rug",
-"weg": 260,
-"water": 80,
+"weg": 250,
+"water": 100,
 "klim": false,
 "boom": "zeeden"
 },
 {
-"x": -312,
-"z": -64,
-"h": 43.1,
-"kar": "tafel",
+"x": -372,
+"z": 0,
+"h": 32.1,
+"kar": "bos",
 "weg": 370,
-"water": 150,
+"water": 60,
 "klim": false,
 "boom": "kastanje"
 }
-]
+],
+"bereik": {
+"vlak": 4,
+"voet": 4,
+"klim": 4,
+"deel": 100,
+"land": 97
+}
 },
 {
-"x": -400,
-"z": -288,
-"h": 7.9,
+"x": -468,
+"z": -244,
+"h": 8.4,
 "soort": "rots",
 "naam": "Rotsinham",
 "eigen": "diep water tot aan de kant, daarna steil omhoog",
 "luwte": "matig beschut",
 "kamp": [
 {
+"x": -332,
+"z": -104,
+"h": 41.8,
+"kar": "rug",
+"weg": 280,
+"water": 120,
+"klim": true,
+"boom": "zeeden"
+},
+{
 "x": -184,
 "z": -192,
 "h": 13.5,
 "kar": "beek",
-"weg": 340,
+"weg": 420,
 "water": 10,
-"klim": false,
-"boom": "zeeden"
-},
-{
-"x": -168,
-"z": -276,
-"h": 25.3,
-"kar": "zee",
-"weg": 330,
-"water": 70,
-"klim": false,
+"klim": true,
 "boom": "kastanje"
 },
 {
-"x": -216,
-"z": -68,
-"h": 47.0,
-"kar": "rug",
+"x": -280,
+"z": -28,
+"h": 45.6,
+"kar": "tafel",
 "weg": 390,
-"water": 130,
-"klim": false,
+"water": 150,
+"klim": true,
 "boom": "kurkeik"
 }
-]
+],
+"bereik": {
+"vlak": 4,
+"voet": 0,
+"klim": 4,
+"deel": 100,
+"land": 97
+}
 }
 ],
 "dorp": [
@@ -4127,7 +4568,7 @@
 "vlak"
 ]
 ],
-"bereik": 100,
+"bereik": 97,
 "mis": 0
 },
 {
@@ -4183,7 +4624,14 @@
 "klim": false,
 "boom": "aleppoden"
 }
-]
+],
+"bereik": {
+"vlak": 5,
+"voet": 5,
+"klim": 5,
+"deel": 100,
+"land": 94
+}
 },
 {
 "x": -148,
@@ -4209,7 +4657,7 @@
 "z": -232,
 "h": 44.9,
 "kar": "rug",
-"weg": 260,
+"weg": 280,
 "water": 40,
 "klim": false,
 "boom": "aleppoden"
@@ -4224,12 +4672,19 @@
 "klim": false,
 "boom": "donzige eik"
 }
-]
+],
+"bereik": {
+"vlak": 5,
+"voet": 5,
+"klim": 5,
+"deel": 100,
+"land": 94
+}
 },
 {
-"x": 252,
-"z": -180,
-"h": 4.0,
+"x": 204,
+"z": -156,
+"h": 2.6,
 "soort": "rots",
 "naam": "Rotsinham",
 "eigen": "diep water tot aan de kant, daarna steil omhoog",
@@ -4240,32 +4695,39 @@
 "z": -108,
 "h": 3.9,
 "kar": "beek",
-"weg": 120,
+"weg": 170,
 "water": 30,
-"klim": false,
+"klim": true,
 "boom": "aleppoden"
 },
 {
-"x": 256,
-"z": 24,
-"h": 23.8,
-"kar": "tafel",
-"weg": 280,
+"x": 148,
+"z": -56,
+"h": 45.2,
+"kar": "rug",
+"weg": 300,
 "water": 40,
-"klim": false,
+"klim": true,
 "boom": "donzige eik"
 },
 {
-"x": 136,
-"z": -28,
-"h": 45.6,
-"kar": "rug",
+"x": 208,
+"z": 36,
+"h": 28.5,
+"kar": "bos",
 "weg": 350,
-"water": 50,
-"klim": false,
+"water": 40,
+"klim": true,
 "boom": "olijf"
 }
-]
+],
+"bereik": {
+"vlak": 5,
+"voet": 0,
+"klim": 5,
+"deel": 100,
+"land": 94
+}
 }
 ],
 "dorp": [
@@ -4324,7 +4786,7 @@
 "helling"
 ]
 ],
-"bereik": 100,
+"bereik": 94,
 "mis": 0
 },
 {
@@ -4380,7 +4842,14 @@
 "klim": false,
 "boom": "zeeden"
 }
-]
+],
+"bereik": {
+"vlak": 6,
+"voet": 6,
+"klim": 6,
+"deel": 100,
+"land": 93
+}
 },
 {
 "x": 36,
@@ -4416,12 +4885,19 @@
 "z": -72,
 "h": 43.3,
 "kar": "tafel",
-"weg": 470,
+"weg": 480,
 "water": 340,
 "klim": false,
 "boom": "steeneik"
 }
-]
+],
+"bereik": {
+"vlak": 6,
+"voet": 6,
+"klim": 6,
+"deel": 100,
+"land": 93
+}
 },
 {
 "x": 416,
@@ -4462,7 +4938,14 @@
 "klim": false,
 "boom": "olijf"
 }
-]
+],
+"bereik": {
+"vlak": 6,
+"voet": 6,
+"klim": 6,
+"deel": 100,
+"land": 93
+}
 }
 ],
 "dorp": [
@@ -4509,7 +4992,7 @@
 "helling"
 ]
 ],
-"bereik": 100,
+"bereik": 93,
 "mis": 0
 },
 {
@@ -4560,12 +5043,19 @@
 "z": -224,
 "h": 28.1,
 "kar": "rug",
-"weg": 340,
+"weg": 360,
 "water": 150,
 "klim": false,
 "boom": "zeeden"
 }
-]
+],
+"bereik": {
+"vlak": 7,
+"voet": 7,
+"klim": 7,
+"deel": 100,
+"land": 91
+}
 },
 {
 "x": 472,
@@ -4606,7 +5096,14 @@
 "klim": false,
 "boom": "kurkeik"
 }
-]
+],
+"bereik": {
+"vlak": 7,
+"voet": 7,
+"klim": 7,
+"deel": 100,
+"land": 91
+}
 },
 {
 "x": 8,
@@ -4647,7 +5144,14 @@
 "klim": false,
 "boom": "steeneik"
 }
-]
+],
+"bereik": {
+"vlak": 7,
+"voet": 7,
+"klim": 7,
+"deel": 100,
+"land": 91
+}
 }
 ],
 "dorp": [
@@ -4700,7 +5204,7 @@
 "helling"
 ]
 ],
-"bereik": 100,
+"bereik": 91,
 "mis": 0
 },
 {
@@ -4756,7 +5260,14 @@
 "klim": false,
 "boom": "aleppoden"
 }
-]
+],
+"bereik": {
+"vlak": 10,
+"voet": 10,
+"klim": 10,
+"deel": 100,
+"land": 95
+}
 },
 {
 "x": 440,
@@ -4797,7 +5308,14 @@
 "klim": false,
 "boom": "steeneik"
 }
-]
+],
+"bereik": {
+"vlak": 10,
+"voet": 10,
+"klim": 10,
+"deel": 100,
+"land": 95
+}
 },
 {
 "x": -496,
@@ -4823,7 +5341,7 @@
 "z": 16,
 "h": 45.9,
 "kar": "rug",
-"weg": 240,
+"weg": 280,
 "water": 440,
 "klim": false,
 "boom": "steeneik"
@@ -4838,7 +5356,14 @@
 "klim": false,
 "boom": "olijf"
 }
-]
+],
+"bereik": {
+"vlak": 10,
+"voet": 10,
+"klim": 10,
+"deel": 100,
+"land": 95
+}
 }
 ],
 "dorp": [
@@ -4867,7 +5392,7 @@
 "helling"
 ]
 ],
-"bereik": 100,
+"bereik": 95,
 "mis": 0
 },
 {
@@ -4914,16 +5439,23 @@
 "boom": "olijf"
 },
 {
-"x": 12,
-"z": 20,
-"h": 34.2,
-"kar": "tafel",
-"weg": 380,
+"x": 84,
+"z": -12,
+"h": 33.5,
+"kar": "wand",
+"weg": 390,
 "water": 30,
 "klim": false,
 "boom": "aleppoden"
 }
-]
+],
+"bereik": {
+"vlak": 9,
+"voet": 9,
+"klim": 9,
+"deel": 100,
+"land": 92
+}
 },
 {
 "x": -356,
@@ -4964,48 +5496,62 @@
 "klim": false,
 "boom": "steeneik"
 }
-]
+],
+"bereik": {
+"vlak": 9,
+"voet": 9,
+"klim": 9,
+"deel": 100,
+"land": 92
+}
 },
 {
-"x": 52,
-"z": -264,
-"h": 1.1,
+"x": 464,
+"z": 20,
+"h": 2.0,
 "soort": "rots",
 "naam": "Rotsinham",
 "eigen": "diep water tot aan de kant, daarna steil omhoog",
 "luwte": "matig beschut",
 "kamp": [
 {
-"x": 48,
-"z": -72,
-"h": 33.5,
-"kar": "wand",
-"weg": 320,
-"water": 50,
+"x": 424,
+"z": -80,
+"h": 8.0,
+"kar": "zee",
+"weg": 130,
+"water": 380,
 "klim": false,
 "boom": "aleppoden"
 },
 {
-"x": 20,
-"z": -164,
-"h": 33.5,
-"kar": "open",
-"weg": 230,
-"water": 140,
+"x": 344,
+"z": -144,
+"h": 13.0,
+"kar": "bos",
+"weg": 240,
+"water": 330,
 "klim": false,
 "boom": "steeneik"
 },
 {
-"x": 204,
-"z": -128,
-"h": 47.9,
-"kar": "tafel",
-"weg": 370,
-"water": 200,
+"x": 252,
+"z": -96,
+"h": 48.8,
+"kar": "rug",
+"weg": 380,
+"water": 220,
 "klim": false,
 "boom": "olijf"
 }
-]
+],
+"bereik": {
+"vlak": 9,
+"voet": 9,
+"klim": 9,
+"deel": 100,
+"land": 92
+}
 }
 ],
 "dorp": [
@@ -5064,7 +5610,7 @@
 "helling"
 ]
 ],
-"bereik": 100,
+"bereik": 92,
 "mis": 0
 },
 {
@@ -5101,26 +5647,33 @@
 "boom": "steeneik"
 },
 {
-"x": -216,
-"z": -288,
-"h": 10.1,
-"kar": "wand",
-"weg": 310,
-"water": 670,
+"x": 216,
+"z": -292,
+"h": 28.6,
+"kar": "rug",
+"weg": 450,
+"water": 1030,
 "klim": false,
 "boom": "olijf"
 },
 {
-"x": 216,
-"z": -288,
-"h": 29.1,
-"kar": "rug",
-"weg": 420,
-"water": 1030,
+"x": -228,
+"z": -276,
+"h": 11.3,
+"kar": "open",
+"weg": 370,
+"water": 670,
 "klim": false,
 "boom": "zeeden"
 }
-]
+],
+"bereik": {
+"vlak": 3,
+"voet": 3,
+"klim": 3,
+"deel": 58,
+"land": 87
+}
 },
 {
 "x": 96,
@@ -5161,7 +5714,14 @@
 "klim": false,
 "boom": "steeneik"
 }
-]
+],
+"bereik": {
+"vlak": 1,
+"voet": 1,
+"klim": 1,
+"deel": 42,
+"land": 95
+}
 },
 {
 "x": -232,
@@ -5202,7 +5762,14 @@
 "klim": false,
 "boom": "olijf"
 }
-]
+],
+"bereik": {
+"vlak": 1,
+"voet": 1,
+"klim": 1,
+"deel": 42,
+"land": 95
+}
 }
 ],
 "dorp": [
@@ -5225,7 +5792,7 @@
 "vlak"
 ]
 ],
-"bereik": 100,
+"bereik": 90,
 "mis": 0
 },
 {
@@ -5281,7 +5848,14 @@
 "klim": false,
 "boom": "zeeden"
 }
-]
+],
+"bereik": {
+"vlak": 6,
+"voet": 6,
+"klim": 6,
+"deel": 100,
+"land": 95
+}
 },
 {
 "x": 452,
@@ -5322,7 +5896,14 @@
 "klim": false,
 "boom": "kastanje"
 }
-]
+],
+"bereik": {
+"vlak": 6,
+"voet": 6,
+"klim": 6,
+"deel": 100,
+"land": 95
+}
 },
 {
 "x": 208,
@@ -5358,12 +5939,19 @@
 "z": -8,
 "h": 3.5,
 "kar": "zee",
-"weg": 420,
+"weg": 430,
 "water": 50,
 "klim": false,
 "boom": "kurkeik"
 }
-]
+],
+"bereik": {
+"vlak": 6,
+"voet": 6,
+"klim": 6,
+"deel": 100,
+"land": 95
+}
 }
 ],
 "dorp": [
@@ -5404,7 +5992,7 @@
 "helling"
 ]
 ],
-"bereik": 100,
+"bereik": 95,
 "mis": 0
 },
 {
@@ -5460,7 +6048,14 @@
 "klim": false,
 "boom": "zeeden"
 }
-]
+],
+"bereik": {
+"vlak": 2,
+"voet": 2,
+"klim": 2,
+"deel": 100,
+"land": 97
+}
 },
 {
 "x": -204,
@@ -5501,7 +6096,14 @@
 "klim": false,
 "boom": "parasolden"
 }
-]
+],
+"bereik": {
+"vlak": 2,
+"voet": 2,
+"klim": 2,
+"deel": 100,
+"land": 97
+}
 },
 {
 "x": 524,
@@ -5542,7 +6144,14 @@
 "klim": false,
 "boom": "steeneik"
 }
-]
+],
+"bereik": {
+"vlak": 2,
+"voet": 2,
+"klim": 2,
+"deel": 100,
+"land": 97
+}
 }
 ],
 "dorp": [
@@ -5601,7 +6210,7 @@
 "helling"
 ]
 ],
-"bereik": 100,
+"bereik": 97,
 "mis": 0
 },
 {
@@ -5657,7 +6266,14 @@
 "klim": false,
 "boom": "aleppoden"
 }
-]
+],
+"bereik": {
+"vlak": 5,
+"voet": 5,
+"klim": 5,
+"deel": 100,
+"land": 88
+}
 },
 {
 "x": 424,
@@ -5689,16 +6305,23 @@
 "boom": "aleppoden"
 },
 {
-"x": 188,
-"z": -80,
-"h": 51.0,
+"x": 200,
+"z": -76,
+"h": 50.9,
 "kar": "rug",
 "weg": 370,
-"water": 1110,
+"water": 1130,
 "klim": false,
 "boom": "steeneik"
 }
-]
+],
+"bereik": {
+"vlak": 5,
+"voet": 5,
+"klim": 5,
+"deel": 100,
+"land": 88
+}
 },
 {
 "x": -476,
@@ -5739,7 +6362,14 @@
 "klim": false,
 "boom": "olijf"
 }
-]
+],
+"bereik": {
+"vlak": 5,
+"voet": 5,
+"klim": 5,
+"deel": 100,
+"land": 88
+}
 }
 ],
 "dorp": [
@@ -5792,7 +6422,7 @@
 "helling"
 ]
 ],
-"bereik": 98,
+"bereik": 88,
 "mis": 0
 }
 ]

@@ -1,10 +1,11 @@
 """Zoekt op elk eiland aanlegplaatsen, kampplaatsen en dorpsplaatsen, en gaat na of alles te voet of klimmend bereikbaar is.
-   Regels (helling = hoogte per meter, over 4 m): tot 0,55 stappen, tot 0,9 klimmen, steiler niet. Onbereikbare stukken krijgen een opgang: een geul langs de minst steile weg."""
+   Regels (hoogte per meter): te voet stijgt de weg tot 0,55 en is de grond zelf hoogstens 0,78 steil; klimmend tot 0,85; steiler niet, ook niet schuin erover (zelfde grenzen als in het spel).
+   Elke aanlegplaats wordt apart nagegaan. Onbereikbare stukken krijgen een opgang: een geul langs de minst steile weg."""
 import heapq,sys,json,math,os,numpy as np
 from numba import njit
 from scipy import ndimage as nd
 from reeks import REEKS
-C=4.;N=361;HALF=720.;STAP=.55;KLIM=.9;ax=np.arange(N)*C-HALF;X,Z=np.meshgrid(ax,ax)
+C=4.;N=361;HALF=720.;STAP=.55;KLIM=.85;VOET=.78;ax=np.arange(N)*C-HALF;X,Z=np.meshgrid(ax,ax)
 def glad(a,b,v): t=np.clip((v-a)/(b-a),0,1);return t*t*(3-2*t)
 @njit(cache=True)
 def loop(h,ok,bron,maxh,straf):
@@ -28,6 +29,8 @@ def loop(h,ok,bron,maxh,straf):
                 if straf and s>.5: c=L*(5+60*(s-.5))
                 if a+c<d[m]: d[m]=a+c;van[m]=k;heapq.heappush(q,(a+c,m))
     return d.reshape(n,n),van
+def weg(h,land,bron,klim=False):
+    grond=np.hypot(*np.gradient(h,C));return loop(h,land&(grond<=(KLIM if klim else VOET)),bron,KLIM if klim else STAP,False)
 def zones(h,land,steil):
     """vlakke of zacht hellende stukken van minstens 0,35 ha: plateaus en valleien"""
     v=nd.binary_opening(land&(steil<.3)&(h>2),iterations=2);L,k=nd.label(v);g=nd.sum(np.ones_like(h),L,range(1,k+1))*C*C/1e4;return L,[i+1 for i in range(k) if g[i]>=.2],g
@@ -65,20 +68,23 @@ def soort(r,drem):
     return u
 BOOM=dict(graniet=['kurkeik','steeneik','zeeden'],leisteen=['kastanje','kurkeik','zeeden'],kalk=['steeneik','olijf','aleppoden'],kalkklei=['donzige eik','olijf','aleppoden'],zandsteen=['parasolden','steeneik','zeeden'],klei=['parasolden','eik','olijf'],tuf=['steeneik','olijf','parasolden'],lava=['steeneik','olijf','zeeden'])
 def doe(e):
-    q=dict(np.load(f"uit/{e['id']}.npz"));h=q['h'].astype(float);land=~q['zee'];M=q['M'];drem=float(q['drem']);nop=0;eig=lambda:np.hypot(*np.gradient(nd.gaussian_filter(h,1.),C))
+    q=dict(np.load(f"uit/{e['id']}.npz"));h=q['h'].astype(float);nop=0
+    for ronde in range(16):
+        uit,h2=zoek(e,q,h,nop)
+        if h2 is None: break
+        h=h2;nop+=1
+    os.makedirs('paden',exist_ok=True)
+    if nop: np.savez_compressed(f"paden/{e['id']}.npz",h=h)
+    return e['id'],uit
+def zoek(e,q,h,nop):
+    land=~q['zee'];M=q['M'];drem=float(q['drem']);eig=lambda:np.hypot(*np.gradient(nd.gaussian_filter(h,1.),C))
     laag=land&(q['D']<6)&(h<4)   # aan land komen kan waar de kust laag is
-    for ronde in range(14):
-        steil=eig();L,z,g=zones(h,land,steil)
-        # vertrek: het grootste te voet verbonden stuk per eilanddeel
-        d,_=loop(h,land,laag,KLIM,False);mis=[i for i in z if d[L==i].min()>=1e9]
-        if not mis: break
-        h,ok=opgang(h,land,laag,L==mis[0]);nop+=1
     steil=eig();R=rand_eig(q,h,steil);U=[soort(r,drem) for r in R]
     # aanlegplaatsen: verschillend van soort, ver uit elkaar, met een weg landinwaarts en drie kampplaatsen
     zw=nd.uniform_filter((steil<.24).astype(float),7);Dw=nd.distance_transform_edt(q['A']<drem*.4)*C;bosw=nd.uniform_filter(q['vocht'],9);hg=nd.gaussian_filter(h,14);uitz=h-hg
     basis=M&(zw>.72)&(h>3)&(q['D']>22)&(q['rots']<.55)&(Dw>9)
     def kampen(i,j,bezet):
-        br=np.zeros((N,N),bool);br[j,i]=True;d,_=loop(h,land,br,KLIM,False);w=1.1*zw+.5*glad(130,20,Dw)+.35*glad(.3,.6,bosw)-0;w=np.where(basis&(d>70)&(d<560),w,-9);dv,_=loop(h,land,br,STAP,False);uit=[];X_=X;gebr=set()
+        br=np.zeros((N,N),bool);br[j,i]=True;d,_=weg(h,land,br,True);w=1.1*zw+.5*glad(130,20,Dw)+.35*glad(.3,.6,bosw)-0;w=np.where(basis&(d>70)&(d<560),w,-9);dv,_=weg(h,land,br);uit=[];X_=X;gebr=set()
         for b in bezet: w[np.hypot(X-b[0],Z-b[1])<95]=-9
         for wens in(130,240,370):
             # verkies een plek met een ander karakter dan de vorige
@@ -87,7 +93,7 @@ def doe(e):
             gebr.add(str(kar[k]));uit.append((float(X[k]),float(Z[k]),float(h[k]),str(kar[k]),round(float(d[k])/10)*10,round(float(Dw[k])/10)*10,bool(dv[k]>=1e9)));w[np.hypot(X-X[k],Z-Z[k])<85]=-9
         return uit
     kies=[];bezet=[];gebr={};af=np.ones(len(R));omtrek=len(R)*C;minaf=max(150,min(330,.17*omtrek/1.3))
-    voet,_=loop(h,land,laag,STAP,False);delen,nd_=nd.label(land);gr=nd.sum(land,delen,range(1,nd_+1))
+    delen,nd_=nd.label(land);gr=nd.sum(land,delen,range(1,nd_+1))
     for t in range(40):
         if len(kies)==3: break
         best=None
@@ -104,7 +110,12 @@ def doe(e):
     # bereikbaarheid vanaf de gekozen aanlegplaatsen, niet vanaf eender welk punt van de kust
     va=np.zeros((N,N),bool)
     for c in kies: va[c[1],c[0]]=True
-    voet,_=loop(h,land,va,STAP,False);vol,_=loop(h,land,va,KLIM,False);L,z,g=zones(h,land,steil);tv=[i for i in z if voet[L==i].min()<1e9]
+    voet,_=weg(h,land,va);vol,_=weg(h,land,va,True);L,z,g=zones(h,land,steil);per=[];nieuw=None
+    for c in kies:
+        een=np.zeros((N,N),bool);een[c[1],c[0]]=True;dv,_=weg(h,land,een);dk,_=weg(h,land,een,True);deel=delen==delen[c[1],c[0]];zz=[i for i in z if (deel&(L==i)).any()]
+        niet=[i for i in zz if (dk[L==i]<1e9).mean()<.5]
+        if niet and nieuw is None: hh,ok=opgang(h,land,dk<1e9,L==niet[0]);nieuw=hh if ok else None
+        per.append(dict(vlak=len(zz),voet=int(sum((dv[L==i]<1e9).mean()>=.5 for i in zz)),klim=len(zz)-len(niet),deel=round(100*float(deel.sum()/land.sum())),land=round(100*float((dk<1e9)[deel].mean()))))
     # vanaf de aanlegplaatsen gezien
     # dorpsplaatsen: samenhangend bebouwbaar stuk (ook helling), water binnen 170 m of een bron onder de rots
     bw=land&M&(steil<.42)&(h>3)&(q['D']>16)&(q['rots']<.6);sc=nd.uniform_filter(bw.astype(float),23)*1.5+nd.uniform_filter((land&(steil<.2)&(q['rots']<.5)).astype(float),45)*.9-np.minimum(Dw,300)/600;sc[~bw|(vol>=1e9)]=-9;dorp=[];hm=nd.uniform_filter(steil,23)
@@ -117,12 +128,11 @@ def doe(e):
     for a,(i,j,s_,r,K) in enumerate(kies):
         lu='goed beschut' if r[2]>.72 else 'matig beschut' if r[2]>.5 else 'open voor de wind'
         A.append(dict(x=round(float(X[j,i])),z=round(float(Z[j,i])),h=round(float(h[j,i]),1),soort=s_,naam=SOORT[s_][0],eigen=SOORT[s_][1],luwte=lu,kamp=[dict(x=round(k[0]),z=round(k[1]),h=round(k[2],1),kar=k[3],weg=k[4],water=k[5],klim=k[6],boom=b[(n+a)%3]) for n,k in enumerate(K)]))
-    os.makedirs('paden',exist_ok=True)
-    if nop: np.savez_compressed(f"paden/{e['id']}.npz",h=h)
-    return e['id'],dict(aanleg=A,dorp=dorp,vlakken=len(z),voet=len(tv),klim=sum(vol[L==i].min()<1e9 for i in z)-len(tv),mis=sum(vol[L==i].min()>=1e9 for i in z),landvoet=round(100*float((voet<1e9)[land].mean())),landklim=round(100*float((vol<1e9)[land].mean())),ver=round(float(np.percentile(vol[land&(vol<1e9)],98))),opgang=nop)
+    for a,p in zip(A,per): a.update(bereik=p)
+    return dict(aanleg=A,dorp=dorp,vlakken=len(z),voet=min(p['voet']/p['vlak'] for p in per),mis=max(p['vlak']-p['klim'] for p in per),landklim=round(100*float((vol<1e9)[land].mean())),ver=round(float(np.percentile(vol[land&(vol<1e9)],98))),opgang=nop),nieuw
 if __name__=='__main__':
     from multiprocessing import Pool
     L=[e for e in REEKS if not sys.argv[1:] or e['id'] in sys.argv[1:]];doe(L[0]) 
     with Pool(4) as p: U=p.map(doe,L,chunksize=1)
     c=json.load(open('uit/plekken.json')) if os.path.exists('uit/plekken.json') else {};c.update(U);json.dump(c,open('uit/plekken.json','w'),default=int)
-    for i,u in U: print(i,'vlakken',u['vlakken'],'voet',u['voet'],'klim',u['klim'],'mis',u['mis'],'opgang',u['opgang'],'land% voet/klim',u['landvoet'],u['landklim'],'ver',u['ver'],'dorp',len(u['dorp']),[d[3][0] for d in u['dorp']],'|',*[f"{a['naam']}({a['luwte'][:4]}):"+','.join(f"{k['kar']}{k['weg']}" for k in a['kamp']) for a in u['aanleg']])
+    for i,u in U: print(i,'zones',u['vlakken'],'mis',u['mis'],'opgang',u['opgang'],'land',u['landklim'],'dorp',len(u['dorp']),[(a['naam'],a['bereik'],any(k['klim'] for k in a['kamp'])) for a in u['aanleg']])
