@@ -1,5 +1,5 @@
 """gelaat.json voor het spel: het gemeten hoofd (ICT-FaceKit, MIT), de ontworpen gezichten en hun uitdrukkingen, in de maat en assen van mens.json. python uit.py <map>"""
-import numpy as np, json, base64, sys, shutil
+import os, numpy as np, json, base64, sys, shutil
 from scipy.spatial import cKDTree
 import fast_simplification as fs
 from ontwerp import *; from huid import atlas
@@ -58,12 +58,15 @@ G[S!=0]=[1,0,0];G/=G.sum(1)[:,None]
 E,en=Z['E'],list(Z['en']);LIJST={'browDown_L':1,'browDown_R':1,'browInnerUp':2,'browOuterUp_L':1,'browOuterUp_R':1,'eyeBlink_L':1,'eyeBlink_R':1,'eyeSquint':2,'eyeWide':2,'cheekSquint':2,'jawOpen':1,'jawLeft':1,'mouthSmile_L':1,'mouthSmile_R':1,'mouthFrown':2,'mouthFunnel':1,'mouthPucker':1,'mouthPress':2,'mouthStretch':2,'mouthUpperUp':2,'mouthLowerDown':2,'mouthShrugLower':1,'mouthRollLower':1,'mouthDimple':2,'noseSneer':2,'mouthClose':1,'eyeLookDown':2,'eyeLookUp':2,'cheekPuff':2}
 ex={}
 for e_,s in LIJST.items():
-    D=E[en.index(e_)] if s==1 else E[en.index(e_+'_L')]+E[en.index(e_+'_R')];q=D[W0][:,[2,1,0]]*[1,1,-1]*k/100;q[S==5]=0;j=np.where(np.abs(q).max(1)>4e-5)[0];m=np.abs(q).max();ex[e_]=dict(m=float(m),i=b64(j.astype('<u2')),d=b64(np.round(q[j]/m*127).astype(np.int8)));print(e_,len(j),round(m*1000,1),'mm',end='; ')
+    D=E[en.index(e_)] if s==1 else E[en.index(e_+'_L')]+E[en.index(e_+'_R')];q=D[W0][:,[2,1,0]]*[1,1,-1]*k/100;q[S==5]=0
+    if e_.startswith('eyeBlink'): kt=np.sign((np.linalg.norm(q,axis=1)*P0m[W0][:,2]).sum());q[(S==5)&(P0m[W0][:,2]*kt>0)]=[-.0020,0,0]   # de oogbol wijkt 2 mm achteruit, anders prikt het hoornvlies door het gesloten lid
+    j=np.where(np.abs(q).max(1)>4e-5)[0];m=np.abs(q).max();ex[e_]=dict(m=float(m),i=b64(j.astype('<u2')),d=b64(np.round(q[j]/m*127).astype(np.int8)));print(e_,len(j),round(m*1000,1),'mm',end='; ')
 # het oude hoofd ligt voortaan op het nieuwe: haar, doek, kap, baard en wenkbrauwen blijven zo kloppen
 tri,ti,bw=p['tri'],p['ti'],p['bw'];hoek=tri[ti[r[na[kop]]]];ww=bw[r[na[kop]]];dicht=hoek[np.arange(len(kop)),ww.argmax(1)];eerst=np.zeros(P0.shape[0],int)
 for a in range(n-1,-1,-1): eerst[W0[a]]=a
 j=dict(bron='ICT-FaceKit, USC Institute for Creative Technologies, MIT-licentie; huid naar MakeHuman, CC0',n=n,soort=b64(S.astype(np.uint8)),uv=b64(np.round(np.clip(Uv,0,1)*65535).astype('<u2')),w=b64(np.round(G*255).astype(np.uint8)),las=b64(eerst[W0].astype('<u2')),deel={a:b64(b.astype('<u2')) for a,b in idx.items()},licht=b64(L1.astype('<u2')),uitdr=ex,oud=dict(i=b64(kop.astype('<u2')),naar=b64(eerst[dicht].astype('<u2'))),gezicht={})
 for naam,f in KOPPEN.items():
+    if not os.path.exists(f'kopr-{naam}.webp'): print('nog geen huid',naam);continue
     P=f();q=wij(P);mid=[wij(P[a:a+770]).mean(0) for a in(21451,23021)]
     cc=[]
     for a in(21451,23021): Q=q[a:a+770];A=np.c_[2*Q,np.ones(len(Q))];cc.append(np.linalg.lstsq(A,(Q**2).sum(1),rcond=None)[0][:3].round(5).tolist())
