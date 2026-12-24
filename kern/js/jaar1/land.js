@@ -4,9 +4,10 @@ import { KEIEN } from '../kust/baai.js';
 import { maakLand, pakUit, langs, RIVIER, HALF, klem, bijVoorde } from '../land.js';
 import { PLEKKEN, BUREN as BU, BRONPLEK, BRON1, PUNTEN, STRAND as S0, DOMEIN, TEKST } from './plekken.js';
 import { pasMond } from '../mond.js';
+import { bestand } from '../eilanden/nu.js';
 import { pakPlanten } from '../plantdata.js';
 export { klem };
-const land = globalThis.K?.land ?? (l => { pasMond(l); return l; })(maakLand(await pakUit((await import('./landdata.js')).LAND)));
+const land = globalThis.K?.land ?? (l => { pasMond(l); return l; })(maakLand(await pakUit((await bestand('land', () => import('./landdata.js'))).LAND)));
 export const STAP = 2, X0 = DOMEIN[0], Z0 = DOMEIN[1], NX = (DOMEIN[2] - X0) / STAP + 1, NZ = (DOMEIN[3] - Z0) / STAP + 1;
 export const DAGMARS = 172;   // zover als de verste plek ligt, plus een omweg
 export const BOMEN = PLEKKEN.map(p => ({ id: p.id, naam: p.naam, x: p.x, z: p.z, m: 1.1, soort: p.soort })), BUREN = BU, STRAND = { ...S0 }, DORP = { x: 34, z: 4 };

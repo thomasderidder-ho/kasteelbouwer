@@ -1,0 +1,3 @@
+kalk 504 jong leefbaar 9/10 ruim 9 ha 12.9 bron 0.0 ms 301.9 mis {"zaai":1} {"kalksteen+gewelf+kalkwit+terras":9,"1:raapsteen+plat":8,"1:kleisteen+plat":1}
+kalk 504 rijp leefbaar 10/10 ruim 10 ha 12.5 bron 0.0 ms 400.8 mis {} {"kalksteen+gewelf+kalkwit+terras":10,"1:raapsteen+plat":9,"1:kleisteen+plat":1}
+kalk 504 oud leefbaar 10/10 ruim 10 ha 11.2 bron 0.0 ms 757.0 mis {} {"kalksteen+gewelf+kalkwit+terras":10,"1:raapsteen+plat":4,"1:kleisteen+plat":6}

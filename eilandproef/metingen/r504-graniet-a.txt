@@ -1,0 +1,3 @@
+graniet 504 jong leefbaar 4/10 ruim 4 ha 12.9 bron 0.9 ms 288.1 mis {"zaai":6} {"kleisteen+plat+naakt+terras":4,"1:kleisteen+plat":4}
+graniet 504 rijp leefbaar 3/10 ruim 2 ha 12.4 bron 0.5 ms 280.3 mis {"weide":4,"zaai":6,"kamp":1,"zomer":1} {"kleisteen+pannen+naakt+rij":1,"1:kleisteen+plat":3,"kleisteen+plat+naakt+terras":2}
+graniet 504 oud leefbaar 5/10 ruim 4 ha 10.9 bron 0.0 ms 533.9 mis {"kamp":2,"water":1,"zomer":4,"zaai":5,"weide":1} {"kleisteen+pannen+naakt+rij":5,"1:kleisteen+plat":5}

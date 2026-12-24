@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="nl"><head><meta charset="utf-8">
+<title>Dieren van jaar 1 bekijken</title>
+<meta name="claude:search" content="Kijkpagina voor de dieren van het eerste jaar van een bouwgame op een Corsicaans eiland: een hond en zeven vogelsoorten in het landschap, die je van dichtbij bekijkt en laat stappen, zitten, opvliegen en landen, met de vorige versie ernaast. Ook: meeuw, kraai, merel, roodborst, gierzwaluw, zwaluw, kraanvogel.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="./dieren/stijl.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js","./kern/js/landdata.js":"./kern/js/jaar1/landdata.js","./ronde/js/land.js":"./kern/js/jaar1/land.js","./ronde/js/beeld.js":"./kern/js/jaar1/beeld.js"}}</script>
+</head><body>
+<canvas id="doek" aria-label="Het dier in het landschap. Sleep om rond te draaien, scrol of knijp om dichterbij te komen."></canvas>
+<div id="laden" role="status"><p id="ladenT">Het eiland wordt opgebouwd. Dat duurt enkele seconden.</p></div>
+<header hidden id="boven"><h1 id="naam"></h1><p id="uitleg"></p><div id="versie" role="group" aria-label="Welke versie"></div></header>
+<footer hidden id="onder">
+  <div class="rij" id="doen" role="group" aria-label="Wat doet het dier"></div>
+  <div class="rij" id="soorten" role="group" aria-label="Welk dier"></div>
+</footer>
+<script>window.__corsica = window.__kust = window.__jaar1 = window.__spel = window.__hand = window.__kruid = true</script>
+<script type="module">try { await import('./kern/js/kern.js'); await import('./dieren/pagina.js'); } catch (e) { console.error(e); document.getElementById('ladenT').textContent = 'Het eiland kan niet geladen worden. Herlaad de pagina. Lukt het dan nog niet, open ze dan op de game-pc.'; }</script>
+</body></html>

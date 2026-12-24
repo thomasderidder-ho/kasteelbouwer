@@ -11,13 +11,14 @@
    hoe hoog golven oplopen hangt af van golfhoogte, periode, helling van het strand en korrel, in die volgorde (Poate e.a. 2016, pearl.plymouth.ac.uk 10026.1/9661). De formule voor de oploop is die van Stockdon (2006),
    uit algemene kennis. De ijkgetallen SCHUUR en AANVOER zijn gekozen, niet gemeten: ze zijn afgeregeld op het verloop van La Franqui en de Tavignano. */
 import { SEIZ, rivier, stand } from './waterloop.js';
+import { EILAND } from './eilanden/nu.js';
 const klem = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), glad = (a, b, v) => { const t = klem((v - a) / (b - a)); return t * t * (3 - 2 * t); }, mix = (a, b, t) => a + (b - a) * t;
 /* golven per seizoen op open zee: gewone hoogte, hoogte bij ruw weer (m) en periode (s); westkust van Corsica, schatting */
 export const GOLF = [[1.1, 3.4, 7.5], [1.4, 4.2, 8], [1.3, 3.8, 8], [.8, 2.2, 6.5], [.6, 1.5, 5.4], [.7, 1.9, 5.8]];
 const SCHUUR = .13, AANVOER = 1.15;
 /* de kusten. THUIS is het eiland van jaar 1; de andere zijn proeven om te zien of de regels overal kloppen */
 export const KUSTEN = {
-  thuis: { naam: 'Granieten baai', steen: 'graniet', km2: 200, helling: .012, korrel: 2, open: .5, strand: 24 },
+  thuis: EILAND ? { naam: EILAND.naam, steen: EILAND.steen, km2: 200, helling: .012, korrel: 2, open: .5, strand: 24, ...EILAND.water } : { naam: 'Granieten baai', steen: 'graniet', km2: 200, helling: .012, korrel: 2, open: .5, strand: 24 },
   kloof: { naam: 'Steile kalkkust', steen: 'kalk', km2: 110, helling: .03, nat: 1.25, sneeuw: .5, korrel: 40, open: .9, strand: 60 },
   vlakte: { naam: 'Vlakke kleikust', steen: 'klei', km2: 160, helling: .002, nat: .8, sneeuw: 0, korrel: .25, open: .55, strand: 400 },
   beek: { naam: 'Droog eiland, open strand', steen: 'graniet', km2: 6, helling: .02, nat: .75, sneeuw: 0, korrel: .6, open: 1, strand: 120 } };
