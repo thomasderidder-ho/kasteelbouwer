@@ -1,0 +1,9 @@
+/* Loopt van het strand naar elke kampplaats en naar de bronnen: waar gaat men de rivier over, en hoe diep is het daar? node kern/hulp/voorde-proef.mjs */
+import { registerHooks } from 'node:module';
+globalThis.__jaar1 = globalThis.__corsica = globalThis.__kust = true; registerHooks({ resolve(s, c, v) { const r = v(s, c); return r.url.endsWith('/ronde/js/land.js') ? { ...r, url: new URL('../js/jaar1/land.js', import.meta.url).href } : r.url.endsWith('/kern/js/landdata.js') ? { ...r, url: new URL('../js/jaar1/landdata.js', import.meta.url).href } : r; } });
+const W = await import('../../ronde/js/wegen.js'), L = await import('../js/jaar1/land.js'), { RIVIER, langs } = await import('../js/land.js'), { PLEKKEN, STRAND } = await import('../js/jaar1/plekken.js'), { peilen, SEIZ } = await import('../js/waterloop.js');
+const P = peilen('graniet'), net = W.nieuwNet(); let fout = 0;
+for (const p of PLEKKEN) { const r = W.route(net, STRAND.x, STRAND.z, p.x, p.z); if (!r?.length) { console.log(p.id, 'GEEN WEG'); fout++; continue; }
+  let diep = -9, plek = null, over = 0, was = null; for (let i = 1; i < r.length; i++) for (let t = 0; t < 1; t += .1) { const x = r[i - 1][0] + (r[i][0] - r[i - 1][0]) * t, z = r[i - 1][1] + (r[i][1] - r[i - 1][1]) * t, q = langs(RIVIER, x, z), a = RIVIER[q.k], b = RIVIER[q.k + 1], kant = Math.sign((b[0] - a[0]) * (z - a[1]) - (b[1] - a[1]) * (x - a[0])); if (q.d > 12) continue; if (was && kant !== was) over++; was = kant; const d = Math.max(.1, q.v[0] - .42) - L.hoogte(x, z); if (d > diep) { diep = d; plek = [x.toFixed(0), z.toFixed(0)]; } }
+  console.log(p.id.padEnd(5), 'weg', W.lengte(r).toFixed(0) + ' m', '| keer over de rivier', over, over ? '| diepste punt bij ' + plek + ': ' + SEIZ.map(s => s + ' ' + Math.max(0, diep + P[s].peil).toFixed(2)).join('  ') : ''); }
+process.exit(fout);

@@ -93,7 +93,7 @@ GEZ={'neusbult':['nose/nose-hump-incr'],'neusbreed':['nose/nose-scale-horiz-incr
  'wenkbrauw':['eyebrows/eyebrows-trans-down'],'wenkhoek':['eyebrows/eyebrows-angle-up'],'slaap':['forehead/forehead-temple-decr'],'oor':lr('ears/','ear-scale-incr'),'oorwijd':lr('ears/','ear-wing-incr'),
  'ovaal':['head/head-oval'],'rond':['head/head-round'],'recht':['head/head-rectangular'],'vierkant':['head/head-square'],'driehoek':['head/head-invertedtriangular'],'hoofdvet':['head/head-fat-incr'],'hoofdmager':['head/head-fat-decr'],'rimpel':['head/head-age-incr']}
 U='expression/units/caucasian/'
-UITDR={'open':[U+'mouth-open'],'tuit':[U+'mouth-protusion',U+'mouth-pursing'],'wenk':[U+'eyebrows-left-up',U+'eyebrows-right-up',U+'eyebrows-left-inner-up',U+'eyebrows-right-inner-up',U+'eye-left-opened-up',U+'eye-right-opened-up'],'dicht':[U+'eye-left-closure',U+'eye-right-closure'],'lach':[U+'mouth-corner-puller'],'inspan':[U+'mouth-retraction',U+'eyebrows-left-down',U+'eyebrows-right-down',U+'eye-left-slit',U+'eye-right-slit']}
+UITDR={'dicht':[U+'eye-left-closure',U+'eye-right-closure'],'lach':[U+'mouth-corner-puller'],'inspan':[U+'mouth-retraction',U+'eyebrows-left-down',U+'eyebrows-right-down',U+'eye-left-slit',U+'eye-right-slit']}
 import glob
 def bestaat(t): return os.path.exists(D+'targets/'+t+'.target')
 GM={}

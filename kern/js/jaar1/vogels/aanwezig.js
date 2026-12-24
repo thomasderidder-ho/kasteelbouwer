@@ -4,6 +4,8 @@
 import * as THREE from 'three';
 import { maakVogels } from './index.js';
 import { hoogte, helling, STRAND, X0, Z0, NX, STAP } from '../../../../ronde/js/land.js';
+import { bijzonder } from '../zeldzaam.js';
+import { stuurArend, kam, mag } from './arend.js';
 const SEIZOEN = ['groei', 'oogst', 'droog', 'zaai', 'regen', 'bloei'];
 /* per soort: [hoeveel samen, om het hoeveelste seconden wordt nagekeken of er een bij komt of weg moet] */
 const AANTAL = { meeuw: 7, kraai: 3, merel: 2, roodborst: 1, gierzwaluw: 8 };
@@ -36,7 +38,10 @@ export function maakAanwezig(KERN, land = hoogte) {
       else if (L.length > n) { const b = L[0]; b.vertrek = true; } for (const b of L) if (G) b.gebied = b.vertrek ? { x: b.x + (b.x - G.x) * 9 + 200, z: b.z + (b.z - G.z) * 9, r: 20 } : G; } eerste = false; }
   function vondsten() { const k = R.actief?.get('kraanvogels'), L = van('kraanvogel'); if (k && !L.length) { kraan = rond(k.x, k.z, 0, 6.5, 7, .7); for (let i = 0; i < Math.min(7, kraan.length); i++) V.bij('kraanvogel', { x: k.x, z: k.z, r: 30 }); } else if (!k && L.length) for (const b of L) if (!b.vertrek) { b.vertrek = true; b.gebied = { x: b.x + 260, z: b.z + 200, r: 25 }; b.lucht = 1e9; }
     const z = R.actief?.get('zwaluw'), Z = van('zwaluw'); if (z && !Z.length) { const y = (z.y ?? land(z.x, z.z) + 1.7) + .1; nest = [{ x: z.x, y, z: z.z, tak: true }, { x: z.x + .16, y, z: z.z, tak: true }]; for (let i = 0; i < 2; i++) V.bij('zwaluw', { x: z.x, z: z.z + 3, r: 13 }, i === 0); } else if (!z && Z.length) Z.forEach(V.weg); }
-  const uit = { ...V, los: V.stap, stil: false, /* stil = voor proeven en de kijkpagina: de vogels zelf neerzetten en sturen met los() */ stap(R_, dt, { dag, weer, wie } = {}) { if (uit.stil) return V.teken(); R = R_; t += dt; const sl = `${R.zaad ?? ''}${R.boom}${R.kamp?.x}`; if (sl !== sleutel) { for (const b of [...V.lijst]) if (sleutel && b.soort !== 'meeuw') V.weg(b); sleutel = sl; if (dt > 1 || t < 1) eerste = true; nogEens = 0; }
-    if ((nogEens -= dt) <= 0) { nogEens = 2.5; volk(dag, weer); vondsten(); for (const b of [...V.lijst]) if (b.vertrek) { if (b.staat === 'zit') { b.vlucht = b.yaw; b.opvliegen({ x: b.x - 3, z: b.z }, Math.random() * 2); } b.lucht = 1e9; const c = KERN.cam.position; if (Math.hypot(b.x - c.x, b.z - c.z) > 170) V.weg(b); } }
+  /* de arend: hoogstens één keer per seizoen, en enkel in de seizoenen die het jaarplan geeft (zeldzaam.js) */
+  let gezien = ''; plekken.arend = () => []; const arend = () => { const k = hier(), T = k && kam(land, k); if (!T) return null; const b = V.bij('arend', { x: T.x, z: T.z, r: 60 }, false); return b && stuurArend(b, T, V.ruim, V.weg); };
+  function zeldzaam(dag, weer) { const sl = `${R.zaad}${R.jaar}${R.sz}`; if (bijzonder(R) !== 'arend') for (const b of V.lijst) if (b.soort === 'arend') b.vertrek = true; /* nieuw seizoen: hij glijdt weg */ if (gezien === sl || !hier() || bijzonder(R) !== 'arend' || !mag(dag, weer)) return; gezien = sl; arend(); }
+  const uit = { ...V, arend, los: V.stap, stil: false, /* stil = voor proeven en de kijkpagina: de vogels zelf neerzetten en sturen met los() */ stap(R_, dt, { dag, weer, wie } = {}) { if (uit.stil) return V.teken(); R = R_; t += dt; const sl = `${R.zaad ?? ''}${R.boom}${R.kamp?.x}`; if (sl !== sleutel) { for (const b of [...V.lijst]) if (sleutel && b.soort !== 'meeuw') V.weg(b); sleutel = sl; if (dt > 1 || t < 1) eerste = true; nogEens = 0; }
+    if ((nogEens -= dt) <= 0) { nogEens = 2.5; volk(dag, weer); vondsten(); zeldzaam(dag, weer); for (const b of [...V.lijst]) if (b.vertrek && b.soort !== 'arend') { if (b.staat === 'zit') { b.vlucht = b.yaw; b.opvliegen({ x: b.x - 3, z: b.z }, Math.random() * 2); } b.lucht = 1e9; const c = KERN.cam.position; if (Math.hypot(b.x - c.x, b.z - c.z) > 170) V.weg(b); } }
     V.W.wind = [-.5 - (weer?.wind ?? .2), -.2]; V.stap(dt, wie ?? [...(R.wie ?? []), ...(R.kinderen ?? []), ...(R.honden ?? []).map(h => ({ x: h.x, z: h.z, ren: true }))].filter(w => !w.uit)); } }; return uit;
 }
