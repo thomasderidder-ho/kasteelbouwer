@@ -3,8 +3,8 @@
 import * as THREE from 'three';
 const N = 512, NN = N * N, W = N - 1;
 /* naam: [nummer, hoeveel meter één beeld breed is] */
-export const LAAG = { riet: [0, .55], kop: [1, .3], bast: [2, .5], hout: [3, .5], doek: [4, .5], leem: [5, 1.1], steen: [6, .9], touw: [7, .06], mat: [8, .5], wol: [9, .4], vlecht: [10, .5], pot: [11, .5] };
-export const AANTAL = 12;
+export const LAAG = { riet: [0, .55], kop: [1, .3], bast: [2, .5], hout: [3, .5], doek: [4, .5], leem: [5, 1.1], steen: [6, .9], touw: [7, .06], mat: [8, .5], wol: [9, .4], vlecht: [10, .5], pot: [11, .5], glad: [12, .4], aarde: [13, .7] };
+export const AANTAL = 14;
 const klem = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x, zacht = (a, b, x) => { const t = klem((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 function lot(z) { let s = z >>> 0 || 1; return () => { s = Math.imul(s ^ s >>> 15, 1 | s); s ^= s + Math.imul(s ^ s >>> 7, 61 | s); return ((s ^ s >>> 14) >>> 0) / 4294967296; }; }
 /* herhaalbare ruis met fx bij fy vakken, een paar keer verfijnd */
@@ -43,6 +43,8 @@ const MAAK = [
   D => { /* wol: kleur komt van buiten, hier enkel weefsel en pluis */ const f = ruis(150, 150, 101, 2), v = ruis(4, 4, 102, 4), n = 80; verf(D, 9, (p, u) => { const x = (p % N) / N * n, y = (p / N | 0) / N * n, s = .5 + .5 * Math.sin((x + y) * 6.28318), k = 150 + 60 * (f[p] - .5) * 1.6 + 34 * s + 60 * (v[p] - .5); u[0] = u[1] = u[2] = klem(k, 0, 255); u[3] = .3 + .3 * s + .4 * f[p]; }); },
   D => { /* vlechtwerk van twijgen: 16 rijen tussen 4 staken (voor manden en van ver) */ const m = 16, st = 4, f = ruis(8, 160, 111, 2), r = lot(112), t = Float32Array.from({ length: m * 8 }, r), a = hex('#5b4428'), b = hex('#ad8c5b'); verf(D, 10, (p, u) => { const x = (p % N) / N * st, y = (p / N | 0) / N * m, j = y | 0, dy = y - j, bol = Math.sqrt(Math.max(0, 1 - (dy * 2 - 1) ** 2)), golf = Math.cos((x + (j & 1)) * Math.PI) * .5 + .5, dx = Math.abs(x - Math.round(x)), staak = dx < .09 ? Math.sqrt(1 - (dx / .09) ** 2) : 0; let h = bol * .55 * (.35 + .65 * golf) + .2 * golf; const s = staak * .62 > h; if (s) h = staak * .62; meng(u, a, b, klem(.15 + (s ? .3 : t[j * 8 + ((x * 2 | 0) & 7)] * .55) + (f[p] - .5) * .6 + golf * .15), .3 + .9 * h); u[3] = h; }); },
   D => { /* gebakken pot: draairingen, spikkels, roetvlekken */ const f = ruis(120, 120, 121, 2), v = ruis(4, 3, 122, 4), g = ruis(2, 90, 123, 2), a = hex('#8f5f41'), b = hex('#c08d63'), c = hex('#4b3a2e'); verf(D, 11, (p, u) => { meng(u, a, b, klem(v[p] * .8 + (g[p] - .5) * .5 + (f[p] - .5) * .5 + .1)); const q = zacht(.56, .78, v[(p + 7000) % NN]) * .7; for (let i = 0; i < 3; i++) u[i] += (c[i] - u[i]) * q; u[3] = .3 + .35 * g[p] + .2 * f[p]; }); },
+  D => { /* vlees van gedroogde vis, korst van kaas: glad, met fijne vezels en doffe vlekken */ const f = ruis(20, 160, 131, 2), v = ruis(5, 4, 132, 4), g = ruis(120, 120, 133, 1), a = hex('#a1927c'), b = hex('#e6dcc6'); verf(D, 12, (p, u) => { meng(u, a, b, klem(.45 + (f[p] - .5) * .9 + (v[p] - .5) * 1.1)); u[3] = .3 + .35 * f[p] + .15 * g[p]; }); },
+  D => { /* omgewoelde aarde: kluiten en kruimels, donkerder in de holtes */ const g = ruis(9, 9, 141, 4), k = ruis(34, 34, 142, 3), f = ruis(130, 130, 143, 2), a = hex('#3b2d20'), b = hex('#8a6f52'); verf(D, 13, (p, u) => { const h = klem(.5 + (g[p] - .5) * 1.1 + (k[p] - .5) * 1.5 + (f[p] - .5) * .5); meng(u, a, b, h); u[3] = h; }); },
 ];
 export function maakData() { const D = new Uint8Array(NN * 4 * AANTAL); for (const f of MAAK) f(D); return D; }
 let pak = null;

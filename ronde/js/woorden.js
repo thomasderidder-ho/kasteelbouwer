@@ -34,8 +34,8 @@ const TEL = ['', 'Eén mens', 'Twee mensen', 'Drie mensen', 'Vier mensen', 'Vijf
 export const dreigZin = reden => reden === 'honger' ? 'We hebben te lang honger. Komt er dit seizoen geen eten, dan nemen we de boot.' : 'We slapen al te lang zonder dak. Hebben we dit seizoen nog geen dak, dan nemen we de boot.';
 export const ziekZin = (n, reden) => `${TEL[n] || `${n} mensen`} ${n > 1 ? 'zijn' : 'is'} ziek en ${n > 1 ? 'kunnen' : 'kan'} niet werken. ${reden.includes('honger') ? 'Er was te weinig eten.' : reden.includes('dak') ? 'Ze sliepen zonder dak.' : 'Ze werden nat onder een los zeil.'}`;
 export const leegZin = 'Er is al een seizoen geen eten meer. Alle gezinnen willen terug naar huis.';
-export const jaarZin = k => { const w = { honger: 'er was te weinig eten', dak: 'ze sliepen zonder dak', nat: 'ze werden nat onder een los zeil' }[k.reden]; return k.wat === 'leeg' ? 'het eten was op en er kwam geen nieuw eten.' : k.wat === 'weg' ? `${GEZINNEN[k.gezin].naam.toLowerCase()} vertrokken met een vissersboot.` : `${(TEL[k.n] || `${k.n} mensen`).toLowerCase()} ${k.n > 1 ? 'werden' : 'werd'} ziek: ${w}.`; };
-export const wegZin = (naam, reden) => `${naam} zijn vertrokken met een vissersboot. ${reden === 'honger' ? 'Ze hadden te lang honger.' : 'Ze sliepen te lang zonder dak.'}`;
+export const jaarZin = k => { const w = { honger: 'er was te weinig eten', dak: 'ze sliepen zonder dak', nat: 'ze werden nat onder een los zeil' }[k.reden]; return k.wat === 'leeg' ? 'het eten was op en er kwam geen nieuw eten.' : k.wat === 'weg' ? `${GEZINNEN[k.gezin].naam.toLowerCase()} vertrokken met de boot.` : `${(TEL[k.n] || `${k.n} mensen`).toLowerCase()} ${k.n > 1 ? 'werden' : 'werd'} ziek: ${w}.`; };
+export const wegZin = (naam, reden) => `${naam} zijn vertrokken met de boot. ${reden === 'honger' ? 'Ze hadden te lang honger.' : 'Ze sliepen te lang zonder dak.'}`;
 
 // Eén zorg per seizoen, uitgesproken bij het begin van het plannen.
 export function zorg(R) {

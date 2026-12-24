@@ -1,5 +1,6 @@
 // Het eerste jaar: aankomst → eerste verkenning (drie plekken) → plek kiezen → zes keer (plannen → seizoen uitvoeren → avond) → raad → einde.
 // Na de helft van de Droge tijd breekt de storm in. Pure regels, zonder beeld: draait ook in node (zie ../proef.mjs).
+import { ZWAARTE } from './zwaarte.js';
 import { schatplek } from './schatten.js';
 import { toeval, hoogte, BRONNEN, BOMEN, DAGMARS, STRAND, KASTANJES, PLANTEN, X0, Z0, NX, NZ, STAP, klem, zacht, inBeek, landing, strandpunt, OEVER, DIEP as DIEPBOS, PUNT, zetPlek, vanKamp } from './land.js';
 import { ruimteBij, ernaast, schuif } from './ruimte.js';
@@ -12,7 +13,7 @@ import { VINDEN, vindplaats, herzienVinden } from './vinden.js';
 import { speuren } from './speuren.js';
 import { rust as samenRust, staOp, ontspan, omgang, hondRust, LOOP } from './samen.js';
 import { avondkring } from './avond.js';
-import { nieuwWelzijn, beoordeel, mensen, isWeg, isZiek } from './welzijn.js';
+import { nieuwWelzijn, beoordeel, mensen, isWeg, isZiek, hier } from './welzijn.js';
 import { VERZAMEL, GEWASSEN, verzamelNu, groeiplaatsen, armeGrond } from './eten.js';
 
 export const SEIZOEN = 120; // seconden bij tempo 1
@@ -104,7 +105,7 @@ const beste = R => verzamelNu(R).sort((a, b) => perMens(R, b) - perMens(R, a));
 export function verzamelt(R, n = R.eters, wijze = R.wijze) { // wie zoekt wat: eerst wat de speler koos, en als daar geen plaats meer is het beste van de rest
   const l = [], vol = {}; for (const w of [wijze, ...beste(R)]) while (l.length < n && (vol[w] || 0) < VERZAMEL[w].vol + extraPlaats(R, w)) { vol[w] = (vol[w] || 0) + 1; l.push(w); } while (l.length < n) l.push('vissen'); return l;
 }
-const LAAT = .5, vroeg = (R, i) => R.fase !== 'uitvoeren' || i < (R.begin.eters ?? 6) ? 1 : LAAT; // wie pas tijdens het seizoen vertrekt (een klein taakje voor wie klaar is), vindt half zoveel: het verzacht een tekort, maar vervangt het plan niet
+const vroeg = (R, i) => R.fase !== 'uitvoeren' || i < (R.begin.eters ?? 6) ? 1 : ZWAARTE.laat; // wie pas tijdens het seizoen vertrekt (een klein taakje voor wie klaar is), vindt half zoveel: het verzacht een tekort, maar vervangt het plan niet
 export const nogErbij = R => opbrengst(R) * (1 - R.t); // wat er dit seizoen nog bij komt
 export const opbrengst = (R, n = R.eters, wijze = R.wijze) => verzamelt(R, n, wijze).reduce((q, w, i) => q + perMens(R, w) * vroeg(R, i), 0); // planken per seizoen die n mensen samen binnenbrengen
 export function bij(R, wat, n) { // de voorraad onthoudt waaruit ze bestaat: dat zie je op het rek
@@ -201,8 +202,8 @@ function haalHout(R, w, dt) {
 }
 // Wie werkt waar: elk plan heeft een ploeg. Wie nergens bij hoort, helpt waar er nog werk ligt.
 // De belofte: wat bij Begin genoeg mensen en materiaal heeft, is op het einde van dat seizoen af. De rest begint niet en wacht op een volgend seizoen, dus er staat nooit iets half.
-const meest = p => p.delen.length > 40 ? 6 : 4, SPELING = .15; // zoveel kan een ploeg inlopen door wat harder te werken
-export const nodig = (R, p) => Math.max(1, Math.ceil(raming(R, p).handen - SPELING)); // altijd naar boven: het getal op de kaart moet kloppen
+const meest = p => p.delen.length > 40 ? 6 : 4;
+export const nodig = (R, p) => Math.max(1, Math.ceil(raming(R, p).handen - ZWAARTE.speling)); // altijd naar boven: het getal op de kaart moet kloppen
 export const vraagtBalk = p => Math.max(0, p.delen.reduce((q, d, i) => q + (d.mat === 'balk' && !p.gezet[i] && !p.wacht?.has(i)), 0) - (p.voorraad.balk || 0) - (p.onderweg?.balk || 0)); // wat onderweg is of net geplaatst wordt, telt mee
 const tekort = (R, p) => { // hoeveel mensen, welk materiaal (nog niet gevonden) en hoeveel balken er ontbreken
   const n = p.ploeg || 0, mist = raming(R, p).mist.filter(m => m !== 'balk'), vol = p.gewas ? 1 : nodig(R, p); let balk = vraagtBalk(p); // een veld is af met één mens: ze zaaien zoveel ze kunnen
@@ -222,7 +223,6 @@ function zelfHelpen(R) { // kleine dingen die iedereen ziet liggen, doen ze zelf
   if (ploegVrij(R) > 0 && doelen(R, 'herstel').length) { const u = plan(R, 'herstel'); if (u.plan) voorrang(R, u.plan.id); }
   if (ploegVrij(R) > 0 && R.nu > 0 && !R.haal.balk && open(R).some(p => tekort(R, p).balk > 0)) { R.haal.balk = 1; verdeel(R); R.nieuws.push({ soort: 'zelfbalk' }); }
 }
-const AVONDETEN = .3; // planken eten die iedereen samen 's avonds nog bij elkaar zoekt, verspreid over het seizoen
 function belooft(R) {
   R.savonds = 0; // bij Begin: wat kan, start; wat niet kan, blijft liggen
   const w = R.plannen.find(p => p.soort === 'weide' && p.klaar == null); if (w) { voorrang(R, w.id); for (let q; tekort(R, w).mensen && (ploegVrij(R) > 0 || (q = open(R).filter(p => p !== w && p.ploeg > 0).sort((a, b) => b.ploeg - a.ploeg)[0])); w.ploeg = (w.ploeg || 0) + 1) if (ploegVrij(R) < 1) q.ploeg--; } // zonder weide begint er niets
@@ -230,7 +230,7 @@ function belooft(R) {
   R.moe = 0; const l = open(R).map(p => [p, belofte(R, p)]); for (const [p, b] of l) if (b.ok) { p.belofte = R.nu; if (b.extra) R.moe++; } else { p.belofte = null; p.later = true; p.ploeg = 0; }
   if (R.hout <= 0 && !R.haal.brand && R.moed > R.moe) { R.moe++; R.hout = brandt(R, R.sz) + .05; R.nieuws.push({ soort: 'zelfhout' }); } // vergeten: ze halen het 's avonds zelf, en zeggen het
   if (!R.eters && R.eten < 1 && ploegVrij(R) > 0 && R.moed > R.moe) { R.moe++; R.eters = 1; R.nieuws.push({ soort: 'zelfeten' }); }
-  if (R.eters && R.moed > R.moe && R.eten + opbrengst(R) - eet(R) < 1) { R.moe++; R.savonds = AVONDETEN; R.nieuws.push({ soort: 'zelfmee' }); } // te weinig eten op komst: iedereen zoekt 's avonds mee
+  if (R.eters && R.moed > R.moe && R.eten + opbrengst(R) - eet(R) < 1) { R.moe++; R.savonds = ZWAARTE.avondeten; R.nieuws.push({ soort: 'zelfmee' }); } // te weinig eten op komst: iedereen zoekt 's avonds mee
   R.moed -= R.moe; if (R.moe) R.nieuws.push({ soort: 'extra', moed: R.moed });
 }
 const beloofd = (R, p) => p.belofte === R.nu && p.klaar == null && !p.vernield && !p.later;
@@ -361,9 +361,16 @@ function metEzel(R, w, dt) {
   w.doet = null; const [x, z] = [e.x + sn * 1.5 + cs * .75, e.z + cs * 1.5 - sn * .75]; w.stil = false; if (Math.hypot(x - w.x, z - w.z) < 8) recht(R, w, x, z, dt * 1.2); else loop(R.net, w, x, z, dt, false, 1.3);
 }
 // Een gezin dat vertrekt, stapt 's avonds met zijn bagage naar het strand. Daarna zijn ze er niet meer (w.uit): ver weg, zodat niets hen nog ziet.
+const WATERKANT = [[91.2, 93.2], [91.9, 94.9], [90.2, 91.6]]; // bij de sloep, op het droge
 function vertrekt(R, w, i, dt) {
   if (!isWeg(R, w)) return false; w.kijk = null; w.praat = 0; w.doet = null; if (w.uit || R.fase !== 'avond') { if (!w.uit) { ontspan(w); w.zit = false; w.last = null; } w.uit = true; w.stil = true; w.x = w.z = 4000; return true; }
-  if (staOp(w, dt)) return true; if (w.kring) ontspan(w); w.avond = false; w.last = { mat: 'zeil', n: 1 }; const [x, z] = [STRAND.x + (i % 3) * 1.4, STRAND.z + 2]; w.stil = loop(R.net, w, x, z, dt, false, .75); if (w.stil) w.uit = true; return true;
+  if (staOp(w, dt)) return true; if (w.kring) ontspan(w); w.avond = false; w.last = { mat: 'zeil', n: 1 }; const [x, z] = WATERKANT[i % 3]; w.stil = loop(R.net, w, x, z, dt, false, .75); if (w.stil) w.uit = true; return true;
+}
+// Na de beslissing op de raad. R.raadUit = { gezin: 'boot' of 'apart' }. Wie niet wou, staat op van het vuur en gaat wat verder staan, met de rug naar de anderen. Wie vertrekt, neemt zijn bagage mee naar het strand.
+function stapWeg(R, w, i, dt) {
+  const hoe = R.raadUit?.[w.gezin]; if (!hoe || w.uit) return false; w.kijk = null; w.praat = 0; w.doet = null; w.bezig = null; if (staOp(w, dt)) return true; if (w.kring) ontspan(w); w.avond = false; if (hoe === 'boot') w.last = { mat: 'zeil', n: 1 };
+  if (!w.weg) { const l = R.wie.filter(q => q.gezin === w.gezin), x = l.reduce((q, k) => q + k.x - R.vuur.x, 0), z = l.reduce((q, k) => q + k.z - R.vuur.z, 0), d = Math.hypot(x, z) || 1; for (const [n, q] of l.entries()) q.weg = hoe === 'boot' ? { x: STRAND.x + n * 1.4, z: STRAND.z + 2 } : { x: R.vuur.x + x / d * 7.5 - z / d * (n - 1) * 1.1, z: R.vuur.z + z / d * 7.5 + x / d * (n - 1) * 1.1 }; }
+  w.stil = loop(R.net, w, w.weg.x, w.weg.z, dt, false, hoe === 'boot' ? .75 : .5); if (w.stil) { if (hoe === 'boot') w.uit = R.fase === 'einde'; else w.hoek = Math.atan2(w.x - R.vuur.x, w.z - R.vuur.z); } return true;
 }
 function ligZiek(R, w, i, dt) { // wie ziek is, ligt dicht bij het vuur onder zijn deken
   if (w.kring) { staOp(w, dt); if (w.kring) ontspan(w); return true; } const a = i * 1.9 + .6, x = R.vuur.x + Math.cos(a) * 3.1, z = R.vuur.z + Math.sin(a) * 3.1; w.doet = null; w.last = null; w.draagt = false;
@@ -496,13 +503,13 @@ export function stap(R, dt) {
   if (R.fase === 'storm') { stormStap(R, dt); dieren(R, dt); return; } if (R.tik < 0) { R.tik = .5; werkVondstenBij(R); hekBij(R); if (R.schatten?.length) schatplek(R); }
   if (R.fase === 'aankomst') { R.st += dt; if (R.st > 9) { R.fase = 'dagmars'; R.mars = { rust: 6 }; } }
   if (VOORAF.has(R.fase)) R.wie.forEach((w, i) => { if (R.fase === 'dagmars' && i > 9) return; if (R.fase !== 'aankomst' && i > 5 && i < 9 && (w.ritten ??= 6 + i % 3) > 0) { const k = w.kant; pendel(R, w, strandpunt(6 + i * .6, 1.6), landing(-5, 4), dt, 2 + i % 3, 3 + i % 2, i % 2 ? 'zeil' : 'eten', 'laden', .5); if (k && !w.kant) w.ritten--; return; } if (R.fase !== 'aankomst') return samenRust(R, w, dt); const a = i / 12 * 5; if (R.st > i * .45) w.stil = loop(R.net, w, STRAND.x + Math.cos(a) * (2.5 + i % 3), STRAND.z - 3 + Math.sin(a) * 2.4, dt, false, .7); else w.stil = true; }); // drie mensen dragen de bagage hogerop, tot alles boven ligt; de anderen wachten samen
-  else if (['avond', 'raad', 'einde'].includes(R.fase)) R.wie.forEach((w, i) => { if (vertrekt(R, w, i, dt)) return; if (R.fase === 'avond') { w.af = (w.af ?? 1 + (i * 5 % 12) * .7) - dt; if (w.af > 0) { w.stil = true; return; } } avondkring(R, w, i, dt); }); // wie waar zit, hoe, en wie aan het woord is: samen.js
+  else if (['avond', 'raad', 'einde'].includes(R.fase)) R.wie.forEach((w, i) => { if (stapWeg(R, w, i, dt) || vertrekt(R, w, i, dt)) return; if (R.fase === 'avond') { w.af = (w.af ?? 1 + (i * 5 % 12) * .7) - dt; if (w.af > 0) { w.stil = true; return; } } avondkring(R, w, i, dt); }); // wie waar zit, hoe, en wie aan het woord is: samen.js
   else R.wie.forEach((w, i) => vertrekt(R, w, i, dt) || w.rol === 'ziek' && ligZiek(R, w, i, dt) ? 0 : w.rol === 'bouw' ? werk(R, w, dt) : R.fase === 'uitvoeren' ? plicht(R, w, i, dt) : w.rol === 'geit' ? plicht(R, w, i, dt) : rust(R, w, dt));
   speuren(R, dt); dieren(R, dt); omgang(R, dt);
 }
 
 // ---- bewaren: op elk moment, ook midden in een seizoen ----
-const VELD = ['zaad', 'jaar', 'sz', 'nu', 't', 'klok', 'fase', 'st', 'boom', 'kamp', 'vuur', 'volgnr', 'extra', 'gekapt', 'gehaald', 'eten', 'eters', 'hooi', 'wijze', 'hout', 'haal', 'gezaaid', 'vis', 'waterDroog', 'natGeweest', 'val', 'omgevallen', 'valboom', 'poort', 'stapel', 'ontdekt', 'mars', 'mand', 'oogst', 'gewas', 'stormGeweest', 'schuil', 'vliegt', 'zoek', 'geitenThuis', 'tochtDoel', 'gemeld', 'vind', 'gevonden', 'plek', 'gezegd', 'beloftes', 'keuze', 'zorgen', 'alKlaar', 'nieuweVondst', 'speur', 'hulp', 'begin', 'verslag', 'eerst', 'wacht', 'ritme', 'red', 'moed', 'moe', 'savonds', 'meehelp', 'schatten', 'schatplek', 'buit', 'rijk', 'natteGrond', 'groep', 'tochtPlan', 'welzijn'];
+const VELD = ['uitslag', 'zaad', 'jaar', 'sz', 'nu', 't', 'klok', 'fase', 'st', 'boom', 'kamp', 'vuur', 'volgnr', 'extra', 'gekapt', 'gehaald', 'eten', 'eters', 'hooi', 'wijze', 'hout', 'haal', 'gezaaid', 'vis', 'waterDroog', 'natGeweest', 'val', 'omgevallen', 'valboom', 'poort', 'stapel', 'ontdekt', 'mars', 'mand', 'oogst', 'gewas', 'stormGeweest', 'schuil', 'vliegt', 'zoek', 'geitenThuis', 'tochtDoel', 'gemeld', 'vind', 'gevonden', 'plek', 'gezegd', 'beloftes', 'keuze', 'zorgen', 'alKlaar', 'nieuweVondst', 'speur', 'hulp', 'begin', 'verslag', 'eerst', 'wacht', 'ritme', 'red', 'moed', 'moe', 'savonds', 'meehelp', 'schatten', 'schatplek', 'buit', 'rijk', 'natteGrond', 'groep', 'tochtPlan', 'welzijn'];
 const plaats = w => [+w.x.toFixed(1), +w.z.toFixed(1)];
 export function inpakken(R) {
   const o = {}; for (const k of VELD) o[k] = R[k]; o.tocht = R.tocht && { fase: R.tocht.fase === 'kijk' ? 'heen' : R.tocht.fase, naar: R.tocht.naar || R.tocht.doel, doel: R.tocht.doel, s: 0, helpt: R.tocht.helpt, rij: R.tocht.rij, wijze: R.tocht.wijze };
@@ -550,4 +557,16 @@ export const plekken = R => R.plekken ||= ['kamp', ...['dal', 'rug'].filter(id =
 export function steen(R, g) { const l = plekken(R); return l.reduce((b, p) => waarde(R, g, p) > waarde(R, g, b) ? p : b, l[0]); }
 export const kanBeloven = (R, g, plek) => R.zorgen[g] !== 'plaats' && past(R, plek, R.zorgen[g]) < 2;
 export function beloof(R, g, plek) { const i = R.beloftes.findIndex(b => b.gezin === g && b.plek === plek); if (i >= 0) { R.beloftes.splice(i, 1); return true; } if (opPlek(R, plek).length >= MAXBELOFTE || !kanBeloven(R, g, plek)) return false; R.beloftes.push({ gezin: g, plek, zorg: R.zorgen[g] }); return true; }
-export function kiesPlek(R, plek) { R.keuze = plek; R.beloftes = R.beloftes.filter(b => b.plek === plek); R.fase = 'einde'; return [0, 1, 2, 3].filter(g => !R.welzijn.weg.includes(g)).map(g => ({ g, mee: waarde(R, g, plek) >= 1 && (waarde(R, g, plek) >= 2 || steen(R, g) === plek || past(R, plek, R.zorgen[g]) >= 1) })); }
+// Wat de raad zegt over een plek, zoals het er nu voorstaat. Zuiver: verandert niets, dus het scherm kan het vooraf tonen.
+//   tegen = de gezinnen die niet willen. Eén gezin mag tegen zijn, twee niet: dan zegt de raad nee.
+//   boot  = wie tegen is en het in de winter al slecht had (welzijn.leed), vertrekt liever met de boot. Blijven er dan te weinig gezinnen over, dan zegt de raad ook nee.
+//   kan   = met de beloftes die je mag geven, raakt deze plek er wel door. Voor het dal klopt dat altijd: er is dus altijd minstens één plek die mag (hulp/raadproef.mjs rekent dat na).
+export function raadOordeel(R, plek) {
+  const mee = hier(R), wil = g => R.beloftes.some(b => b.gezin === g && b.plek === plek) || past(R, plek, R.zorgen[g]) > 0, telt = l => { const boot = l.filter(g => R.welzijn.leed[g] > 0); return { tegen: l, boot, nee: l.length > 1 || boot.length > 0 && mee.length - boot.length < ZWAARTE.gezinnen }; };
+  const nul = [0, 1, 2, 3].filter(g => mee.includes(g) && past(R, plek, R.zorgen[g]) === 0), vast = nul.filter(g => !kanBeloven(R, g, plek)), los = nul.filter(g => kanBeloven(R, g, plek)).sort((a, b) => (R.welzijn.leed[b] > 0) - (R.welzijn.leed[a] > 0));
+  return { ...telt([0, 1, 2, 3].filter(g => mee.includes(g) && !wil(g))), kan: !telt([...vast, ...los.slice(MAXBELOFTE)]).nee };
+}
+export function kiesPlek(R, plek) { // geeft per gezin { g, mee, boot }, of null als de raad nee zegt
+  const o = raadOordeel(R, plek); if (o.nee) return null; R.keuze = plek; R.beloftes = R.beloftes.filter(b => b.plek === plek); const u = [0, 1, 2, 3].filter(g => !R.welzijn.weg.includes(g)).map(g => ({ g, mee: !o.tegen.includes(g), boot: o.boot.includes(g) }));
+  for (const g of o.boot) { R.welzijn.weg.push(g); R.welzijn.dreigt = R.welzijn.dreigt.filter(q => q !== g); R.welzijn.kroniek.push({ nu: R.nu, wat: 'weg', gezin: g, reden: 'raad' }); } R.fase = 'einde'; return u;
+}

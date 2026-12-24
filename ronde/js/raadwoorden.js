@@ -29,6 +29,9 @@ export const AANBOD = {
   droog: { alle: A('We graven een diepe geul rond de huizen.', 'voor de Wintertijd', '3 mensen, één seizoen lang', 'Ze graven zelf mee.', 'Droge voeten! Dan gaan we mee.', 'een diepe geul'), dal: A('We bouwen de huizen hoog en graven een geul voor de beek.', 'voor de Wintertijd', '4 mensen, één seizoen lang', 'Ze graven zelf mee.', 'Hoog en droog. Dan gaan we mee!', 'een geul voor de beek') },
 };
 export const aanbod = (zorg, plek) => AANBOD[zorg]?.[plek] || AANBOD[zorg]?.alle || null;
-export const KLAAR = { goed: ['Hier willen we wonen!', 'Dat wordt mooi.', 'Wij beginnen morgen!', 'Goed gekozen.'], belofte: 'We rekenen op jou.', gaat: 'Goed, we proberen het.', slecht: 'Wij wilden dit niet. We gaan toch mee.' };
+export const KLAAR = { goed: ['Hier willen we wonen!', 'Dat wordt mooi.', 'Wij beginnen morgen!', 'Goed gekozen.'], belofte: 'We rekenen op jou.', gaat: 'Goed, we proberen het.', slecht: 'Wij wilden dit niet. We gaan toch mee.', boot: 'Dan nemen wij de boot. Vaarwel.' };
+// NEE: waarom de raad nee zegt. BOOT[reden] = waarom een gezin liever vertrekt dan toe te geven: het had dit jaar al genoeg pech (welzijn.js).
+export const NEE = { knop: 'De raad zegt nee', twee: 'Twee gezinnen mogen niet tegen zijn. Beloof iets, of kies een andere plek.', weinig: 'Zonder dit gezin zijn we met te weinig.', nooit: 'Hier willen te veel gezinnen niet wonen. Kies een andere plek.' };
+export const BOOT = { honger: 'Ze hadden al honger.', dak: 'Ze hadden al geen dak.', nat: 'Ze sliepen al heel de winter nat.' };
 export const VRAAG = 'Waar bouwen we ons dorp?';
 export const GEEN = 'Meer plaats kan je niet beloven.';

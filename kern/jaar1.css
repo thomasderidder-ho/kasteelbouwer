@@ -140,6 +140,12 @@
 @media(max-width:600px){.raadt #knoppen{grid-auto-flow:column}}
 @media(prefers-reduced-motion:reduce){.rb.hop,.nieuw .kerfstok{animation:none}}
 @media(min-width:760px) and (min-height:481px){.raadt #knoppen{display:flex!important;width:auto!important}.raadt #knoppen button{width:52px!important}}
+/* met de nieuwe ballonnen (klasse stemmen): zelfde kleur en ronding als wat bewoners elders zeggen, en ruimte voor de staart */
+.stemmen .rb{background:var(--stem);border-radius:24px;box-shadow:0 1px 6px #0005}.stemmen .rb:hover{background:#fff}.stemmen .rb .staart{fill:var(--stem)}.stemmen .rb:hover .staart{fill:#fff}
+.stemmen.raadt #knoppen #bGeluid,.stemmen.raadt #knoppen #bVol{display:grid!important}
+.rlijst .pas svg{background:var(--rood)}
+@media(max-width:600px){.bord.stemmen.raadt #knoppen{grid-auto-flow:column}.bord.stemmen.raadt #knoppen button{width:54px}}
+@media(max-height:480px){.bord.stemmen.raadt #knoppen{display:none}}
 
 /* ---- dingen in de wereld donker, stemmen licht (klasse stemmen op body) ---- */
 .stemmen{--nacht:33 32 28;--licht:#8cc4ef}
@@ -172,5 +178,4 @@
 .stemmen .wb-begin.wacht,.stemmen .rbalk>button.groot:disabled{border-color:transparent!important;background:#e4dfd1!important}
 .stemmen .rplek button{border-color:transparent;background:#e9e4d7}.stemmen .rplek button[aria-pressed=true]{border-color:var(--blauw);box-shadow:none;background:#dce9f4}
 .stemmen .rb{border-radius:15px;padding:6px 11px 7px 8px;gap:0 7px;font-size:17px}.stemmen .rb p small{font-size:13.5px}.stemmen .rb.ruim{padding:9px 14px 10px 10px;font-size:18px;line-height:1.2}.stemmen .rb.ruim p{gap:2px}
-.stemmen.raadt #knoppen{display:none!important}
 .stemmen .wb-voet.stap #begin.wb-begin.wacht,.stemmen .wb-voet.stap #begin.wb-begin.eerst{border-color:transparent;box-shadow:none;background:#e4dfd1}.stemmen #raad.kring .rvoet button:not(.groot){border-color:transparent;background:#e4dfd1}
