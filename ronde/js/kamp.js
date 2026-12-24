@@ -8,7 +8,7 @@ export const SOORTEN = {
   weide: { naam: 'Geitenweide', van: 0, max: 1, gebaar: 'vlak', uitleg: 'Een omheining, zodat de geiten niet weglopen. Zet ze naast een van de kleinere bomen. Geiten hebben schaduw nodig.' },
   afdak: { naam: 'Slaapzeil', van: 0, max: 4, gebaar: 'gebouw', b: 3.4, l: 3.6, bedden: 3, uitleg: 'Een zeil op twee palen. Er kunnen drie mensen droog onder slapen.' },
   kuil: { naam: 'Waterkuil', van: 0, max: 1, gebaar: 'punt', uitleg: 'Een put waar water in komt te staan. Zet hem laag en dicht bij de beek. Daar moet je het minst diep graven.' },
-  rek: { naam: 'Voorraadrek', van: 1, max: 1, gebaar: 'gebouw', b: 1.9, l: 4.8, uitleg: 'Zes planken om eten op te bewaren. Op de grond bederft een deel van het eten.' },
+  rek: { naam: 'Voorraadrek', van: 1, max: 1, gebaar: 'gebouw', b: 1.9, l: 4.8, uitleg: 'Zes planken om eten op te bewaren. Op de grond bederft een deel van het eten. We hangen er ook vis te drogen, dan blijft ze langer goed.' },
   schaduw: { naam: 'Schaduwzeil', van: 1, tot: 2, max: 1, gebaar: 'gebouw', b: 6, l: 6, uitleg: 'Een groot zeil op hoge palen. In augustus is het heel warm.' },
   hooi: { naam: 'Hooi maken', van: 1, tot: 1, max: 1, gebaar: 'gebouw', b: 3, l: 3, uitleg: 'Gras maaien en laten drogen. In de winter eten de geiten het op. Dan geven ze ook in de winter melk.' },
   mijt: { naam: 'Riet drogen', van: 1, max: 1, gebaar: 'gebouw', b: 2.2, l: 3.6, kent: 'riet', uitleg: 'Voor een dak heb je droog riet nodig. Hier ligt het te drogen, dicht bij het kamp.' },
@@ -24,7 +24,7 @@ export const SOORTEN = {
   bank: { naam: 'Zitbank', van: 1, max: 4, gebaar: 'punt', kent: 'uitzicht', uitleg: 'Een boomstam om op te zitten.' },
   ...BETER,
 };
-export const HET = { weide: 'de omheining', afdak: 'het slaapzeil', kuil: 'de waterkuil', rek: 'het voorraadrek', schaduw: 'het schaduwzeil', klieven: 'het brandhout', mijt: 'het riet dat droogt', hooi: 'het hooi', hut: 'de hut', akker: 'de akker', moes: 'het zomerveld', oogst: 'de oogst', geul: 'de geul', muur: 'het stenen muurtje', kring: 'de zitplaatsen', palen: 'de palen voor het dorp', bank: 'de zitbank', ...HETBETER };
+export const HET = { weide: 'de omheining', afdak: 'het slaapzeil', kuil: 'de waterkuil', rek: 'het voorraadrek', schaduw: 'het schaduwzeil', klieven: 'de oude boom in stukken', mijt: 'het riet dat droogt', hooi: 'het hooi', hut: 'de hut', akker: 'de akker', moes: 'het zomerveld', oogst: 'de oogst', geul: 'de geul', muur: 'het stenen muurtje', kring: 'de zitplaatsen', palen: 'de palen voor het dorp', bank: 'de zitbank', ...HETBETER };
 
 export const wereld = (v, lx, lz) => { const c = Math.cos(v.hoek || 0), s = Math.sin(v.hoek || 0); return [v.x + lx * c + lz * s, v.z - lx * s + lz * c]; };
 export const lokaal = (v, x, z) => { const c = Math.cos(v.hoek || 0), s = Math.sin(v.hoek || 0), dx = x - v.x, dz = z - v.z; return [dx * c - dz * s, dx * s + dz * c]; };
@@ -90,7 +90,8 @@ export function plekFout(soort, vorm, R, stil) { // stil: enkel zoeken naar een 
     if (S.gebaar === 'gebouw' && val > (soort === 'rek' ? 1 : 1.7)) return soort === 'rek' ? 'Te steil. Aan de lage kant kan niemand bij de planken.' : 'Te steil.'; if (S.gebaar === 'vlak' && val > Math.max(a, b) * .24) return 'Te steil.';
     if (soort !== 'schaduw' && Math.hypot(vorm.x - K.x, vorm.z - K.z) < 1.4 + Math.min(a, b) / 2) return 'Hier staat de oude boom.';
     if (soort !== 'weide' && buren(R).some(q => (q.id !== R.valboom?.id || !R.omgevallen) && Math.hypot(vorm.x - q.x, vorm.z - q.z) < 2.4 + Math.min(a, b) / 2)) return 'Te dicht bij een boom. Er kan een tak op vallen.'; if (R.stapel && Math.hypot(vorm.x - R.stapel.x, vorm.z - R.stapel.z) < 2 + Math.min(a, b) / 2) return 'Hier komt het brandhout.';
-    if (soort === 'schaduw' ? erin(p, R.vuur.x, R.vuur.z, 1.2) : Math.hypot(vorm.x - R.vuur.x, vorm.z - R.vuur.z) < 1.6 + Math.min(a, b) / 2) return 'Te dicht bij het vuur.';
+    if (soort === 'schaduw' && erin(p, R.vuur.x, R.vuur.z, 1.2)) return 'Niet boven het vuur. Het zeil kan branden.';
+    if (soort !== 'schaduw' && Math.hypot(vorm.x - R.vuur.x, vorm.z - R.vuur.z) < 1.6 + Math.min(a, b) / 2) return 'Te dicht bij het vuur.';
     if (soort === 'schaduw' && erin(p, K.x, K.z, .2)) return 'De stam van de oude boom staat in de weg.';
   }
   for (const q of telt(R)) {

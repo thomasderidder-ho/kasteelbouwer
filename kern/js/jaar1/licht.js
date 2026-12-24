@@ -1,5 +1,5 @@
 /* Jaar 1: het licht van de belangrijke momenten. Los onderdeel: beeld.js roept het aan na het gewone seizoenslicht.
-   BASIS is de rustige correctie die altijd meeloopt, per seizoen. MOMENT is een volledige belichting voor een kort stuk: de aankomst, de avond aan het eind van elk seizoen, de storm, de winterpiek en de raad.
+   BASIS is de rustige correctie die altijd meeloopt, per seizoen (hemel en licht = maal het seizoen: bij lage zon ligt het kamp in de schaduw, en ook dan moet je kunnen plannen). MOMENT is een volledige belichting voor een kort stuk: de aankomst, de avond aan het eind van elk seizoen, de storm, de winterpiek en de raad.
    Thomas, 23 december: elk seizoen en elk moment een eigen licht dat past bij het standpunt, niet te verzadigd, kampvuur niet rood of oranje, winterpiek koud en grauw maar niet de hele winter, laaghangende mistbanken.
 
    Eén moment aanpassen = één regel hieronder. Kleuren in sRGB.
@@ -12,7 +12,7 @@ import { U } from '../stof.js';
 import { L, MOMENT as M } from '../lucht.js';
 export const BASIS = {   // verz = maal het seizoen
   groei: { verz: .78, toon: [.28, .16, .05], bank: [.010, 3, .56] }, oogst: { verz: .82, toon: [.3, .14, .05], bank: [0, 3, .6] }, droog: { verz: .84, toon: [.3, .14, .06], bank: [0, 3, .6] },
-  zaai: { verz: .74, toon: [.32, .2, .07], bank: [.016, 3.5, .52] }, regen: { verz: .86, toon: [.3, .2, .07], bank: [.010, 3.5, .54] }, bloei: { verz: .8, toon: [.32, .2, .07], bank: [.014, 3, .54] } };
+  zaai: { hemel: 1.75, licht: 1.3, verz: .74, toon: [.26, .2, .05], bank: [.016, 3.5, .52] }, regen: { verz: .86, toon: [.3, .2, .07], bank: [.010, 3.5, .54] }, bloei: { hemel: 1.35, licht: 1.15, verz: .8, toon: [.32, .2, .07], bank: [.014, 3, .54] } };
 export const MOMENTEN = {
   /* de baai bij het aanbreken van de dag: blauw en goud */
   aankomst: { zon: [13, 62], zonK: '#ffcc8c', zonS: 4.1, hemel: '#7f9db4', hemelS: 1.7, onder: '#8d8468', top: '#4a6f86', kim: '#e8d3a4', wolkA: '#74899a', wolkB: '#f2dcb0', dek: [.42, .8], nevel: '#97b0c0', mist: [.0011, .016, 8, 30], straal: .85, bank: [.03, 5, .46], vrij: [1.3, 3.2], toon: [.62, .2, .12], verz: .84, licht: 1.1, wolk: [.2, .25], vuur: 0 },
@@ -54,7 +54,7 @@ export function maakMomentlicht(K) {
       if (n && n !== naam) { if (w < .02 || stil) nu.set(RIJ[n]); zonBij(MOMENTEN[n], x, z, az); keer++; naam = n; }
       if (naam) { const e = stil ? 1 : 1 - Math.exp(-dt * 1.4), q = RIJ[naam]; for (let i = 0; i < nu.length; i++) nu[i] += (q[i] - nu[i]) * e; } const wil = n ? k : 0; w = stil ? wil : w + Math.max(-dt / 2.2, Math.min(dt / 2.6, wil - w)); if (!n && w < .001) { naam = null; w = 0; }
       const s = BASIS[sleutel], u2 = K.beeld.u2, v = glad(w), o = i => nu[NC + i], toon = M.uTrap.value, bank = M.uBank.value;
-      toon.set(...s.toon); bank.set(...s.bank); M.uVrij.value.set(r * .55, r * 1.5, .85); u2.uVerz.value *= s.verz; vuurS = .16; M.uKoel.value.set('#6f8296'); { /* de zon springt naar haar nieuwe plaats terwijl ze even gedoofd is, zo schuift er geen bergschaduw over het beeld */ const b = v > .5 ? naam + keer : ''; if (b !== bron) { zs = stil ? 0 : zs - dt / 1.3; if (zs <= 0) { bron = b; richt.copy(doelR); zs = stil ? 1 : 0; } } else zs = Math.min(1, zs + dt / 1.8); }
+      toon.set(...s.toon); bank.set(...s.bank); M.uVrij.value.set(r * .55, r * 1.5, .85); u2.uVerz.value *= s.verz; u2.uLicht.value *= s.licht ?? 1; if (s.hemel) { hemel.intensity *= s.hemel; U.uHemel.value.multiplyScalar(s.hemel); } vuurS = .16; M.uKoel.value.set('#6f8296'); { /* de zon springt naar haar nieuwe plaats terwijl ze even gedoofd is, zo schuift er geen bergschaduw over het beeld */ const b = v > .5 ? naam + keer : ''; if (b !== bron) { zs = stil ? 0 : zs - dt / 1.3; if (zs <= 0) { bron = b; richt.copy(doelR); zs = stil ? 1 : 0; } } else zs = Math.min(1, zs + dt / 1.8); }
       const zd = glad(zs); if (bron) U.uZon.value.copy(richt); K.zon.position.copy(U.uZon.value).multiplyScalar(420).add(K.zon.target.position); if (v <= 0 && zs >= 1) { zonKlaar(); return B; }
       kl(0, K.zon.color, v); K.zon.intensity = mix(K.zon.intensity, o(0), v) * zd; U.uZonK.value.copy(K.zon.color).multiplyScalar(K.zon.intensity * .32); kl(1, hemel.color, v); kl(2, hemel.groundColor, v); hemel.intensity = mix(hemel.intensity, o(1), v); U.uHemel.value.copy(hemel.color).multiplyScalar(hemel.intensity * .8);
       let i = 3; for (const q in LUCHT) kl(i++, L[LUCHT[q]].value, v); L.uNevel.value.multiplyScalar(.8); kl(7, L.uNevel.value, v); L.uNevel.value.multiplyScalar(1.25); kl(8, M.uKoel.value, v);
