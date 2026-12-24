@@ -6,7 +6,7 @@ import { pasBaai, KEIEN, STRAND, SLOEP, strand } from './baai.js';
 import { pasMond, mondKaal, GEUL } from '../mond.js';
 import { maakKeien } from './rotsen.js';
 export { ZON } from '../kamp/kamp.js';
-export const KIJK = { overzicht: [98, 86, 74, 62, 15], kamp: [96, 91, 40, 52, 11], strand: [93, 93, 16, 20, 8], branding: [95.5, 91, 8.5, 335, 9], rotsen: [116, 103, 19, 16, 11], boven: [100, 86, 62, 200, 34], zee: [118, 80, 60, 236, 9], schip: [135, 67, 34, 40, 10], sloep: [100, 88, 11, 60, 14] };
+export const KIJK = { overzicht: [98, 86, 74, 62, 15], kamp: [96, 91, 40, 52, 11], strand: [93, 93, 16, 20, 8], branding: [95.5, 91, 8.5, 335, 9], rotsen: [116, 103, 19, 16, 11], monding: [84, 62, 38, 300, 32], rivier: [44, 53, 13, 95, 22], boven: [100, 86, 62, 200, 34], zee: [118, 80, 60, 236, 9], schip: [135, 67, 34, 40, 10], sloep: [100, 88, 11, 60, 14] };
 /* aan de lagune (het riet zelf staat in mondhout.js): tamarisk en oleander net erachter, op de zandwal enkel lage pollen */
 const zaaiMond = (land, zet) => { for (let i = 0; i < 700; i++) { const x = 62 + h2(i, 41) * 30, z = 50 + h2(i, 42) * 22, q = langs(GEUL, x, z), u = q.d - q.v[1], h = land.op(x, z), r = h2(i, 43); if (x > 86 || land.helling(x, z) < .8) continue; if (u > 2.4 && u < 6 && h > 1 && r < .1) zet(r < .05 ? 'tamarisk1' : 'oleander1', x, z, .7 + 4 * r, { laag: 1, vrij: .45 }); } };
 /* begroeiing tot vlak boven het strand: lage zoutbestendige struiken vooraan, enkele zeedennen erboven */
