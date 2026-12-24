@@ -23,7 +23,7 @@ const mossel = (b, c, r, l, F) => { const L = Math.hypot(...r) || 1, d = r.map(v
 const takje = (b, p, q, r, F) => { b.kleur(.95 + b.wr(.3), .88, .8); const m = [0, 1, 2].map(i => (p[i] + q[i]) / 2 + b.wr(.05)); b.buis([p, m, q], u => r * (1 - .45 * u), { m: F >= 1 ? 6 : 3, laag: 'bast' }); if (F >= .5) for (let i = 0; i < 3; i++) { const u = .3 + b.r() * .5, a = [0, 1, 2].map(j => p[j] + (q[j] - p[j]) * u + (m[j] - (p[j] + q[j]) / 2) * (1 - Math.abs(2 * u - 1))); b.buis([a, [a[0] + (q[0] - p[0]) * .14, a[1] + b.r() * .06, a[2] + (q[2] - p[2]) * .14 + b.wr(.14)]], v => r * .5 * (1 - .5 * v), { m: 3, laag: 'bast' }); } };
 const zachtk = v => { const t = Math.min(1, Math.max(0, (v - .12) / .6)); return t * t * (3 - 2 * t); };
 /* bovenop geen ster van uitgerekte vlekken: het beeld van de steen schuin van boven opgelegd */
-const vlakUv = ([x, y, z]) => [x * .9 + y * .45, z * .9 - y * .7];
+const vlakUv = ([x, y, z]) => { const k = .9 * (1 + Math.max(0, .5 - y) / Math.max(.25, Math.hypot(x, z))); return [x * k, z * k]; };   /* de flanken opengevouwen */
 export const VORM = {
   viskorf(b, F) { b.kleur(1.75, 1.6, 1.3); korf(b, [[.1, 0], [.15, .07], [.165, .16], [.15, .24]], { F, n: 15 }); beugel(b, .15, .235, .17, F); },
   viskorfvol(b, F) { VORM.viskorf(b, F); for (let i = 0; i < (F >= 1 ? 7 : 3); i++) VIS_LIG(b, b.wr(.05), .15 + i * .014, b.wr(.07), .2 + b.r() * .06, i * 2.4 + b.wr(.6), F, b.wr(.25)); },
