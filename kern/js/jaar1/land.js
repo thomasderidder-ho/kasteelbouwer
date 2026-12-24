@@ -18,7 +18,7 @@ export const rasterHoogte = Float32Array.from({ length: NX * NZ }, (_, k) => hoo
 /* rivier: afstand tot de oever en hoogte van het water, één keer per cel opgezocht */
 const oever = (x, z) => { const q = langs(RIVIER, x, z); let u = [q.d - q.v[1], q.v[0]]; for (const [a, b] of BRON1) { const d = Math.max(-.7, Math.hypot(x - a, z - b) - 1.3); if (d < 32 && d < u[0]) u = [d, hoogte(a, b) - .2]; } return u; }, RD = new Float32Array(NX * NZ), RY = new Float32Array(NX * NZ); for (let k = 0; k < NX * NZ; k++) [RD[k], RY[k]] = oever(X0 + (k % NX) * STAP, Z0 + ((k / NX) | 0) * STAP);
 const lees = (F, x, z) => { const a = klem((x - X0) / STAP, 0, NX - 1.001), b = klem((z - Z0) / STAP, 0, NZ - 1.001), i = a | 0, j = b | 0, u = a - i, v = b - j, k = j * NX + i; return (F[k] * (1 - u) + F[k + 1] * u) * (1 - v) + (F[k + NX] * (1 - u) + F[k + NX + 1] * u) * v; };
-export const totBeek = (x, z) => Math.max(0, lees(RD, x, z)), bovenWater = (x, z) => Math.max(0, hoogte(x, z) - lees(RY, x, z) + .3);
+export const totBeek = (x, z) => Math.max(0, lees(RD, x, z)), bovenWater = (x, z) => Math.max(0, hoogte(x, z) - lees(RY, x, z) + .3), beekvlak = (x, z) => lees(RY, x, z);
 export const zeeCel = k => rasterHoogte[k] < .3 && !(RD[k] < 0 && rasterHoogte[k] > -.25), beekCel = k => RD[k] < 0 ? bijVoorde(X0 + (k % NX) * STAP, Z0 + ((k / NX) | 0) * STAP, .6) ? .6 : 14 : 0;   // iedereen gaat bij een voorde over, ook als dat wat verder is
 
 export const inZee = (x, z) => hoogte(x, z) < .35, inBeek = (x, z) => lees(RD, x, z) < .5;
