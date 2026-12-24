@@ -25,7 +25,7 @@ export const VASTE = [...PLEKKEN.map(p => [VORM[p.id][0], p.x, p.z, VORM[p.id][1
 export const DOMEIN = [-150, -112, 134, 170];
 export const STRAND = { x: 86.5, z: 95.5 };   // verzamelpunt op droog zand, zelfde punt als in kust/baai.js
 /* waterlijn van de baai van zuid naar noord, elk met de afstand langs het water vanaf het strand */
-const K = [[111.3, 109], [104.3, 103], [99.3, 100], [96.3, 97], [93.8, 94], [93.2, 91], [92.7, 88], [92.2, 83.7], [91.2, 79.7], [90.8, 75.5], [89, 71], [85, 66.5], [83.3, 61], [88.8, 58], [91.3, 55], [96.8, 52], [101.3, 49], [106, 45.4], [112, 43], [119, 41]]; const NUL = 4;
+const K = [[111.3, 109], [104.3, 103], [99.3, 100], [96.3, 97], [93.8, 94], [93.2, 91], [92.7, 88], [92.2, 83.7], [91.2, 79.7], [90.8, 75.5], [90.6, 71], [91.4, 66.5], [92.8, 62], [94.8, 58], [97.5, 54.5], [99.5, 51.5], [101.8, 49], [106, 45.4], [112, 43], [119, 41]]; const NUL = 4;
 { let s = 0; K[NUL][2] = 0; for (let i = NUL - 1; i >= 0; i--) { s -= Math.hypot(K[i][0] - K[i + 1][0], K[i][1] - K[i + 1][1]); K[i][2] = s; } s = 0; for (let i = NUL + 1; i < K.length; i++) { s += Math.hypot(K[i][0] - K[i - 1][0], K[i][1] - K[i - 1][1]); K[i][2] = s; } }
 export const PUNTEN = {
   kust: K, ruine: [122, -36], weide: [44, 60], dal: [-46, 44], rug: [112, -30], grot: [-54.5, -28], verder: [20, -20], dolfijn: [128, 84],

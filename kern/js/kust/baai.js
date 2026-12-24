@@ -25,3 +25,5 @@ export function pasBaai({ H, vak }) { for (let z = 40; z <= 125; z++) for (let x
   /* zeebodem: overal in de baai een zacht aflopende zandbodem, ook voor de rotspunten */
   let q = w * rand; if (s < 0) { const o = H[k]; q = rand * Math.max(w, glad(.8, -.4, o)) * glad(-84, -40, s) * diep; }
   if (q <= 0) continue; const h = mix(H[k], profiel(s), q); H[k] = h; if (vak && s > -4 && s < 9) for (let c = 0; c < 4; c++) vak[k * 4 + c] *= 1 - q * (c ? 1 : .75); } return { H, vak }; }
+/* zand blijft onder water niet als een wand staan: waar de zandplaat steiler afbreekt dan het natuurlijke talud, schuift ze naar het diepe. Gebeurt bij het laden */
+export function talud(H) { const HEL = .27, X0 = 104, X1 = 172, Z0 = 74, Z1 = 122; for (let i = 0; i < 160; i++) for (let z = Z0; z < Z1; z++) for (let x = X0; x < X1; x++) { const k = (z + HALF) * N + x + HALF; if (H[k] > .3) continue; for (const o of [1, N, N + 1, N - 1]) { const m = k + o, max = o === 1 || o === N ? HEL : HEL * 1.414, d = H[k] - H[m]; if (H[m] > .3 || Math.abs(d) <= max) continue; const v = (Math.abs(d) - max) * .25 * Math.sign(d); H[k] -= v; H[m] += v; } } }
