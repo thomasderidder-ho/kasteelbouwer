@@ -19,6 +19,9 @@ export const WERK = {
   bakken: { rapen: ['hout', .8, .22, .2] },
   maaien: { maaien: ['riet', 1, .588, .3] }, 'schoven dragen': { rapen: ['riet', .6, .22, .2] }, binden: { rapen: ['riet', .5, .22, .2] }, 'aren lezen': {},
   wannen: { graven: ['riet', .7, .45, .55] },
+  'hakhout kappen': { hakken: ['bijl', 1, .55, .72], rapen: ['hout', .6, .22, .2] }, 'gras maaien in de gaard': { maaien: ['riet', .9, .588, .3] },
+  'kastanjes rapen': { rapen: ['riet', .3, .22, .2] }, 'kastanjes zoeken': { rapen: ['riet', .3, .22, .2] },   // geritsel in het blad
+  'blad naar de akker': { graven: ['riet', .5, .45, .3] }, 'vuur in het drooghuisje': { rapen: ['hout', .5, .22, .2] }, verzamelen: {},
 };
 export const PRAAT = new Set(['kring', 'zitten', 'deur', 'toekijken']);
 
