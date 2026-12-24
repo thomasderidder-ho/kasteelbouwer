@@ -6,7 +6,7 @@ import { maakNat } from '../../kust/zee.js';
 import { WERP, zacht } from '../../kamp/klus.js';
 export const STRAAL = 1.75; const MAAS = .042, TAU = Math.PI * 2, klem = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), meng = (a, b, t) => a + (b - a) * t;
 function maakStof() {
-  const m = new THREE.MeshLambertMaterial({ color: 0xe6d8b6, side: THREE.DoubleSide, transparent: true, depthWrite: false });
+  const m = new THREE.MeshLambertMaterial({ color: 0xb59c70 /* getaand met bast, zoals netten die lang mee moeten */, side: THREE.DoubleSide, transparent: true, depthWrite: false });
   m.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aN; varying vec3 vNet;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvNet = aN;');
     /* aN.xy = plaats in het geknoopte net, in mazen; aN.z = hoe ver de mazen dichtgetrokken zijn (1 = open). Van dichtbij zie je de draden, van ver enkel hoe dicht ze samen zijn */
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vNet;').replace('#include <color_fragment>', `#include <color_fragment>

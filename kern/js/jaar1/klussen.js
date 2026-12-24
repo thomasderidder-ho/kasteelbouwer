@@ -87,7 +87,7 @@ export function maakKlussen({ KERN, groep, Fi, grond, cam, bordes = [], ruim = (
       return uit; },
   };
   const RONDOM = 24, laagste = (x, z, r) => { let b = 1e9, a = 0; for (let k = 0; k < RONDOM; k++) { const h = k / RONDOM * 6.2832, y = grond(x + Math.cos(h) * r, z + Math.sin(h) * r); if (y < b) { b = y; a = h; } } return a; };
-  const NEER = { a: 1, b: 1, m: 0 }, DUUR = 2.4, VOL = { blad: 'plukgroen', asperges: 'plukasperge', bramen: 'plukdonker', mirte: 'plukdonker', vijgen: 'plukdonker', aardbeiboom: 'plukrood', kastanjes: 'plukbruin', schelpen: 'plukschelp' }, HOOG = { vijgen: .5, bramen: .18, aardbeiboom: .42, mirte: .12, honing: .55 };
+  const NEER = { a: 1, b: 1, m: 0 }, DUUR = 2.4, VOL = { blad: 'plukgroen', asperges: 'plukasperge', bramen: 'plukdonker', mirte: 'plukdonker', vijgen: 'plukvijg', aardbeiboom: 'plukrood', kastanjes: 'plukbruin', schelpen: 'plukschelp' }, HOOG = { vijgen: .5, bramen: .18, aardbeiboom: .42, mirte: .12, honing: .55 };
   const TROS = { bramen: 'trosbraam', mirte: 'trosmirte', vijgen: 'trosvijg', aardbeiboom: 'trosarbutus' };
   const toevalV = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
   const ETEN = {
