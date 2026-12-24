@@ -10,7 +10,7 @@ export const PLEK = {
   kloof: null,
   voorde: { "x": 24, "z": 46, "r": 3.4
  },
-  bos: null,
+  bos: [ -24, 112 ],
   grot: null,
   geiten: [ [ 10, 76 ], [ 11, 76 ] ],
   bronnen: [ [ -106, -104 ], [ -60, -102 ], [ -10, -88 ] ],
@@ -25,14 +25,14 @@ export const PLEK = {
   { "id": "kurk", "soort": "olijf",
   naam: "De oude olijf", "x": 46, "z": -52
   } ],
-  vorm: { "eik": [ "steeneik1", 1.8, "steeneik1", 1.05 ], "den": [ "aleppoden1", 1.35, "aleppoden1", 0.85 ], "kurk": [ "olijf1", 2, "olijf2", 1.2 ]
+  vorm: { "eik": [ "steeneik1", 1.8, "steeneik1", 1.05 ], "den": [ "zeeden1", 1.35, "zeeden1", 0.85 ], "kurk": [ "olijf1", 2, "olijf2", 1.2 ]
  },
   bronplek: { "eik": {
-  steen: [ -22, 44 ], "hout": [ 8, 102 ], "beek": [ 30, 54 ], "riet": [ 26, 52 ], "leem": [ 20, 48 ], "balk": [ -18, 106 ], "kastanjes": [ 68, 80 ], "wilgen": [ [ 16, 46 ], [ 12, 42 ], [ 36, 56 ] ]
+  steen: [ -22, 44 ], "hout": [ -16.1, 81.7 ], "beek": [ 30, 54 ], "riet": [ 26, 52 ], "leem": [ 20, 48 ], "balk": [ -23.1, 63.4 ], "kastanjes": [ -14.3, 111.6 ], "wilgen": [ [ 16, 46 ], [ 12, 42 ], [ 36, 56 ] ]
   }, "den": {
-  steen: [ 14, 144 ], "hout": [ 38, 108 ], "beek": [ 67.6, 128 ], "riet": [ 70, 70 ], "leem": [ 62, 66 ], "balk": [ 90, 142 ], "kastanjes": [ -2, 100 ], "wilgen": [ [ 66, 68 ], [ 58, 64 ] ]
+  steen: [ 14, 144 ], "hout": [ 21.5, 119.7 ], "beek": [ 67.6, 128 ], "riet": [ 70, 70 ], "leem": [ 62, 66 ], "balk": [ 10.7, 112 ], "kastanjes": [ -9.7, 125.2 ], "wilgen": [ [ 66, 68 ], [ 58, 64 ] ]
   }, "kurk": {
-  steen: [ 34, -30 ], "hout": [ 18, -46 ], "beek": [ 67.6, -40 ], "riet": [ -34, -42 ], "leem": [ -4, 8 ], "balk": [ -2, -48 ], "kastanjes": [ 0, -24 ], "wilgen": [ [ -8, 2 ], [ -2, 12 ] ]
+  steen: [ 34, -30 ], "hout": [ 12.5, -54.1 ], "beek": [ 67.6, -40 ], "riet": [ -34, -42 ], "leem": [ -4, 8 ], "balk": [ 9.5, -37.1 ], "kastanjes": [ 0, -24 ], "wilgen": [ [ -8, 2 ], [ -2, 12 ] ]
   }
  },
   punten: { "dal": [ -16, -24 ], "rug": [ -30, 124 ], "ruine": [ -76, 84 ], "weide": [ 96, 118 ], "verder": [ 60, -32 ],
@@ -46,5 +46,6 @@ export const PLEK = {
   }, "rug": { "waar": "in het zuiden, hoog op de helling"
   }, "kastanjes": { "waar": "in het koele bos"
   }
- }
+ },
+  zonder: [ "kurk kastanjes" ]
 };

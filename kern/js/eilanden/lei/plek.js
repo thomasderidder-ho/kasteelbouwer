@@ -14,7 +14,7 @@ export const PLEK = {
   grot: null,
   geiten: [ [ 14, -2 ], [ 15, -2 ] ],
   bronnen: [ [ 78, -102 ], [ 0, -56 ], [ -54, -54 ], [ -114, -36 ], [ 126, -34 ] ],
-  bron1: [ [ 96, 14 ] ],
+  bron1: [ [ 6, 18 ], [ 100, 106 ], [ 96, 14 ] ],
   plekken: [
   { "id": "eik", "soort": "kastanje",
   naam: "De oude kastanje", "x": 14, "z": -2
@@ -28,11 +28,11 @@ export const PLEK = {
   vorm: { "eik": [ "kastanje1", 1.6, "kastanje2", 1 ], "den": [ "zeeden1", 1.35, "zeeden1", 0.85 ], "kurk": [ "kurkeik1", 1.75, "kurkeik2", 1.05 ]
  },
   bronplek: { "eik": {
-  steen: [ 12, 22 ], "hout": [ 40, 6 ], "beek": [ -18, 24 ], "riet": [ -12, 26 ], "leem": [ -4, 30 ], "balk": [ 36, -32 ], "kastanjes": [ -38, 10 ], "wilgen": [ [ -8, 28 ], [ 0, 34 ], [ -24, 24 ] ]
+  steen: [ 26, -26 ], "hout": [ -4.1, -21.3 ], "beek": [ 7.6, 18 ], "riet": [ -18, 24 ], "leem": [ -12, 26 ], "balk": [ -25.8, -3 ], "kastanjes": [ 47, -31.7 ], "wilgen": [ [ -8, 28 ], [ -4, 30 ], [ 0, 34 ] ]
   }, "den": {
-  steen: [ 92, 98 ], "hout": [ 68, 106 ], "beek": [ 76, 70 ], "riet": [ 70, 70 ], "leem": [ 66, 66 ], "balk": [ 58, 142 ], "kastanjes": [ 44, 100 ], "wilgen": [ [ 60, 66 ], [ 56, 64 ], [ 52, 62 ] ]
+  steen: [ 50, 122 ], "hout": [ 74.3, 88.4 ], "beek": [ 101.6, 106 ], "riet": [ 76, 70 ], "leem": [ 70, 70 ], "balk": [ 48.1, 153.2 ], "kastanjes": [ 11, 101.4 ], "wilgen": [ [ 66, 68 ], [ 62, 66 ], [ 58, 64 ] ]
   }, "kurk": {
-  steen: [ 94, -38 ], "hout": [ 64, 8 ], "beek": [ 97.6, 14 ], "riet": [ 94, 50 ], "leem": [ 88, 52 ], "balk": [ 40, 0 ], "kastanjes": [ 28, -24 ], "wilgen": [ [ 84, 54 ], [ 80, 56 ] ]
+  steen: [ 94, -38 ], "hout": [ 50.4, -27.3 ], "beek": [ 97.6, 14 ], "riet": [ 94, 50 ], "leem": [ 88, 52 ], "balk": [ 75.6, 18.2 ], "kastanjes": [ 25.2, 4.1 ], "wilgen": [ [ 84, 54 ], [ 80, 56 ] ]
   }
  },
   punten: { "dal": [ -48, 16 ], "rug": [ 0, 122 ], "ruine": [ 46, -48 ], "weide": [ 58, 58 ], "verder": [ 76, -42 ],
@@ -46,5 +46,6 @@ export const PLEK = {
   }, "rug": { "waar": "in het zuiden, hoog op de helling"
   }, "kastanjes": { "waar": "in het koele bos"
   }
- }
+ },
+  zonder: []
 };
