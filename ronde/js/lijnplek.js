@@ -18,14 +18,14 @@ export function lijnPlekken(R, soort) {
   const uit = [], zet = (punten, tekst, reden) => { if (!punten) return; const [x, z] = punten[punten.length >> 1]; if (uit.every(q => Math.hypot(q.x - x, q.z - z) > 3.5)) uit.push({ punten, x, z, tekst, reden, r: RAND }); };
   if (soort === 'geul') {
     const H = staat(R, 'hut').map(p => { const [x, z] = midden(p); return { x, z, ...hoog(x, z, 7) }; }).sort((a, b) => b.h - a.h);
-    for (const h of H) zet(eerste(R, soort, [4.6, 5.2, 6, 7].flatMap(r => [0, .4, -.4].map(d => [r, d])), (r, d) => boog(h.x, h.z, h.a + d, r, .95)), H.length > 1 ? `Boven een hut${h.h > 1 ? ', steil' : ''}` : 'Boven de hut', 'Hier loopt het regenwater naar de hut. De geul leidt het eromheen.');
+    for (const h of H) zet(eerste(R, soort, [4.6, 5.2, 6, 7].flatMap(r => [0, .4, -.4].map(d => [r, d])), (r, d) => boog(h.x, h.z, h.a + d, r, .95)), H.length > 1 ? `Boven een hut${h.h > 1 ? ', steil' : ''}` : 'Boven de hut', 'De geul leidt het regenwater rond de hut.');
   } else if (soort === 'muur') {
     const a = windkant(R), Z = staat(R, 'afdak').map(p => midden(p)), rij = r => [0, 1.2, -1.2, 2.4, -2.4].map(d => [r, d]);
     /* zeilen die bij elkaar staan, krijgen samen één muurtje */
     const G = []; for (const [x, z] of Z) { const g = G.find(g => Math.hypot(g.x - x, g.z - z) < 7); if (g) { g.x = (g.x * g.n + x) / (g.n + 1); g.z = (g.z * g.n + z) / (g.n + 1); g.n++; } else G.push({ x, z, n: 1 }); }
     const naast = (x, z, l, L) => eerste(R, soort, L.flatMap(rij), (r, d) => scherm(x + Math.cos(a) * d, z - Math.sin(a) * d, a, r, l));
-    for (const g of G.sort((p, q) => q.n - p.n)) zet(naast(g.x, g.z, g.n > 1 ? 9 : 6.5, [3.8, 4.6, 5.4, 6.4, 7.4]), g.n > 1 ? `Voor ${g.n} slaapzeilen` : 'Voor een slaapzeil', 'De wind en de regen komen van de zee. Achter het muurtje slapen we droger.');
-    zet(naast(R.vuur.x, R.vuur.z, 6, [2.8, 3.4, 4.2, 5]), 'Voor het vuur', 'De wind komt van de zee. Achter het muurtje brandt het vuur trager.');
+    for (const g of G.sort((p, q) => q.n - p.n)) zet(naast(g.x, g.z, g.n > 1 ? 9 : 6.5, [3.8, 4.6, 5.4, 6.4, 7.4]), g.n > 1 ? `Voor ${g.n} slaapzeilen` : 'Voor een slaapzeil', 'Achter het muurtje slapen we droger. De wind komt van de zee.');
+    zet(naast(R.vuur.x, R.vuur.z, 6, [2.8, 3.4, 4.2, 5]), 'Voor het vuur', 'Achter het muurtje brandt het vuur trager. De wind komt van de zee.');
   }
   return uit.slice(0, 3);
 }
