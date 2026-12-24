@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { maakVlekken, naVlekken } from './contact.js';
 import { maakHuid, maakLijf } from './lijf.js';
 import { vacht } from './figuur.js';
+import { werper } from '../vuurlicht.js';
 import { maakBeest, PLAN } from './beest.js';
 const mix = (a, b, t) => a + (b - a) * t, klem = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), glad = (a, b, v) => { const t = klem((v - a) / (b - a)); return t * t * (3 - 2 * t); }, hyp = Math.hypot, bult = u => u <= 0 || u >= 1 ? 0 : Math.sin(Math.PI * u) ** 1.3;
 /* standhouding in meter: x vooruit, y omhoog. Voorpoot: S boeg, E elleboog, C voorknie, F kogel, H hoef. Achterpoot: P heup, K knie, T hak, F kogel, H hoef */
@@ -100,7 +101,7 @@ export function maakDieren({ max = { ezel: 2, geit: 8, hond: 2 }, fijn = 1, oud 
     const h = s.h, st = klem(Math.abs(h) * 1.6, 0, 1), op = h > 0 ? st : 0, af = h < 0 ? st : 0, eet = p.eet || 0, th = Math.atan(h), adem = Math.sin(t * (1.5 + 1.6 * last * rust) + id) * (.003 + .009 * last * rust), H = V.S[1];
     E.set(0, -s.a, th, 'YZX'); Q.setFromEuler(E); root.compose(v3.set(s.x, s.y, s.z), Q, s3.set(sc, sc, sc)); const ca = Math.cos(s.a), sa = Math.sin(s.a), ct = Math.cos(th), stt = Math.sin(th);
     const lok = f => { const x = f.x - s.x, y = f.y - s.y, z = f.z - s.z, u = x * ca + z * sa, w = -x * sa + z * ca; return [(u * ct + y * stt) / sc, (-u * stt + y * ct) / sc, w / sc]; };
-    { const R = m.romp[0], b = H * .125; for (const f of s.voet) { let y = f.y; if (f.u >= 0 && s.grond) { const x = f.x - s.x, z = f.z - s.z; y = s.y + s.grond(x * ca + z * sa, -x * sa + z * ca) + (f.k || 0) * Math.sin(Math.PI * f.u) ** 2 * .9; } vlek.voet({ ...f, y }, b * 1.25 * sc, b * sc, .85); vlek.stap(f, f.x, y, f.z, f.gx || 0, f.gz || 0, s.a, b * .72 * sc, b * .62 * sc); } vlek.zet(s.x, s.y, s.z, h * ca, h * sa, s.a, H * .95 * sc, H * .5 * sc, .52 + .25 * (p.lig || 0)); }
+    { const R = m.romp[0], b = H * .125; for (const f of s.voet) { let y = f.y; if (f.u >= 0 && s.grond) { const x = f.x - s.x, z = f.z - s.z; y = s.y + s.grond(x * ca + z * sa, -x * sa + z * ca) + (f.k || 0) * Math.sin(Math.PI * f.u) ** 2 * .9; } vlek.voet({ ...f, y }, b * 1.25 * sc, b * sc, .85); vlek.stap(f, f.x, y, f.z, f.gx || 0, f.gz || 0, s.a, b * .72 * sc, b * .62 * sc); } werper(s.x, s.z, s.y, s.y + H * sc * (p.lig ? .6 : 1.05), H * .28 * sc); vlek.zet(s.x, s.y, s.z, h * ca, h * sa, s.a, H * .95 * sc, H * .5 * sc, .52 + .25 * (p.lig || 0)); }
     /* op en neer: kruis en kop samen, schoft een kwart cyclus later; in galop kantelt de romp */
     const amp = H * .017 * ga * (1 - .35 * last) * (1 - .4 * af), dA = amp * 1.5 * Math.cos(2 * (C - 2)) + ren * H * .07 * Math.sin(C + 2.4), dV = amp * Math.cos(2 * (C - 3.55)) + ren * H * .07 * Math.sin(C - .4), zij = H * .012 * ga * Math.sin(C - 2);
     const laagV = H * (.012 + .055 * op + .03 * last + .12 * eet * (m.sik ? 1 : .17) + .01 * af), laagA = H * (.012 + .125 * af + .045 * last * (1 - rust) + .012 * op + .01 * rust), duw = Math.max(trek, Math.min(1, op * 2.2) * .9, pak * .4) * ga, rem = af * ga, leun = H * (.055 * trek * (.7 + .3 * ga) * (1 - rust) + .025 * op - .03 * af + .02 * ren + .034 * duw * Math.sin(2 * C - 1.2) - .022 * rem * Math.sin(2 * C + .6));   // trekken en klimmen: gewicht naar voren; dalen: naar achteren, door de achterhand

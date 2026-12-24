@@ -9,7 +9,7 @@
    Een tak = { a: [x, y, z], b: [x, y, z], da, db } in meter, vanaf de voet van de plant. */
 import * as THREE from 'three';
 import { h2 } from './land.js';
-import { U, WOLK } from './stof.js';
+import { U, WOLK, BIJ } from './stof.js';
 const V = (...a) => new THREE.Vector3(...a), GULDEN = 2.39996, klem = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 
 /* Maten in meter, hoeken in radialen. Bladlengte en bladstand van de aardbeiboom afgelezen van foto's (iNaturalist, 24 december 2026); de rest is eigen schatting.
@@ -75,7 +75,7 @@ export function geraamte({ lobben, stammen, zaad = 1, dicht = 9, dik = .0032, op
   return { takken, uiteinden: uit.map(q => ({ p: q.p.toArray(), d: q.d.toArray(), n: q.n.toArray(), maat: q.maat, licht: q.licht })) }; }
 
 /* ---- 4. zetten ---- */
-const LICHT = `uniform highp sampler2DShadow uSch; uniform mat4 uSchM; uniform vec3 uZonK, uHemel, uBladK, uHoutK; uniform float uSneeuw, uLijn, uGlans; float schaduw(vec3 p) { vec4 s = uSchM * vec4(p, 1.); return s.z < 1. && max(abs(s.x - .5), abs(s.y - .5)) < .5 ? texture(uSch, vec3(s.xy, s.z - .0006)) : 1.; } vec3 gBlad, gTros; float gSch, gLeef;`;
+const LICHT = `${BIJ} uniform highp sampler2DShadow uSch; uniform mat4 uSchM; uniform vec3 uZonK, uHemel, uBladK, uHoutK; uniform float uSneeuw, uLijn, uGlans; float schaduw(vec3 p) { vec4 s = uSchM * vec4(p, 1.); return s.z < 1. && max(abs(s.x - .5), abs(s.y - .5)) < .5 ? texture(uSch, vec3(s.xy, s.z - .0006)) : 1.; } vec3 gBlad, gTros; float gSch, gLeef;`;
 /* toon: onder .2 hout, daarboven van oud en donker blad naar jong en geelgroen */
 const KLEUR = `vec3 tk(float t, float eigen) { float b = clamp((t - .3) / .6, 0., 1.); vec3 k = uBladK * vec3(.86, 1., 1.12) * eigen * (.42 + .74 * b); k = mix(k, k * vec3(1.4, 1.12, .62), smoothstep(.72, 1., b)); return k; }`;
 function stof(werk, soort, uni) { const m = new THREE.MeshLambertMaterial({ side: soort === 'hout' ? THREE.FrontSide : THREE.DoubleSide }), kaart = soort === 'kaart', hout = soort === 'hout';
@@ -96,7 +96,7 @@ gSch = vWo * mix(.22, 1., schaduw(vW + uZon * ${hout ? '.03' : '.05'}));
 float sn = smoothstep(0., 26., vW.y - uLijn + (rs - .5) * 40.) * smoothstep(.35, .95, gTros.y * .5 + gBlad.y * .5 + (rs - .5) * .5); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.68, .73, .74), sn * .75); gLeef *= 1. - sn; }`)
       .replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(mat3(viewMatrix) * normalize(mix(gBlad, gTros, (.3 + .22 * smoothstep(4., 14., distance(cameraPosition, vW))) * gLeef))), nonPerturbedNormal = normal;')
       /* licht: binnenin de kroon en onder de tros is het donkerder; de zon schijnt door blad waar je tegen de schaduwkant kijkt; glad blad weerkaatst de hemel */
-      .replace('#include <aomap_fragment>', `{ vec3 kijk = normalize(cameraPosition - vW); float zk = smoothstep(-.45, .75, dot(gTros, uZon)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.35, .5, .15))), .16 * gLeef); diffuseColor.rgb *= mix(vec3(1.), mix(vec3(.84, .94, 1.12), vec3(1.16, 1.06, .84), zk), gLeef); reflectedLight.directDiffuse *= mix(vec3(1.), mix(vec3(.4), vec3(1.26, 1.2, 1.), zk), gLeef); float nis = (.3 + .7 * vE.x * vE.x) * (.45 + .55 * vDiep) * (.42 + .58 * smoothstep(-.7, .6, gTros.y)); reflectedLight.directDiffuse *= gSch * (.35 + .65 * vE.x) * (.6 + .4 * vDiep); reflectedLight.indirectDiffuse *= nis * 1.55;
+      .replace('#include <aomap_fragment>', `{ vec3 kijk = normalize(cameraPosition - vW); float zk = smoothstep(-.45, .75, dot(gTros, uZon)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.35, .5, .15))), .16 * gLeef); diffuseColor.rgb *= mix(vec3(1.), mix(vec3(.84, .94, 1.12), vec3(1.16, 1.06, .84), zk), gLeef); reflectedLight.directDiffuse *= mix(vec3(1.), mix(vec3(.4), vec3(1.26, 1.2, 1.), zk), gLeef); float nis = (.3 + .7 * vE.x * vE.x) * (.45 + .55 * vDiep) * (.42 + .58 * smoothstep(-.7, .6, gTros.y)); reflectedLight.directDiffuse *= gSch * (.35 + .65 * vE.x) * (.6 + .4 * vDiep); reflectedLight.indirectDiffuse *= nis * bij(1.55);
 float door = max(0., -dot(gBlad, uZon)); reflectedLight.directDiffuse += diffuseColor.rgb * vec3(1.25, 1.2, .5) * uZonK * door * gSch * 1.15 * gLeef; float nv = max(0., dot(gBlad, kijk)), fr = .05 + .5 * pow(max(1. - nv, 0.), 4.); vec3 rf = reflect(-kijk, gBlad); reflectedLight.indirectDiffuse += uGlans * gLeef * nis * (uHemel * fr * smoothstep(-.1, .9, rf.y) * .6 + uZonK * gSch * pow(max(0., dot(rf, uZon)), 70.) * 1.1${kaart ? ' * .5' : ' * smoothstep(.25, .6, texture2D(uRuis, vW.xz * 6.1 + vW.y * 4.3).g)'}); }`); };
   m.customProgramCacheKey = () => 'twijg-' + soort + werk.s.tand + werk.s.tanden + werk.s.maat; return m; }
 
