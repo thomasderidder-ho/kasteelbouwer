@@ -2,7 +2,7 @@
 // Na de helft van de Droge tijd breekt de storm in. Pure regels, zonder beeld: draait ook in node (zie ../proef.mjs).
 import { ZWAARTE } from './zwaarte.js';
 import { schatplek } from './schatten.js';
-import { toeval, hoogte, BRONNEN, BOMEN, DAGMARS, STRAND, KASTANJES, PLANTEN, X0, Z0, NX, NZ, STAP, klem, zacht, inBeek, landing, strandpunt, OEVER, DIEP as DIEPBOS, PUNT, zetPlek, vanKamp } from './land.js';
+import { toeval, hoogte, BRONNEN, BOMEN, DAGMARS, STRAND, KASTANJES, PLANTEN, X0, Z0, NX, NZ, STAP, klem, zacht, inBeek, landing, strandpunt, OEVER, DIEP as DIEPBOS, PUNT, zetPlek, vanKamp, visdammen } from './land.js';
 import { ruimteBij, ernaast, schuif } from './ruimte.js';
 import { nieuwNet, vergeet, route, lengte, loop, celVan, celX, celZ, snelheid, KLIM } from './wegen.js';
 import { SOORTEN, plekFout, delenVan, LADING, EZELLAST, BRAND, ZETTIJD, bedden, werfpunt, midden, isLijn, erin, langs, lokaal, waterdiepte, overlap, buren, stukkeZeilen, schaduwboom, vanBoom, wereld } from './kamp.js';
@@ -379,6 +379,8 @@ function ligZiek(R, w, i, dt) { // wie ziek is, ligt dicht bij het vuur onder zi
 }
 export const aanDeKuil = R => R.wie.some(w => w.stil && R.bron?.id === 'kuil' && Math.hypot(w.x - R.bron.x, w.z - R.bron.z) < 2.2 && (w.rust?.put || w.rol === 'water' && !w.kant)); // iemand haalt water op
 export function voorraadplek(R) { const p = af(R, 'rek'); return p ? { x: p.vorm.x, z: p.vorm.z } : { x: R.kamp.x + 1.4, z: R.kamp.z - 1.6 }; }
+/* waar iemand vist. Ligt de rivier dichter bij het kamp dan de zee, dan daar (hoogstens één mens per dam); enkel de plaats verschilt, niet wat het oplevert */
+export const visplek = (R, i) => { if (R.bekend('inham') && i % 2) return { x: PUNT.visser[0], z: PUNT.visser[1] }; const D = visdammen(R.kamp.x, R.kamp.z), n = [...R.wie.keys()].filter(k => k < i && R.wie[k].rol === 'eten').length; return D[n] ? { ...D[n].kant, dam: D[n] } : kustpunt(R, i); };
 const kustpunt = (R, i) => strandpunt(vanKamp(R.kamp.x, R.kamp.z) + (i * 11) % 40 - 24, 1.5);
 // tegen de avond begint wie klaar is niets nieuws meer: wie ver van het vuur is, stopt eerst
 const naarHuis = (R, w) => R.fase === 'uitvoeren' && !R.zoek && R.t > .985 - Math.min(.07, Math.hypot(w.x - R.vuur.x, w.z - R.vuur.z) / 900) - (R.wie.indexOf(w) % 4) * .006;
@@ -386,7 +388,7 @@ function plicht(R, w, i, dt) {
   if (w.rol !== 'verken' && w.rol !== 'geit' && w.rol !== 'nat' && !w.last && naarHuis(R, w) && !(w.rol === 'haal' && ezelLeider(R) === w)) { w.doet = null; return rust(R, w, dt); }
   if (w.rol === 'verken') return verken(R, w, i, dt); if (staOp(w, dt)) return; if (w.kring) ontspan(w);
   if (w.rol === 'water') return pendel(R, w, R.bron, R.vuur, dt, 2.5, 2);
-  if (w.rol === 'eten') { const nr = R.wie.filter((q, k) => k < i && q.rol === 'eten').length, l = verzamelt(R), wat = l[nr] || R.wijze, V = VERZAMEL[wat], tweede = R.rijk?.[wat] && l.slice(0, nr).filter(q => q === wat).length % 2 === 1; if (wat === 'vissen') return pendel(R, w, R.bekend('inham') && i % 2 ? { x: PUNT.visser[0], z: PUNT.visser[1] } : kustpunt(R, i), voorraadplek(R), dt, 20, 3, 'vis', 'vissen'); const m = R.plannen.find(p => p.soort === 'weide'), k = wat === 'kaas' ? { x: m.vorm.x, z: m.vorm.z } : tweede ? R.rijk[wat] : R.oogst[wat]; return pendel(R, w, k, voorraadplek(R), dt, 11 + i % 3 * 2, 3, wat, V.doet || 'bukken'); }
+  if (w.rol === 'eten') { const nr = R.wie.filter((q, k) => k < i && q.rol === 'eten').length, l = verzamelt(R), wat = l[nr] || R.wijze, V = VERZAMEL[wat], tweede = R.rijk?.[wat] && l.slice(0, nr).filter(q => q === wat).length % 2 === 1; if (wat === 'vissen') return pendel(R, w, visplek(R, i), voorraadplek(R), dt, 20, 3, 'vis', 'vissen'); const m = R.plannen.find(p => p.soort === 'weide'), k = wat === 'kaas' ? { x: m.vorm.x, z: m.vorm.z } : tweede ? R.rijk[wat] : R.oogst[wat]; return pendel(R, w, k, voorraadplek(R), dt, 11 + i % 3 * 2, 3, wat, V.doet || 'bukken'); }
   if (w.rol === 'nat') return pendel(R, w, { x: R.vuur.x + Math.cos(i) * 2, z: R.vuur.z + Math.sin(i) * 2 }, { x: R.kamp.x + Math.sin(i * 2) * 8, z: R.kamp.z + Math.cos(i * 2) * 7 }, dt, 9, 3, null);
   if (w.rol === 'haal') return haalHout(R, w, dt);
   if (w.rol === 'sprokkel') return pendel(R, w, houtbron(R, 'brand'), R.vuur, dt, 4, 3, 'brand');
