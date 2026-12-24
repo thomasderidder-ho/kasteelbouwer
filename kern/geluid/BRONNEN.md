@@ -23,3 +23,5 @@ De oude luisterpagina met de vier sferen is `../geluid-sferen.html`; die gebruik
 Spade, riet, twijgen, stenen, vallende boom en bel (d, e, f): rechtstreeks van freesound (de luisterversie in mp3), licentie per opname daar nagekeken op 23-12-2026. De zoekpagina van freesound is niet bedoeld voor automatische bezoekers (robots.txt); zoek daar dus zelf en haal enkel losse opnames op, traag.
 
 Balans: `python3 hulp/geluid-sterkte.py` meet hoe luid elk bestand is en schrijft `../js/geluidsterkte.js`; draai dat na elke nieuwe opname. Hoe luid iets in het spel hoort te zijn, staat in `PEIL` in `../js/geluid.js`. Proef met eigen camera: `../geluid-proef.html`.
+
+Volumes, dagverloop per seizoen en grenzen per toestel: alles staat in `../js/geluidregel.js`. Vogels en kikker (d, e) toegevoegd op 24-12-2026; de licentie is telkens nagekeken op de pagina van de opname op freesound.org.
