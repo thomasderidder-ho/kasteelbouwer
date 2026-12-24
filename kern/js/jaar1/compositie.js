@@ -12,6 +12,8 @@ export const SOORT = {
   kring: { d: [9, 11, 13.5], el: [.13, .19, .26, .36, .5], u: .3, v: -.3, lucht: .2, diep: .26 },
   dicht: { d: [6, 7.2, 8.5], el: [.1, .15, .22, .3], u: .14, v: -.22, lucht: .18, diep: .12 },
 };
+/* storm: het hele kamp onder een laag stuk lucht, zodat je ziet welk zeil losslaat */
+SOORT.storm = { d: [15, 18, 22], el: [.2, .28, .38, .5], u: .22, v: -.24, lucht: .2, diep: .2 };
 const klem = (v, a, b) => Math.max(a, Math.min(b, v)), hoek = a => Math.atan2(Math.sin(a), Math.cos(a));
 /* W = { g(x, z) hoogte, bomen: [{ x, z, y, h, r, boom }], blokken: [{ mid: [x, z], as: [cos, sin], b, l, h, y }], mensen: [{ x, z, h }], vuur: { x, z }, zonYaw, draai, tan: [breed, hoog], staand, slecht: [{ x, z, r }] } */
 export function kader(W, soort, vast = {}) {
