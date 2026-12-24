@@ -1,0 +1,6 @@
+const {R,B,land,KERN}=L; L.kamp('eik',0); L.leeg(); const K=B.klein,D=K.dieren,uit=[];const Z=await import('./kern/js/jaar1/zeldzaam.js');const zoek=(s,sz)=>{R.sz=sz;for(let z=1;z<80;z++){R.zaad=z;if(Z.erIs(s,R))return}};
+const O=land.OEVER.map(o=>[o.x??o[0],o.z??o[1]]);zoek('kikker',5);R.t=.95;let q;for(let i=0;i<O.length&&!q;i+=Math.ceil(O.length/14)){const [x,z]=O[i];L.zie({p:[x+3,land.hoogte(x,z)+3,z+4],k:[x,land.hoogte(x,z),z],fov:34});for(let k=0;k<20&&!D.kikker.length;k++)L.licht(.1);q=D.kikker[0]}
+console.log('T kikker',!!q);if(q){R.t=.35;L.licht(.01);const a=-q.yaw;const v=(d,h)=>({p:[q.x+Math.cos(a+h)*d,q.y+d*.35,q.z+Math.sin(a+h)*d],k:[q.x,q.y+.02,q.z],fov:24});const c=v(.3,1.2);uit.push(L.zie(c,.001));q.act=-.2;uit.push(L.zie(c,.001));q.act=.5;uit.push(L.zie(c,.001))}
+zoek('hagedis',0);R.t=.3;let h;for(let i=-60;i<60&&!h;i+=15)for(let j=-60;j<90&&!h;j+=15){if(land.hoogte(i,j)<.5)continue;L.zie({p:[i+3,land.hoogte(i,j)+3,j+4],k:[i,land.hoogte(i,j),j],fov:34});for(let k=0;k<18&&!D.hagedis.length;k++)L.licht(.1);h=D.hagedis[0]}
+console.log('T hagedis',!!h);if(h){const c={p:[h.x+.35,h.y+.45,h.z+.3],k:[h.x,h.y,h.z],fov:26};h.draai=1.6;h.stap=0;for(let i=0;i<3;i++){for(let k=0;k<4;k++)L.licht(.05);uit.push(L.zie(c,.02))}console.log('T',h.act.toFixed(2),h.krul.toFixed(2),h.draai.toFixed(2))}
+return uit;
