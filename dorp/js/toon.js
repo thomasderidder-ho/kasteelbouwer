@@ -10,6 +10,7 @@ import { maakErf, maakStoep, maakRuigte, maakWasdraad } from './spullen.js'; imp
 import { groeiBomen } from './grot.js'; import { maakHout, maakLoof } from './boom.js';
 import { keerRuns, maakKeer, maakGrind, maakMuren, maakStraat, maakPlein, maakWas, maakOven, maakKapel } from './buiten.js';
 import { maakAkker, maakDors } from './akkerbeeld.js'; import { lat } from './meet.js'; import { maakBoomvoet, maakHut, maakVak, maakTreden } from './gaardbeeld.js';
+import { ELDERS, ruimEiland } from './elders.js'; if (ELDERS) ruimEiland(K);
 const Q = new URLSearchParams(location.search), sc = K.sc, land = K.land; export const groep = new THREE.Group(); sc.add(groep);
 /* het grove land van de kern krijgt een gat waar het fijne dorpsterrein ligt */
 for (const [x0, z0, x1, z1] of LAPPEN) { let weg = 0; K.grond.groep.traverse(o => { const g = o.geometry; if (!g?.index) return; const P = g.attributes.position.array, I = g.index.array, J = []; for (let i = 0; i < I.length; i += 3) { const a = I[i] * 3, b = I[i + 1] * 3, c = I[i + 2] * 3, x = (P[a] + P[b] + P[c]) / 3, z = (P[a + 2] + P[b + 2] + P[c + 2]) / 3; if (x > x0 && x < x1 && z > z0 && z < z1) { weg++; continue; } J.push(I[i], I[i + 1], I[i + 2]); } if (J.length !== I.length) g.setIndex(J); }); groep.userData.weg = weg; }

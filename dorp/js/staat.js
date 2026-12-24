@@ -1,12 +1,12 @@
 /* Het dorp van deze pagina: het plan, het gekozen jaar, het terrein dat erbij hoort en de slijtkaart (waar geen gras groeit). */
 import * as THREE from 'three';
-import { groei, PLEK } from './plan.js';
+import { groei, PLEK } from './plan.js'; import { ELDERS } from './elders.js';
 import { maakTerrein, zetVakken, LAPPEN, RUIM } from './grond.js';
 import { klem, inVeelhoek, naarRand, glad } from './meet.js';
 export const STAAT = { D: null, T: null, jaar: +(new URLSearchParams(location.search).get('jaar') ?? 30), basis: null };
 /* het land zoals het was voor er iemand bouwde. Een eigen kopie, want de hoogtekaart zelf wordt elk jaar overschreven */
 const vasthouden = op => LAPPEN.reduceRight((n, v) => houdVast(n, v), op); function houdVast(op, vak) { const [x0, z0, x1, z1] = vak, S = .25, B = Math.round((x1 - x0) / S) + 1, H = Math.round((z1 - z0) / S) + 1, G = new Float32Array(B * H); for (let j = 0; j < H; j++) for (let i = 0; i < B; i++) G[j * B + i] = op(x0 + i * S, z0 + j * S); return (x, z) => { const X = (x - x0) / S, Z = (z - z0) / S; if (X < 0 || Z < 0 || X > B - 1 || Z > H - 1) return op(x, z); const i = Math.min(B - 2, X | 0), j = Math.min(H - 2, Z | 0), f = X - i, g = Z - j, k = j * B + i; return (G[k] * (1 - f) + G[k + 1] * f) * (1 - g) + (G[k + B] * (1 - f) + G[k + B + 1] * f) * g; }; }
-export function zetDorp(land) { STAAT.D = groei({ hoog: land.op, ...PLEK }); zetVakken(STAAT.D); zetMaat(); STAAT.basis = vasthouden(land.op); STAAT.T = maakTerrein(STAAT.D, STAAT.basis, STAAT.jaar); verfSpoor(); return () => STAAT.T; }
+export function zetDorp(land) { STAAT.D = groei(ELDERS ? { ...ELDERS, hoog: land.op } : { hoog: land.op, ...PLEK }); zetVakken(STAAT.D); zetMaat(); STAAT.basis = vasthouden(land.op); STAAT.T = maakTerrein(STAAT.D, STAAT.basis, STAAT.jaar); verfSpoor(); return () => STAAT.T; }
 export function zetJaar(j) { STAAT.jaar = j; STAAT.T = maakTerrein(STAAT.D, STAAT.basis, j); verfSpoor(); }
 const M = 768, d = new Uint8Array(M * M * 4), beeld = new THREE.DataTexture(d, M, M); beeld.magFilter = beeld.minFilter = THREE.LinearFilter; let MAAT = 1, CX = 0, CZ = 0; export const SPOOR = { M, d, beeld, vak: new THREE.Vector3() }; function zetMaat() { MAAT = Math.max(RUIM[2] - RUIM[0], RUIM[3] - RUIM[1]); CX = (RUIM[0] + RUIM[2]) / 2; CZ = (RUIM[1] + RUIM[3]) / 2; SPOOR.vak.set(CX, CZ, MAAT); }
 /* loopsporen: van elke deur naar het plein en de bron, zo vaak belopen zo kaal */
