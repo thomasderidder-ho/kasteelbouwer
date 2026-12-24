@@ -1,6 +1,6 @@
 // Scherm en gebaren van het eerste jaar. Verbindt jaar.js (regels) met beeld.js (maquette).
 import * as Q from './jaar.js';
-import { mensen as aantalMensen } from './welzijn.js';
+import { OP, mensen as aantalMensen } from './welzijn.js';
 import * as W from './woorden.js';
 const { belofteZin, extraZin, ZELF } = W;
 import { maakBeeld } from './beeld.js';
@@ -345,7 +345,7 @@ const namen = ids => { const t = new Map(); for (const i of ids) { const p = R.p
 function rekje(nu, voor) { let u = ''; for (let l = 0; l < 6; l++) { const y = 62 - l * 11, b = klem(nu - l, 0, 1), a = klem(voor - l, 0, 1); if (a > b) u += `<rect x="${5 + b * 70}" y="${y - 7}" width="${(a - b) * 70}" height="7" fill="#d9d4ca"/>`; if (b) u += `<rect x="5" y="${y - 7}" width="${b * 70}" height="7" fill="#55524c"/>`; u += `<path d="M2 ${y}h76" stroke="#2b2a28" stroke-width="1.6"/>`; } const d = el('div', '', 'rekje'); d.innerHTML = `<svg viewBox="0 0 80 68" aria-hidden="true"><path d="M3 0v68M77 0v68" stroke="#2b2a28" stroke-width="2"/>${u}</svg>`; return d; }
 function hoeGaatHet() { // wie er ziek is, wie weg wil en wie vertrokken is (welzijn.js)
   const Z = R.welzijn, naam = g => Q.GEZINNEN[g].naam, l = [], nu = Z.kroniek.find(k => k.nu === R.nu && k.wat === 'weg'); if (nu) l.push(W.wegZin(naam(nu.gezin), nu.reden)); if (Z.mislukt) return l;
-  if (Z.ziek.length) l.push(W.ziekZin(Z.ziek.length, Z.reden)); if (Z.honger) l.push(W.leegZin); if (Z.dreigt.length && R.nu < 5) l.push(`${naam(Z.dreigt.at(-1))} zeggen: "${W.dreigZin(Z.reden[Z.dreigt.at(-1)])}"`); return l;
+  if (Z.ziek.length) l.push(W.ziekZin(Z.ziek.length, Z.reden)); if (Z.honger) l.push(W.leegZin); if (R.nu === 4 && R.eten < OP) l.push('Vinden we in de Bloeitijd geen eten, dan vertrekt iedereen met de boot.'); if (Z.dreigt.length && R.nu < 5) l.push(`${naam(Z.dreigt.at(-1))} zeggen: "${W.dreigZin(Z.reden[Z.dreigt.at(-1)])}"`); return l;
 }
 function avondkaart() {
   if (R.fase !== 'avond' || !$('blad').hidden) return; $('rond').hidden = true; margeBij(); const V = R.verslag, e = [el('h2', `De ${Q.SEIZOENEN[R.sz].naam} is voorbij`)], r = el('div', '', 'naast'), t = el('div'), b = namen(R.plannen.filter(p => p.klaar == null && !p.vernield).map(p => p.id));
