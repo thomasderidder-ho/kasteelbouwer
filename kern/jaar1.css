@@ -102,3 +102,8 @@
 .wb-bord small{max-width:230px;white-space:normal;width:max-content}
 /* liggende telefoon: enkel de naam op het bordje, de uitleg staat op de kaart; rood blijft rood */
 @media(max-height:480px){.wb-bord small{display:none}}
+
+/* smalle telefoon: de drie stappen helemaal leesbaar, zonder afgeknipte woorden */
+@media(max-width:480px){.wb-stappen .wb-stap{padding-left:6px;padding-right:2px}.wb-stap b{font-size:13.5px}.wb-stap.klaar b i{display:none}.wb-stap.klaar b{color:#3c7a2c}.wb-stap small{font-size:13px;white-space:normal;line-height:1.05;overflow:visible}.wb-voet.stap #begin.wb-begin{flex:0 0 82px;font-size:14px}}
+/* een vraag en een aanwijzing nooit over elkaar */
+@media(max-width:600px){body:has(#belang:not([hidden])) #wijszin{bottom:auto;top:64px;left:10px;right:76px;width:auto;transform:none}}
