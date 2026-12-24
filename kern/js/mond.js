@@ -35,7 +35,7 @@ export function mondHoogte(x, z, oud, st) { const { dam, mond, wal, kam, dik, za
   if (mond > 5.2) { const lang = mond - 3 + 3.2 * (ruis(s * .24 + zn, 2.4) - .5) + 1.4 * (ruis(x * .5, z * .5) - .5), weg = glad(2.1, 1.4, b) * glad(lang + .7, lang - .7, a) * glad(-3, -1, a) * glad(-13, -7, s) * glad(17, 12, s); if (weg > 0) { const plaat = glad(.5, .72, fbm(x * .15 + zn, z * .2 + 3, 2)), diep = mix(-.58, -.2, glad(-7, 9, s)) + plaat * mix(.26, .47, glad(-9, -1, s)); h = mix(h, Math.min(h, diep), weg); } }
   /* het zand dat de rivier uitspoelt, blijft vlak voor de monding liggen: een ondiepe boog waar de golven al verder in zee op breken */
   const boog = (1 - wal) * glad(10, 3, Math.abs(Math.hypot(x - 90, z - 60) - 15.5) * 1.6 + 3 * (ruis(x * .2, z * .2) - .5)) * glad(-3, -6, s) * glad(-24, -15, s); if (boog > 0) h = Math.max(h, mix(h, -.42 + .22 * (ruis(x * .3, z * .3) - .5), boog));
-  h = mix(h0, h, glad(63, 66.5, x) * glad(112, 104, x));
+  h = mix(h0, h, glad(63, 66.5, x) * glad(112, 104, x) * glad(VAKMOND.z0, VAKMOND.z0 + 5, z));   // ook naar de helling in het noorden toe zacht: zonder dat stond daar een breuk van twee meter, met gaten in de grond
   /* dicht: de golven leggen de bank ook over de geul, een beetje lager dan ernaast */
   if (dam > 0) { const d = v - .14 + (fbm(x * .33 + 2, z * .33, 2) - .5) * .5 * glad(6, 9, s) - .2 * glad(3.6, 0, q.d), t = dam * glad(-6, -1, s) * glad(14, 9.5, s) * glad(176, 188, A) * glad(9, 4, u); if (d > h) h = mix(h, d, t); }
   return h + (ruis(x * 1.7, z * 1.7) - .5) * .035 * glad(0, .4, h); }
