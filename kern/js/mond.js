@@ -27,7 +27,7 @@ export function mondHoogte(x, z, oud, { dam = 0, breed = .5 } = {}) { const h0 =
   let h; if (u < 0) { const r = rechts ? glad(-1.1, 0, u) : glad(-half * .92, 0, u); h = mix(Math.min(bodem + bank, b), Math.min(rand, b), r); } else { const slump = rechts ? .16 * (ruis(q.s * .8, u * 1.5) - .5) : 0, oever = rechts ? rand + u * 1.05 + slump : rand + .1 * u + .09 * Math.max(0, u - 1.6) ** 2; const k = .16, t = klem(.5 + .5 * (b - oever) / k); h = mix(b, oever, t) - k * t * (1 - t); }
   h = mix(h0, h, glad(63, 66.5, x) * glad(112, 104, x));
   /* dicht: de golven leggen de wal ook over de geul, een beetje lager dan ernaast */
-  if (dam > 0) { const d = wal - .2 - .1 * glad(2.6, 0, q.d), v = dam * glad(-6, -1, s) * glad(14, 9.5, s) * glad(176, 188, A) * glad(9, 4, u); if (d > h) h = mix(h, d, v); }
+  if (dam > 0) { const d = wal - .14 - .2 * glad(3.6, 0, q.d), v = dam * glad(-6, -1, s) * glad(14, 9.5, s) * glad(176, 188, A) * glad(9, 4, u); if (d > h) h = mix(h, d, v); }
   return h + (ruis(x * 1.7, z * 1.7) - .5) * .035 * glad(0, .4, h); }
 /* past het land aan; geeft de functie terug waarmee de monding later van vorm verandert */
 export function pasMond(land, grof = false) { const H0 = land.H.slice(), oud = (x, z) => { const X = klem(x + HALF, 0, N - 1.001), Z = klem(z + HALF, 0, N - 1.001), i = X | 0, j = Z | 0, f = X - i, g = Z - j; return mix(mix(H0[j * N + i], H0[j * N + i + 1], f), mix(H0[(j + 1) * N + i], H0[(j + 1) * N + i + 1], f), g); }, V = VAKMOND, M = land.mond = { stand: { dam: 0, breed: .5, peil: .6 }, op: (x, z) => mondHoogte(x, z, oud, M.stand) };
