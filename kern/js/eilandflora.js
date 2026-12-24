@@ -3,7 +3,7 @@
      nieuw   soorten die enkel op die ondergrond voorkomen en dus een eigen vorm nodig hebben
      regels  hoe algemeen een soort hier is (w), of andere eisen; al de rest volgt vanzelf uit leefwereld.js (kalk, vocht, bodemdikte)
      tint    dor: hoeveel droog gras tussen het groene staat (dunne of doorlatende grond); gras en droog: een kleine verschuiving zodat het palet van het spel herkenbaar blijft
-   kalk: garrigue, laag en open met steen ertussen: kermeseik, rozemarijn, tijm, aleppoden. lei: zure, koelere grond: boomheide, brem, varen, kastanje. lava: pioniers, brem en wolfsmelk op as en slakken, johannesbrood op oude stromen.
+   kalk: garrigue, laag en open met steen ertussen: kermeseik, rozemarijn, tijm, aleppoden, donzige eik in de kommen, amandel. lei: zure, koelere grond: boomheide, brem, varen, kastanje. lava: pioniers, brem en wolfsmelk op as en slakken, johannesbrood op oude stromen.
    zand: duin en lage vlakte: parasolden, jeneverbes, helmachtig gras bij het strand, tamarisk.
    De koppeling soort en gesteente is algemene plantenkennis (kalkminnend of kalkmijdend); hoe talrijk elke soort is en de kleuren zijn schattingen. */
 import * as THREE from 'three';
@@ -11,23 +11,24 @@ import { EILAND } from './eilanden/nu.js';
 import { h2 } from './land.js';
 const V = (...a) => new THREE.Vector3(...a), G = 2.39996, S = (w, zout, o) => ({ w, zout, ...o }), OPEN = [.5, .8, 2, 2];
 const FLORA = {
-  kalk: { nieuw: ['aleppoden1', 'aleppoden2', 'rozemarijn1', 'kermeseik1', 'tijm1', 'johannesbrood1'], regels: { mirte1: .35, filaria1: .6, brem2: .45, mastiek1: .7, mastiek2: .7, jeneverbes1: 2.2, aleppoden1: .8, nieskruid1: .5, polgras1: .8, kussen1: .6 }, tint: { dor: .34, gras: [1.05, 1.02, 1.1], droog: [1.08, 1.05, 1.12] } },
+  kalk: { nieuw: ['aleppoden1', 'aleppoden2', 'rozemarijn1', 'kermeseik1', 'tijm1', 'johannesbrood1', 'donzeik1', 'amandel2'], regels: { mirte1: .35, filaria1: .6, brem2: .45, mastiek1: .7, mastiek2: .7, jeneverbes1: 2.2, aleppoden1: .4, nieskruid1: .5, polgras1: .8, kussen1: .6 }, tint: { dor: .34, gras: [1.05, 1.02, 1.1], droog: [1.08, 1.05, 1.12] } },
   lei: { nieuw: [], regels: { boomheide1: 1.8, boomheide2: 1.7, cistus1: 1.7, varen1: 1.6, brem2: 1.2, mastiek1: .5, mastiek2: .5, kastanje1: 2, kastanje2: 2, laricio1: 1.5, laricio2: 1.5, pkussenc: .6 }, tint: { dor: 0, gras: [.93, .99, 1], droog: [.95, .95, 1] } },
   lava: { nieuw: ['johannesbrood1'], regels: { brem2: 1.8, wolfsmelk1: 1.7, mastiek1: .55, mastiek2: .6, filaria1: .6, cistusr1: 1.5, jeneverbes1: .5, immortelle1: 1.3, polgras1: 1.3 }, tint: { dor: .16, gras: [.96, .97, .84], droog: [.98, .9, .86] } },
-  zand: { nieuw: ['parasolden3', 'johannesbrood1'], regels: { parasolden2: 0, steeneik1: .8, polgras1: 1.6, brem2: 1.5, jeneverbes1: 3.5, mirte1: .6, filaria1: .6, nieskruid1: .4, sneeuwbal1: .5, tamarisk1: 2.2, cistus2: 1.4, kussen1: .5 }, tint: { dor: .28, gras: [1.06, 1.02, .94], droog: [1.05, 1.02, .94] } } };
+  zand: { nieuw: ['parasolden3', 'johannesbrood1', 'amandel2'], regels: { parasolden2: 0, steeneik1: .8, polgras1: 1.6, brem2: 1.5, jeneverbes1: 3.5, mirte1: .6, filaria1: .6, nieskruid1: .4, sneeuwbal1: .5, tamarisk1: 2.2, cistus2: 1.4, kussen1: .5 }, tint: { dor: .28, gras: [1.06, 1.02, .94], droog: [1.05, 1.02, .94] } } };
 const F = EILAND && globalThis.__kruid ? FLORA[EILAND.gesteente] : null;
 export const EILANDSOORTEN = F ? F.nieuw : [];
 
 /* regels en kleurklassen, na verrijk() in kruidlaag.js */
 export function eilandregels({ BOOM, HEESTER, KRUID, BLOEI, KLASSE, TINT, SPREID, RUIL }) { if (!F) return; if (F.nieuw.includes('parasolden3')) RUIL.parasolden1 = [['parasolden3', 1]];   // de grote den op de kampplek
-  Object.assign(KLASSE, { rozemarijn: 'altijd', kermeseik: 'altijd', tijm: 'struik' });
+  Object.assign(KLASSE, { rozemarijn: 'altijd', kermeseik: 'altijd', tijm: 'struik', donzeik: 'loof' });
   Object.assign(BLOEI, { rozemarijn: { regen: .15, bloei: .55, groei: .15 }, tijm: { groei: .55, oogst: .15 } });
   Object.assign(TINT, { rozemarijn: { zaai: [.94, .98, .94], regen: [.88, .94, .92], oogst: [1, .98, .92], droog: [1, .96, .88] }, tijm: { zaai: [.96, .96, .88], regen: [.88, .9, .88], droog: [1.12, .98, .82] } });
   SPREID.tijm1 = [12, 1, 1.5];
   const nieuw = {
-    johannesbrood1: [BOOM, S(.8, .5, { v: [.06, .16, .5, .66], b: [.15, .3, 9, 9], h: [-9, 0, 26, 40], z: [.36, .5, 2, 2], g: [-1, -1, .8, 1.3] })],
-    aleppoden2: [BOOM, { ...BOOM.aleppoden1, w: 1.1, zout: 1 }],
-    parasolden3: [BOOM, S(1.7, .9, { v: [.06, .16, .55, .72], b: [.1, .25, 9, 9], h: [-9, 0, 26, 40], z: [.3, .46, 2, 2], g: [-1, -1, .6, 1.1] })] };
+    amandel2: [BOOM, S(.55, .3, { v: [.08, .2, .55, .72], b: [.15, .3, 9, 9], h: [-9, 0, 40, 60], z: [.36, .5, 2, 2], g: [-1, .05, 1, 1.6] })],
+    johannesbrood1: [BOOM, S(.45, .5, { v: [.06, .16, .5, .66], b: [.15, .3, 9, 9], h: [-9, 0, 26, 40], z: [.36, .5, 2, 2], g: [-1, -1, .8, 1.3] })],
+    aleppoden2: [BOOM, { ...BOOM.aleppoden1, w: .7, zout: 1, b: [.12, .26, 9, 9] }],
+    parasolden3: [BOOM, S(1.2, .9, { v: [.06, .16, .55, .72], b: [.1, .25, 9, 9], h: [-9, 0, 26, 40], z: [.3, .46, 2, 2], g: [-1, -1, .6, 1.1] })] };
   for (const n of F.nieuw) if (nieuw[n]) nieuw[n][0][n] = nieuw[n][1];
   for (const n in F.regels) for (const L of [BOOM, HEESTER, KRUID]) if (L[n]) L[n] = { ...L[n], w: L[n].w * F.regels[n] };
   if (EILAND.gesteente === 'zand') Object.assign(KRUID.polgras1, { zout: 1, v: [.06, .16, .74, .92] }); }

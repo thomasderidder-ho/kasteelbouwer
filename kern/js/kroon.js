@@ -17,7 +17,13 @@ const schors = (a, b, y0) => y => y < y0 ? a : b, KROONSOORT = {
   /* enkel op andere eilanden (eilandflora.js): aleppoden licht en ijl, parasolden met een breed vlak scherm, johannesbrood laag, breed en donker; achteraan de twijg als die afwijkt van de bouw */
   aleppoden1: ['den', 7.6, 3.1, 83, [58, 70, 38], schors([104, 88, 76], [122, 98, 78], 3), .21], aleppoden2: ['den', 5.6, 2.9, 29, [60, 72, 40], schors([104, 88, 76], [122, 98, 78], 2), .21],
   parasolden3: ['laricio', 8.6, 4.3, 17, [44, 60, 30], schors([96, 72, 58], [124, 84, 62], 3), .23],
-  johannesbrood1: ['steeneik', 3.1, 2.3, 23, [52, 68, 34], () => [82, 70, 60], .26, 1.7, 'mastiektak'] };
+  johannesbrood1: ['steeneik', 3.1, 2.3, 23, [52, 68, 34], () => [82, 70, 60], .23, 1.7, 'pruiktak'],
+  /* donzige eik: losse, brede kroon op een korte stam, grijsgroen blad; amandel: klein, meerstammig en ijl, donkere schors */
+  donzeik1: ['kurkeik', 6.2, 3.3, 37, [72, 88, 48], () => [84, 78, 70], .3, 1, 'lobtak'], amandel2: ['steeneik', 2.7, 1.65, 53, [82, 98, 54], () => [64, 56, 50], .3, 1.5, 'amandeltak'],
+  /* eik, esdoorn, els en olijf: vroeger bollen op stokken. Els smal en opgaand met rond blad, olijf laag met grijs blad */
+  eik1: ['kurkeik', 4.3, 2.2, 47, [66, 86, 36], () => [70, 60, 50], .28, 1.45, 'lobtak'], eik2: ['kurkeik', 4.2, 2, 52, [66, 86, 36], () => [70, 60, 50], .28, 1.45, 'lobtak'],
+  ahorn1: ['kastanje', 4.9, 2.4, 117, [78, 100, 38], () => [58, 48, 40], .3, 1.4, 'lobtak'], els1: ['steeneik', 5.8, 1.7, 83, [56, 80, 36], () => [62, 58, 52], .26, 1, 'pruiktak'],
+  olijf1: ['steeneik', 2.2, 1.5, 71, [92, 104, 74], () => [84, 78, 68], .24, 1.9, 'olijftak'], olijf2: ['steeneik', 2.6, 1.5, 77, [92, 104, 74], () => [84, 78, 68], .24, 1.8, 'olijftak'] };
 export const isKroon = naam => KROON && naam in KROONSOORT;
 
 export function maakKroon(naam, klaar) { const [soort, H, R, zaad, blad, stam, kaart, maat = 1, twijg] = KROONSOORT[naam], G = takstructuur(soort, H * maat, R * maat, zaad), b = buizen(G, SOBER ? { stapel: 4, grof: .011, kegel: SOBER === 'licht' ? .04 : .03, stuk: SOBER === 'licht' ? 1 : 2 } : { stapel: 2, grof: .0075 }), n = b.p.length / 3, e = G.einden.length, p = new Float32Array((n + e * 3) * 3), k = new Uint8Array(p.length), t = new Uint8Array(n + e * 3), no = new Float32Array(n * 3);
