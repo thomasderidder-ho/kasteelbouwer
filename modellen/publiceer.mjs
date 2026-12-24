@@ -6,5 +6,5 @@ const klaar = new Set(), schrijf = (n, t) => { const p = path.join(uit, n); fs.m
 function volg(n) { if (klaar.has(n)) return; klaar.add(n); if (DOOR[n]) { schrijf(n, `export * from '${DOOR[n]}';\n`); return volg(path.posix.join(path.posix.dirname(n), DOOR[n])); } const t = fs.readFileSync(path.join(W, n)); schrijf(n, t); if (!n.endsWith('.js')) return;
   for (const m of String(t).matchAll(/(?:from\s*|import\s*\(?\s*)['"](\.[^'"]+\.js)['"]/g)) volg(path.posix.join(path.posix.dirname(n), m[1])); }
 let h = fs.readFileSync(path.join(W, 'modellen.html'), 'utf8'); h = h.replace(/,"\.\/kern\/js\/landdata\.js.*?(?=\}\}<\/script>)/, ''); schrijf('index.html', h);
-for (const n of ['kern/js/kern.js', 'modellen/js/pagina.js', 'modellen/stijl.css']) volg(n); for (const f of fs.readdirSync(path.join(W, 'kern/mens'))) volg('kern/mens/' + f);
+for (const n of ['kern/js/kern.js', 'modellen/js/pagina.js', 'modellen/stijl.css']) volg(n); for (const m of ['kern/mens', 'kern/dier']) for (const f of fs.readdirSync(path.join(W, m))) volg(m + '/' + f);
 console.log([...klaar].sort().join('\n'));
