@@ -1,0 +1,19 @@
+/* Losse lichamen in één net: elk punt weet bij welke steen het hoort, en een klein tabelletje (3 vakjes per steen) zegt waar die steen nu is en hoe hij gedraaid is.
+   De grafische kaart zet de punten op hun plaats. Per beeld gaat dus enkel dat tabelletje naar de kaart, nooit het net zelf. Bruikbaar voor elk model uit bouw.js. */
+import * as THREE from 'three';
+import { maakModelstof, schaduw } from '../../kern/js/jaar1/model/bouw.js';
+const KOP = 'attribute float aLijf; uniform sampler2D uStand; vec4 gA, gQ, gC; vec3 draaiQ(vec3 v, vec4 q) { return v + 2. * cross(q.xyz, cross(q.xyz, v) + q.w * v); } void leesLijf() { gA = gQ = gC = vec4(0.); if (aLijf >= 0.) { int i = int(aLijf + .5) * 3; gA = texelFetch(uStand, ivec2(i, 0), 0); gQ = texelFetch(uStand, ivec2(i + 1, 0), 0); gC = texelFetch(uStand, ivec2(i + 2, 0), 0); } }\n';
+/* lijven = [{ van, tot (punten), c: [x, y, z] }] */
+export function maakLijven(geo, lijven) {
+  const n = lijven.length, np = geo.attributes.position.count, nr = new Float32Array(np).fill(-1); lijven.forEach((l, i) => nr.fill(i, l.van, l.tot)); geo.setAttribute('aLijf', new THREE.BufferAttribute(nr, 1)); geo.setAttribute('aEind', new THREE.BufferAttribute(new Float32Array(np).fill(1), 1));
+  const D = new Float32Array(n * 12), T = new THREE.DataTexture(D, n * 3, 1, THREE.RGBAFormat, THREE.FloatType), uStand = { value: T }; lijven.forEach((l, i) => D.set([...l.c, 1, 0, 0, 0, 1, ...l.c, 0], i * 12)); T.needsUpdate = true;
+  /* A.w = kleur (1 = gewoon), C.w = 0 oude lichtinval in de muur, 1 = lichtinval op de hoop */
+  const basis = maakModelstof(), stof = basis.clone(); stof.onBeforeCompile = (sh, r) => { basis.onBeforeCompile(sh, r); sh.uniforms.uStand = uStand;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aEind;' + KOP).replace('#include <beginnormal_vertex>', 'vec3 objectNormal = aLijf < 0. ? normal : draaiQ(normal, gQ);').replace('#include <begin_vertex>', '#include <begin_vertex>\nif (aLijf >= 0.) transformed = gA.xyz + draaiQ(position - gC.xyz, gQ);').replace('vL = aL;', 'vL = aL; vL.y = mix(aL.y, aEind, gC.w);').replace('#include <color_vertex>', '#include <color_vertex>\nleesLijf(); if (aLijf >= 0.) vColor.rgb *= gA.w;'); };
+  stof.customProgramCacheKey = () => 'lijven';
+  const diep = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide }); diep.onBeforeCompile = sh => { sh.uniforms.uStand = uStand; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + KOP).replace('#include <begin_vertex>', '#include <begin_vertex>\nleesLijf(); if (aLijf >= 0.) transformed = gA.xyz + draaiQ(position - gC.xyz, gQ);'); }; diep.customProgramCacheKey = () => 'lijvendiep';
+  const zet = (i, p, q, kleur = 1, licht = 0) => { D.set(p, i * 12); D[i * 12 + 3] = kleur; D.set(q, i * 12 + 4); D[i * 12 + 11] = licht; T.needsUpdate = true; };
+  /* hoeveel licht elk punt krijgt als alles gevallen is: één keer uitrekenen voor de eindstand */
+  function eindlicht(stand, grond, st) { const P = geo.attributes.position.array.slice(), N = geo.attributes.normal.array.slice(), L = geo.attributes.aL.array.slice(), dr = (A, o, q, c, p) => { const x = A[o] - c[0], y = A[o + 1] - c[1], z = A[o + 2] - c[2], tx = 2 * (q[1] * z - q[2] * y), ty = 2 * (q[2] * x - q[0] * z), tz = 2 * (q[0] * y - q[1] * x); A[o] = p[0] + x + q[3] * tx + q[1] * tz - q[2] * ty; A[o + 1] = p[1] + y + q[3] * ty + q[2] * tx - q[0] * tz; A[o + 2] = p[2] + z + q[3] * tz + q[0] * ty - q[1] * tx; }, O = [0, 0, 0]; lijven.forEach((l, i) => { const [p, q] = stand(i); for (let v = l.van; v < l.tot; v++) { dr(P, v * 3, q, l.c, p); dr(N, v * 3, q, O, O); } }); schaduw(P, N, L, geo.index.array, st, grond); const E = geo.attributes.aEind; for (let v = 0; v < np; v++) E.array[v] = L[v * 3 + 1]; E.needsUpdate = true; }
+  return { stof, diep, zet, eindlicht, D };
+}

@@ -1,0 +1,52 @@
+/* Proef schade: het echte landschap van jaar 1 met één muurtje, de grond erachter en drie bewoners. */
+import * as THREE from 'three';
+import '../../modellen/js/toneel.js';
+import { maakMuur } from '../../kern/js/jaar1/model/muur.js';
+import { maakLijven } from './lijven.js';
+import { maakLap } from './grondlap.js';
+import { PLEK, LIJN, ZAAD, LOS, LANG, Y0, land, wereld, grond } from './plek.js';
+import { T, lees, baanT, grondStand, NR, KLAP, DUW, klem, meng, zacht } from './verloop.js';
+const { T: TT, O, R, B, KERN, beeld: teken } = window.TONEEL, sc = KERN.sc;
+const [cx, cz] = wereld(0, 0); TT.q = { x: cx, z: cz, r: 3.2, h: 1.2 }; TT.model = { id: 'schade' }; TT.plan = null; KERN.planten.verberg(() => false);
+Object.assign(R, { plannen: [], extra: [], eten: 0, hout: 0, mand: {}, fase: 'uitvoeren', t: +(new URLSearchParams(location.search).get("t") ?? .4), sz: 5, nu: 5 }); R.actief.clear(); B.vuil.planten = B.vuil.delen = B.vuil.plannen = B.vuil.grond = 1;
+export const METING = {}; let t0 = performance.now();
+/* ---- de muur: de stenen die kunnen vallen, en dezelfde stenen nog eens voor het herstel ---- */
+const o = maakMuur({ grond: land, zaad: ZAAD, fijn: 1, lijn: LIJN, deel: () => 0, los: LOS, kaal: true }), baan = await lees(), n = NR.length, L = NR.map(k => ({ van: o.dingen[k].van, tot: o.dingen[k].van + 216, c: o.dingen[k].c }));
+METING.muur = performance.now() - t0; const EIND = L.map((_, i) => baan(i, 1e3)), weg = L.map((l, i) => Math.hypot(...EIND[i][0].map((v, k) => v - l.c[k])) > .035), geenSteun = (() => { const V = L.map((l, i) => i).sort((a, b) => L[a].c[1] - L[b].c[1]); for (const i of V) if (!weg[i]) { const c = L[i].c, S = V.filter(j => { const d = L[j].c, y = c[1] - d[1]; return y > .06 && y < .3 && Math.abs(d[0] - c[0]) < .28 && Math.abs(d[2] - c[2]) < .26; }); if (S.length && S.filter(j => weg[j]).length >= S.length * .5) weg[i] = true; } })(), geo2 = o.geo.clone(), uitM = new Uint8Array(geo2.attributes.position.count); L.forEach((l, i) => weg[i] && uitM.fill(1, l.van, l.tot)); geo2.setIndex([...o.geo.index.array].filter((v, i, A) => uitM[A[i - i % 3]]));
+const oud = maakLijven(o.geo, L), nieuw = maakLijven(geo2, L), plaats = m => { m.position.set(cx, Y0, cz); m.rotation.y = PLEK.hoek; m.castShadow = m.receiveShadow = true; m.frustumCulled = false; sc.add(m); return m; };
+const eindGrond = { duw: 1, door: 1 }; t0 = performance.now(); oud.eindlicht(i => EIND[i], (x, z) => grond(x, z, eindGrond)[0], o.st); METING.licht = performance.now() - t0;
+const mOud = plaats(new THREE.Mesh(o.geo, oud.stof)), mNieuw = plaats(new THREE.Mesh(geo2, nieuw.stof)); mOud.customDepthMaterial = oud.diep; mNieuw.customDepthMaterial = nieuw.diep; METING.lijven = n; METING.driehoeken = o.driehoeken;
+const lap = maakLap(KERN); sc.add(lap.M); METING.punten = lap.punten; METING.vakjes = lap.vakjes;
+/* ---- losse kluiten die meekomen: elk volgt zijn eigen worp vanaf een harde klap ---- */
+const KL = (() => { const g = new THREE.IcosahedronGeometry(1, 0), m = new THREE.MeshLambertMaterial({ color: new THREE.Color(.062, .047, .034) }), N = 130, M = new THREE.InstancedMesh(g, m, N), h = (i, k) => { const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); }, P = Array.from({ length: N }, (_, i) => { const w = KLAP[Math.floor(h(i, 0) * KLAP.length * .8)], x = w[2] + (h(i, 1) - .5) * .7, z = .1 + h(i, 2) * 1.3; return { t: w[0] + h(i, 3) * .3, x, z, y: .35 * h(i, 4), v: [(h(i, 5) - .5) * 1.3, .5 + 1.3 * h(i, 6), .5 + 1.5 * h(i, 7)], s: .012 + .035 * h(i, 8) ** 2 }; }), d = new THREE.Object3D(); M.castShadow = M.receiveShadow = true; plaats(M);
+  return (bt, ruim) => { P.forEach((p, i) => { const u = bt - p.t; if (u < 0 || h(i, 9) < ruim) d.scale.setScalar(0); else { const g0 = q => grond(p.x + p.v[0] * q, p.z + p.v[2] * q, eindGrond)[0]; let q = u; const y = q => g0(0) + p.y + p.v[1] * q - 4.9 * q * q; let lo = 0; for (let k = 0; k < 24 && lo < u; k++) { const e = k * .04; if (y(e) < g0(e)) break; lo = e; } q = Math.min(u, lo + .04); const x = p.x + p.v[0] * q, z = p.z + p.v[2] * q; d.position.set(x, Math.max(y(q), g0(q)) + p.s * .4, z); d.rotation.set(q * 9 + i, i, q * 7); d.scale.set(p.s * 1.3, p.s, p.s); } d.updateMatrix(); M.setMatrixAt(i, d.matrix); }); M.instanceMatrix.needsUpdate = true; M.visible = bt >= DUW - .2; }; })();
+/* ---- het herstel: twee dragers, elke rit een armvol; de hoop slinkt van boven, de muur groeit van onder ---- */
+const RIT = 4.6, W0 = T.werk + .6, ritten = []; for (let k = 0; k < 5; k++) for (const w of [0, 1]) ritten.push({ w, op: W0 + k * RIT * .56 + w * 1.25, neer: W0 + k * RIT * .56 + w * 1.25 + 1.3 }); ritten.sort((a, b) => a.op - b.op);
+const I = L.map((_, i) => i).filter(i => weg[i]), vanBoven = [...I].sort((a, b) => EIND[b][0][1] - land(EIND[b][0][0], EIND[b][0][2]) - EIND[a][0][1] + land(EIND[a][0][0], EIND[a][0][2])), vanOnder = [...I].sort((a, b) => L[a].c[1] - L[b].c[1]), pak = new Float32Array(n).fill(1e9), leg = new Float32Array(n).fill(1e9); I.forEach((_, k) => { const r = ritten[Math.floor(k / I.length * ritten.length)], e = (k / I.length * ritten.length) % 1; pak[vanBoven[k]] = r.op - .1 + e * .7; leg[vanOnder[k]] = r.neer + e * 1; });
+const h = (i, k) => { const s = Math.sin(i * 91.7 + k * 47.3) * 43758.5; return s - Math.floor(s) - .5; }; METING.stenen = I.length;
+/* ---- de mensen: plaats en houding als functie van de klok ---- */
+const [A1, A2, A3] = R.wie; for (const w of R.wie.slice(3)) Object.assign(w, { x: -400, z: -400, stil: true, taak: null });
+const lerp = (a, b, u) => a.map((v, i) => v + (b[i] - v) * zacht(0, 1, u));
+function mensen(t) {
+  const zet = (w, p, naar, x = {}) => { const [X, Z] = wereld(...p), [NX, NZ] = wereld(...naar); Object.assign(w, { x: X, z: Z, hoek: Math.atan2(NX - X, NZ - Z), stil: true, doet: null, last: null, taak: null, zit: false, rol: 'kijk', ...x }); };
+  /* de eerste ziet de buik, en stapt achteruit als het begint te schuiven */
+  const terug = zacht(T.val - .25, T.val + .9, t);
+  if (t < T.werk) { zet(A1, [3.1 + 1.3 * terug, 1.9 + 1.2 * terug], terug > .02 && terug < .93 ? [9, 6.5] : [0, 0]); zet(A2, [-60, -60], [0, 0]); zet(A3, [-61, -60], [0, 0]); return; }
+  if (t > T.af - .8) { const u = (t - T.af + .8) / 2.2; zet(A1, lerp([2.6, 1.2], [4.2, 2.4], u), [0, 0]); zet(A2, lerp([-1.6, 1.5], [3.3, 2.9], u * .7), [0, 0]); zet(A3, lerp([2.4, -5], [4.9, 1.6], u * .7), [0, 0]); if (t > T.later) { zet(A2, [-60, -60], [0, 0]); zet(A3, [-61, -60], [0, 0]); } return; }
+  [A1, A2].forEach((w, k) => { const r = ritten.filter(q => q.w === k), kant = k ? -1 : 1, hoop = i => [kant * (.55 + .5 * (i % 3) / 2), 2.05 + .25 * (i % 2)], muur = i => [kant * (.35 + .95 * ((i * 2) % 3) / 2), .78]; let i = r.findIndex(q => t < q.neer + 1.25); if (i < 0) i = r.length - 1; const q = r[i];
+    if (t < q.op - .45) { const van = i ? muur(i - 1) : [kant * 3.4, 2.6], u = (t - (i ? r[i - 1].neer + 1.25 : T.werk)) / Math.max(.3, q.op - .45 - (i ? r[i - 1].neer + 1.25 : T.werk)), p = lerp(van, hoop(i), u); zet(w, p, u < .95 ? hoop(i).map((v, a) => v + (hoop(i)[a] - van[a]) * .2) : [hoop(i)[0], 1.2]); }
+    else if (t < q.op + .55) zet(w, hoop(i), [hoop(i)[0] - .1 * kant, 1.2], { doet: 'bukken' });
+    else if (t < q.neer) zet(w, lerp(hoop(i), muur(i), (t - q.op - .55) / (q.neer - q.op - .55)), [muur(i)[0], -.6], { last: { mat: 'steen' } });
+    else zet(w, muur(i), [muur(i)[0], -1], { doet: 'bouwen' }); });
+  const u = klem((t - T.werk) / 12), x = meng(-4.2, 3.4, u); zet(A3, [x, -4.45 + .1 * x], [x + .5, -5.35 + .1 * x], { doet: 'graven' });
+}
+/* ---- alles op de klok ---- */
+let was = -1; const WEER = [[0, .3], [T.duw, .31], [T.val, .37], [T.ligt, .4], [T.werk, .5], [T.af, .62], [T.later, .76], [T.einde, .8]];
+export function zet(t) { if (t === was) return; { let i = 0; while (i < WEER.length - 2 && WEER[i + 1][0] < t) i++; const [a, x] = WEER[i], [b, y] = WEER[i + 1]; R.t = x + (y - x) * klem((t - a) / (b - a)); }
+  if (Math.abs(t - was) > .5) { for (const w of [A1, A2, A3]) Object.assign(w, { x: -400, z: -400, stil: true, doet: null, last: null }); B.teken(R, 0, performance.now() / 1000); }   // sprong in de tijd: meteen op de nieuwe plaats staan in plaats van erheen te rennen
+   const j0 = performance.now(), bt = baanT(t), g = grondStand(t); was = t; const lig = zacht(DUW + .2, DUW + 2.4, bt);
+  if (lap.zet(g, t)) KERN.vuil = true; lap.bij(g, t); const hersteld = t > T.werk;
+  for (let i = 0; i < n; i++) { const [p, q] = baan(i, bt), d = Math.hypot(p[0] - L[i].c[0], p[1] - L[i].c[1], p[2] - L[i].c[2]); oud.zet(i, hersteld && t > pak[i] ? [0, -60, 0] : p, q, 1, Math.max(lig * (weg[i] ? 1 : .6) * (hersteld && !weg[i] ? 1 - zacht(T.werk, T.af - 3, t) : 1), zacht(.05, .4, d)));
+    if (weg[i]) { const aan = t > leg[i], c = L[i].c, a = [h(i, 1) * .1, h(i, 2) * .12, h(i, 3) * .1]; nieuw.zet(i, aan ? [c[0] + h(i, 4) * .02, c[1] + h(i, 5) * .008 + .2 * (1 - klem((t - leg[i]) / .16)) ** 2, c[2] + h(i, 6) * .035] : [0, -60, 0], [a[0] / 2, a[1] / 2, a[2] / 2, 1], meng(1.24, 1.14, g.oud), 0); } }
+  mNieuw.visible = hersteld; KL(bt, g.werk * .75 + g.oud); if (hersteld) lap.schoon = true; mensen(t); KERN.ren.shadowMap.needsUpdate = true; METING.stap = performance.now() - j0; METING.lap = lap.T.ms; }
+export { O, KERN, teken, THREE, T, sc, R };
