@@ -6,7 +6,7 @@ Speelbare proef van het eerste jaar, van de landing tot de raad. Alles is bewust
 - `js/eten.js`: gewassen en wat er per seizoen te verzamelen is, met de groeiplaatsen.
 - `js/kamp.js`: wat je kan bouwen en uit welke delen het bestaat. `js/vinden.js` en `js/vondsten.js`: wat verkenners en spelers ontdekken.
 - `js/beter.js`: verbeteringen aan bouwwerken die er al staan. `js/aard.js`: wat elke kampplek goed en minder goed doet.
-- `js/taken.js` en `beeld/`: de taakkaarten, met per taak een strook van acht momenten uit het kampmodel. `js/feed.js`: de ene plek voor keuzes, waarschuwingen en nieuws. `js/speuren.js`: kinderen en honden op stap.
+- `js/taken.js` en `beeld/`: de taakkaarten, met per taak een strook van acht momenten uit het kampmodel. `js/feed.js`: wat op de speler wacht, en het dagboek. `js/ritme.js`: wanneer het spel iets vraagt. `js/speuren.js`: kinderen en honden op stap.
 - `js/woorden.js`: wat bewoners zeggen (zorg, verslag, waarschuwing, tips).
 - `js/tijd.js`: meet de speeltijd per stap en bewaart die.
 - `js/beeld.js`, `js/scherm.js`, `js/geluid.js`: maquette, knoppen, klank. `js/land.js`, `js/wegen.js`: terrein en looproutes.
@@ -14,6 +14,15 @@ Speelbare proef van het eerste jaar, van de landing tot de raad. Alles is bewust
 ## Verloop
 
 Aankomst, eerste verkenning (twee verkenners, hoogstens een dagmars ver: `DAGMARS` in `land.js`), kiezen uit drie vaste plekken (dal, strand, kaap), zes seizoenen plannen en kijken, raad. In de storm valt altijd de boom waar de geitenweide langs loopt: `valboom` en `val` in `jaar.js`. De oude boom blijft staan.
+
+## Ritme van een seizoen
+Voorstel van 23 december, nog te bevestigen door Thomas (vraag: per seizoen maar een paar keer iets echt zelf doen).
+- Zelf doen: het plan, en daarna hoogstens twee vragen (`MOMENTEN`). Dan staat `R.wacht` en ligt de tijd stil. Vragen: waar de verkenners heen gaan of of ze komen helpen, wat er voor de storm eerst gered wordt, en eten, brandhout of balken als die op zijn.
+- Uitnodiging: hoogstens één rond teken in de wereld, drie per seizoen, met 22 seconden rust ertussen.
+- Vanzelf: enkel een regel in het dagboek, met een sprong naar de plek.
+- Einde: de avond duurt tot de speler op `Bekijk het seizoen` en dan op `Naar de ...` tikt.
+- De proefspelers roepen ritme.js niet aan en spelen dus zonder vragen.
+- Geteld met een automatische speler: meldingen tijdens het kijken van 11 tot 16 per seizoen naar 0 tot 2.
 
 ## Bewaren en meten
 
@@ -49,3 +58,28 @@ Lokale server op deze map, dan `/` openen. Met `?nieuw` begin je zonder bewaard 
 - `AARD` in `js/aard.js`: per plek een factor voor vis, wind, geul en armere grond, de teksten, en het vertrekpunt voor de raad.
 - `BRONPLEK` in `js/land.js` legt per plek vast waar steen, hout, balken, riet en leem liggen; `zetPlek(id)` zet ze goed.
 - De regels lezen het land enkel via `land.js`. Zo kan een ander land (`kern/js/jaar1/land.js`) in de plaats komen.
+
+## Belofte, langer doorwerken en herstel
+
+- **Belofte** (`belofte`, `belooft`, `afwerken` in `js/jaar.js`): wat bij Begin genoeg mensen en materiaal heeft, is op het einde van dat seizoen af. De rest begint niet. Het aantal mensen op een kaart rondt naar boven af. Loopt een ploeg achter, dan springt vanaf 80 % van het seizoen iedereen bij.
+- **Wie vrij is**, begint bij Begin zelf aan het eerste werk waarvoor ze met genoeg zijn (`zelfBezig`).
+- **Goodwill** (`R.moed`, 0 tot 3, nooit als getal op het scherm): bij een klein tekort (één mens of vier balken) werken ze langer door. Dat kost er één. Bij nul zeggen ze nee. Een seizoen zonder extra werk geeft er één terug, met genoeg eten twee.
+- **Herstel** (`herstel` in `js/beter.js`): alle losgewaaide slaapzeilen samen weer ophangen, vanaf de Zaaitijd. De palen staan er nog.
+- **Droog slapen** (`droog`): een hut 3, een vastgezet zeil 2, een los zeil 1,5. Vanaf 10 heeft niemand natte kleren.
+- **Geen onderbreking** (`opTocht` in `js/scherm.js`): wie iemand volgt, krijgt geen vraag of uitnodiging. Enkel de storm kan niet wachten.
+- **Schatten** (`js/schatten.js`): wat de kinderen meebrengen, ligt op een plank bij het vuur. Louter om naar te kijken.
+
+## Balans, groepen en noodzaak (23 december, avond)
+
+- **Groepen** (`jaar.js`): 6 werkers, 4 verzamelaars (eten, brandhout, water, geiten), 2 verkenners. `groepen(R)`, `verschuif(R, van, naar)`, `zetMeehelp(R, aan)`. `stelVoor(R)` vult bij het begin van elk seizoen het voorstel van de verzamelaars in.
+- **Wat moet en wat mag** (`noodzaak.js`): `nodigNu(R)` geeft hoogstens vier punten met gevolg en een ander antwoord, `grootsteZorg(R)` één, `vrijeKeuze(R)` de rest.
+- **Tocht** (`jaar.js`): `R.tochtPlan = { wijze: 'route', punten }` of `{ wijze: 'zone', x, z, r }`; `tochtSchatting(R, plan)` geeft hoeveel ze halen.
+- **Kinderen** (`buit.js`): zoeken eerst wat er tekort is, brengen een mandje mee, de vindplaats telt daarna mee als tweede plek (`R.rijk`).
+- **Voorstellen op maat van de plek** (`plekraad.js`): `plekRaad(R)`, met de reden.
+- **Kleine vuren in de winter** (`vuren.js`): `winterVuren(R)` geeft plaats, gezin en of het brandt; kost geen extra hout.
+- **Doel van de balans**: het noodzakelijke vraagt hoogstens 8 à 9 van de 12 mensen, in elk seizoen en op elke plek, voor wie redelijk speelt. Na storm of regen volgt er rust. Meten: zie de tabel hieronder.
+
+| Nodig, van 12 mensen | Grastijd | Oogsttijd | Droge tijd | Zaaitijd | Wintertijd | Bloeitijd |
+|---|---|---|---|---|---|---|
+| Voor | 6 | 7-8 | 12 | 12-13 | 9-11 | 7-9 |
+| Na | 6 | 5-6 | 6-8 | 7-9 | 3-5 | 2-4 |

@@ -39,4 +39,6 @@ zetPlek(PLEKKEN[0].id);
 export const KIJK = PUNTEN.kijk;
 /* bomen die de regels kennen (kappen, honing, paddenstoelen); struiken verbergt het beeld zelf. nr = plaats in de plantenlijst van planten.js */
 const SOORT = { 23: 1, 24: 1, 25: 1, 26: 1, 27: 1, 28: 1, 29: 1, 30: 1, 31: 1, 32: 1, 33: 1, 34: 1, 14: 1, 15: 1 }, lijst = globalThis.K?.planten?.P ?? (await pakPlanten(true))?.P ?? [];
+/* struiken waar je liever omheen loopt */
+export const STRUIKEN = lijst.filter(p => p.g === 1 && p.m > .4);
 export const PLANTEN = lijst.map((p, nr) => ({ x: p.x, z: p.z, soort: 0, m: p.m, hoek: p.d, nr, s: p.s, g: p.g })).filter(p => p.g === 0 && SOORT[p.s] && p.nr > 11 && binnen(p.x, p.z));

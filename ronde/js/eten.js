@@ -5,17 +5,17 @@ import { BOMEN, BUREN, BRONNEN, PLANTEN, KASTANJES, hoogte, helling, inBeek, bin
 
 // q = planken per persoon per seizoen, in de volgorde Grastijd..Bloeitijd (0 = dan niet te vinden). vol = zoveel mensen vinden genoeg; wie er meer stuurt, haalt weinig extra.
 export const VERZAMEL = {
-  vissen: { naam: 'Vissen', q: [.16, .18, .16, .15, .07, .11], vol: 6, last: 'vis', doet: 'vissen', bezig: 'vissen', zin: 'Vis is er het hele jaar. In de winter is er minder.', zegt: 'Sst. Ik heb bijna een vis.' },
-  schelpen: { naam: 'Schelpen', q: [.29, 0, 0, 0, .22, 0], vol: 2, bezig: 'schelpen rapen', zin: 'Mosselen op de rotsen aan het strand.', zegt: 'Onder de natte stenen zitten de meeste mosselen.' },
-  blad: { naam: 'Wilde groenten', q: [.26, 0, 0, 0, 0, 0], vol: 2, bezig: 'wilde groenten plukken', zin: 'Jonge blaadjes die je kan eten. Ze groeien dicht bij het kamp.', zegt: 'Ik pluk alleen de jonge blaadjes. Oude zijn bitter.' },
-  honing: { naam: 'Honing', q: [0, .44, 0, 0, 0, 0], vol: 1, bezig: 'honing halen', zin: 'Er is één bijennest, in een boom. Eén mens is genoeg.', zegt: 'Ik beweeg traag. Dan steken de bijen niet.' },
-  vijgen: { naam: 'Vijgen', q: [0, 0, .33, 0, 0, 0], vol: 2, bezig: 'vijgen plukken', zin: 'Zoete vruchten. Gedroogd kan je ze lang bewaren.', zegt: 'De zachte vijgen zijn rijp.' },
-  bramen: { naam: 'Bramen', q: [0, 0, .27, 0, 0, 0], vol: 2, bezig: 'bramen plukken', zin: 'Een grote struik vol bramen, met veel doornen.', zegt: 'Au, doornen! Maar de bramen zijn lekker.' },
-  kastanjes: { naam: 'Kastanjes', q: [0, 0, 0, .38, 0, 0], vol: 4, kent: 'kastanjes', bezig: 'kastanjes rapen', zin: 'Ver lopen, maar er liggen er heel veel.', zegt: 'Met mijn voet rol ik de stekels eraf.' },
-  aardbeiboom: { naam: 'Boomaardbeien', q: [0, 0, 0, .27, 0, 0], vol: 2, bezig: 'boomaardbeien plukken', zin: 'Rode, ronde vruchten uit een kleine boom.', zegt: 'Ze smaken flauw, maar je kan er veel van eten.' },
-  mirte: { naam: 'Mirtebessen', q: [0, 0, 0, 0, .17, 0], vol: 2, bezig: 'mirtebessen plukken', zin: 'Blauwe bessen aan een struik dicht bij het kamp.', zegt: 'Mijn vingers zijn helemaal blauw.' },
-  asperges: { naam: 'Wilde asperges', q: [0, 0, 0, 0, 0, .25], vol: 2, bezig: 'wilde asperges zoeken', zin: 'Dunne groene stengels. Ze groeien tussen de struiken.', zegt: 'Hier staat er één. Dan staan er meer.' },
-  kaas: { naam: 'Melk en kaas', q: [0, 0, 0, 0, 0, .42], vol: 1, bezig: 'geiten melken', zin: 'De geiten geven nu melk. Eén mens kan ze melken.', zegt: 'Blijf eens stilstaan, geit!' },
+  vissen: { naam: 'Vissen', q: [.24, .26, .25, .23, .16, .2], vol: 6, last: 'vis', doet: 'vissen', bezig: 'vissen', zin: 'Vis is er het hele jaar. In de winter is er minder.', zegt: 'Sst. Ik heb bijna een vis.' },
+  schelpen: { naam: 'Schelpen', q: [.36, 0, 0, 0, .3, 0], vol: 2, bezig: 'schelpen rapen', zin: 'Mosselen op de rotsen aan het strand.', zegt: 'Onder de natte stenen zitten de meeste mosselen.' },
+  blad: { naam: 'Wilde groenten', q: [.34, 0, 0, 0, 0, 0], vol: 2, bezig: 'wilde groenten plukken', zin: 'Jonge blaadjes die je kan eten. Ze groeien dicht bij het kamp.', zegt: 'Ik pluk alleen de jonge blaadjes. Oude zijn bitter.' },
+  honing: { naam: 'Honing', q: [0, .5, 0, 0, 0, 0], vol: 1, bezig: 'honing halen', zin: 'Er is één bijennest, in een boom. Eén mens is genoeg.', zegt: 'Ik beweeg traag. Dan steken de bijen niet.' },
+  vijgen: { naam: 'Vijgen', q: [0, 0, .42, 0, 0, 0], vol: 2, bezig: 'vijgen plukken', zin: 'Zoete vruchten. Gedroogd kan je ze lang bewaren.', zegt: 'De zachte vijgen zijn rijp.' },
+  bramen: { naam: 'Bramen', q: [0, 0, .36, 0, 0, 0], vol: 2, bezig: 'bramen plukken', zin: 'Een grote struik vol bramen, met veel doornen.', zegt: 'Au, doornen! Maar de bramen zijn lekker.' },
+  kastanjes: { naam: 'Kastanjes', q: [0, 0, 0, .44, 0, 0], vol: 4, kent: 'kastanjes', bezig: 'kastanjes rapen', zin: 'Ver lopen, maar er liggen er heel veel.', zegt: 'Met mijn voet rol ik de stekels eraf.' },
+  aardbeiboom: { naam: 'Boomaardbeien', q: [0, 0, 0, .34, 0, 0], vol: 2, bezig: 'boomaardbeien plukken', zin: 'Rode, ronde vruchten uit een kleine boom.', zegt: 'Ze smaken flauw, maar je kan er veel van eten.' },
+  mirte: { naam: 'Mirtebessen', q: [0, 0, 0, 0, .28, 0], vol: 2, bezig: 'mirtebessen plukken', zin: 'Blauwe bessen aan een struik dicht bij het kamp.', zegt: 'Mijn vingers zijn helemaal blauw.' },
+  asperges: { naam: 'Wilde asperges', q: [0, 0, 0, 0, 0, .34], vol: 2, bezig: 'wilde asperges zoeken', zin: 'Dunne groene stengels. Ze groeien tussen de struiken.', zegt: 'Hier staat er één. Dan staan er meer.' },
+  kaas: { naam: 'Melk en kaas', q: [0, 0, 0, 0, 0, .48], vol: 1, bezig: 'geiten melken', zin: 'De geiten geven nu melk. Eén mens kan ze melken.', zegt: 'Blijf eens stilstaan, geit!' },
 };
 export const verzamelNu = (R, sz = R.sz) => Object.keys(VERZAMEL).filter(k => VERZAMEL[k].q[sz] && (!VERZAMEL[k].kent || R.bekend(VERZAMEL[k].kent)));
 
