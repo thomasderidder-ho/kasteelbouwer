@@ -22,7 +22,7 @@ export function maakGeluid() {
   /* een sneeuwbal die aankomt; een spel dat halverwege stopt, maakt geen geluid */
   function sneeuw(R, t) { const b = R.samen?.bal; if (b) bal = { x: b.x, y: b.y, z: b.z, t0: bal?.t0 ?? t }; else if (bal) { if (t - bal.t0 > .3 && t - bal.t0 < 2) G.klank('sneeuwbal', bal); bal = null; } }
   /* de nacht tussen twee seizoenen: het spel telt al bij het nieuwe seizoen, maar tot het donker is, hoor je nog de oude avond */
-  function dagNu(R, D, t) { if (!D) return null; if (oudeDag && oudeDag.fase === 'avond' && R.fase === 'plannen' && D.sz !== oudeDag.D.sz) nachtT = t; if (oudeDag && t - nachtT < NACHT && t >= nachtT) { oudeDag.fase = R.fase; return oudeDag.D; } oudeDag = { D, fase: R.fase }; return D; }
+  function dagNu(R, D, t) { if (!D) return null; if (oudeDag && oudeDag.fase === 'avond' && R.fase === 'plannen' && R.sz !== oudeDag.sz) nachtT = t; /* R.sz: beeld.dag loopt één beeld achter */ if (oudeDag && t - nachtT < NACHT && t >= nachtT) { oudeDag.fase = R.fase; return oudeDag.D; } oudeDag = { D, fase: R.fase, sz: R.sz }; return D; }
   function bronnen(R, storm, K, film) {
     const vuur = R.fase !== 'aankomst' && R.fase !== 'dagmars' && R.fase !== 'kiezen' && R.vuur; G.bron('zee', { soort: 'zee', ...(film ? { x: K.x, y: 0, z: K.z } : p(STRAND.x, STRAND.z, 0)), v: 1 });
     BRONNEN.forEach((b, i) => { if (i === 2) G.bron('beek', { soort: 'beek', ...p(b.x, b.z, .3), v: R.sz === 2 ? .35 : R.sz === 4 || R.sz === 5 ? 1 : .7, stroom: R.sz === 4 ? .9 : .45 }); });
