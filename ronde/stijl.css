@@ -85,3 +85,6 @@ table{border-collapse:collapse;font-variant-numeric:tabular-nums}td{padding:4px 
 #rond{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + var(--on));background:var(--glas);border-radius:4px;padding:10px 12px 10px 16px;display:flex;gap:16px;align-items:center;width:max-content;max-width:calc(100vw - 20px)}#rond p{text-wrap:balance}#rond button{flex:none}
 /* wat iemand zegt: een tekstballon, met de staart naar wie spreekt (ronde/js/ballon.js) */
 #zegt{background:#fffdf6;border-radius:18px;padding:10px 15px;box-shadow:0 2px 12px #0005;overflow:visible;transform:translate(-50%,-100%)}#zegt .staart{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;z-index:-1;fill:#fffdf6;filter:drop-shadow(0 2px 2px #0003)}
+/* smal scherm: de tekst naast de ring loopt niet onder de knoppen door */
+@media(max-width:600px){#kop{right:calc(82px + env(safe-area-inset-right,0px))}#maand{line-height:1.2}}
+@media(max-height:480px){#kop{right:calc(500px + env(safe-area-inset-right,0px))}#kop h1{font-size:21px;line-height:1.05}#maand{font-size:14px;line-height:1.15}#ring{width:44px;height:44px;flex:none}}
