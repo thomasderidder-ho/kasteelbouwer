@@ -21,7 +21,7 @@ function stukpot(b, W, soort, h, { a0 = () => 0, a1 = () => TAU, onder = () => 0
 /* vier vondsten: 0 = amfoor, 1 = beroete kookpot, 2 = grote voorraadpot met zijn voet nog in de grond, 3 = beschilderde kan met een gat erin */
 export const SCHERFSOORT = 4;
 function anders(b, G, F, soort, z) {
-  const zet = (c, rot, h, mid) => (R, y, a) => plus(c, draai([Math.cos(a) * R * h, (y - mid) * h, Math.sin(a) * R * h], rot)), breuk = (a, k, s = 0) => k * (ruis3(Math.cos(a) * 1.7 + z + s, Math.sin(a) * 1.7, s) + .5 * ruis3(Math.cos(a) * 5, Math.sin(a) * 5 + z, s)), kras = (y, k, s) => k * (ruis3(y * 5 + s, z, s) + .5 * ruis3(y * 14, z, s));
+  const zet = (c, rot, h, mid) => (R, y, a) => plus(c, draai([Math.cos(a) * R * h, (y - mid) * h, Math.sin(a) * R * h], rot)), breuk = (a, k, s = 0) => k * (ruis3(Math.cos(a) * 1.7 + z + s, Math.sin(a) * 1.7, s) + .32 * ruis3(Math.cos(a) * 4, Math.sin(a) * 4 + z, s)), kras = (y, k, s) => k * (ruis3(y * 5 + s, z, s) + .5 * ruis3(y * 14, z, s));
   if (soort === 1) { const h = .44, K = { klei: 2, F, roet: .42 };
     /* de onderste helft staat nog als een kom in de aarde; een stuk rand met een oor ligt ernaast */
     stukpot(b, zet(G(-.12, .02, .1), [.24, .4, .2], h, .28), 'kook', h, { ...K, boven: a => .5 + breuk(a, .2) });
@@ -30,14 +30,14 @@ function anders(b, G, F, soort, z) {
     /* houtskool van het vuur waar hij in stond */
     if (F) for (let i = 0; i < 26; i++) { const a = b.r() * TAU, q = .15 + .5 * b.r(), s = .02 + b.r() * .035; b.kleur(.16, .15, .15); b.steen(G(Math.cos(a) * q, Math.sin(a) * q * .8, .1 * (1 - q)), s * 2, s, s, { ry: a * 3, hak: 3, fijn: 0 }); } return 2; }
   if (soort === 2) { const h = .95, K = { klei: 1, F };
-    stukpot(b, zet(G(-.08, .0, -.1), [.06, .8, .1], h, 0), 'voorraad', h, { ...K, boven: a => .36 + .1 * Math.cos(a - 1) + breuk(a, .17), m: 52 });
+    stukpot(b, zet(G(-.08, .0, -.1), [.06, .8, .1], h, 0), 'voorraad', h, { ...K, boven: a => .36 + .1 * Math.cos(a - 1) + breuk(a, .19), m: 84 });
     { const W = zet(G(.56, .16, -.1), [.2, .7, 1.45], h, .82); stukpot(b, W, 'voorraad', h, { ...K, a0: y => -.95 + kras(y, .25, 3), a1: y => .9 + kras(y, .25, 5), onder: a => .6 + breuk(a, .12, 4), m: 26 }); }
     scherf(b, G(-.62, .3, .09), 'voorraad', h, { y: .5, da: .5, dy: .16, rot: [.1, .4, 1.4], klei: 1, F, punten: 8 }); scherf(b, G(-.5, -.38, .07), 'voorraad', h, { y: .55, da: .42, dy: .13, rot: [.2, 2.4, -1.45], klei: 1, F }); scherf(b, G(.3, -.5, .06), 'voorraad', h, { y: .4, da: .36, dy: .15, rot: [-.1, 4, 1.5], klei: 1, F });
     /* binnenin: aarde, en een scherf die erin viel */ b.kleur(.95, .92, .88); b.net(F ? 40 : 8, F ? 14 : 2, (u, v) => { const a = -u * TAU, R = .33 * h * (1 - v); return G(-.08 + Math.cos(a) * R, Math.sin(a) * R, .12 + .05 * v + .11 * (1 - v) * Math.cos(a - 2.4) + .035 * ruis3(Math.cos(a) * 3 * (1 - v), z, Math.sin(a) * 3 * (1 - v)) + .012 * ruis3(Math.cos(a) * 11 * (1 - v), z, Math.sin(a) * 11 * (1 - v))); }, 'klei', { uv: (u, v) => [Math.cos(u * TAU) * .3 * (1 - v), Math.sin(u * TAU) * .3 * (1 - v)] }); scherf(b, G(-.1, .04, .2), 'voorraad', h, { y: .6, da: .24, dy: .09, rot: [.3, 1, 1.2], klei: 1, F }); return 1; }
   const h = .5, verf = y => y > .5 && y < .545 || y > .6 && y < .625, golf = (y, a) => verf(y) || Math.abs(y - .4 - .045 * Math.sin(a * 7)) < .016, W = zet(G(-.05, .02, .13), [.05, .55, 1.42], h, .4);
   /* de kan ligt op zijn zij; aan de bovenkant is een stuk uit de buik geslagen. Je kijkt erin */
   stukpot(b, W, 'kan', h, { klei: 4, F, verf: golf, a0: y => .75 * Math.sqrt(Math.max(0, 1 - ((y - .36) / .27) ** 2)) + kras(y, .22, 3) * (y > .1 && y < .62 ? 1 : 0), a1: y => TAU - .75 * Math.sqrt(Math.max(0, 1 - ((y - .36) / .27) ** 2)) + kras(y, .22, 5) * (y > .1 && y < .62 ? 1 : 0), m: 60, n: 34 });
-  b.kleur(...KLEI[4]); b.buis(boog([[.17, .95], [.34, .98], [.42, .8]]).map(([R, y]) => W(R, y, 1.9)), h * .034, { m: F ? 7 : 4, laag: 'pot', plat: .7 }); 
+  b.kleur(...KLEI[4]); b.buis(boog([[.17, .95], [.34, .98], [.44, .84], [.4, .7], [interp(profiel('kan'), .58) * .97, .58]]).map(([R, y]) => W(R, y, 1.9)), h * .034, { m: F ? 7 : 4, laag: 'pot', plat: .7 }); 
   scherf(b, G(.36, .3, .07), 'kan', h, { y: .4, da: .6, dy: .15, rot: [-.2, 1.2, 1.35], klei: 4, band: 1, F, punten: 6 }); scherf(b, G(-.45, .28, .06), 'kan', h, { y: .36, da: .42, dy: .13, rot: [.2, 2.7, 1.3], klei: 4, band: 1, F }); scherf(b, G(.3, -.34, .05), 'kan', h, { y: .5, da: .3, dy: .1, rot: [.1, 4.4, -1.4], klei: 4, F }); return 4;
 }
 export function maakScherven({ grond, zaad, fijn = 1, soort = 0 }) {
