@@ -4,10 +4,11 @@ import { KEIEN, pasAanleg } from '../kust/baai.js';
 import { maakLand, pakUit, langs, RIVIER, HALF, klem, bijVoorde } from '../land.js';
 import { PLEKKEN, BUREN as BU, BRONPLEK, BRON1, PUNTEN, STRAND as S0, DOMEIN, TEKST } from './plekken.js';
 import { pasMond } from '../mond.js';
-import { EILAND, bestand } from '../eilanden/nu.js';
+import { EILAND, NAAM, bestand } from '../eilanden/nu.js';
 import { pakPlanten } from '../plantdata.js';
 import { graafLaagtes, omtrek, uv, xz, straal } from '../laagtes.js';
 import { zoekMeren } from '../eilanden/vondsten.js';
+import { HOOFDWIND } from '../wind.js';
 import * as MAAT from '../maat.js';
 export { klem };
 const lijst = globalThis.K?.planten?.P ?? (await pakPlanten(true))?.P ?? [];   // plantenlijst van planten.js
@@ -43,7 +44,9 @@ export const langsKust = (x, z) => LIJN.reduce((b, p) => { const d = Math.hypot(
 export const BRONNEN = ['steen', 'hout', 'beek', 'riet', 'leem'].map(id => ({ id, mat: id === 'beek' ? 'water' : id, x: 0, z: 0, naam: { steen: 'de rotsen', hout: 'het bos', beek: 'de beek', riet: 'het riet aan de beek', leem: 'de leem aan de beek' }[id] }));
 export const DIEP = {}, KASTANJES = {}, OEVER = [], PUNT = { ...PUNTEN }; export const RUINE = { x: PUNTEN.ruine[0], z: PUNTEN.ruine[1] }, WEIDE = { x: PUNTEN.weide[0], z: PUNTEN.weide[1] };
 /* bomen die de regels kennen (kappen, honing, paddenstoelen); struiken verbergt het beeld zelf. nr = plaats in de plantenlijst van planten.js */
-const SOORT = { 23: 1, 24: 1, 25: 1, 26: 1, 27: 1, 28: 1, 29: 1, 30: 1, 31: 1, 32: 1, 33: 1, 34: 1, 14: 1, 15: 1 };
+/* op nummer, zoals in eilanden/<naam>/soorten.json: tot 64 overal gelijk, daarna eigen aan het eiland. ronde/hulp/bomen.mjs kijkt na of de namen kloppen */
+export const BOOMNR = { alle: [4, 5, 6, 13, 14, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33], schuin: [65, 66, 70, 71], kalk: [65, 66, 70, 71], lava: [65], zand: [65, 66] };
+const SOORT = Object.fromEntries([...BOOMNR.alle, ...(BOOMNR[NAAM] ?? [])].map(n => [n, 1]));
 /* de kleine vondsten liggen rond het gekozen kamp, elk op een plek die erbij past; twee mogelijkheden per vondst */
 const VOND = { schelp: q => q.s > .3 && q.s < .7, wilgeit: q => q.s > .2 && q.s < .5, raapsteen: q => q.s < .3, kraanvogels: q => q.s < .15 && q.d > 30, bron: q => q.s > .08 && q.s < .3, sporen: q => q.s < .3, olijf: q => q.s < .35, schildpad: q => q.s < .15, vuurvlieg: q => q.rd > 1 && q.rd < 14 };
 function strooi(id, zaad) { const P = PLEKKEN.find(p => p.id === id) || PLEKKEN[0], r = toeval(zaad * 131 + id.charCodeAt(0)), al = LAAG.map(k => [k.x, k.z]); { const eigen = s => LAAG.filter(k => k.soort === s && k.kamp === P.id); PUNT.bron = eigen('winter').map(k => [k.x, k.z]); PUNT.sporen = eigen('berm').map(k => xz(k, 0, -.62).map(v => +v.toFixed(2))); } for (const k in VOND) { if (PUNT[k]?.length && (k === 'bron' || k === 'sporen')) continue; PUNT[k] = []; for (let n = 0; n < 900 && PUNT[k].length < 2; n++) { const d = 20 + r() * (n > 400 ? 70 : 38), a = r() * 6.283, x = P.x + Math.sin(a) * d, z = P.z + Math.cos(a) * d; if (!binnen(x, z) || hoogte(x, z) < 1 || inBeek(x, z)) continue; const q = { d, s: helling(x, z).s, rd: totBeek(x, z) }; if ((n < 800 ? !VOND[k](q) : q.s > .6) || al.some(([X, Z]) => Math.hypot(X - x, Z - z) < 9)) continue; const p = [+x.toFixed(1), +z.toFixed(1)]; PUNT[k].push(p); al.push(p); } if (!PUNT[k].length) PUNT[k].push([P.x + 20, P.z]); }
@@ -53,10 +56,15 @@ function strooi(id, zaad) { const P = PLEKKEN.find(p => p.id === id) || PLEKKEN[
 export const vanKamp = (x, z) => klem(langsKust(x, z), -14, 60); export { TEKST };
 export function zetPlek(id, zaad = 1) { const B = BRONPLEK[id] || BRONPLEK[PLEKKEN[0].id]; for (const b of BRONNEN) [b.x, b.z] = B[b.id]; { const b = BRONNEN[2], k = bronBij(b.x, b.z, 4), P = PLEKKEN.find(p => p.id === id) ?? PLEKKEN[0]; b.naam = k ? 'de bron' : 'de beek'; if (k) { /* water halen doe je aan de rand, langs de kant van het kamp maar nooit boven op de kopwand */ let m = 1e9; for (let i = 0; i < 24; i++) { const a = i / 24 * 6.2832, r = straal(k, a) + .9, [x, z] = xz(k, Math.cos(a) * r, Math.sin(a) * r), w = Math.hypot(P.x - x, P.z - z) + 9 * Math.max(0, Math.sin(a) - .15); if (w < m) { m = w; [b.x, b.z] = [Math.round(x * 10) / 10, Math.round(z * 10) / 10]; } } } } [DIEP.x, DIEP.z] = B.balk; [KASTANJES.x, KASTANJES.z] = B.kastanjes; OEVER.length = 0; for (const [x, z] of B.wilgen) OEVER.push({ x, z }); strooi(id, zaad); return true; }
 zetPlek(PLEKKEN[0].id);
+/* waar de wind vandaan komt [oost, zuid]: de hoofdwind van het eiland, anders zuidwest (aanname) */
+export const WIND = (w => { const l = Math.hypot(...w); return w.map(v => v / l); })(HOOFDWIND[EILAND?.steen] ?? [-.8, .6]);
 export const KIJK = PUNTEN.kijk;
 /* struiken waar je liever omheen loopt */
 export const STRUIKEN = lijst.filter(p => p.g === 1 && p.m > .4);
 export const PLANTEN = lijst.map((p, nr) => ({ x: p.x, z: p.z, soort: 0, m: p.m, hoek: p.d, nr, s: p.s, g: p.g, dik: [22, 23, 28, 29, 31, 32, 33].includes(p.s) && p.m > .8 /* één dikke stam: daar kan een bijennest in */ })).filter(p => p.g === 0 && SOORT[p.s] && p.nr > 11 && p.m > .05 && binnen(p.x, p.z));
+/* alles wat hoger is dan 1,2 m, met zijn hoogte in m: dat geeft schaduw en luwte, ook als de regels het niet kennen als boom. HOOG = hoogte per soort bij maat 1, opgemeten; vanaf nummer 65 eigen aan het eiland */
+const HOOG = [2.2, 2.6, 2.3, 9.4, 8.5, 4.5, 4.3, 1.9, 2.2, 2.2, .9, .9, 1.1, 3, 3.3, 1.3, 3.4, 1, .3, .3, .3, .4, 8, 6.9, 6.1, 5.4, 4.9, 5.6, 15.4, 12.3, 10.7, 9.9, 8.8, 7.5, .5, 1.3, 1.6, 1.2, 1.7, 1, .9, .9, .7, .6, .9, 1.9, 6.5, 5.5, 1.2, .9, 3.1, 2.9, 2.3, 2.1, 2, 1.9, 1.8, 2.1, 1, 1.3, .6, 1.5, 1.3, 2.2, 2.1, ...({ schuin: [8.8, 6.7, 1.1, 1, .3, 3.2, 6.3, 2.7], kalk: [8.8, 6.7, 1.1, 1, .3, 3.2, 6.3, 2.7], lava: [3.2], zand: [8.5, 3.2] }[NAAM] ?? [])];
+export const GROEN = lijst.filter((p, nr) => nr > 11 && p.g < 2).map(p => ({ x: p.x, z: p.z, h: (HOOG[p.s] ?? 0) * (p.sy ?? p.m) })).filter(p => p.h > 1.2);
 
 /* visdammen: hoogstens drie plaatsen in de rivier, stroomafwaarts van de plek waar water gehaald wordt, met een oever waar je in kan stappen. Enkel als de rivier dichter ligt dan het strand.
    f = stroomrichting, kant = waar de visser op de oever staat, sta = waar hij in het water staat, fuik = waar de korf ligt (o) en waar de mond naar wijst (r) */
