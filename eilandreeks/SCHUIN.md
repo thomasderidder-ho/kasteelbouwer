@@ -61,4 +61,4 @@ Het eiland zonder spel: `kern/hulp/kijk/`. Bouwen: `node kern/hulp/kijk/planten.
 - Kom: tweede en derde instorting (`bij`) naast de eerste. Blokken: vallen in enkele banen van ongelijke lengte in plaats van gelijk verspreid.
 - Slechte bouwgrond: afschuiving x -350 tot -203, z 82 tot 262; kom x 78 tot 142, z -66 tot -8; telkens plus 10 m.
 - De rest van het eiland (rechte kliffen en hoeken in de ruwe hoogtekaart) is nog niet aangepakt.
-- Dorpsplaatsen herrekend door "Dorp van nul af ontwerpen" op e60a9c4 (vervangt de lijst hierboven): (-428, -6) op de helling, (228, 134), (312, -82), (-224, 38) en nieuw (36, 30). (28, -110) vervalt. Afschuiving en ingestorte kom, elk plus 10 m, zijn geen bouwgrond; die zones staan bij hen met de hand in dorp/hulp/reeks.mjs, dus meld het als ze verschuiven.
+- Dorpsplaatsen herrekend door "Dorp van nul af ontwerpen" op 0430a9d (vervangt alle lijsten hierboven): (-428, -6) uitgesproken, (32, -106) op een helling, (228, 134), (312, -82) en (-316, -6). (-224, 38) en (36, 30) vervallen.
