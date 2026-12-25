@@ -334,8 +334,10 @@ else if (vI.y < 1.5) { float n = texture2D(uRuis, vU * .13 + vec2(vI.z * 7., -uT
   /* het gedeelde systeem voor afstand en toestel (lod.js) stuurt de mensen van dichtbij en de bouwwerken. Bij de bouwwerken schuift de grens geleidelijk (model/index.js), zodat een hut niet ineens van vorm wisselt */
   const LOD = KERN.lod; let drukNu = -1; function lodBij(dt) { LOD.begin(cam); if (LOD.druk !== drukNu) { drukNu = LOD.druk; Fi.nabij?.grens(...LOD.grens('mens')); Di.grens(LOD.grens('dier')); } }
   { const q = +new URLSearchParams(location.search).get('modelver'); if (q > 0) LOD.eigen('bouw', [q, Math.max(q * 2, 150), Infinity]); }
-  const VO = maakVooraf(KERN); B.vooraf = async () => { const tijdelijk = new THREE.Group(); Fi.nabij?.vooraf(tijdelijk); modellen.vooraf(tijdelijk); return VO.warm(sc, tijdelijk); };
-  /* en de aankomst: enkel nodig bij een nieuw spel, dus klaargezet terwijl het voorblad openstaat */
-  B.aankomstVooraf = R => { filmBij(R); film.L.maakAllesNat(); return VO.warm(film.L.groep, Fi.group, Di.groep); };
+  const VO = KERN.vooraf ?? maakVooraf(KERN), tijdelijk = new THREE.Group(); let klaarzetten = false; const voorStraks = () => { if (!klaarzetten) { klaarzetten = true; Fi.nabij?.vooraf(tijdelijk); modellen.vooraf(tijdelijk); } return tijdelijk; };
+  /* alles = het spel begint meteen, zonder startscherm: dan wachten tot alles vertaald is. Anders enkel wat het eerste beeld nodig heeft; op de Mac scheelt dat de helft van het laden */
+  B.vooraf = async alles => { if (alles) return VO.warm(sc, voorStraks()); VO.zichtbaar(sc); await VO.klaar(); };
+  /* achter het startscherm, in kleine porties: eerst mensen van dichtbij en bouwwerken, dan de aankomst (enkel bij een nieuw spel), dan wat zelden te zien is */
+  B.voorafRest = async (R, nieuw) => { await VO.rustig(voorStraks()); if (nieuw()) { filmBij(R); film.L.maakAllesNat(); await VO.rustig(film.L.groep, Fi.group, Di.groep); } await VO.rustig(sc); B.allesKlaar = true; };
   B.warm = VO.warm; B.kern = KERN; B.klussen = KL; B.vogels = Vg; B.klein = Kd; B.wild = Wi; B.wezens = wezens; B.modellen = modellen; B.boom = () => boom; return B;
 }
