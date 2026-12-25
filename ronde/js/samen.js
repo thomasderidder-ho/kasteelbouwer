@@ -81,11 +81,14 @@ export function speelNeer(R) {
   const S = samen(R), raad = R.fase === 'raad'; (R.speur ? [[0, 1, 2], [3, 4]] : []).forEach((nrs, n) => { const kids = nrs.map(i => R.kinderen[i]).filter(k => !k.uit); if (kids.length < 2) return; const p = speelveld(R, 1.3, kids); if (!p) return; const G = S.spel[n] = { soort: 'zand', raad, kids, s: 30 + S.r() * 30, u: S.r() * 9, tikker: 0, hond: null, veld: { x: p.x, z: p.z, r: 1.2 } }; if (raad) (S.raadveld ||= [])[n] = p; kids.forEach((k, i) => { const a = i / kids.length * TAU + 1; Object.assign(k, { x: p.x + Math.cos(a) * .62, z: p.z + Math.sin(a) * .62, stil: true, zit: false, bezig: 'tekenen' }); k.hoek = naar(k, G.veld); }); });
 }
 const LIJST = [['kleren', 3], ['snijden', 3], ['vlechten', 2], ['aaien', 3], ['warmen', 2], ['dutten', 1]];
+/* 's Avonds hebben hoogstens HANDEN mensen tegelijk iets om handen: eten, opscheppen, geven, vuur of een werkje. De rest zit, kijkt en luistert */
+export const HANDEN = 2;
+export const avondDruk = R => { let n = 0; for (const w of [...R.wie, ...R.kinderen]) if (!w.uit && w.av && (w.av.eet > 0 || w.av.vuur > 0 || w.av.breng && w.av.breng.st < 4 || w.bz?.soort && w.bz.soort !== 'warmen')) n++; return n; };
 export function bezigheid(R, w, dt, k = w.kring) {
   const b = w.bz ||= { soort: null, s: 2 }; b.t = (b.t || 0) + dt; if ((b.s -= dt) > 0) { w.bezig = b.soort; if (b.soort === 'aaien' && !w.hond) { b.s = 0; } return; }
   if (w.hond) { w.hond.baas = null; w.hond = null; } if (b.soort === 'dutten' && R.fase === 'plannen') { w.bz = { soort: 'rekken', s: 3.5 }; w.bezig = 'rekken'; return; } /* wakker bij het vuur */ if (b.soort) { w.bz = { soort: null, s: 3 + samen(R).r() * 6, vorig: b.soort }; w.bezig = null; return; }
   const i = R.wie.indexOf(w), koud = R.sz > 2 || R.fase === 'avond', hond = R.honden.find(h => h.vrij && !h.baas && ver(h, w) < 30), l = LIJST.filter(([s]) => s !== b.vorig && k.wie.filter(q => q && q !== w && q.bezig === s).length < (s === 'warmen' ? 3 : 1) && (s !== 'aaien' || hond) && (s !== 'warmen' || k.vuur && koud) && (s !== 'dutten' || OUD.has(i) && R.sz === 2) && (R.fase !== 'avond' || s !== 'dutten')), som = l.reduce((q, [, n]) => q + n, bezet(k) < 2 ? 0 : 2); // wie alleen zit, heeft altijd iets omhanden
-  let r = samen(R).r() * som; const s = l.find(([, n]) => (r -= n) < 0)?.[0] || null; w.bz = { soort: s, s: s ? 25 + samen(R).r() * 35 : 6 + samen(R).r() * 8 }; if (s === 'aaien') { w.hond = hond; hond.baas = w; } if (s && LIGT.has(w.houding)) w.houding = 0; w.bezig = s;
+  let r = samen(R).r() * som; const s = l.find(([, n]) => (r -= n) < 0)?.[0] || null; if (s && R.fase === 'avond' && avondDruk(R) >= HANDEN) { w.bz = { soort: null, s: 5 + samen(R).r() * 12 }; w.bezig = null; return; } w.bz = { soort: s, s: s ? 25 + samen(R).r() * 35 : 6 + samen(R).r() * 8 }; if (s === 'aaien') { w.hond = hond; hond.baas = w; } if (s && LIGT.has(w.houding)) w.houding = 0; w.bezig = s;
 }
 /* ligt hier iemand onder een deken? Daar gaat een hond niet bovenop liggen */
 export const opBed = (R, x, z) => [...R.wie, ...R.kinderen].some(w => w.deken && !w.uit && Math.hypot(w.x - x, w.z - z) < 1.5);
@@ -94,7 +97,7 @@ export const hondplek = w => { const c = Math.cos(w.hoek), s = Math.sin(w.hoek);
 
 // ---- gesprekken ----
 /* wie zit, draait zijn hele lijf een eind mee met wie hij aankijkt; basis = waar hij anders naartoe zit */
-export function wend(w, basis, e, ruim = .75) { const v = w.kijk ? naar(w, w.kijk) - basis : 0, d = w.kijk ? klem(Math.atan2(Math.sin(v), Math.cos(v)) * .6, -ruim, ruim) : 0; w.zij = (w.zij || 0) + (d - (w.zij || 0)) * Math.min(1, e * 1.4); return basis + w.zij; }
+export function wend(w, basis, e, ruim = .75) { /* wie zit, draait eerst zijn ogen, hoofd en borst (kern/js/kamp/rust.js); de zit zelf verschuift pas als de ander echt opzij zit, en traag */ const v = w.kijk ? Math.atan2(Math.sin(naar(w, w.kijk) - basis), Math.cos(naar(w, w.kijk) - basis)) : 0, d = klem(Math.sign(v) * Math.max(0, Math.abs(v) - .7) * .75, -ruim, ruim); w.zij = (w.zij || 0) + (d - (w.zij || 0)) * Math.min(1, e * .8); return basis + w.zij; }
 export function gesprek(R, k, dt) {
   const l = k.wie.filter(q => q?.zit), e = echt(R, dt); if (l.length < 2) { l.forEach(q => { q.praat = 0; q.kijk = null; }); k.spreker = null; k.s = 1; return; }
   const r = samen(R).r; if (k.spreker && !l.includes(k.spreker) || k.tegen && !l.includes(k.tegen)) { k.spreker = k.tegen = null; k.deel = 'stil'; k.s = Math.min(k.s, 1.5); } k.u = (k.u || 0) + e;
