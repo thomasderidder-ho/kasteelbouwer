@@ -17,8 +17,8 @@ const WAARDE = {
   zon: q => [Math.min(q.b, 9) * 1.2 - q.d * .3 - q.s * 15, [q.b > 6 ? 'Veel zon' : q.b > 3.5 ? 'Een beetje schaduw' : 'Veel schaduw', bij(q.d)]],
   bank: q => { const u = uitzicht(q.x, q.z); return [u * 2 - q.d * .15 - q.s * 12, [u > 1.2 ? 'Hoog, je kijkt ver' : u > .3 ? 'Een beetje hoger' : 'Lager gelegen', bij(q.d)]]; },
   slapen: q => [-q.s * 80 - q.d * .3, [vlak(q.s), bij(q.d)]],
-  /* wind en regenwater wegen mee, maar beslissen niet: dicht bij het vuur in de wind blijft een echte keuze */
-  bed: (q, R, soort) => { const w = plekWoord(R, soort, q.x, q.z); return [-q.s * 80 - q.d * .3 - w.length * 4, [...w.map((t, i) => i ? t[0].toLowerCase() + t.slice(1) : t), !w.length && vlak(q.s), bij(q.d)]]; },
+  /* wind en regenwater wegen mee, maar beslissen niet: dicht bij het vuur in de wind blijft een echte keuze. Wie een zeil verhangt (los), zoekt net een betere plek: dan komt die eerst */
+  bed: (q, R, soort) => { const w = plekWoord(R, soort, q.x, q.z); return [-q.s * 80 - q.d * .3 - w.length * (R.plannen.some(p => p.los) ? 60 : 4), [...w.map((t, i) => i ? t[0].toLowerCase() + t.slice(1) : t), !w.length && vlak(q.s), bij(q.d)]]; },
 };
 Object.assign(WAARDE, { moes: WAARDE.akker, mijt: WAARDE.zon, hooi: WAARDE.zon, afdak: WAARDE.bed, hut: WAARDE.bed, rek: WAARDE.slapen, schaduw: WAARDE.slapen, palen: WAARDE.slapen });
 /* plekken die een melding noemde en die voor dit werk dienen */
