@@ -6,6 +6,7 @@
    hangende aren, natte klei, bos en beekoever), Elecampane (90-150 cm, getand blad, onderaan viltig, gele hoofdjes van 5 cm) en Euphorbia characias (tot 1,2 m, onvertakte dicht bebladerde stengels, donkere klieren, droge grond);
    Herbari Virtual de les Illes Balears, Carex flacca (garrigue, dennenbos, donkere vrouwelijke aren); Malta Wild Plants, Carex extensa (dichte pol, blad 1-3 mm, zilte weide en kustrots).
    Aantallen, kleuren en het aantal groepjes per eiland zijn een keuze op het oog. */
+import * as THREE from 'three';
 import { h2, klem, glad } from './land.js';
 import { V, G, tel, jaar, maakKruid, blad } from './kruidkaart.js';
 import { X0, Z0, X1, Z1, NX, NZ } from './maat.js';
@@ -94,7 +95,7 @@ const steen = ONDERGROND[EILAND?.steen] || ONDERGROND[EILAND?.gesteente] || ONDE
 export const EXTRAHIER = KARAKTER ? Object.keys(REGEL).filter(n => !(zuur && /kerstroos|zeegroen/.test(n)) && !(n === 'kerstroos1' && EILAND?.gesteente === 'zand')) : [];
 /* waar het gras plaats maakt voor de lage soorten: [x, z] per plant */
 export const GRASVRIJ = [];
-export const zetGrasvrij = W => { if (W) for (const [x, z] of GRASVRIJ) { const i = Math.round(x - X0), j = Math.round(z - Z0); if (i >= 0 && j >= 0 && i < NX && j < NZ) W[(j * NX + i) * 4 + 3] = 255; } };
+export const zetGrasvrij = W => { if (W) for (const [x, z] of GRASVRIJ) for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { const i = Math.floor(x - X0) + a, j = Math.floor(z - Z0) + b; if (i >= 0 && j >= 0 && i < NX && j < NZ) W[(j * NX + i) * 4 + 3] = 255; } };
 
 /* zoekt de groepjes en zet ze achteraan in de plantenlijst P. K = kaart van de boomkronen (kanaal r). Elke keer hetzelfde resultaat */
 export function zaaiExtra({ land, P, S, K, voet }) { if (!EXTRAHIER.length || !land.leef) return; GRASVRIJ.length = 0; const Gr = land.raster.grof, W = land.leef, ix = Object.fromEntries(S.map(s => [s.naam, s.nr])), VAK = 4, vak = new Map(), sl = (x, z) => Math.floor(x / VAK) * 4096 + Math.floor(z / VAK), nul = P.length;
@@ -108,5 +109,8 @@ export function zaaiExtra({ land, P, S, K, voet }) { if (!EXTRAHIER.length || !l
       for (let k = 0; k < wil * 4 && n < wil; k++) { const a = h2(i, 1230 + k) * 6.283, d = k ? straal * h2(i, 1330 + k) ** .8 * (h2(i, 1430 + k) < .2 ? 2.4 : 1) : 0, u = Math.cos(a) * d * rek, v = Math.sin(a) * d / Math.sqrt(rek), X = x + u * Math.cos(draai) - v * Math.sin(draai), Z = z + u * Math.sin(draai) + v * Math.cos(draai), q = plek(X, Z); if (past(q) < .06 || q.dek > .1 || (land.padAf && land.padAf(X, Z) < .35 + s.r * .6) || inKuil(X, Z, .3)) continue;
         if (eigen.some(e => Math.hypot(e[0] - X, e[1] - Z) < s.r * (.7 + .6 * h2(k, 1240)))) continue; let vol = false; buren(X, Z, (p, af) => { const t = S[p.s], h = t.h * p.sy; if (h > 3 ? af < .7 : h > .4 && af < (s.h < .6 ? t.r * p.sx * 1.05 + s.r + (k ? 0 : .7) : t.r * p.sx * .7 + s.r * .45)) vol = true; }); if (vol) { if (!k && s.h < .6) break; /* een laag groepje begint op een open plekje, anders zie je het niet */ continue; }
         /* gras en lage kussens die op dezelfde plek staan, wijken */ buren(X, Z, (p, af) => { const t = S[p.s]; if (p.g > 1 && t.h * p.sy <= .55 && af < s.r * .8 + .15) p.sx = p.sy = p.m = .001; });
-        const m = .9 + .2 * h2(i, 1530 + k); P.push({ s: s.nr, x: X, y: Gr(X, Z) - voet(s) * m, z: Z, d: h2(i, 1630 + k) * 6.283, sx: m, sy: m, l: .9 + .2 * h2(i, 1730 + k), g: 2, m }); eigen.push([X, Z]); if (s.h < .6) GRASVRIJ.push([X, Z]); n++; }
+        const m = .9 + .2 * h2(i, 1530 + k); P.push({ s: s.nr, x: X, y: Gr(X, Z) - voet(s) * m, z: Z, d: h2(i, 1630 + k) * 6.283, sx: m, sy: m, l: .9 + .2 * h2(i, 1730 + k), g: 2, m, extra: true }); eigen.push([X, Z]); if (s.h < .6) GRASVRIJ.push([X, Z]); n++; }
       if (n) { midden.push([x, z, nr]); g++; } } }); zetGrasvrij(land.wei); return P.length - nul; }
+
+/* Naast een steile oever ligt een los getekende rotswand over de grond (wand.js): een plant die daaronder terechtkomt, valt weg */
+export function uitWand(P, wand) { const R = new THREE.Raycaster(), D = new THREE.Vector3(0, -1, 0); wand.updateMatrixWorld(true); for (const p of P) if (p.extra && p.m > .01) { R.set(new THREE.Vector3(p.x, p.y + 5, p.z), D); if (R.intersectObject(wand, true).some(h => h.point.y > p.y + .1)) p.sx = p.sy = p.m = .001; } }
