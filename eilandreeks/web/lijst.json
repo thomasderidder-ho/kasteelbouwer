@@ -1,0 +1,6428 @@
+[
+{
+"id": "g1",
+"naam": "Lange granietrug",
+"steen": "Graniet",
+"groep": "graniet",
+"soort": "gewoon",
+"tekst": "Lage rug over de hele lengte, met ronde granietkoppen en kleine baaien.",
+"lengte": 1084,
+"breedte": 464,
+"top": 48,
+"ha": 30,
+"vlak": 13,
+"bos": 17,
+"aanleg": [
+{
+"x": 8,
+"z": -104,
+"h": 1.0,
+"soort": "kreek",
+"naam": "Beschutte kreek",
+"eigen": "de boot ligt er rustig, ook bij veel wind",
+"luwte": "goed beschut",
+"kamp": [
+{
+"x": -132,
+"z": -120,
+"h": 3.5,
+"kar": "beek",
+"weg": 190,
+"water": 20,
+"klim": false,
+"boom": "kurkeik"
+},
+{
+"x": -72,
+"z": 56,
+"h": 16.9,
+"kar": "bos",
+"weg": 240,
+"water": 60,
+"klim": false,
+"boom": "steeneik"
+},
+{
+"x": -20,
+"z": 160,
+"h": 4.3,
+"kar": "zee",
+"weg": 360,
+"water": 30,
+"klim": false,
+"boom": "zeeden"
+}
+],
+"bereik": {
+"vlak": 8,
+"voet": 8,
+"klim": 8,
+"deel": 100,
+"land": 96
+}
+},
+{
+"x": -512,
+"z": -36,
+"h": 0.5,
+"soort": "kiezel",
+"naam": "Kiezelstrand onder de klif",
+"eigen": "herkenbaar vanaf zee, weinig vlakke grond aan het water",
+"luwte": "matig beschut",
+"kamp": [
+{
+"x": -412,
+"z": -96,
+"h": 11.9,
+"kar": "beek",
+"weg": 150,
+"water": 10,
+"klim": false,
+"boom": "steeneik"
+},
+{
+"x": -344,
+"z": 100,
+"h": 10.0,
+"kar": "open",
+"weg": 300,
+"water": 30,
+"klim": false,
+"boom": "zeeden"
+},
+{
+"x": -248,
+"z": -120,
+"h": 5.2,
+"kar": "zee",
+"weg": 350,
+"water": 110,
+"klim": false,
+"boom": "kurkeik"
+}
+],
+"bereik": {
+"vlak": 8,
+"voet": 8,
+"klim": 8,
+"deel": 100,
+"land": 96
+}
+},
+{
+"x": -296,
+"z": 256,
+"h": 3.7,
+"soort": "rots",
+"naam": "Rotsinham",
+"eigen": "diep water tot aan de kant, daarna steil omhoog",
+"luwte": "matig beschut",
+"kamp": [
+{
+"x": -188,
+"z": 216,
+"h": 3.4,
+"kar": "beek",
+"weg": 140,
+"water": 20,
+"klim": false,
+"boom": "zeeden"
+},
+{
+"x": -148,
+"z": 140,
+"h": 16.6,
+"kar": "bos",
+"weg": 240,
+"water": 80,
+"klim": false,
+"boom": "kurkeik"
+},
+{
+"x": -232,
+"z": 32,
+"h": 43.7,
+"kar": "rug",
+"weg": 360,
+"water": 130,
+"klim": false,
+"boom": "steeneik"
+}
+],
+"bereik": {
+"vlak": 8,
+"voet": 8,
+"klim": 8,
+"deel": 100,
+"land": 96
+}
+}
+],
+"dorp": [
+[
+-72,
+116,
+12.7,
+"vlak"
+],
+[
+-388,
+100,
+10.1,
+"vlak"
+],
+[
+408,
+-76,
+6.0,
+"vlak"
+],
+[
+-116,
+-60,
+15.8,
+"helling"
+],
+[
+-388,
+-68,
+11.5,
+"helling"
+],
+[
+-252,
+-92,
+8.5,
+"helling"
+],
+[
+-216,
+56,
+40.6,
+"helling"
+],
+[
+-184,
+192,
+5.9,
+"helling"
+],
+[
+272,
+-72,
+16.3,
+"helling"
+]
+],
+"bereik": 96,
+"mis": 0
+},
+{
+"id": "g2",
+"naam": "Granieten dalen",
+"steen": "Graniet",
+"groep": "graniet",
+"soort": "gewoon",
+"tekst": "Breed eiland met zachte dalen die in kleine stranden eindigen.",
+"lengte": 1148,
+"breedte": 680,
+"top": 59,
+"ha": 46,
+"vlak": 16,
+"bos": 18,
+"aanleg": [
+{
+"x": 104,
+"z": -296,
+"h": 0.5,
+"soort": "kreek",
+"naam": "Beschutte kreek",
+"eigen": "de boot ligt er rustig, ook bij veel wind",
+"luwte": "goed beschut",
+"kamp": [
+{
+"x": -24,
+"z": -292,
+"h": 30.1,
+"kar": "rug",
+"weg": 190,
+"water": 160,
+"klim": false,
+"boom": "kurkeik"
+},
+{
+"x": -72,
+"z": -188,
+"h": 30.8,
+"kar": "tafel",
+"weg": 300,
+"water": 40,
+"klim": false,
+"boom": "steeneik"
+},
+{
+"x": -20,
+"z": -116,
+"h": 31.7,
+"kar": "beek",
+"weg": 370,
+"water": 20,
+"klim": false,
+"boom": "zeeden"
+}
+],
+"bereik": {
+"vlak": 7,
+"voet": 7,
+"klim": 7,
+"deel": 100,
+"land": 97
+}
+},
+{
+"x": -328,
+"z": -264,
+"h": 0.5,
+"soort": "monding",
+"naam": "Beekmonding",
+"eigen": "zoet water vlak bij de boot",
+"luwte": "matig beschut",
+"kamp": [
+{
+"x": -256,
+"z": -176,
+"h": 4.6,
+"kar": "beek",
+"weg": 130,
+"water": 30,
+"klim": false,
+"boom": "steeneik"
+},
+{
+"x": -256,
+"z": -84,
+"h": 6.5,
+"kar": "bos",
+"weg": 220,
+"water": 40,
+"klim": false,
+"boom": "zeeden"
+},
+{
+"x": -448,
+"z": 28,
+"h": 3.0,
+"kar": "zee",
+"weg": 370,
+"water": 230,
+"klim": false,
+"boom": "kurkeik"
+}
+],
+"bereik": {
+"vlak": 7,
+"voet": 7,
+"klim": 7,
+"deel": 100,
+"land": 97
+}
+},
+{
+"x": 244,
+"z": 16,
+"h": 0.8,
+"soort": "kiezel",
+"naam": "Kiezelstrand onder de klif",
+"eigen": "herkenbaar vanaf zee, weinig vlakke grond aan het water",
+"luwte": "goed beschut",
+"kamp": [
+{
+"x": 188,
+"z": -68,
+"h": 25.8,
+"kar": "beek",
+"weg": 170,
+"water": 20,
+"klim": false,
+"boom": "zeeden"
+},
+{
+"x": 100,
+"z": 144,
+"h": 21.6,
+"kar": "bos",
+"weg": 260,
+"water": 40,
+"klim": false,
+"boom": "kurkeik"
+},
+{
+"x": -4,
+"z": 124,
+"h": 20.6,
+"kar": "open",
+"weg": 370,
+"water": 70,
+"klim": false,
+"boom": "steeneik"
+}
+],
+"bereik": {
+"vlak": 7,
+"voet": 7,
+"klim": 7,
+"deel": 100,
+"land": 97
+}
+}
+],
+"dorp": [
+[
+-388,
+-100,
+11.1,
+"vlak"
+],
+[
+-228,
+-216,
+11.4,
+"helling"
+],
+[
+128,
+-76,
+32.6,
+"vlak"
+],
+[
+-96,
+168,
+11.9,
+"helling"
+],
+[
+-28,
+-172,
+39.4,
+"helling"
+],
+[
+44,
+52,
+33.1,
+"vlak"
+],
+[
+-232,
+-80,
+6.3,
+"helling"
+],
+[
+112,
+228,
+17.9,
+"helling"
+],
+[
+-104,
+-284,
+22.3,
+"helling"
+]
+],
+"bereik": 97,
+"mis": 0
+},
+{
+"id": "g3",
+"naam": "Blokkenland",
+"steen": "Graniet",
+"groep": "graniet",
+"soort": "gewoon",
+"tekst": "Heel laag. Losse blokken en kleine zandbaaien, weinig beschutting tegen de wind.",
+"lengte": 988,
+"breedte": 616,
+"top": 26,
+"ha": 29,
+"vlak": 23,
+"bos": 11,
+"aanleg": [
+{
+"x": 0,
+"z": -304,
+"h": 0.5,
+"soort": "kreek",
+"naam": "Beschutte kreek",
+"eigen": "de boot ligt er rustig, ook bij veel wind",
+"luwte": "goed beschut",
+"kamp": [
+{
+"x": 56,
+"z": -212,
+"h": 3.5,
+"kar": "beek",
+"weg": 130,
+"water": 30,
+"klim": false,
+"boom": "kurkeik"
+},
+{
+"x": 100,
+"z": -132,
+"h": 3.8,
+"kar": "bos",
+"weg": 240,
+"water": 40,
+"klim": false,
+"boom": "steeneik"
+},
+{
+"x": 144,
+"z": -28,
+"h": 4.3,
+"kar": "zee",
+"weg": 370,
+"water": 30,
+"klim": false,
+"boom": "zeeden"
+}
+],
+"bereik": {
+"vlak": 3,
+"voet": 3,
+"klim": 3,
+"deel": 100,
+"land": 99
+}
+},
+{
+"x": 368,
+"z": -36,
+"h": 0.5,
+"soort": "zand",
+"naam": "Zandstrand",
+"eigen": "makkelijk aan land met zware last",
+"luwte": "goed beschut",
+"kamp": [
+{
+"x": 264,
+"z": -64,
+"h": 7.3,
+"kar": "bos",
+"weg": 130,
+"water": 150,
+"klim": false,
+"boom": "steeneik"
+},
+{
+"x": 48,
+"z": -24,
+"h": 4.4,
+"kar": "beek",
+"weg": 370,
+"water": 20,
+"klim": false,
+"boom": "zeeden"
+},
+{
+"x": -24,
+"z": -72,
+"h": 5.9,
+"kar": "open",
+"weg": 440,
+"water": 40,
+"klim": false,
+"boom": "kurkeik"
+}
+],
+"bereik": {
+"vlak": 3,
+"voet": 3,
+"klim": 3,
+"deel": 100,
+"land": 99
+}
+},
+{
+"x": 32,
+"z": 28,
+"h": 0.8,
+"soort": "monding",
+"naam": "Beekmonding",
+"eigen": "zoet water vlak bij de boot",
+"luwte": "goed beschut",
+"kamp": [
+{
+"x": -92,
+"z": -4,
+"h": 4.1,
+"kar": "bos",
+"weg": 150,
+"water": 40,
+"klim": false,
+"boom": "zeeden"
+},
+{
+"x": -156,
+"z": -68,
+"h": 3.5,
+"kar": "beek",
+"weg": 240,
+"water": 30,
+"klim": false,
+"boom": "kurkeik"
+},
+{
+"x": -56,
+"z": -276,
+"h": 3.1,
+"kar": "zee",
+"weg": 370,
+"water": 50,
+"klim": false,
+"boom": "steeneik"
+}
+],
+"bereik": {
+"vlak": 3,
+"voet": 3,
+"klim": 3,
+"deel": 100,
+"land": 99
+}
+}
+],
+"dorp": [
+[
+-20,
+-96,
+5.0,
+"vlak"
+],
+[
+168,
+-68,
+3.2,
+"vlak"
+],
+[
+-160,
+8,
+7.7,
+"vlak"
+],
+[
+-132,
+-172,
+8.0,
+"vlak"
+],
+[
+-268,
+-76,
+15.2,
+"helling"
+],
+[
+296,
+-24,
+4.6,
+"vlak"
+],
+[
+328,
+180,
+15.8,
+"helling"
+],
+[
+-260,
+-216,
+16.5,
+"helling"
+],
+[
+124,
+-196,
+3.6,
+"helling"
+]
+],
+"bereik": 99,
+"mis": 0
+},
+{
+"id": "g4",
+"naam": "Ingesneden graniet",
+"steen": "Graniet",
+"groep": "graniet",
+"soort": "gewoon",
+"tekst": "Diepe smalle inhammen waar de zee in de dalen is gelopen, veel beschutte plekken voor boten.",
+"lengte": 1012,
+"breedte": 584,
+"top": 52,
+"ha": 35,
+"vlak": 15,
+"bos": 12,
+"aanleg": [
+{
+"x": 312,
+"z": -56,
+"h": 0.5,
+"soort": "kreek",
+"naam": "Beschutte kreek",
+"eigen": "de boot ligt er rustig, ook bij veel wind",
+"luwte": "goed beschut",
+"kamp": [
+{
+"x": 216,
+"z": -108,
+"h": 4.9,
+"kar": "beek",
+"weg": 130,
+"water": 30,
+"klim": false,
+"boom": "kurkeik"
+},
+{
+"x": 124,
+"z": -136,
+"h": 7.4,
+"kar": "bos",
+"weg": 250,
+"water": 30,
+"klim": false,
+"boom": "steeneik"
+},
+{
+"x": 64,
+"z": -44,
+"h": 11.4,
+"kar": "open",
+"weg": 310,
+"water": 40,
+"klim": false,
+"boom": "zeeden"
+}
+],
+"bereik": {
+"vlak": 5,
+"voet": 5,
+"klim": 5,
+"deel": 99,
+"land": 95
+}
+},
+{
+"x": -276,
+"z": 188,
+"h": 0.5,
+"soort": "zand",
+"naam": "Zandstrand",
+"eigen": "makkelijk aan land met zware last",
+"luwte": "goed beschut",
+"kamp": [
+{
+"x": -208,
+"z": 180,
+"h": 4.7,
+"kar": "beek",
+"weg": 80,
+"water": 20,
+"klim": false,
+"boom": "steeneik"
+},
+{
+"x": -96,
+"z": 180,
+"h": 18.3,
+"kar": "open",
+"weg": 240,
+"water": 60,
+"klim": false,
+"boom": "zeeden"
+},
+{
+"x": 0,
+"z": 36,
+"h": 18.4,
+"kar": "bos",
+"weg": 430,
+"water": 40,
+"klim": false,
+"boom": "kurkeik"
+}
+],
+"bereik": {
+"vlak": 5,
+"voet": 5,
+"klim": 5,
+"deel": 99,
+"land": 95
+}
+},
+{
+"x": -60,
+"z": -76,
+"h": 0.9,
+"soort": "rots",
+"naam": "Rotsinham",
+"eigen": "diep water tot aan de kant, daarna steil omhoog",
+"luwte": "matig beschut",
+"kamp": [
+{
+"x": 180,
+"z": 52,
+"h": 17.8,
+"kar": "bos",
+"weg": 380,
+"water": 50,
+"klim": false,
+"boom": "zeeden"
+},
+{
+"x": 100,
+"z": -228,
+"h": 10.3,
+"kar": "zee",
+"weg": 290,
+"water": 60,
+"klim": false,
+"boom": "kurkeik"
+},
+{
+"x": 292,
+"z": -48,
+"h": 3.8,
+"kar": "beek",
+"weg": 440,
+"water": 30,
+"klim": false,
+"boom": "steeneik"
+}
+],
+"bereik": {
+"vlak": 5,
+"voet": 5,
+"klim": 5,
+"deel": 99,
+"land": 95
+}
+}
+],
+"dorp": [
+[
+108,
+-120,
+9.5,
+"vlak"
+],
+[
+240,
+64,
+9.5,
+"vlak"
+],
+[
+296,
+-180,
+10.9,
+"vlak"
+],
+[
+24,
+-12,
+11.1,
+"vlak"
+],
+[
+-84,
+168,
+20.4,
+"helling"
+],
+[
+-368,
+72,
+34.8,
+"vlak"
+],
+[
+-212,
+124,
+24.1,
+"helling"
+],
+[
+44,
+124,
+37.7,
+"helling"
+],
+[
+-184,
+260,
+25.1,
+"helling"
+]
+],
+"bereik": 94,
+"mis": 0
+},
+{
+"id": "l1",
+"naam": "Leistenen rug",
+"steen": "Leisteen",
+"groep": "leisteen",
+"soort": "gewoon",
+"tekst": "Eén lange zachte rug met veel korte beekdalen naar beide kanten.",
+"lengte": 1169,
+"breedte": 472,
+"top": 54,
+"ha": 28,
+"vlak": 15,
+"bos": 24,
+"aanleg": [
+{
+"x": -136,
+"z": -104,
+"h": 1.6,
+"soort": "kreek",
+"naam": "Beschutte kreek",
+"eigen": "de boot ligt er rustig, ook bij veel wind",
+"luwte": "goed beschut",
+"kamp": [
+{
+"x": -292,
+"z": -152,
+"h": 14.2,
+"kar": "tafel",
+"weg": 210,
+"water": 60,
+"klim": false,
+"boom": "kastanje"
+},
+{
+"x": -372,
+"z": -120,
+"h": 7.7,
+"kar": "beek",
+"weg": 310,
+"water": 10,
+"klim": false,
+"boom": "kurkeik"
+},
+{
+"x": -456,
+"z": -100,
+"h": 3.5,
+"kar": "zee",
+"weg": 410,
+"water": 40,
+"klim": false,
+"boom": "zeeden"
+}
+],
+"bereik": {
+"vlak": 7,
+"voet": 7,
+"klim": 7,
+"deel": 100,
+"land": 98
+}
+},
+{
+"x": -436,
+"z": 116,
+"h": 0.5,
+"soort": "zand",
+"naam": "Zandstrand",
+"eigen": "makkelijk aan land met zware last",
+"luwte": "goed beschut",
+"kamp": [
+{
+"x": -328,
+"z": 176,
+"h": 3.2,
+"kar": "zee",
+"weg": 140,
+"water": 40,
+"klim": false,
+"boom": "kurkeik"
+},
+{
+"x": -216,
+"z": 180,
+"h": 3.4,
+"kar": "beek",
+"weg": 280,
+"water": 30,
+"klim": false,
+"boom": "zeeden"
+},
+{
+"x": -180,
+"z": 92,
+"h": 19.0,
+"kar": "bos",
+"weg": 350,
+"water": 70,
+"klim": false,
+"boom": "kastanje"
+}
+],
+"bereik": {
+"vlak": 7,
+"voet": 7,
+"klim": 7,
+"deel": 100,
+"land": 98
+}
+},
+{
+"x": 220,
+"z": -68,
+"h": 1.9,
+"soort": "rots",
+"naam": "Rotsinham",
+"eigen": "diep water tot aan de kant, daarna steil omhoog",
+"luwte": "matig beschut",
+"kamp": [
+{
+"x": 224,
+"z": 60,
+"h": 6.0,
+"kar": "beek",
+"weg": 250,
+"water": 30,
+"klim": false,
+"boom": "zeeden"
+},
+{
+"x": 56,
+"z": 56,
+"h": 5.0,
+"kar": "zee",
+"weg": 240,
+"water": 180,
+"klim": false,
+"boom": "kastanje"
+},
+{
+"x": 320,
+"z": 68,
+"h": 9.9,
+"kar": "bos",
+"weg": 350,
+"water": 90,
+"klim": false,
+"boom": "kurkeik"
+}
+],
+"bereik": {
+"vlak": 7,
+"voet": 7,
+"klim": 7,
+"deel": 100,
+"land": 98
+}
+}
+],
+"dorp": [
+[
+-484,
+4,
+8.1,
+"vlak"
+],
+[
+304,
+56,
+10.0,
+"vlak"
+],
+[
+-356,
+-112,
+7.3,
+"helling"
+],
+[
+436,
+20,
+8.4,
+"vlak"
+],
+[
+140,
+44,
+10.1,
+"helling"
+],
+[
+8,
+76,
+4.4,
+"vlak"
+],
+[
+-340,
+132,
+9.3,
+"helling"
+],
+[
+-196,
+124,
+13.4,
+"helling"
+]
+],
+"bereik": 98,
+"mis": 0
+},
+{
+"id": "l2",
+"naam": "Leistenen vingers",
+"steen": "Leisteen",
+"groep": "leisteen",
+"soort": "gewoon",
+"tekst": "Ruggen lopen als vingers in zee, met lange baaien ertussen.",
+"lengte": 1150,
+"breedte": 565,
+"top": 46,
+"ha": 38,
+"vlak": 35,
+"bos": 13,
+"aanleg": [
+{
+"x": -508,
+"z": -168,
+"h": 0.5,
+"soort": "kreek",
+"naam": "Beschutte kreek",
+"eigen": "de boot ligt er rustig, ook bij veel wind",
+"luwte": "goed beschut",
+"kamp": [
+{
+"x": -340,
+"z": -36,
+"h": 3.1,
+"kar": "beek",
+"weg": 250,
+"water": 30,
+"klim": false,
+"boom": "kastanje"
+},
+{
+"x": -272,
+"z": -88,
+"h": 3.1,
+"kar": "bos",
+"weg": 290,
+"water": 50,
+"klim": false,
+"boom": "kurkeik"
+},
+{
+"x": -376,
+"z": 80,
+"h": 3.0,
+"kar": "zee",
+"weg": 350,
+"water": 90,
+"klim": false,
+"boom": "zeeden"
+}
+],
+"bereik": {
+"vlak": 4,
+"voet": 4,
+"klim": 4,
+"deel": 100,
+"land": 100
+}
+},
+{
+"x": 104,
+"z": -88,
+"h": 0.5,
+"soort": "zand",
+"naam": "Zandstrand",
+"eigen": "makkelijk aan land met zware last",
+"luwte": "goed beschut",
+"kamp": [
+{
+"x": 172,
+"z": -60,
+"h": 3.4,
+"kar": "zee",
+"weg": 90,
+"water": 40,
+"klim": false,
+"boom": "kurkeik"
+},
+{
+"x": -64,
+"z": -204,
+"h": 6.2,
+"kar": "beek",
+"weg": 250,
+"water": 30,
+"klim": false,
+"boom": "zeeden"
+},
+{
+"x": -184,
+"z": 60,
+"h": 6.9,
+"kar": "bos",
+"weg": 370,
+"water": 40,
+"klim": false,
+"boom": "kastanje"
+}
+],
+"bereik": {
+"vlak": 4,
+"voet": 4,
+"klim": 4,
+"deel": 100,
+"land": 100
+}
+},
+{
+"x": -188,
+"z": -256,
+"h": 3.0,
+"soort": "rots",
+"naam": "Rotsinham",
+"eigen": "diep water tot aan de kant, daarna steil omhoog",
+"luwte": "matig beschut",
+"kamp": [
+{
+"x": -144,
+"z": -148,
+"h": 18.3,
+"kar": "rug",
+"weg": 170,
+"water": 100,
+"klim": true,
+"boom": "zeeden"
+},
+{
+"x": -144,
+"z": -28,
+"h": 4.2,
+"kar": "bos",
+"weg": 320,
+"water": 40,
+"klim": true,
+"boom": "kastanje"
+},
+{
+"x": -88,
+"z": 52,
+"h": 4.7,
+"kar": "beek",
+"weg": 400,
+"water": 30,
+"klim": true,
+"boom": "kurkeik"
+}
+],
+"bereik": {
+"vlak": 4,
+"voet": 0,
+"klim": 4,
+"deel": 100,
+"land": 100
+}
+}
+],
+"dorp": [
+[
+-136,
+12,
+4.9,
+"vlak"
+],
+[
+-292,
+68,
+5.5,
+"vlak"
+],
+[
+-24,
+-64,
+11.1,
+"vlak"
+],
+[
+292,
+68,
+10.4,
+"vlak"
+],
+[
+-136,
+-140,
+17.1,
+"helling"
+],
+[
+424,
+100,
+10.6,
+"vlak"
+],
+[
+-156,
+148,
+16.2,
+"helling"
+],
+[
+-12,
+-200,
+10.3,
+"helling"
+],
+[
+-272,
+-108,
+3.7,
+"helling"
+]
+],
+"bereik": 100,
+"mis": 0
+},
+{
+"id": "l3",
+"naam": "Leistenen waaier",
+"steen": "Leisteen",
+"groep": "leisteen",
+"soort": "gewoon",
+"tekst": "Rond eiland, de dalen lopen als een waaier van het midden naar zee.",
+"lengte": 859,
+"breedte": 773,
+"top": 55,
+"ha": 41,
+"vlak": 23,
+"bos": 30,
+"aanleg": [
+{
+"x": 12,
+"z": -412,
+"h": 0.5,
+"soort": "monding",
+"naam": "Beekmonding",
+"eigen": "zoet water vlak bij de boot",
+"luwte": "goed beschut",
+"kamp": [
+{
+"x": 52,
+"z": -304,
+"h": 3.2,
+"kar": "bos",
+"weg": 130,
+"water": 40,
+"klim": false,
+"boom": "kastanje"
+},
+{
+"x": 24,
+"z": -172,
+"h": 3.8,
+"kar": "beek",
+"weg": 280,
+"water": 10,
+"klim": false,
+"boom": "kurkeik"
+},
+{
+"x": -72,
+"z": -164,
+"h": 3.5,
+"kar": "zee",
+"weg": 320,
+"water": 40,
+"klim": false,
+"boom": "zeeden"
+}
+],
+"bereik": {
+"vlak": 4,
+"voet": 4,
+"klim": 4,
+"deel": 100,
+"land": 99
+}
+},
+{
+"x": 240,
+"z": -108,
+"h": 0.5,
+"soort": "kreek",
+"naam": "Beschutte kreek",
+"eigen": "de boot ligt er rustig, ook bij veel wind",
+"luwte": "goed beschut",
+"kamp": [
+{
+"x": 164,
+"z": 24,
+"h": 8.4,
+"kar": "bos",
+"weg": 190,
+"water": 40,
+"klim": false,
+"boom": "kurkeik"
+},
+{
+"x": 80,
+"z": -4,
+"h": 14.2,
+"kar": "beek",
+"weg": 240,
+"water": 20,
+"klim": false,
+"boom": "zeeden"
+},
+{
+"x": -48,
+"z": -256,
+"h": 3.2,
+"kar": "zee",
+"weg": 410,
+"water": 50,
+"klim": false,
+"boom": "kastanje"
+}
+],
+"bereik": {
+"vlak": 4,
+"voet": 4,
+"klim": 4,
+"deel": 100,
+"land": 99
+}
+},
+{
+"x": -336,
+"z": 120,
+"h": 0.8,
+"soort": "zand",
+"naam": "Zandstrand",
+"eigen": "makkelijk aan land met zware last",
+"luwte": "goed beschut",
+"kamp": [
+{
+"x": -228,
+"z": 152,
+"h": 5.1,
+"kar": "beek",
+"weg": 130,
+"water": 10,
+"klim": false,
+"boom": "zeeden"
+},
+{
+"x": -236,
+"z": -44,
+"h": 13.5,
+"kar": "bos",
+"weg": 230,
+"water": 40,
+"klim": false,
+"boom": "kastanje"
+},
+{
+"x": -84,
+"z": 180,
+"h": 28.1,
+"kar": "tafel",
+"weg": 330,
+"water": 40,
+"klim": false,
+"boom": "kurkeik"
+}
+],
+"bereik": {
+"vlak": 4,
+"voet": 4,
+"klim": 4,
+"deel": 100,
+"land": 99
+}
+}
+],
+"dorp": [
+[
+-240,
+140,
+3.5,
+"vlak"
+],
+[
+56,
+280,
+8.5,
+"vlak"
+],
+[
+160,
+12,
+10.7,
+"vlak"
+],
+[
+-48,
+136,
+34.7,
+"vlak"
+],
+[
+80,
+-192,
+9.9,
+"vlak"
+],
+[
+-220,
+4,
+11.6,
+"vlak"
+],
+[
+156,
+-304,
+13.3,
+"helling"
+],
+[
+-228,
+-144,
+17.2,
+"helling"
+],
+[
+-80,
+268,
+10.9,
+"helling"
+]
+],
+"bereik": 99,
+"mis": 0
+},
+{
+"id": "l4",
+"naam": "Laag leisteen",
+"steen": "Leisteen",
+"groep": "leisteen",
+"soort": "gewoon",
+"tekst": "Rustig golvend land met veel akkergrond en een grillige rotskust.",
+"lengte": 1115,
+"breedte": 589,
+"top": 36,
+"ha": 35,
+"vlak": 29,
+"bos": 24,
+"aanleg": [
+{
+"x": 140,
+"z": -168,
+"h": 0.5,
+"soort": "zand",
+"naam": "Zandstrand",
+"eigen": "makkelijk aan land met zware last",
+"luwte": "goed beschut",
+"kamp": [
+{
+"x": 80,
+"z": -72,
+"h": 5.3,
+"kar": "beek",
+"weg": 130,
+"water": 20,
+"klim": false,
+"boom": "kastanje"
+},
+{
+"x": -12,
+"z": -20,
+"h": 8.8,
+"kar": "bos",
+"weg": 240,
+"water": 40,
+"klim": false,
+"boom": "kurkeik"
+},
+{
+"x": 44,
+"z": 88,
+"h": 4.4,
+"kar": "zee",
+"weg": 330,
+"water": 40,
+"klim": false,
+"boom": "zeeden"
+}
+],
+"bereik": {
+"vlak": 5,
+"voet": 5,
+"klim": 5,
+"deel": 100,
+"land": 99
+}
+},
+{
+"x": -392,
+"z": -32,
+"h": 0.6,
+"soort": "monding",
+"naam": "Beekmonding",
+"eigen": "zoet water vlak bij de boot",
+"luwte": "goed beschut",
+"kamp": [
+{
+"x": -308,
+"z": -72,
+"h": 10.9,
+"kar": "beek",
+"weg": 130,
+"water": 10,
+"klim": false,
+"boom": "kurkeik"
+},
+{
+"x": -248,
+"z": 64,
+"h": 10.5,
+"kar": "bos",
+"weg": 210,
+"water": 40,
+"klim": false,
+"boom": "zeeden"
+},
+{
+"x": -320,
+"z": 220,
+"h": 9.4,
+"kar": "zee",
+"weg": 360,
+"water": 30,
+"klim": false,
+"boom": "kastanje"
+}
+],
+"bereik": {
+"vlak": 5,
+"voet": 5,
+"klim": 5,
+"deel": 100,
+"land": 99
+}
+},
+{
+"x": -108,
+"z": 268,
+"h": 0.5,
+"soort": "kreek",
+"naam": "Beschutte kreek",
+"eigen": "de boot ligt er rustig, ook bij veel wind",
+"luwte": "goed beschut",
+"kamp": [
+{
+"x": -92,
+"z": 156,
+"h": 5.9,
+"kar": "beek",
+"weg": 130,
+"water": 10,
+"klim": false,
+"boom": "zeeden"
+},
+{
+"x": 28,
+"z": 256,
+"h": 3.1,
+"kar": "zee",
+"weg": 160,
+"water": 50,
+"klim": false,
+"boom": "kastanje"
+},
+{
+"x": -372,
+"z": 36,
+"h": 4.9,
+"kar": "bos",
+"weg": 450,
+"water": 30,
+"klim": false,
+"boom": "kurkeik"
+}
+],
+"bereik": {
+"vlak": 5,
+"voet": 5,
+"klim": 5,
+"deel": 100,
+"land": 99
+}
+}
+],
+"dorp": [
+[
+28,
+-92,
+5.7,
+"vlak"
+],
+[
+-188,
+204,
+7.3,
+"vlak"
+],
+[
+-304,
+-36,
+9.7,
+"vlak"
+],
+[
+-16,
+36,
+11.8,
+"vlak"
+],
+[
+-324,
+200,
+8.6,
+"vlak"
+],
+[
+164,
+-76,
+11.3,
+"helling"
+],
+[
+-172,
+-68,
+29.3,
+"helling"
+],
+[
+-28,
+208,
+5.7,
+"helling"
+],
+[
+328,
+20,
+12.2,
+"helling"
+]
+],
+"bereik": 99,
+"mis": 0
+},
+{
+"id": "k1",
+"naam": "Kalkplateau",
+"steen": "Kalksteen",
+"groep": "kalk",
+"soort": "gewoon",
+"tekst": "Open, zacht plateau met lage witte kliffen en weinig bos.",
+"lengte": 944,
+"breedte": 556,
+"top": 34,
+"ha": 37,
+"vlak": 27,
+"bos": 4,
+"aanleg": [
+{
+"x": 360,
+"z": -28,
+"h": 0.5,
+"soort": "zand",
+"naam": "Zandstrand",
+"eigen": "makkelijk aan land met zware last",
+"luwte": "goed beschut",
+"kamp": [
+{
+"x": 304,
+"z": 0,
+"h": 3.2,
+"kar": "zee",
+"weg": 70,
+"water": 60,
+"klim": false,
+"boom": "steeneik"
+},
+{
+"x": 144,
+"z": -28,
+"h": 14.2,
+"kar": "bos",
+"weg": 240,
+"water": 220,
+"klim": false,
+"boom": "olijf"
+},
+{
+"x": -28,
+"z": 124,
+"h": 5.0,
+"kar": "beek",
+"weg": 530,
+"water": 30,
+"klim": false,
+"boom": "aleppoden"
+}
+],
+"bereik": {
+"vlak": 2,
+"voet": 2,
+"klim": 2,
+"deel": 100,
+"land": 98
+}
+},
+{
+"x": -332,
+"z": 272,
+"h": 1.8,
+"soort": "kiezel",
+"naam": "Kiezelstrand onder de klif",
+"eigen": "herkenbaar vanaf zee, weinig vlakke grond aan het water",
+"luwte": "matig beschut",
+"kamp": [
+{
+"x": -124,
+"z": 200,
+"h": 3.6,
+"kar": "beek",
+"weg": 250,
+"water": 20,
+"klim": false,
+"boom": "olijf"
+},
+{
+"x": -388,
+"z": 112,
+"h": 13.0,
+"kar": "open",
+"weg": 240,
+"water": 290,
+"klim": false,
+"boom": "aleppoden"
+},
+{
+"x": 8,
+"z": 212,
+"h": 4.1,
+"kar": "zee",
+"weg": 410,
+"water": 80,
+"klim": false,
+"boom": "steeneik"
+}
+],
+"bereik": {
+"vlak": 2,
+"voet": 2,
+"klim": 2,
+"deel": 100,
+"land": 98
+}
+},
+{
+"x": 24,
+"z": 264,
+"h": 3.8,
+"soort": "rots",
+"naam": "Rotsinham",
+"eigen": "diep water tot aan de kant, daarna steil omhoog",
+"luwte": "goed beschut",
+"kamp": [
+{
+"x": 112,
+"z": 200,
+"h": 12.4,
+"kar": "open",
+"weg": 150,
+"water": 170,
+"klim": false,
+"boom": "aleppoden"
+},
+{
+"x": 144,
+"z": 120,
+"h": 30.5,
+"kar": "rug",
+"weg": 260,
+"water": 190,
+"klim": false,
+"boom": "steeneik"
+},
+{
+"x": -184,
+"z": 48,
+"h": 32.7,
+"kar": "tafel",
+"weg": 380,
+"water": 170,
+"klim": false,
+"boom": "olijf"
+}
+],
+"bereik": {
+"vlak": 2,
+"voet": 2,
+"klim": 2,
+"deel": 100,
+"land": 98
+}
+}
+],
+"dorp": [
+[
+-28,
+132,
+5.0,
+"vlak"
+],
+[
+260,
+-92,
+6.4,
+"vlak"
+],
+[
+260,
+44,
+9.5,
+"vlak"
+],
+[
+4,
+0,
+15.5,
+"vlak"
+],
+[
+-184,
+0,
+32.2,
+"vlak"
+],
+[
+-164,
+144,
+12.4,
+"helling"
+],
+[
+104,
+92,
+22.0,
+"helling"
+],
+[
+-292,
+92,
+23.8,
+"helling"
+],
+[
+120,
+-80,
+14.6,
+"helling"
+]
+],
+"bereik": 98,
+"mis": 0
+},
+{
+"id": "k2",
+"naam": "Kalk met kommen",
+"steen": "Kalksteen",
+"groep": "kalk",
+"soort": "gewoon",
+"tekst": "Droog plateau met ronde kommen waar de goede grond ligt. Water komt uit bronnen aan de kust.",
+"lengte": 1051,
+"breedte": 640,
+"top": 38,
+"ha": 42,
+"vlak": 35,
+"bos": 7,
+"aanleg": [
+{
+"x": 344,
+"z": -68,
+"h": 0.8,
+"soort": "kreek",
+"naam": "Beschutte kreek",
+"eigen": "de boot ligt er rustig, ook bij veel wind",
+"luwte": "goed beschut",
+"kamp": [
+{
+"x": 284,
+"z": 24,
+"h": 35.4,
+"kar": "rug",
+"weg": 230,
+"water": 1250,
+"klim": false,
+"boom": "steeneik"
+},
+{
+"x": 372,
+"z": 60,
+"h": 34.3,
+"kar": "tafel",
+"weg": 280,
+"water": 1340,
+"klim": false,
+"boom": "olijf"
+},
+{
+"x": 160,
+"z": -8,
+"h": 32.4,
+"kar": "open",
+"weg": 370,
+"water": 1130,
+"klim": false,
+"boom": "aleppoden"
+}
+],
+"bereik": {
+"vlak": 4,
+"voet": 4,
+"klim": 4,
+"deel": 100,
+"land": 93
+}
+},
+{
+"x": -300,
+"z": 212,
+"h": 1.0,
+"soort": "kiezel",
+"naam": "Kiezelstrand onder de klif",
+"eigen": "herkenbaar vanaf zee, weinig vlakke grond aan het water",
+"luwte": "matig beschut",
+"kamp": [
+{
+"x": -276,
+"z": 116,
+"h": 23.9,
+"kar": "bos",
+"weg": 150,
+"water": 950,
+"klim": false,
+"boom": "olijf"
+},
+{
+"x": -164,
+"z": 172,
+"h": 33.5,
+"kar": "rug",
+"weg": 240,
+"water": 1050,
+"klim": false,
+"boom": "aleppoden"
+},
+{
+"x": -192,
+"z": -44,
+"h": 33.6,
+"kar": "tafel",
+"weg": 370,
+"water": 860,
+"klim": false,
+"boom": "steeneik"
+}
+],
+"bereik": {
+"vlak": 4,
+"voet": 4,
+"klim": 4,
+"deel": 100,
+"land": 93
+}
+},
+{
+"x": 76,
+"z": -288,
+"h": 1.9,
+"soort": "rots",
+"naam": "Rotsinham",
+"eigen": "diep water tot aan de kant, daarna steil omhoog",
+"luwte": "matig beschut",
+"kamp": [
+{
+"x": 60,
+"z": -216,
+"h": 34.8,
+"kar": "rug",
+"weg": 170,
+"water": 930,
+"klim": false,
+"boom": "aleppoden"
+},
+{
+"x": -20,
+"z": -184,
+"h": 34.7,
+"kar": "tafel",
+"weg": 260,
+"water": 880,
+"klim": false,
+"boom": "steeneik"
+},
+{
+"x": -40,
+"z": -64,
+"h": 31.0,
+"kar": "bos",
+"weg": 370,
+"water": 950,
+"klim": false,
+"boom": "olijf"
+}
+],
+"bereik": {
+"vlak": 4,
+"voet": 4,
+"klim": 4,
+"deel": 100,
+"land": 93
+}
+}
+],
+"dorp": [
+[
+52,
+-84,
+34.2,
+"vlak"
+],
+[
+-60,
+48,
+34.0,
+"vlak"
+],
+[
+84,
+48,
+33.9,
+"vlak"
+],
+[
+-340,
+-52,
+33.2,
+"vlak"
+],
+[
+-84,
+-88,
+32.8,
+"vlak"
+],
+[
+220,
+44,
+34.7,
+"vlak"
+],
+[
+-196,
+68,
+26.8,
+"helling"
+],
+[
+-220,
+-116,
+19.0,
+"helling"
+],
+[
+-12,
+-208,
+34.8,
+"helling"
+]
+],
+"bereik": 93,
+"mis": 0
+},
+{
+"id": "k3",
+"naam": "Golvende kalk",
+"steen": "Kalksteen",
+"groep": "kalk",
+"soort": "gewoon",
+"tekst": "Witte ruggen, droge dalen en veel kleine inhammen.",
+"lengte": 1071,
+"breedte": 525,
+"top": 43,
+"ha": 29,
+"vlak": 21,
+"bos": 3,
+"aanleg": [
+{
+"x": -52,
+"z": 40,
+"h": 0.6,
+"soort": "kreek",
+"naam": "Beschutte kreek",
+"eigen": "de boot ligt er rustig, ook bij veel wind",
+"luwte": "goed beschut",
+"kamp": [
+{
+"x": -48,
+"z": 120,
+"h": 9.9,
+"kar": "bos",
+"weg": 100,
+"water": 1080,
+"klim": false,
+"boom": "steeneik"
+},
+{
+"x": -224,
+"z": 40,
+"h": 20.8,
+"kar": "tafel",
+"weg": 240,
+"water": 910,
+"klim": false,
+"boom": "olijf"
+},
+{
+"x": -308,
+"z": 112,
+"h": 13.1,
+"kar": "open",
+"weg": 370,
+"water": 930,
+"klim": false,
+"boom": "aleppoden"
+}
+],
+"bereik": {
+"vlak": 3,
+"voet": 3,
+"klim": 3,
+"deel": 100,
+"land": 98
+}
+},
+{
+"x": 392,
+"z": -48,
+"h": 0.8,
+"soort": "zand",
+"naam": "Zandstrand",
+"eigen": "makkelijk aan land met zware last",
+"luwte": "goed beschut",
+"kamp": [
+{
+"x": 280,
+"z": -64,
+"h": 4.4,
+"kar": "open",
+"weg": 130,
+"water": 1200,
+"klim": false,
+"boom": "olijf"
+},
+{
+"x": 200,
+"z": -100,
+"h": 11.4,
+"kar": "rug",
+"weg": 240,
+"water": 1110,
+"klim": false,
+"boom": "aleppoden"
+},
+{
+"x": 72,
+"z": -40,
+"h": 7.3,
+"kar": "zee",
+"weg": 370,
+"water": 1050,
+"klim": false,
+"boom": "steeneik"
+}
+],
+"bereik": {
+"vlak": 3,
+"voet": 3,
+"klim": 3,
+"deel": 100,
+"land": 98
+}
+},
+{
+"x": 136,
+"z": -320,
+"h": 4.7,
+"soort": "rots",
+"naam": "Rotsinham",
+"eigen": "diep water tot aan de kant, daarna steil omhoog",
+"luwte": "matig beschut",
+"kamp": [
+{
+"x": 92,
+"z": -232,
+"h": 15.1,
+"kar": "zee",
+"weg": 130,
+"water": 950,
+"klim": false,
+"boom": "aleppoden"
+},
+{
+"x": 52,
+"z": -140,
+"h": 9.2,
+"kar": "open",
+"weg": 240,
+"water": 970,
+"klim": false,
+"boom": "steeneik"
+},
+{
+"x": -92,
+"z": -80,
+"h": 16.0,
+"kar": "rug",
+"weg": 380,
+"water": 900,
+"klim": false,
+"boom": "olijf"
+}
+],
+"bereik": {
+"vlak": 3,
+"voet": 3,
+"klim": 3,
+"deel": 100,
+"land": 98
+}
+}
+],
+"dorp": [
+[
+56,
+-100,
+13.2,
+"vlak"
+],
+[
+-280,
+152,
+11.4,
+"vlak"
+],
+[
+244,
+-84,
+10.9,
+"helling"
+],
+[
+-356,
+40,
+26.9,
+"helling"
+],
+[
+364,
+-148,
+8.9,
+"vlak"
+],
+[
+-76,
+-68,
+16.1,
+"helling"
+],
+[
+-48,
+136,
+9.9,
+"vlak"
+],
+[
+-472,
+-32,
+16.6,
+"vlak"
+],
+[
+-168,
+228,
+8.5,
+"vlak"
+]
+],
+"bereik": 98,
+"mis": 0
+},
+{
+"id": "c1",
+"naam": "Schuine lagen",
+"steen": "Kalk op klei",
+"groep": "kalkklei",
+"soort": "gewoon",
+"tekst": "Hoge kant in het westen, daarna lang en zacht dalend naar stranden in het oosten. Bronnen onder de klif.",
+"lengte": 1092,
+"breedte": 575,
+"top": 56,
+"ha": 46,
+"vlak": 43,
+"bos": 36,
+"aanleg": [
+{
+"x": 472,
+"z": -80,
+"h": 0.5,
+"soort": "kreek",
+"naam": "Beschutte kreek",
+"eigen": "de boot ligt er rustig, ook bij veel wind",
+"luwte": "goed beschut",
+"kamp": [
+{
+"x": 476,
+"z": 24,
+"h": 4.1,
+"kar": "beek",
+"weg": 130,
+"water": 10,
+"klim": false,
+"boom": "donzige eik"
+},
+{
+"x": 424,
+"z": 128,
+"h": 6.7,
+"kar": "bos",
+"weg": 240,
+"water": 30,
+"klim": false,
+"boom": "olijf"
+},
+{
+"x": 208,
+"z": 76,
+"h": 16.6,
+"kar": "tafel",
+"weg": 370,
+"water": 40,
+"klim": false,
+"boom": "aleppoden"
+}
+],
+"bereik": {
+"vlak": 5,
+"voet": 5,
+"klim": 5,
+"deel": 100,
+"land": 97
+}
+},
+{
+"x": 324,
+"z": 268,
+"h": 0.8,
+"soort": "monding",
+"naam": "Beekmonding",
+"eigen": "zoet water vlak bij de boot",
+"luwte": "goed beschut",
+"kamp": [
+{
+"x": 244,
+"z": 180,
+"h": 4.7,
+"kar": "beek",
+"weg": 130,
+"water": 20,
+"klim": false,
+"boom": "olijf"
+},
+{
+"x": 140,
+"z": 180,
+"h": 12.3,
+"kar": "tafel",
+"weg": 240,
+"water": 30,
+"klim": false,
+"boom": "aleppoden"
+},
+{
+"x": 184,
+"z": -16,
+"h": 14.5,
+"kar": "bos",
+"weg": 370,
+"water": 30,
+"klim": false,
+"boom": "donzige eik"
+}
+],
+"bereik": {
+"vlak": 5,
+"voet": 5,
+"klim": 5,
+"deel": 100,
+"land": 97
+}
+},
+{
+"x": -72,
+"z": -216,
+"h": 1.2,
+"soort": "kiezel",
+"naam": "Kiezelstrand onder de klif",
+"eigen": "herkenbaar vanaf zee, weinig vlakke grond aan het water",
+"luwte": "matig beschut",
+"kamp": [
+{
+"x": -16,
+"z": -120,
+"h": 3.8,
+"kar": "beek",
+"weg": 130,
+"water": 10,
+"klim": false,
+"boom": "aleppoden"
+},
+{
+"x": -8,
+"z": -32,
+"h": 17.8,
+"kar": "bos",
+"weg": 250,
+"water": 30,
+"klim": false,
+"boom": "donzige eik"
+},
+{
+"x": -20,
+"z": 96,
+"h": 22.5,
+"kar": "tafel",
+"weg": 390,
+"water": 40,
+"klim": false,
+"boom": "olijf"
+}
+],
+"bereik": {
+"vlak": 5,
+"voet": 5,
+"klim": 5,
+"deel": 100,
+"land": 97
+}
+}
+],
+"dorp": [
+[
+184,
+152,
+8.6,
+"vlak"
+],
+[
+400,
+100,
+4.7,
+"vlak"
+],
+[
+212,
+16,
+14.1,
+"vlak"
+],
+[
+-176,
+48,
+40.3,
+"vlak"
+],
+[
+368,
+-32,
+11.7,
+"vlak"
+],
+[
+288,
+-144,
+16.0,
+"vlak"
+],
+[
+-320,
+32,
+36.8,
+"helling"
+],
+[
+44,
+-28,
+14.7,
+"helling"
+],
+[
+16,
+164,
+15.0,
+"helling"
+]
+],
+"bereik": 97,
+"mis": 0
+},
+{
+"id": "c2",
+"naam": "Dubbele trap",
+"steen": "Kalk op klei",
+"groep": "kalkklei",
+"soort": "gewoon",
+"tekst": "Twee steile randen achter elkaar met een groen kleidal ertussen.",
+"lengte": 1001,
+"breedte": 669,
+"top": 50,
+"ha": 46,
+"vlak": 48,
+"bos": 29,
+"aanleg": [
+{
+"x": 288,
+"z": -88,
+"h": 2.3,
+"soort": "kreek",
+"naam": "Beschutte kreek",
+"eigen": "de boot ligt er rustig, ook bij veel wind",
+"luwte": "goed beschut",
+"kamp": [
+{
+"x": 180,
+"z": -68,
+"h": 6.6,
+"kar": "beek",
+"weg": 130,
+"water": 20,
+"klim": false,
+"boom": "donzige eik"
+},
+{
+"x": 228,
+"z": 96,
+"h": 6.2,
+"kar": "bos",
+"weg": 240,
+"water": 30,
+"klim": false,
+"boom": "olijf"
+},
+{
+"x": 348,
+"z": 180,
+"h": 3.8,
+"kar": "zee",
+"weg": 360,
+"water": 40,
+"klim": false,
+"boom": "aleppoden"
+}
+],
+"bereik": {
+"vlak": 3,
+"voet": 3,
+"klim": 3,
+"deel": 100,
+"land": 95
+}
+},
+{
+"x": -216,
+"z": -300,
+"h": 3.6,
+"soort": "rots",
+"naam": "Rotsinham",
+"eigen": "diep water tot aan de kant, daarna steil omhoog",
+"luwte": "matig beschut",
+"kamp": [
+{
+"x": -332,
+"z": -236,
+"h": 10.5,
+"kar": "zee",
+"weg": 170,
+"water": 40,
+"klim": false,
+"boom": "olijf"
+},
+{
+"x": -92,
+"z": -180,
+"h": 15.3,
+"kar": "bos",
+"weg": 250,
+"water": 60,
+"klim": false,
+"boom": "aleppoden"
+},
+{
+"x": -72,
+"z": -80,
+"h": 11.1,
+"kar": "beek",
+"weg": 370,
+"water": 10,
+"klim": false,
+"boom": "donzige eik"
+}
+],
+"bereik": {
+"vlak": 3,
+"voet": 3,
+"klim": 3,
+"deel": 100,
+"land": 95
+}
+},
+{
+"x": -380,
+"z": 184,
+"h": 2.7,
+"soort": "kiezel",
+"naam": "Kiezelstrand onder de klif",
+"eigen": "herkenbaar vanaf zee, weinig vlakke grond aan het water",
+"luwte": "matig beschut",
+"kamp": [
+{
+"x": -284,
+"z": 68,
+"h": 28.2,
+"kar": "tafel",
+"weg": 220,
+"water": 40,
+"klim": false,
+"boom": "aleppoden"
+},
+{
+"x": -188,
+"z": 228,
+"h": 12.0,
+"kar": "bos",
+"weg": 240,
+"water": 40,
+"klim": false,
+"boom": "donzige eik"
+},
+{
+"x": -152,
+"z": 60,
+"h": 16.3,
+"kar": "beek",
+"weg": 370,
+"water": 20,
+"klim": false,
+"boom": "olijf"
+}
+],
+"bereik": {
+"vlak": 3,
+"voet": 3,
+"klim": 3,
+"deel": 100,
+"land": 95
+}
+}
+],
+"dorp": [
+[
+-232,
+52,
+21.2,
+"vlak"
+],
+[
+-176,
+-72,
+20.7,
+"vlak"
+],
+[
+288,
+200,
+5.6,
+"vlak"
+],
+[
+136,
+20,
+4.2,
+"vlak"
+],
+[
+-344,
+-24,
+37.9,
+"vlak"
+],
+[
+-92,
+-188,
+15.5,
+"vlak"
+],
+[
+160,
+244,
+12.1,
+"helling"
+],
+[
+36,
+132,
+25.4,
+"helling"
+],
+[
+-132,
+180,
+10.8,
+"helling"
+]
+],
+"bereik": 95,
+"mis": 0
+},
+{
+"id": "c3",
+"naam": "Zachte klei-heuvels",
+"steen": "Kalk op klei",
+"groep": "kalkklei",
+"soort": "gewoon",
+"tekst": "Ronde heuvels met een kalken kapje, veel akkergrond en modderige beken.",
+"lengte": 1000,
+"breedte": 539,
+"top": 37,
+"ha": 38,
+"vlak": 54,
+"bos": 19,
+"aanleg": [
+{
+"x": -416,
+"z": -4,
+"h": 0.6,
+"soort": "monding",
+"naam": "Beekmonding",
+"eigen": "zoet water vlak bij de boot",
+"luwte": "matig beschut",
+"kamp": [
+{
+"x": -308,
+"z": -40,
+"h": 4.1,
+"kar": "beek",
+"weg": 130,
+"water": 20,
+"klim": false,
+"boom": "donzige eik"
+},
+{
+"x": -228,
+"z": 60,
+"h": 10.6,
+"kar": "bos",
+"weg": 240,
+"water": 30,
+"klim": false,
+"boom": "olijf"
+},
+{
+"x": -132,
+"z": -128,
+"h": 19.0,
+"kar": "tafel",
+"weg": 370,
+"water": 40,
+"klim": false,
+"boom": "aleppoden"
+}
+],
+"bereik": {
+"vlak": 1,
+"voet": 1,
+"klim": 1,
+"deel": 100,
+"land": 99
+}
+},
+{
+"x": 128,
+"z": 156,
+"h": 0.5,
+"soort": "kreek",
+"naam": "Beschutte kreek",
+"eigen": "de boot ligt er rustig, ook bij veel wind",
+"luwte": "goed beschut",
+"kamp": [
+{
+"x": 100,
+"z": 52,
+"h": 7.5,
+"kar": "beek",
+"weg": 130,
+"water": 20,
+"klim": false,
+"boom": "olijf"
+},
+{
+"x": -96,
+"z": 112,
+"h": 13.8,
+"kar": "tafel",
+"weg": 270,
+"water": 30,
+"klim": false,
+"boom": "aleppoden"
+},
+{
+"x": -44,
+"z": -92,
+"h": 17.9,
+"kar": "bos",
+"weg": 370,
+"water": 50,
+"klim": false,
+"boom": "donzige eik"
+}
+],
+"bereik": {
+"vlak": 1,
+"voet": 1,
+"klim": 1,
+"deel": 100,
+"land": 99
+}
+},
+{
+"x": -196,
+"z": -296,
+"h": 4.0,
+"soort": "rots",
+"naam": "Rotsinham",
+"eigen": "diep water tot aan de kant, daarna steil omhoog",
+"luwte": "matig beschut",
+"kamp": [
+{
+"x": -84,
+"z": -244,
+"h": 16.2,
+"kar": "zee",
+"weg": 190,
+"water": 40,
+"klim": false,
+"boom": "aleppoden"
+},
+{
+"x": -228,
+"z": -108,
+"h": 11.1,
+"kar": "beek",
+"weg": 240,
+"water": 20,
+"klim": false,
+"boom": "donzige eik"
+},
+{
+"x": -156,
+"z": -4,
+"h": 10.0,
+"kar": "bos",
+"weg": 370,
+"water": 40,
+"klim": false,
+"boom": "olijf"
+}
+],
+"bereik": {
+"vlak": 1,
+"voet": 1,
+"klim": 1,
+"deel": 100,
+"land": 99
+}
+}
+],
+"dorp": [
+[
+-188,
+56,
+9.8,
+"vlak"
+],
+[
+-92,
+-88,
+14.0,
+"vlak"
+],
+[
+-252,
+-76,
+7.2,
+"vlak"
+],
+[
+44,
+-136,
+19.9,
+"vlak"
+],
+[
+120,
+68,
+6.5,
+"vlak"
+],
+[
+-324,
+72,
+8.9,
+"vlak"
+],
+[
+-64,
+124,
+15.2,
+"helling"
+],
+[
+180,
+-112,
+15.2,
+"helling"
+],
+[
+-220,
+-232,
+12.2,
+"helling"
+]
+],
+"bereik": 99,
+"mis": 0
+},
+{
+"id": "z1",
+"naam": "Zandsteenruggen",
+"steen": "Zandsteen",
+"groep": "zandsteen",
+"soort": "gewoon",
+"tekst": "Evenwijdige ruggen van warme zandsteen, dennen op de hoogte en moes in de laagte.",
+"lengte": 1022,
+"breedte": 551,
+"top": 48,
+"ha": 34,
+"vlak": 28,
+"bos": 9,
+"aanleg": [
+{
+"x": -28,
+"z": -108,
+"h": 0.8,
+"soort": "kreek",
+"naam": "Beschutte kreek",
+"eigen": "de boot ligt er rustig, ook bij veel wind",
+"luwte": "goed beschut",
+"kamp": [
+{
+"x": -8,
+"z": 8,
+"h": 3.5,
+"kar": "beek",
+"weg": 130,
+"water": 30,
+"klim": false,
+"boom": "parasolden"
+},
+{
+"x": -220,
+"z": -120,
+"h": 13.6,
+"kar": "bos",
+"weg": 240,
+"water": 30,
+"klim": false,
+"boom": "steeneik"
+},
+{
+"x": -256,
+"z": 108,
+"h": 3.0,
+"kar": "zee",
+"weg": 420,
+"water": 40,
+"klim": false,
+"boom": "zeeden"
+}
+],
+"bereik": {
+"vlak": 1,
+"voet": 1,
+"klim": 1,
+"deel": 100,
+"land": 99
+}
+},
+{
+"x": -292,
+"z": 100,
+"h": 0.5,
+"soort": "zand",
+"naam": "Zandstrand",
+"eigen": "makkelijk aan land met zware last",
+"luwte": "goed beschut",
+"kamp": [
+{
+"x": -392,
+"z": -68,
+"h": 12.3,
+"kar": "bos",
+"weg": 280,
+"water": 40,
+"klim": false,
+"boom": "steeneik"
+},
+{
+"x": -472,
+"z": -36,
+"h": 3.4,
+"kar": "beek",
+"weg": 270,
+"water": 20,
+"klim": false,
+"boom": "zeeden"
+},
+{
+"x": -124,
+"z": -140,
+"h": 11.5,
+"kar": "zee",
+"weg": 370,
+"water": 50,
+"klim": false,
+"boom": "parasolden"
+}
+],
+"bereik": {
+"vlak": 1,
+"voet": 1,
+"klim": 1,
+"deel": 100,
+"land": 99
+}
+},
+{
+"x": -416,
+"z": -236,
+"h": 5.0,
+"soort": "rots",
+"naam": "Rotsinham",
+"eigen": "diep water tot aan de kant, daarna steil omhoog",
+"luwte": "matig beschut",
+"kamp": [
+{
+"x": -356,
+"z": -156,
+"h": 14.8,
+"kar": "tafel",
+"weg": 130,
+"water": 110,
+"klim": true,
+"boom": "zeeden"
+},
+{
+"x": -212,
+"z": -216,
+"h": 14.1,
+"kar": "rug",
+"weg": 250,
+"water": 60,
+"klim": true,
+"boom": "parasolden"
+},
+{
+"x": -344,
+"z": 72,
+"h": 3.5,
+"kar": "open",
+"weg": 420,
+"water": 60,
+"klim": true,
+"boom": "steeneik"
+}
+],
+"bereik": {
+"vlak": 1,
+"voet": 0,
+"klim": 1,
+"deel": 100,
+"land": 99
+}
+}
+],
+"dorp": [
+[
+-268,
+-152,
+15.8,
+"vlak"
+],
+[
+-396,
+-108,
+9.4,
+"vlak"
+],
+[
+-48,
+40,
+6.9,
+"vlak"
+],
+[
+-156,
+-76,
+15.1,
+"helling"
+],
+[
+-192,
+120,
+10.3,
+"vlak"
+],
+[
+-284,
+8,
+10.5,
+"helling"
+],
+[
+76,
+-16,
+9.4,
+"helling"
+],
+[
+148,
+152,
+11.6,
+"helling"
+],
+[
+384,
+184,
+11.0,
+"helling"
+]
+],
+"bereik": 99,
+"mis": 0
+},
+{
+"id": "z2",
+"naam": "Zandsteentafel",
+"steen": "Zandsteen",
+"groep": "zandsteen",
+"soort": "gewoon",
+"tekst": "Tafelland met gele kliffen en goede grond bovenop.",
+"lengte": 907,
+"breedte": 600,
+"top": 37,
+"ha": 31,
+"vlak": 35,
+"bos": 9,
+"aanleg": [
+{
+"x": 116,
+"z": -128,
+"h": 0.8,
+"soort": "kreek",
+"naam": "Beschutte kreek",
+"eigen": "de boot ligt er rustig, ook bij veel wind",
+"luwte": "goed beschut",
+"kamp": [
+{
+"x": 24,
+"z": -76,
+"h": 32.8,
+"kar": "beek",
+"weg": 180,
+"water": 30,
+"klim": false,
+"boom": "parasolden"
+},
+{
+"x": -60,
+"z": -32,
+"h": 33.3,
+"kar": "tafel",
+"weg": 290,
+"water": 30,
+"klim": false,
+"boom": "steeneik"
+},
+{
+"x": -104,
+"z": 56,
+"h": 34.4,
+"kar": "rug",
+"weg": 370,
+"water": 40,
+"klim": false,
+"boom": "zeeden"
+}
+],
+"bereik": {
+"vlak": 4,
+"voet": 4,
+"klim": 4,
+"deel": 100,
+"land": 96
+}
+},
+{
+"x": -388,
+"z": -32,
+"h": 1.1,
+"soort": "kiezel",
+"naam": "Kiezelstrand onder de klif",
+"eigen": "herkenbaar vanaf zee, weinig vlakke grond aan het water",
+"luwte": "matig beschut",
+"kamp": [
+{
+"x": -364,
+"z": 96,
+"h": 10.3,
+"kar": "zee",
+"weg": 160,
+"water": 290,
+"klim": false,
+"boom": "steeneik"
+},
+{
+"x": -272,
+"z": -76,
+"h": 35.3,
+"kar": "tafel",
+"weg": 240,
+"water": 200,
+"klim": false,
+"boom": "zeeden"
+},
+{
+"x": -144,
+"z": -120,
+"h": 33.7,
+"kar": "rug",
+"weg": 390,
+"water": 70,
+"klim": false,
+"boom": "parasolden"
+}
+],
+"bereik": {
+"vlak": 4,
+"voet": 4,
+"klim": 4,
+"deel": 100,
+"land": 96
+}
+},
+{
+"x": -44,
+"z": 168,
+"h": 2.2,
+"soort": "rots",
+"naam": "Rotsinham",
+"eigen": "diep water tot aan de kant, daarna steil omhoog",
+"luwte": "goed beschut",
+"kamp": [
+{
+"x": -8,
+"z": 48,
+"h": 35.6,
+"kar": "tafel",
+"weg": 270,
+"water": 50,
+"klim": false,
+"boom": "zeeden"
+},
+{
+"x": 36,
+"z": 140,
+"h": 35.8,
+"kar": "rug",
+"weg": 290,
+"water": 150,
+"klim": false,
+"boom": "parasolden"
+},
+{
+"x": -156,
+"z": -24,
+"h": 34.6,
+"kar": "open",
+"weg": 350,
+"water": 80,
+"klim": false,
+"boom": "steeneik"
+}
+],
+"bereik": {
+"vlak": 4,
+"voet": 4,
+"klim": 4,
+"deel": 100,
+"land": 96
+}
+}
+],
+"dorp": [
+[
+-28,
+0,
+32.6,
+"vlak"
+],
+[
+-164,
+-16,
+34.8,
+"vlak"
+],
+[
+92,
+64,
+34.4,
+"vlak"
+],
+[
+-256,
+-116,
+34.3,
+"vlak"
+],
+[
+188,
+-52,
+16.4,
+"helling"
+],
+[
+-292,
+176,
+12.5,
+"vlak"
+],
+[
+16,
+-128,
+19.6,
+"helling"
+],
+[
+-288,
+40,
+33.3,
+"helling"
+],
+[
+288,
+40,
+9.1,
+"helling"
+]
+],
+"bereik": 96,
+"mis": 0
+},
+{
+"id": "d1",
+"naam": "Laag eiland met duinen",
+"steen": "Klei en zand",
+"groep": "klei",
+"soort": "gewoon",
+"tekst": "Vlak en zacht land met lage kust en natte weiden, bijna overal bebouwbaar.",
+"lengte": 1136,
+"breedte": 460,
+"top": 22,
+"ha": 33,
+"vlak": 40,
+"bos": 22,
+"aanleg": [
+{
+"x": 268,
+"z": -212,
+"h": 0.5,
+"soort": "kreek",
+"naam": "Beschutte kreek",
+"eigen": "de boot ligt er rustig, ook bij veel wind",
+"luwte": "goed beschut",
+"kamp": [
+{
+"x": 220,
+"z": -164,
+"h": 4.0,
+"kar": "zee",
+"weg": 70,
+"water": 50,
+"klim": false,
+"boom": "parasolden"
+},
+{
+"x": 96,
+"z": 4,
+"h": 5.6,
+"kar": "bos",
+"weg": 310,
+"water": 40,
+"klim": false,
+"boom": "eik"
+},
+{
+"x": 8,
+"z": 16,
+"h": 6.5,
+"kar": "open",
+"weg": 380,
+"water": 60,
+"klim": false,
+"boom": "olijf"
+}
+],
+"bereik": {
+"vlak": 1,
+"voet": 1,
+"klim": 1,
+"deel": 100,
+"land": 100
+}
+},
+{
+"x": -500,
+"z": -32,
+"h": 0.5,
+"soort": "zand",
+"naam": "Zandstrand",
+"eigen": "makkelijk aan land met zware last",
+"luwte": "matig beschut",
+"kamp": [
+{
+"x": -404,
+"z": -96,
+"h": 3.2,
+"kar": "beek",
+"weg": 130,
+"water": 20,
+"klim": false,
+"boom": "eik"
+},
+{
+"x": -436,
+"z": -176,
+"h": 5.9,
+"kar": "bos",
+"weg": 180,
+"water": 40,
+"klim": false,
+"boom": "olijf"
+},
+{
+"x": -188,
+"z": -56,
+"h": 20.9,
+"kar": "rug",
+"weg": 370,
+"water": 240,
+"klim": false,
+"boom": "parasolden"
+}
+],
+"bereik": {
+"vlak": 1,
+"voet": 1,
+"klim": 1,
+"deel": 100,
+"land": 100
+}
+},
+{
+"x": 100,
+"z": 96,
+"h": 0.5,
+"soort": "monding",
+"naam": "Beekmonding",
+"eigen": "zoet water vlak bij de boot",
+"luwte": "goed beschut",
+"kamp": [
+{
+"x": -16,
+"z": 108,
+"h": 4.4,
+"kar": "zee",
+"weg": 130,
+"water": 110,
+"klim": false,
+"boom": "olijf"
+},
+{
+"x": 124,
+"z": -112,
+"h": 7.8,
+"kar": "bos",
+"weg": 240,
+"water": 150,
+"klim": false,
+"boom": "parasolden"
+},
+{
+"x": 332,
+"z": -108,
+"h": 19.8,
+"kar": "rug",
+"weg": 370,
+"water": 120,
+"klim": false,
+"boom": "eik"
+}
+],
+"bereik": {
+"vlak": 1,
+"voet": 1,
+"klim": 1,
+"deel": 100,
+"land": 100
+}
+}
+],
+"dorp": [
+[
+44,
+16,
+4.3,
+"vlak"
+],
+[
+-348,
+-120,
+6.0,
+"vlak"
+],
+[
+144,
+-76,
+10.9,
+"vlak"
+],
+[
+-92,
+8,
+13.7,
+"vlak"
+],
+[
+-316,
+12,
+14.6,
+"vlak"
+],
+[
+340,
+-88,
+17.1,
+"vlak"
+],
+[
+-200,
+104,
+15.8,
+"helling"
+],
+[
+224,
+36,
+14.8,
+"helling"
+],
+[
+-212,
+-104,
+14.4,
+"helling"
+]
+],
+"bereik": 100,
+"mis": 0
+},
+{
+"id": "t1",
+"naam": "Tuftafel",
+"steen": "Tufsteen",
+"groep": "tuf",
+"soort": "gewoon",
+"tekst": "Restant van een oude vulkaan: een schuin plateau van zachte gele steen met een lange klif aan één kant.",
+"lengte": 1057,
+"breedte": 503,
+"top": 45,
+"ha": 32,
+"vlak": 53,
+"bos": 18,
+"aanleg": [
+{
+"x": 24,
+"z": -160,
+"h": 0.8,
+"soort": "kreek",
+"naam": "Beschutte kreek",
+"eigen": "de boot ligt er rustig, ook bij veel wind",
+"luwte": "goed beschut",
+"kamp": [
+{
+"x": 44,
+"z": -52,
+"h": 6.0,
+"kar": "beek",
+"weg": 130,
+"water": 10,
+"klim": false,
+"boom": "steeneik"
+},
+{
+"x": 164,
+"z": -32,
+"h": 10.0,
+"kar": "zee",
+"weg": 240,
+"water": 40,
+"klim": false,
+"boom": "olijf"
+},
+{
+"x": -152,
+"z": 60,
+"h": 31.9,
+"kar": "bos",
+"weg": 360,
+"water": 40,
+"klim": false,
+"boom": "parasolden"
+}
+],
+"bereik": {
+"vlak": 3,
+"voet": 3,
+"klim": 3,
+"deel": 100,
+"land": 95
+}
+},
+{
+"x": 188,
+"z": 148,
+"h": 5.9,
+"soort": "rots",
+"naam": "Rotsinham",
+"eigen": "diep water tot aan de kant, daarna steil omhoog",
+"luwte": "matig beschut",
+"kamp": [
+{
+"x": 64,
+"z": 44,
+"h": 15.4,
+"kar": "bos",
+"weg": 200,
+"water": 40,
+"klim": false,
+"boom": "olijf"
+},
+{
+"x": 8,
+"z": 108,
+"h": 27.5,
+"kar": "beek",
+"weg": 240,
+"water": 30,
+"klim": false,
+"boom": "parasolden"
+},
+{
+"x": -108,
+"z": 168,
+"h": 33.0,
+"kar": "tafel",
+"weg": 370,
+"water": 50,
+"klim": false,
+"boom": "steeneik"
+}
+],
+"bereik": {
+"vlak": 3,
+"voet": 3,
+"klim": 3,
+"deel": 100,
+"land": 95
+}
+},
+{
+"x": 352,
+"z": -304,
+"h": 0.8,
+"soort": "baai",
+"naam": "Open baai",
+"eigen": "breed en makkelijk te vinden, matig beschut",
+"luwte": "matig beschut",
+"kamp": [
+{
+"x": 284,
+"z": -208,
+"h": 3.1,
+"kar": "bos",
+"weg": 130,
+"water": 240,
+"klim": false,
+"boom": "parasolden"
+},
+{
+"x": 164,
+"z": -196,
+"h": 13.0,
+"kar": "zee",
+"weg": 260,
+"water": 140,
+"klim": false,
+"boom": "steeneik"
+},
+{
+"x": 0,
+"z": -168,
+"h": 3.4,
+"kar": "beek",
+"weg": 510,
+"water": 10,
+"klim": false,
+"boom": "olijf"
+}
+],
+"bereik": {
+"vlak": 3,
+"voet": 3,
+"klim": 3,
+"deel": 100,
+"land": 95
+}
+}
+],
+"dorp": [
+[
+-208,
+96,
+33.8,
+"vlak"
+],
+[
+-76,
+128,
+31.4,
+"vlak"
+],
+[
+-304,
+192,
+38.7,
+"vlak"
+],
+[
+60,
+40,
+15.2,
+"vlak"
+],
+[
+-120,
+-8,
+29.7,
+"vlak"
+],
+[
+-168,
+228,
+35.4,
+"vlak"
+],
+[
+104,
+-88,
+10.7,
+"helling"
+],
+[
+-64,
+-132,
+21.0,
+"helling"
+],
+[
+184,
+-200,
+12.6,
+"helling"
+]
+],
+"bereik": 95,
+"mis": 0
+},
+{
+"id": "v1",
+"naam": "Oude lava met kleine kegels",
+"steen": "Lava",
+"groep": "lava",
+"soort": "gewoon",
+"tekst": "Vlak lavaland met drie lage, uitgedoofde kegels. Donkere vruchtbare grond.",
+"lengte": 1000,
+"breedte": 720,
+"top": 56,
+"ha": 43,
+"vlak": 22,
+"bos": 7,
+"aanleg": [
+{
+"x": 152,
+"z": -156,
+"h": 0.6,
+"soort": "kreek",
+"naam": "Beschutte kreek",
+"eigen": "de boot ligt er rustig, ook bij veel wind",
+"luwte": "goed beschut",
+"kamp": [
+{
+"x": 60,
+"z": -216,
+"h": 5.9,
+"kar": "beek",
+"weg": 130,
+"water": 20,
+"klim": false,
+"boom": "steeneik"
+},
+{
+"x": -8,
+"z": -84,
+"h": 16.1,
+"kar": "open",
+"weg": 230,
+"water": 40,
+"klim": false,
+"boom": "olijf"
+},
+{
+"x": -40,
+"z": 108,
+"h": 13.0,
+"kar": "bos",
+"weg": 430,
+"water": 40,
+"klim": false,
+"boom": "zeeden"
+}
+],
+"bereik": {
+"vlak": 4,
+"voet": 4,
+"klim": 4,
+"deel": 100,
+"land": 98
+}
+},
+{
+"x": -408,
+"z": 60,
+"h": 0.5,
+"soort": "zand",
+"naam": "Zandstrand",
+"eigen": "makkelijk aan land met zware last",
+"luwte": "goed beschut",
+"kamp": [
+{
+"x": -348,
+"z": 36,
+"h": 3.1,
+"kar": "beek",
+"weg": 80,
+"water": 30,
+"klim": false,
+"boom": "olijf"
+},
+{
+"x": -196,
+"z": 60,
+"h": 34.3,
+"kar": "tafel",
+"weg": 280,
+"water": 160,
+"klim": false,
+"boom": "zeeden"
+},
+{
+"x": -124,
+"z": 156,
+"h": 22.7,
+"kar": "rug",
+"weg": 370,
+"water": 70,
+"klim": false,
+"boom": "steeneik"
+}
+],
+"bereik": {
+"vlak": 4,
+"voet": 4,
+"klim": 4,
+"deel": 100,
+"land": 98
+}
+},
+{
+"x": -212,
+"z": -292,
+"h": 1.5,
+"soort": "kiezel",
+"naam": "Kiezelstrand onder de klif",
+"eigen": "herkenbaar vanaf zee, weinig vlakke grond aan het water",
+"luwte": "matig beschut",
+"kamp": [
+{
+"x": -92,
+"z": -280,
+"h": 7.2,
+"kar": "open",
+"weg": 140,
+"water": 140,
+"klim": false,
+"boom": "zeeden"
+},
+{
+"x": 0,
+"z": -292,
+"h": 3.4,
+"kar": "zee",
+"weg": 240,
+"water": 70,
+"klim": false,
+"boom": "steeneik"
+},
+{
+"x": -216,
+"z": -64,
+"h": 42.8,
+"kar": "tafel",
+"weg": 330,
+"water": 190,
+"klim": false,
+"boom": "olijf"
+}
+],
+"bereik": {
+"vlak": 4,
+"voet": 4,
+"klim": 4,
+"deel": 100,
+"land": 98
+}
+}
+],
+"dorp": [
+[
+28,
+-200,
+7.1,
+"vlak"
+],
+[
+32,
+112,
+19.8,
+"vlak"
+],
+[
+152,
+176,
+6.3,
+"vlak"
+],
+[
+244,
+76,
+17.2,
+"helling"
+],
+[
+-104,
+112,
+23.3,
+"helling"
+],
+[
+-204,
+204,
+21.7,
+"vlak"
+],
+[
+64,
+-20,
+27.1,
+"helling"
+],
+[
+-292,
+100,
+23.1,
+"helling"
+],
+[
+-92,
+-264,
+10.2,
+"helling"
+]
+],
+"bereik": 98,
+"mis": 0
+},
+{
+"id": "v2",
+"naam": "Halve krater",
+"steen": "Tufsteen",
+"groep": "tuf",
+"soort": "gewoon",
+"tekst": "De zee is de oude krater binnengelopen: een halve maan rond een diepe, beschutte baai.",
+"lengte": 862,
+"breedte": 731,
+"top": 57,
+"ha": 30,
+"vlak": 18,
+"bos": 6,
+"aanleg": [
+{
+"x": -444,
+"z": 24,
+"h": 0.5,
+"soort": "zand",
+"naam": "Zandstrand",
+"eigen": "makkelijk aan land met zware last",
+"luwte": "goed beschut",
+"kamp": [
+{
+"x": -404,
+"z": -48,
+"h": 4.7,
+"kar": "bos",
+"weg": 100,
+"water": 80,
+"klim": false,
+"boom": "steeneik"
+},
+{
+"x": -280,
+"z": 156,
+"h": 4.5,
+"kar": "beek",
+"weg": 260,
+"water": 20,
+"klim": false,
+"boom": "olijf"
+},
+{
+"x": -224,
+"z": 224,
+"h": 15.5,
+"kar": "rug",
+"weg": 370,
+"water": 80,
+"klim": false,
+"boom": "parasolden"
+}
+],
+"bereik": {
+"vlak": 2,
+"voet": 2,
+"klim": 2,
+"deel": 100,
+"land": 94
+}
+},
+{
+"x": 24,
+"z": -140,
+"h": 0.7,
+"soort": "kiezel",
+"naam": "Kiezelstrand onder de klif",
+"eigen": "herkenbaar vanaf zee, weinig vlakke grond aan het water",
+"luwte": "goed beschut",
+"kamp": [
+{
+"x": 96,
+"z": -256,
+"h": 13.2,
+"kar": "tafel",
+"weg": 220,
+"water": 580,
+"klim": false,
+"boom": "olijf"
+},
+{
+"x": 196,
+"z": -192,
+"h": 3.4,
+"kar": "zee",
+"weg": 240,
+"water": 610,
+"klim": false,
+"boom": "parasolden"
+},
+{
+"x": -196,
+"z": -8,
+"h": 25.0,
+"kar": "rug",
+"weg": 370,
+"water": 200,
+"klim": false,
+"boom": "steeneik"
+}
+],
+"bereik": {
+"vlak": 2,
+"voet": 2,
+"klim": 2,
+"deel": 100,
+"land": 94
+}
+},
+{
+"x": 116,
+"z": 188,
+"h": 3.5,
+"soort": "rots",
+"naam": "Rotsinham",
+"eigen": "diep water tot aan de kant, daarna steil omhoog",
+"luwte": "matig beschut",
+"kamp": [
+{
+"x": -72,
+"z": 220,
+"h": 28.1,
+"kar": "rug",
+"weg": 380,
+"water": 230,
+"klim": false,
+"boom": "parasolden"
+},
+{
+"x": -156,
+"z": 80,
+"h": 20.4,
+"kar": "tafel",
+"weg": 480,
+"water": 160,
+"klim": false,
+"boom": "steeneik"
+},
+{
+"x": -100,
+"z": 304,
+"h": 5.0,
+"kar": "zee",
+"weg": 470,
+"water": 230,
+"klim": false,
+"boom": "olijf"
+}
+],
+"bereik": {
+"vlak": 2,
+"voet": 2,
+"klim": 2,
+"deel": 100,
+"land": 94
+}
+}
+],
+"dorp": [
+[
+-368,
+-16,
+9.5,
+"vlak"
+],
+[
+-324,
+112,
+14.5,
+"vlak"
+],
+[
+-264,
+-104,
+11.4,
+"vlak"
+],
+[
+-196,
+156,
+18.1,
+"helling"
+],
+[
+-208,
+20,
+27.8,
+"helling"
+],
+[
+108,
+-280,
+11.9,
+"helling"
+],
+[
+-136,
+-148,
+15.2,
+"helling"
+],
+[
+-72,
+-268,
+13.6,
+"helling"
+],
+[
+-96,
+248,
+22.8,
+"helling"
+]
+],
+"bereik": 94,
+"mis": 0
+},
+{
+"id": "m1",
+"naam": "Graniet en leisteen",
+"steen": "Leisteen en graniet",
+"groep": "leisteen",
+"soort": "gewoon",
+"tekst": "Zachte leisteenheuvels tegen een harde granieten kop in het westen.",
+"lengte": 1047,
+"breedte": 554,
+"top": 54,
+"ha": 37,
+"vlak": 14,
+"bos": 28,
+"aanleg": [
+{
+"x": -64,
+"z": -216,
+"h": 0.9,
+"soort": "kreek",
+"naam": "Beschutte kreek",
+"eigen": "de boot ligt er rustig, ook bij veel wind",
+"luwte": "goed beschut",
+"kamp": [
+{
+"x": -24,
+"z": -120,
+"h": 8.0,
+"kar": "beek",
+"weg": 130,
+"water": 20,
+"klim": false,
+"boom": "kastanje"
+},
+{
+"x": -272,
+"z": -228,
+"h": 28.5,
+"kar": "rug",
+"weg": 270,
+"water": 60,
+"klim": false,
+"boom": "kurkeik"
+},
+{
+"x": -372,
+"z": -192,
+"h": 29.4,
+"kar": "tafel",
+"weg": 400,
+"water": 50,
+"klim": false,
+"boom": "zeeden"
+}
+],
+"bereik": {
+"vlak": 4,
+"voet": 4,
+"klim": 4,
+"deel": 100,
+"land": 97
+}
+},
+{
+"x": -196,
+"z": 148,
+"h": 1.3,
+"soort": "kiezel",
+"naam": "Kiezelstrand onder de klif",
+"eigen": "herkenbaar vanaf zee, weinig vlakke grond aan het water",
+"luwte": "matig beschut",
+"kamp": [
+{
+"x": -40,
+"z": 140,
+"h": 3.8,
+"kar": "beek",
+"weg": 240,
+"water": 10,
+"klim": false,
+"boom": "kurkeik"
+},
+{
+"x": -140,
+"z": 24,
+"h": 40.1,
+"kar": "rug",
+"weg": 250,
+"water": 100,
+"klim": false,
+"boom": "zeeden"
+},
+{
+"x": -372,
+"z": 0,
+"h": 32.1,
+"kar": "bos",
+"weg": 370,
+"water": 60,
+"klim": false,
+"boom": "kastanje"
+}
+],
+"bereik": {
+"vlak": 4,
+"voet": 4,
+"klim": 4,
+"deel": 100,
+"land": 97
+}
+},
+{
+"x": -468,
+"z": -244,
+"h": 8.4,
+"soort": "rots",
+"naam": "Rotsinham",
+"eigen": "diep water tot aan de kant, daarna steil omhoog",
+"luwte": "matig beschut",
+"kamp": [
+{
+"x": -332,
+"z": -104,
+"h": 41.8,
+"kar": "rug",
+"weg": 280,
+"water": 120,
+"klim": true,
+"boom": "zeeden"
+},
+{
+"x": -184,
+"z": -192,
+"h": 13.5,
+"kar": "beek",
+"weg": 420,
+"water": 10,
+"klim": true,
+"boom": "kastanje"
+},
+{
+"x": -280,
+"z": -28,
+"h": 45.6,
+"kar": "tafel",
+"weg": 390,
+"water": 150,
+"klim": true,
+"boom": "kurkeik"
+}
+],
+"bereik": {
+"vlak": 4,
+"voet": 0,
+"klim": 4,
+"deel": 100,
+"land": 97
+}
+}
+],
+"dorp": [
+[
+-44,
+-104,
+6.4,
+"vlak"
+],
+[
+340,
+12,
+25.3,
+"vlak"
+],
+[
+-304,
+-24,
+43.3,
+"helling"
+],
+[
+-332,
+-176,
+34.5,
+"helling"
+],
+[
+-156,
+-180,
+14.9,
+"helling"
+],
+[
+204,
+-8,
+14.8,
+"helling"
+],
+[
+-20,
+92,
+10.3,
+"helling"
+],
+[
+-156,
+28,
+42.6,
+"helling"
+],
+[
+348,
+-124,
+7.9,
+"vlak"
+]
+],
+"bereik": 97,
+"mis": 0
+},
+{
+"id": "m2",
+"naam": "Kalk op leisteen",
+"steen": "Kalk op leisteen",
+"groep": "kalkklei",
+"soort": "gewoon",
+"tekst": "Een kalken kap boven groene leistenen flanken. Op de grens komen bronnen uit.",
+"lengte": 955,
+"breedte": 595,
+"top": 48,
+"ha": 40,
+"vlak": 31,
+"bos": 29,
+"aanleg": [
+{
+"x": -228,
+"z": 132,
+"h": 0.8,
+"soort": "kreek",
+"naam": "Beschutte kreek",
+"eigen": "de boot ligt er rustig, ook bij veel wind",
+"luwte": "goed beschut",
+"kamp": [
+{
+"x": -260,
+"z": 28,
+"h": 26.4,
+"kar": "tafel",
+"weg": 170,
+"water": 40,
+"klim": false,
+"boom": "donzige eik"
+},
+{
+"x": -368,
+"z": -12,
+"h": 14.9,
+"kar": "beek",
+"weg": 270,
+"water": 30,
+"klim": false,
+"boom": "olijf"
+},
+{
+"x": 68,
+"z": 176,
+"h": 28.6,
+"kar": "bos",
+"weg": 400,
+"water": 40,
+"klim": false,
+"boom": "aleppoden"
+}
+],
+"bereik": {
+"vlak": 5,
+"voet": 5,
+"klim": 5,
+"deel": 100,
+"land": 94
+}
+},
+{
+"x": -148,
+"z": -292,
+"h": 0.5,
+"soort": "kiezel",
+"naam": "Kiezelstrand onder de klif",
+"eigen": "herkenbaar vanaf zee, weinig vlakke grond aan het water",
+"luwte": "matig beschut",
+"kamp": [
+{
+"x": -68,
+"z": -208,
+"h": 27.6,
+"kar": "beek",
+"weg": 190,
+"water": 10,
+"klim": false,
+"boom": "olijf"
+},
+{
+"x": -272,
+"z": -232,
+"h": 44.9,
+"kar": "rug",
+"weg": 280,
+"water": 40,
+"klim": false,
+"boom": "aleppoden"
+},
+{
+"x": 56,
+"z": -80,
+"h": 45.5,
+"kar": "tafel",
+"weg": 410,
+"water": 40,
+"klim": false,
+"boom": "donzige eik"
+}
+],
+"bereik": {
+"vlak": 5,
+"voet": 5,
+"klim": 5,
+"deel": 100,
+"land": 94
+}
+},
+{
+"x": 204,
+"z": -156,
+"h": 2.6,
+"soort": "rots",
+"naam": "Rotsinham",
+"eigen": "diep water tot aan de kant, daarna steil omhoog",
+"luwte": "matig beschut",
+"kamp": [
+{
+"x": 300,
+"z": -108,
+"h": 3.9,
+"kar": "beek",
+"weg": 170,
+"water": 30,
+"klim": true,
+"boom": "aleppoden"
+},
+{
+"x": 148,
+"z": -56,
+"h": 45.2,
+"kar": "rug",
+"weg": 300,
+"water": 40,
+"klim": true,
+"boom": "donzige eik"
+},
+{
+"x": 208,
+"z": 36,
+"h": 28.5,
+"kar": "bos",
+"weg": 350,
+"water": 40,
+"klim": true,
+"boom": "olijf"
+}
+],
+"bereik": {
+"vlak": 5,
+"voet": 0,
+"klim": 5,
+"deel": 100,
+"land": 94
+}
+}
+],
+"dorp": [
+[
+28,
+-8,
+46.2,
+"vlak"
+],
+[
+-268,
+-172,
+46.5,
+"vlak"
+],
+[
+-64,
+-108,
+46.4,
+"vlak"
+],
+[
+24,
+128,
+37.9,
+"vlak"
+],
+[
+-192,
+-60,
+46.2,
+"vlak"
+],
+[
+-320,
+-12,
+22.8,
+"vlak"
+],
+[
+164,
+12,
+40.8,
+"helling"
+],
+[
+-100,
+40,
+39.2,
+"helling"
+],
+[
+112,
+252,
+16.0,
+"helling"
+]
+],
+"bereik": 94,
+"mis": 0
+},
+{
+"id": "b1",
+"naam": "Kegelvulkaan",
+"steen": "Lava",
+"groep": "lava",
+"soort": "bijzonder",
+"tekst": "Eén kegel. Wonen kan enkel op een smalle strook rondom, het midden blijft kaal en steil.",
+"lengte": 835,
+"breedte": 750,
+"top": 142,
+"ha": 45,
+"vlak": 3,
+"bos": 10,
+"aanleg": [
+{
+"x": 12,
+"z": 248,
+"h": 0.5,
+"soort": "kreek",
+"naam": "Beschutte kreek",
+"eigen": "de boot ligt er rustig, ook bij veel wind",
+"luwte": "goed beschut",
+"kamp": [
+{
+"x": -20,
+"z": 148,
+"h": 5.8,
+"kar": "beek",
+"weg": 120,
+"water": 10,
+"klim": false,
+"boom": "steeneik"
+},
+{
+"x": -180,
+"z": 224,
+"h": 4.2,
+"kar": "bos",
+"weg": 240,
+"water": 150,
+"klim": false,
+"boom": "olijf"
+},
+{
+"x": -276,
+"z": 164,
+"h": 3.2,
+"kar": "zee",
+"weg": 370,
+"water": 190,
+"klim": false,
+"boom": "zeeden"
+}
+],
+"bereik": {
+"vlak": 6,
+"voet": 6,
+"klim": 6,
+"deel": 100,
+"land": 93
+}
+},
+{
+"x": 36,
+"z": -360,
+"h": 1.1,
+"soort": "kiezel",
+"naam": "Kiezelstrand onder de klif",
+"eigen": "herkenbaar vanaf zee, weinig vlakke grond aan het water",
+"luwte": "matig beschut",
+"kamp": [
+{
+"x": -72,
+"z": -356,
+"h": 3.3,
+"kar": "zee",
+"weg": 120,
+"water": 410,
+"klim": false,
+"boom": "olijf"
+},
+{
+"x": -36,
+"z": -272,
+"h": 43.1,
+"kar": "rug",
+"weg": 210,
+"water": 340,
+"klim": false,
+"boom": "zeeden"
+},
+{
+"x": 248,
+"z": -72,
+"h": 43.3,
+"kar": "tafel",
+"weg": 480,
+"water": 340,
+"klim": false,
+"boom": "steeneik"
+}
+],
+"bereik": {
+"vlak": 6,
+"voet": 6,
+"klim": 6,
+"deel": 100,
+"land": 93
+}
+},
+{
+"x": 416,
+"z": -44,
+"h": 0.5,
+"soort": "baai",
+"naam": "Open baai",
+"eigen": "breed en makkelijk te vinden, matig beschut",
+"luwte": "matig beschut",
+"kamp": [
+{
+"x": 360,
+"z": 76,
+"h": 3.2,
+"kar": "zee",
+"weg": 150,
+"water": 390,
+"klim": false,
+"boom": "zeeden"
+},
+{
+"x": 240,
+"z": 104,
+"h": 41.9,
+"kar": "rug",
+"weg": 320,
+"water": 270,
+"klim": false,
+"boom": "steeneik"
+},
+{
+"x": 220,
+"z": 200,
+"h": 10.7,
+"kar": "open",
+"weg": 360,
+"water": 210,
+"klim": false,
+"boom": "olijf"
+}
+],
+"bereik": {
+"vlak": 6,
+"voet": 6,
+"klim": 6,
+"deel": 100,
+"land": 93
+}
+}
+],
+"dorp": [
+[
+-80,
+260,
+11.5,
+"helling"
+],
+[
+-72,
+124,
+15.4,
+"helling"
+],
+[
+-164,
+-8,
+48.6,
+"helling"
+],
+[
+204,
+224,
+13.7,
+"helling"
+],
+[
+-196,
+188,
+4.9,
+"vlak"
+],
+[
+332,
+-64,
+20.2,
+"helling"
+],
+[
+-296,
+96,
+11.5,
+"helling"
+]
+],
+"bereik": 93,
+"mis": 0
+},
+{
+"id": "b2",
+"naam": "Rotseiland met gehuchten",
+"steen": "Graniet",
+"groep": "graniet",
+"soort": "bijzonder",
+"tekst": "Vooral kale rots. Geen plaats voor een groot dorp, wel voor een handvol gehuchten in de luwte.",
+"lengte": 1083,
+"breedte": 618,
+"top": 67,
+"ha": 41,
+"vlak": 7,
+"bos": 4,
+"aanleg": [
+{
+"x": -388,
+"z": -140,
+"h": 0.8,
+"soort": "kreek",
+"naam": "Beschutte kreek",
+"eigen": "de boot ligt er rustig, ook bij veel wind",
+"luwte": "goed beschut",
+"kamp": [
+{
+"x": -232,
+"z": -68,
+"h": 4.1,
+"kar": "beek",
+"weg": 210,
+"water": 30,
+"klim": false,
+"boom": "kurkeik"
+},
+{
+"x": -192,
+"z": -144,
+"h": 7.6,
+"kar": "open",
+"weg": 230,
+"water": 60,
+"klim": false,
+"boom": "steeneik"
+},
+{
+"x": -160,
+"z": -224,
+"h": 28.1,
+"kar": "rug",
+"weg": 360,
+"water": 150,
+"klim": false,
+"boom": "zeeden"
+}
+],
+"bereik": {
+"vlak": 7,
+"voet": 7,
+"klim": 7,
+"deel": 100,
+"land": 91
+}
+},
+{
+"x": 472,
+"z": 144,
+"h": 0.5,
+"soort": "zand",
+"naam": "Zandstrand",
+"eigen": "makkelijk aan land met zware last",
+"luwte": "goed beschut",
+"kamp": [
+{
+"x": 360,
+"z": 168,
+"h": 10.5,
+"kar": "beek",
+"weg": 140,
+"water": 10,
+"klim": false,
+"boom": "steeneik"
+},
+{
+"x": 392,
+"z": -48,
+"h": 19.9,
+"kar": "bos",
+"weg": 300,
+"water": 40,
+"klim": false,
+"boom": "zeeden"
+},
+{
+"x": 240,
+"z": 44,
+"h": 48.7,
+"kar": "tafel",
+"weg": 410,
+"water": 90,
+"klim": false,
+"boom": "kurkeik"
+}
+],
+"bereik": {
+"vlak": 7,
+"voet": 7,
+"klim": 7,
+"deel": 100,
+"land": 91
+}
+},
+{
+"x": 8,
+"z": 280,
+"h": 0.5,
+"soort": "monding",
+"naam": "Beekmonding",
+"eigen": "zoet water vlak bij de boot",
+"luwte": "goed beschut",
+"kamp": [
+{
+"x": 72,
+"z": 220,
+"h": 7.8,
+"kar": "beek",
+"weg": 100,
+"water": 10,
+"klim": false,
+"boom": "zeeden"
+},
+{
+"x": -128,
+"z": 148,
+"h": 3.6,
+"kar": "zee",
+"weg": 210,
+"water": 30,
+"klim": false,
+"boom": "kurkeik"
+},
+{
+"x": 136,
+"z": -88,
+"h": 29.0,
+"kar": "tafel",
+"weg": 500,
+"water": 30,
+"klim": false,
+"boom": "steeneik"
+}
+],
+"bereik": {
+"vlak": 7,
+"voet": 7,
+"klim": 7,
+"deel": 100,
+"land": 91
+}
+}
+],
+"dorp": [
+[
+88,
+228,
+9.7,
+"helling"
+],
+[
+-188,
+-128,
+5.1,
+"helling"
+],
+[
+120,
+-72,
+32.2,
+"helling"
+],
+[
+336,
+180,
+8.7,
+"helling"
+],
+[
+256,
+24,
+52.6,
+"helling"
+],
+[
+432,
+-8,
+32.3,
+"helling"
+],
+[
+48,
+96,
+23.8,
+"helling"
+],
+[
+-160,
+104,
+11.3,
+"helling"
+]
+],
+"bereik": 91,
+"mis": 0
+},
+{
+"id": "b3",
+"naam": "Droog eiland",
+"steen": "Kalksteen",
+"groep": "kalk",
+"soort": "bijzonder",
+"tekst": "Dor en stenig. Enkel in een paar valleitjes staat water, daar is het groen.",
+"lengte": 1087,
+"breedte": 556,
+"top": 58,
+"ha": 35,
+"vlak": 11,
+"bos": 2,
+"aanleg": [
+{
+"x": -36,
+"z": -192,
+"h": 0.7,
+"soort": "kreek",
+"naam": "Beschutte kreek",
+"eigen": "de boot ligt er rustig, ook bij veel wind",
+"luwte": "goed beschut",
+"kamp": [
+{
+"x": 64,
+"z": -180,
+"h": 3.4,
+"kar": "bos",
+"weg": 110,
+"water": 50,
+"klim": false,
+"boom": "steeneik"
+},
+{
+"x": -56,
+"z": -36,
+"h": 5.4,
+"kar": "zee",
+"weg": 180,
+"water": 140,
+"klim": false,
+"boom": "olijf"
+},
+{
+"x": -144,
+"z": 68,
+"h": 25.6,
+"kar": "open",
+"weg": 380,
+"water": 270,
+"klim": false,
+"boom": "aleppoden"
+}
+],
+"bereik": {
+"vlak": 10,
+"voet": 10,
+"klim": 10,
+"deel": 100,
+"land": 95
+}
+},
+{
+"x": 440,
+"z": -32,
+"h": 0.5,
+"soort": "zand",
+"naam": "Zandstrand",
+"eigen": "makkelijk aan land met zware last",
+"luwte": "goed beschut",
+"kamp": [
+{
+"x": 316,
+"z": 52,
+"h": 3.7,
+"kar": "zee",
+"weg": 180,
+"water": 370,
+"klim": false,
+"boom": "olijf"
+},
+{
+"x": 240,
+"z": 8,
+"h": 6.5,
+"kar": "open",
+"weg": 240,
+"water": 280,
+"klim": false,
+"boom": "aleppoden"
+},
+{
+"x": 164,
+"z": -88,
+"h": 27.7,
+"kar": "rug",
+"weg": 360,
+"water": 170,
+"klim": false,
+"boom": "steeneik"
+}
+],
+"bereik": {
+"vlak": 10,
+"voet": 10,
+"klim": 10,
+"deel": 100,
+"land": 95
+}
+},
+{
+"x": -496,
+"z": 104,
+"h": 0.8,
+"soort": "kiezel",
+"naam": "Kiezelstrand onder de klif",
+"eigen": "herkenbaar vanaf zee, weinig vlakke grond aan het water",
+"luwte": "goed beschut",
+"kamp": [
+{
+"x": -392,
+"z": 112,
+"h": 3.5,
+"kar": "zee",
+"weg": 130,
+"water": 460,
+"klim": false,
+"boom": "aleppoden"
+},
+{
+"x": -424,
+"z": 16,
+"h": 45.9,
+"kar": "rug",
+"weg": 280,
+"water": 440,
+"klim": false,
+"boom": "steeneik"
+},
+{
+"x": -236,
+"z": 260,
+"h": 5.4,
+"kar": "open",
+"weg": 360,
+"water": 480,
+"klim": false,
+"boom": "olijf"
+}
+],
+"bereik": {
+"vlak": 10,
+"voet": 10,
+"klim": 10,
+"deel": 100,
+"land": 95
+}
+}
+],
+"dorp": [
+[
+324,
+24,
+7.0,
+"vlak"
+],
+[
+28,
+-100,
+15.9,
+"helling"
+],
+[
+100,
+-252,
+25.6,
+"helling"
+],
+[
+-104,
+64,
+22.7,
+"helling"
+]
+],
+"bereik": 95,
+"mis": 0
+},
+{
+"id": "b4",
+"naam": "Kalk met één kloof",
+"steen": "Kalksteen",
+"groep": "kalk",
+"soort": "bijzonder",
+"tekst": "Een kalkplateau, bijna middendoor gesneden door een kloof met water en bomen.",
+"lengte": 977,
+"breedte": 665,
+"top": 50,
+"ha": 49,
+"vlak": 29,
+"bos": 6,
+"aanleg": [
+{
+"x": 48,
+"z": 284,
+"h": 0.5,
+"soort": "monding",
+"naam": "Beekmonding",
+"eigen": "zoet water vlak bij de boot",
+"luwte": "goed beschut",
+"kamp": [
+{
+"x": -20,
+"z": 208,
+"h": 13.3,
+"kar": "beek",
+"weg": 130,
+"water": 30,
+"klim": false,
+"boom": "steeneik"
+},
+{
+"x": -28,
+"z": 104,
+"h": 12.5,
+"kar": "bos",
+"weg": 240,
+"water": 30,
+"klim": false,
+"boom": "olijf"
+},
+{
+"x": 84,
+"z": -12,
+"h": 33.5,
+"kar": "wand",
+"weg": 390,
+"water": 30,
+"klim": false,
+"boom": "aleppoden"
+}
+],
+"bereik": {
+"vlak": 9,
+"voet": 9,
+"klim": 9,
+"deel": 100,
+"land": 92
+}
+},
+{
+"x": -356,
+"z": 148,
+"h": 0.5,
+"soort": "kiezel",
+"naam": "Kiezelstrand onder de klif",
+"eigen": "herkenbaar vanaf zee, weinig vlakke grond aan het water",
+"luwte": "goed beschut",
+"kamp": [
+{
+"x": -256,
+"z": 240,
+"h": 10.9,
+"kar": "zee",
+"weg": 160,
+"water": 270,
+"klim": false,
+"boom": "olijf"
+},
+{
+"x": -172,
+"z": 212,
+"h": 19.1,
+"kar": "bos",
+"weg": 250,
+"water": 180,
+"klim": false,
+"boom": "aleppoden"
+},
+{
+"x": -96,
+"z": 268,
+"h": 4.8,
+"kar": "open",
+"weg": 360,
+"water": 110,
+"klim": false,
+"boom": "steeneik"
+}
+],
+"bereik": {
+"vlak": 9,
+"voet": 9,
+"klim": 9,
+"deel": 100,
+"land": 92
+}
+},
+{
+"x": 464,
+"z": 20,
+"h": 2.0,
+"soort": "rots",
+"naam": "Rotsinham",
+"eigen": "diep water tot aan de kant, daarna steil omhoog",
+"luwte": "matig beschut",
+"kamp": [
+{
+"x": 424,
+"z": -80,
+"h": 8.0,
+"kar": "zee",
+"weg": 130,
+"water": 380,
+"klim": false,
+"boom": "aleppoden"
+},
+{
+"x": 344,
+"z": -144,
+"h": 13.0,
+"kar": "bos",
+"weg": 240,
+"water": 330,
+"klim": false,
+"boom": "steeneik"
+},
+{
+"x": 252,
+"z": -96,
+"h": 48.8,
+"kar": "rug",
+"weg": 380,
+"water": 220,
+"klim": false,
+"boom": "olijf"
+}
+],
+"bereik": {
+"vlak": 9,
+"voet": 9,
+"klim": 9,
+"deel": 100,
+"land": 92
+}
+}
+],
+"dorp": [
+[
+172,
+-28,
+46.1,
+"vlak"
+],
+[
+-180,
+40,
+45.0,
+"vlak"
+],
+[
+-140,
+276,
+14.4,
+"vlak"
+],
+[
+104,
+228,
+11.2,
+"helling"
+],
+[
+300,
+16,
+46.9,
+"vlak"
+],
+[
+-76,
+-48,
+48.1,
+"vlak"
+],
+[
+-36,
+188,
+14.6,
+"helling"
+],
+[
+76,
+92,
+33.5,
+"helling"
+],
+[
+108,
+-148,
+48.8,
+"helling"
+]
+],
+"bereik": 92,
+"mis": 0
+},
+{
+"id": "b5",
+"naam": "Gebroken kraterring",
+"steen": "Lava",
+"groep": "lava",
+"soort": "bijzonder",
+"tekst": "Een oude kraterring rond een binnenzee, in twee stukken gebroken. Je raakt enkel per boot aan de overkant.",
+"lengte": 876,
+"breedte": 799,
+"top": 46,
+"ha": 30,
+"vlak": 9,
+"bos": 2,
+"aanleg": [
+{
+"x": -64,
+"z": -236,
+"h": 0.5,
+"soort": "kreek",
+"naam": "Beschutte kreek",
+"eigen": "de boot ligt er rustig, ook bij veel wind",
+"luwte": "goed beschut",
+"kamp": [
+{
+"x": 112,
+"z": -228,
+"h": 3.2,
+"kar": "zee",
+"weg": 220,
+"water": 970,
+"klim": false,
+"boom": "steeneik"
+},
+{
+"x": 216,
+"z": -292,
+"h": 28.6,
+"kar": "rug",
+"weg": 450,
+"water": 1030,
+"klim": false,
+"boom": "olijf"
+},
+{
+"x": -228,
+"z": -276,
+"h": 11.3,
+"kar": "open",
+"weg": 370,
+"water": 670,
+"klim": false,
+"boom": "zeeden"
+}
+],
+"bereik": {
+"vlak": 3,
+"voet": 3,
+"klim": 3,
+"deel": 58,
+"land": 87
+}
+},
+{
+"x": 96,
+"z": 228,
+"h": 0.5,
+"soort": "zand",
+"naam": "Zandstrand",
+"eigen": "makkelijk aan land met zware last",
+"luwte": "goed beschut",
+"kamp": [
+{
+"x": 152,
+"z": 316,
+"h": 6.7,
+"kar": "open",
+"weg": 130,
+"water": 1360,
+"klim": false,
+"boom": "olijf"
+},
+{
+"x": -48,
+"z": 356,
+"h": 4.1,
+"kar": "zee",
+"weg": 240,
+"water": 1270,
+"klim": false,
+"boom": "zeeden"
+},
+{
+"x": -200,
+"z": 276,
+"h": 4.3,
+"kar": "zee",
+"weg": 370,
+"water": 1130,
+"klim": false,
+"boom": "steeneik"
+}
+],
+"bereik": {
+"vlak": 1,
+"voet": 1,
+"klim": 1,
+"deel": 42,
+"land": 95
+}
+},
+{
+"x": -232,
+"z": 96,
+"h": 0.6,
+"soort": "kiezel",
+"naam": "Kiezelstrand onder de klif",
+"eigen": "herkenbaar vanaf zee, weinig vlakke grond aan het water",
+"luwte": "goed beschut",
+"kamp": [
+{
+"x": -104,
+"z": 272,
+"h": 10.2,
+"kar": "open",
+"weg": 290,
+"water": 1170,
+"klim": false,
+"boom": "zeeden"
+},
+{
+"x": -8,
+"z": 252,
+"h": 16.4,
+"kar": "rug",
+"weg": 340,
+"water": 1210,
+"klim": false,
+"boom": "steeneik"
+},
+{
+"x": -144,
+"z": 356,
+"h": 3.1,
+"kar": "zee",
+"weg": 400,
+"water": 1220,
+"klim": false,
+"boom": "olijf"
+}
+],
+"bereik": {
+"vlak": 1,
+"voet": 1,
+"klim": 1,
+"deel": 42,
+"land": 95
+}
+}
+],
+"dorp": [
+[
+-64,
+316,
+9.2,
+"vlak"
+],
+[
+108,
+316,
+10.8,
+"vlak"
+],
+[
+272,
+-124,
+11.7,
+"vlak"
+]
+],
+"bereik": 90,
+"mis": 0
+},
+{
+"id": "b6",
+"naam": "Twee eilanden, één strand",
+"steen": "Leisteen",
+"groep": "leisteen",
+"soort": "bijzonder",
+"tekst": "Twee verschillende helften, verbonden door een smalle strook zand.",
+"lengte": 1070,
+"breedte": 431,
+"top": 61,
+"ha": 27,
+"vlak": 8,
+"bos": 20,
+"aanleg": [
+{
+"x": -92,
+"z": -112,
+"h": 1.4,
+"soort": "kreek",
+"naam": "Beschutte kreek",
+"eigen": "de boot ligt er rustig, ook bij veel wind",
+"luwte": "goed beschut",
+"kamp": [
+{
+"x": -172,
+"z": -48,
+"h": 14.6,
+"kar": "beek",
+"weg": 140,
+"water": 10,
+"klim": false,
+"boom": "kastanje"
+},
+{
+"x": -268,
+"z": -52,
+"h": 26.2,
+"kar": "open",
+"weg": 250,
+"water": 60,
+"klim": false,
+"boom": "kurkeik"
+},
+{
+"x": -336,
+"z": 76,
+"h": 3.1,
+"kar": "zee",
+"weg": 420,
+"water": 40,
+"klim": false,
+"boom": "zeeden"
+}
+],
+"bereik": {
+"vlak": 6,
+"voet": 6,
+"klim": 6,
+"deel": 100,
+"land": 95
+}
+},
+{
+"x": 452,
+"z": -84,
+"h": 0.5,
+"soort": "zand",
+"naam": "Zandstrand",
+"eigen": "makkelijk aan land met zware last",
+"luwte": "goed beschut",
+"kamp": [
+{
+"x": 376,
+"z": -28,
+"h": 6.0,
+"kar": "bos",
+"weg": 110,
+"water": 40,
+"klim": false,
+"boom": "kurkeik"
+},
+{
+"x": 452,
+"z": 12,
+"h": 4.7,
+"kar": "zee",
+"weg": 110,
+"water": 60,
+"klim": false,
+"boom": "zeeden"
+},
+{
+"x": 252,
+"z": -16,
+"h": 40.5,
+"kar": "rug",
+"weg": 310,
+"water": 110,
+"klim": false,
+"boom": "kastanje"
+}
+],
+"bereik": {
+"vlak": 6,
+"voet": 6,
+"klim": 6,
+"deel": 100,
+"land": 95
+}
+},
+{
+"x": 208,
+"z": 156,
+"h": 1.1,
+"soort": "kiezel",
+"naam": "Kiezelstrand onder de klif",
+"eigen": "herkenbaar vanaf zee, weinig vlakke grond aan het water",
+"luwte": "goed beschut",
+"kamp": [
+{
+"x": 128,
+"z": 32,
+"h": 33.9,
+"kar": "rug",
+"weg": 240,
+"water": 100,
+"klim": false,
+"boom": "zeeden"
+},
+{
+"x": 400,
+"z": 212,
+"h": 3.6,
+"kar": "zee",
+"weg": 240,
+"water": 260,
+"klim": false,
+"boom": "kastanje"
+},
+{
+"x": -84,
+"z": -8,
+"h": 3.5,
+"kar": "zee",
+"weg": 430,
+"water": 50,
+"klim": false,
+"boom": "kurkeik"
+}
+],
+"bereik": {
+"vlak": 6,
+"voet": 6,
+"klim": 6,
+"deel": 100,
+"land": 95
+}
+}
+],
+"dorp": [
+[
+352,
+-76,
+7.9,
+"helling"
+],
+[
+-184,
+-52,
+15.2,
+"helling"
+],
+[
+-396,
+0,
+14.4,
+"helling"
+],
+[
+236,
+16,
+44.0,
+"helling"
+],
+[
+408,
+164,
+18.0,
+"helling"
+],
+[
+444,
+24,
+6.6,
+"helling"
+]
+],
+"bereik": 95,
+"mis": 0
+},
+{
+"id": "b7",
+"naam": "Steile rotsplateaus",
+"steen": "Zandsteen",
+"groep": "zandsteen",
+"soort": "bijzonder",
+"tekst": "Laag groen land met twee steile rotsplateaus. Bovenop is plaats voor hoogstens een paar huizen.",
+"lengte": 1114,
+"breedte": 639,
+"top": 62,
+"ha": 46,
+"vlak": 48,
+"bos": 15,
+"aanleg": [
+{
+"x": 108,
+"z": -256,
+"h": 2.3,
+"soort": "kreek",
+"naam": "Beschutte kreek",
+"eigen": "de boot ligt er rustig, ook bij veel wind",
+"luwte": "goed beschut",
+"kamp": [
+{
+"x": 88,
+"z": -168,
+"h": 3.6,
+"kar": "beek",
+"weg": 140,
+"water": 10,
+"klim": false,
+"boom": "parasolden"
+},
+{
+"x": -8,
+"z": -128,
+"h": 9.2,
+"kar": "bos",
+"weg": 210,
+"water": 30,
+"klim": false,
+"boom": "steeneik"
+},
+{
+"x": 276,
+"z": -96,
+"h": 4.9,
+"kar": "open",
+"weg": 370,
+"water": 70,
+"klim": false,
+"boom": "zeeden"
+}
+],
+"bereik": {
+"vlak": 2,
+"voet": 2,
+"klim": 2,
+"deel": 100,
+"land": 97
+}
+},
+{
+"x": -204,
+"z": 164,
+"h": 0.8,
+"soort": "monding",
+"naam": "Beekmonding",
+"eigen": "zoet water vlak bij de boot",
+"luwte": "goed beschut",
+"kamp": [
+{
+"x": -236,
+"z": 68,
+"h": 8.8,
+"kar": "beek",
+"weg": 130,
+"water": 30,
+"klim": false,
+"boom": "steeneik"
+},
+{
+"x": -144,
+"z": 4,
+"h": 19.5,
+"kar": "bos",
+"weg": 220,
+"water": 50,
+"klim": false,
+"boom": "zeeden"
+},
+{
+"x": 120,
+"z": 212,
+"h": 8.7,
+"kar": "zee",
+"weg": 400,
+"water": 40,
+"klim": false,
+"boom": "parasolden"
+}
+],
+"bereik": {
+"vlak": 2,
+"voet": 2,
+"klim": 2,
+"deel": 100,
+"land": 97
+}
+},
+{
+"x": 524,
+"z": 132,
+"h": 0.5,
+"soort": "baai",
+"naam": "Open baai",
+"eigen": "breed en makkelijk te vinden, matig beschut",
+"luwte": "matig beschut",
+"kamp": [
+{
+"x": 416,
+"z": 148,
+"h": 6.5,
+"kar": "bos",
+"weg": 130,
+"water": 240,
+"klim": false,
+"boom": "zeeden"
+},
+{
+"x": 212,
+"z": 132,
+"h": 12.5,
+"kar": "tafel",
+"weg": 340,
+"water": 40,
+"klim": false,
+"boom": "parasolden"
+},
+{
+"x": 160,
+"z": 64,
+"h": 12.7,
+"kar": "beek",
+"weg": 420,
+"water": 30,
+"klim": false,
+"boom": "steeneik"
+}
+],
+"bereik": {
+"vlak": 2,
+"voet": 2,
+"klim": 2,
+"deel": 100,
+"land": 97
+}
+}
+],
+"dorp": [
+[
+176,
+92,
+10.2,
+"vlak"
+],
+[
+304,
+136,
+9.4,
+"vlak"
+],
+[
+4,
+24,
+23.3,
+"vlak"
+],
+[
+20,
+-112,
+9.0,
+"vlak"
+],
+[
+72,
+180,
+16.3,
+"vlak"
+],
+[
+-268,
+92,
+9.4,
+"vlak"
+],
+[
+-132,
+88,
+15.9,
+"helling"
+],
+[
+248,
+-60,
+9.2,
+"helling"
+],
+[
+-132,
+-56,
+21.8,
+"helling"
+]
+],
+"bereik": 97,
+"mis": 0
+},
+{
+"id": "b8",
+"naam": "Hoge muur",
+"steen": "Kalksteen",
+"groep": "kalk",
+"soort": "bijzonder",
+"tekst": "Een lange witte kam met hoge steile wanden en smalle stroken grond aan de voet.",
+"lengte": 1177,
+"breedte": 376,
+"top": 80,
+"ha": 28,
+"vlak": 8,
+"bos": 1,
+"aanleg": [
+{
+"x": 56,
+"z": 76,
+"h": 0.5,
+"soort": "kiezel",
+"naam": "Kiezelstrand onder de klif",
+"eigen": "herkenbaar vanaf zee, weinig vlakke grond aan het water",
+"luwte": "goed beschut",
+"kamp": [
+{
+"x": 152,
+"z": 8,
+"h": 3.4,
+"kar": "zee",
+"weg": 130,
+"water": 1140,
+"klim": false,
+"boom": "steeneik"
+},
+{
+"x": -80,
+"z": 32,
+"h": 45.9,
+"kar": "rug",
+"weg": 250,
+"water": 990,
+"klim": false,
+"boom": "olijf"
+},
+{
+"x": -200,
+"z": 44,
+"h": 48.7,
+"kar": "tafel",
+"weg": 370,
+"water": 930,
+"klim": false,
+"boom": "aleppoden"
+}
+],
+"bereik": {
+"vlak": 5,
+"voet": 5,
+"klim": 5,
+"deel": 100,
+"land": 88
+}
+},
+{
+"x": 424,
+"z": -24,
+"h": 0.5,
+"soort": "zand",
+"naam": "Zandstrand",
+"eigen": "makkelijk aan land met zware last",
+"luwte": "goed beschut",
+"kamp": [
+{
+"x": 344,
+"z": -84,
+"h": 11.2,
+"kar": "open",
+"weg": 130,
+"water": 1240,
+"klim": false,
+"boom": "olijf"
+},
+{
+"x": 304,
+"z": -160,
+"h": 19.1,
+"kar": "bos",
+"weg": 220,
+"water": 1170,
+"klim": false,
+"boom": "aleppoden"
+},
+{
+"x": 200,
+"z": -76,
+"h": 50.9,
+"kar": "rug",
+"weg": 370,
+"water": 1130,
+"klim": false,
+"boom": "steeneik"
+}
+],
+"bereik": {
+"vlak": 5,
+"voet": 5,
+"klim": 5,
+"deel": 100,
+"land": 88
+}
+},
+{
+"x": -476,
+"z": 244,
+"h": 0.7,
+"soort": "plaat",
+"naam": "Vlakke rotskust",
+"eigen": "open en winderig, met ruim zicht",
+"luwte": "open voor de wind",
+"kamp": [
+{
+"x": -420,
+"z": 148,
+"h": 6.1,
+"kar": "open",
+"weg": 130,
+"water": 920,
+"klim": false,
+"boom": "aleppoden"
+},
+{
+"x": -284,
+"z": 192,
+"h": 4.4,
+"kar": "zee",
+"weg": 240,
+"water": 1010,
+"klim": false,
+"boom": "steeneik"
+},
+{
+"x": -304,
+"z": 4,
+"h": 57.5,
+"kar": "rug",
+"weg": 440,
+"water": 840,
+"klim": false,
+"boom": "olijf"
+}
+],
+"bereik": {
+"vlak": 5,
+"voet": 5,
+"klim": 5,
+"deel": 100,
+"land": 88
+}
+}
+],
+"dorp": [
+[
+396,
+-108,
+9.0,
+"vlak"
+],
+[
+-192,
+-24,
+62.3,
+"vlak"
+],
+[
+-56,
+-48,
+58.4,
+"helling"
+],
+[
+-360,
+132,
+5.6,
+"helling"
+],
+[
+196,
+-104,
+54.5,
+"helling"
+],
+[
+312,
+0,
+14.5,
+"helling"
+],
+[
+60,
+-120,
+64.0,
+"helling"
+],
+[
+-328,
+-16,
+61.7,
+"helling"
+]
+],
+"bereik": 88,
+"mis": 0
+}
+]
