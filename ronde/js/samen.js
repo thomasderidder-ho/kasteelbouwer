@@ -18,6 +18,7 @@ import { gebruik } from './gebruik.js';
 import { winterVuren } from './vuren.js';
 import { avonds, avondkring, avondpraat, hondAvond } from './avond.js';
 import { gezinnen, wandel, klink, werkplek } from './gezin.js';
+import { kiesWerkje, plaatsBij, mist, zetStuk, velden, SPOREN } from './kinderspoor.js';
 
 const ver = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), naar = (w, q) => Math.atan2(q.x - w.x, q.z - w.z), TAU = Math.PI * 2;
 export const LOOP = .42; // wandelpas: 1,4 m/s
@@ -40,7 +41,7 @@ export function vrijePlek(R, x, z, r) { // vlak, droog, en niets in de weg
   return !PLANTEN.some(p => Math.abs(p.x - x) < r + .8 && Math.abs(p.z - z) < r + .8 && ver(p, { x, z }) < r + .8);
 }
 const hart = R => !R.boom ? { ...landing(-1, -1) } : warm(R) ? R.kamp : R.vuur;
-function zoekPlek(R, r, d0, d1, weg = [], C = hart(R)) { const a0 = samen(R).r() * TAU; for (let d = d0; d < d1; d += .8) for (let i = 0; i < 14; i++) { const a = a0 + i * TAU / 14, x = C.x + Math.cos(a) * d, z = C.z + Math.sin(a) * d; if (weg.some(q => ver(q, { x, z }) < q.r + r + 1.3)) continue; if (vrijePlek(R, x, z, r)) return { x, z }; } return null; }
+function zoekPlek(R, r, d0, d1, weg = [], C = hart(R)) { const a0 = samen(R).r() * TAU, spoor = velden(R); for (let d = d0; d < d1; d += .8) for (let i = 0; i < 14; i++) { const a = a0 + i * TAU / 14, x = C.x + Math.cos(a) * d, z = C.z + Math.sin(a) * d; if (weg.some(q => ver(q, { x, z }) < q.r + r + 1.3) || spoor.some(q => ver(q, { x, z }) < q.r + r + .3)) continue; if (vrijePlek(R, x, z, r)) return { x, z }; } return null; }
 const veld = R => R.samen.spel.map(s => s?.veld).filter(Boolean);
 function nieuweKring(R) { const S = samen(R), p = zoekPlek(R, STRAAL + .35, R.boom ? 3.2 : .5, R.boom ? 22 : 9, [...S.kringen, ...veld(R)]) || !R.boom && zoekPlek(R, STRAAL, .5, 22, S.kringen); if (!p) return null; const k = { ...p, r: STRAAL, hoek: samen(R).r() * TAU, wie: [null, null, null, null], spreker: null, s: 1 + samen(R).r() * 2 }; S.kringen.push(k); S.v++; return k; }
 export function vuurkring(R) { const S = samen(R); let k = S.kringen.find(q => q.vuur); if (!k) { k = { x: R.vuur.x, z: R.vuur.z, r: VUUR, vuur: true, hoek: .4, wie: new Array(9).fill(null), spreker: null, s: 2 }; S.kringen.push(k); } return k; }
@@ -129,6 +130,7 @@ export function speel(R, kids, hond, n, dt) { // één groepje; hond is de hond 
   const S = samen(R), raad = R.fase === 'raad' || R.fase === 'einde'; if (R.fase === 'avond') { spelUit(R, n); if (hond) hond.spel = false; kids.forEach(k => avondkring(R, k, 12 + R.kinderen.indexOf(k), dt)); return; } // 's avonds zit elk kind bij zijn gezin
   const blijf = S.spel[n]?.soort === 'warm' && S.spel[n].s > dt && !raad; let wacht = false; for (const k of kids) { if (k.avond) k.avond = false; if (!(blijf && k.zit) && !(raad && S.oor?.k === k) && staOp(k, dt)) wacht = true; } if (wacht) return;
   if (raad) kids = luisteren(R, kids, n, dt); let G = S.spel[n]; if (G && ((G.s -= dt) < 0 || G.raad !== raad || G.soort === 'stok' && !hond)) { spelUit(R, n); G = null; for (const k of kids) if (k.zit) k.talm = samen(R).r() * 4; }
+  if (!G) { const id = !raad && kiesWerkje(R, kids, S.r, S.spel[1 - n]?.id); if (id) { const q = R.spoor[id]; (S.vorig ||= [])[n] = 'maak'; G = S.spel[n] = { soort: 'maak', id, raad, kids, s: 40 + S.r() * 25, u: 0, tikker: 0, hond: null, legT: 1.5, veld: { x: q.x, z: q.z, r: SPOREN[id].r } }; } }
   if (!G) { const w = R.plannen.find(p => p.soort === 'weide' && p.klaar != null && !p.vernield), koud = !raad && R.boom && R.sz === 4, l = (raad ? STIL : R.boom ? gebruik(R).spelen : SPELEN).filter(s => (raad || s === 'warm' || s !== S.vorig?.[n]) && (s !== 'warm' || !S.vorig || S.vorig[n] !== 'warm' || samen(R).r() < .5) && (s !== 'stok' || hond) && (s !== 'geit' || w && R.geitenThuis && !S.spel[1 - n]?.geit)), soort = koud && R.fase === 'plannen' ? 'warm' : kies(R, l) || 'zand'; (S.vorig ||= [])[n] = soort; G = S.spel[n] = { soort, raad, kids, s: 35 + samen(R).r() * 30, u: 0, tikker: 0, hond }; if (soort === 'warm') G.veld = warmplek(R, n, kids.length); else if (soort !== 'geit') { const p = raad && S.raadveld?.[n] || speelveld(R, soort === 'zand' ? 1.3 : 3.6, kids) || hart(R); if (raad) (S.raadveld ||= [])[n] = p; /* tijdens de raad blijft elk groepje op zijn plek */ G.veld = { x: p.x, z: p.z, r: soort === 'zand' ? 1.2 : 3.6 }; }
     if (soort === 'geit') { G.geit = kies(R, R.geiten); const v = w.vorm, [gx, gz] = lokaal(v, kids[0].x, kids[0].z), opz = Math.abs(gx) / v.b > Math.abs(gz) / v.d, sx = Math.sign(gx) || 1, sz = Math.sign(gz) || 1; G.hek = m => opz ? wereld(v, sx * (v.b / 2 + m[1]), klem(gz, 1.6 - v.d / 2, v.d / 2 - 1.6) + m[0]) : wereld(v, klem(gx, 1.6 - v.b / 2, v.b / 2 - 1.6) + m[0], sz * (v.d / 2 + m[1])); const [x, z] = G.hek([0, -.75]); G.geit.bezoek = { x, z }; } }
   G.u += dt; const C = G.veld; if (G.soort !== 'tik') for (const k of kids) k.ren = false;
@@ -139,9 +141,18 @@ export function speel(R, kids, hond, n, dt) { // één groepje; hond is de hond 
     else if (fase === 'loop') { hond.zit = false; hond.stil = loop(R.net, hond, G.doel.x, G.doel.z, dt, false, 1.35); if (hond.stil || ver(hond, G.doel) < .35) nx('pak'); if (G.fu > 9) nx('klaar'); } else if (fase === 'pak') { hond.stil = hond.snuffel = true; if (G.fu > .8) { hond.snuffel = false; S.stok = { n, bek: hond }; nx('terug'); } }
     else if (fase === 'terug') { hond.stil = loop(R.net, hond, W.x + 1, W.z + .4, dt, false, 1.15); if (hond.stil || G.fu > 9) { S.stok = null; G.beurt = ((G.beurt | 0) + 1) % kids.length; nx('klaar'); } } return; }
   if (hond) hond.spel = false;
+  if (G.soort === 'maak') return maken(R, G, kids, n, dt);
   if (G.soort === 'warm') return warmen(R, G, kids, dt); if (G.soort === 'bal') return sneeuwbal(R, G, kids, n, dt);
   if (G.soort === 'geit') { kids.forEach((k, i) => { const [x, z] = G.hek([(i - (kids.length - 1) / 2) * .8, .55]); k.stil = loop(R.net, k, x, z, dt, false, .75); if (k.stil) { const g = ver(k, G.geit) < 2.6 ? G.geit : null, [hx, hz] = G.hek([(i - (kids.length - 1) / 2) * .8, -1]); k.hoek = naar(k, g || { x: hx, z: hz }); k.kijk = g; k.bezig = g && i === (G.u / 9 | 0) % kids.length ? 'voeren' : null; k.praat = g && i !== (G.u / 9 | 0) % kids.length && G.u % 5 < 2 ? 1 : 0; } }); return; }
   if (G.soort === 'zand') { kids.forEach((k, i) => { const a = i / kids.length * TAU + 1, q = { x: C.x + Math.cos(a) * .62, z: C.z + Math.sin(a) * .62 }; const p = k.stil ? q : omheen(k, C, .9, q); k.stil = loop(R.net, k, p.x, p.z, dt, false, .8) && p === q; if (k.stil) { k.hoek = naar(k, C); k.bezig = 'tekenen'; const s = (G.u / 4.5 | 0) % (kids.length + 1); k.praat = s === i ? 1 : 0; k.kijk = s !== i && s < kids.length && G.u % 4.5 < 1.8 ? kids[s] : null; } }); return; }
+}
+
+/* aan hun eigen schip, steen of speelgoed (kinderspoor.js): wie aan de beurt is, legt een stuk; de anderen kijken toe. Is alles af, dan spelen ze ermee */
+function maken(R, G, kids, n, dt) {
+  if (!R.spoor?.[G.id]) { G.s = 0; return; } const e = echt(R, dt), schip = G.id === 'schip', open = mist(R, G.id).filter(i => i !== 20 || G.id !== 'steen'), wie = Math.floor(G.u / (open.length > 8 ? 2.5 : 6)) % kids.length, maker = SPOREN[G.id].wie == null ? kids[wie] : kids.find(k => R.kinderen.indexOf(k) === SPOREN[G.id].wie) || kids[0]; let er = false;
+  kids.forEach((k, i) => { const q = plaatsBij(R, G.id, i, kids.length), p = k.stil || schip ? q : omheen(k, G.veld, G.veld.r, q); k.stil = loop(R.net, k, p.x, p.z, dt, false, .7) && p === q; if (!k.stil) { k.bezig = null; k.kijk = null; k.praat = 0; return; }
+    const legt = open.length && k === maker, spreekt = !legt && Math.floor(G.u / 4) % (kids.length + 1) === i; k.hoek = schip && !legt ? q.hoek : naar(k, G.veld); k.bezig = legt || !schip ? 'tekenen' : null; k.praat = spreekt ? 1 : 0; k.kijk = open.length && !legt ? maker : null; if (schip && !open.length && i === 1 && G.u % 11 < dt) k.groet = 1.4; if (k === maker) er = true; }); // de uitkijk op de voorsteven
+  if (er && open.length && (G.legT -= e) < 0) { G.legT = (open.length > 8 ? .7 : 1.3) + samen(R).r() * .9; /* bij groot werk legt om beurten iedereen */ zetStuk(R, G.id, open[0]); G.s = Math.max(G.s, 6); }
 }
 
 // ---- de winter: op een kluit bij het vuur, en nu en dan sneeuwballen tussen de hutten ----
