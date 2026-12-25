@@ -10,6 +10,8 @@ import { loop } from './wegen.js';
 import { samen, staOp, spelUit, ontspan } from './samen.js';
 
 export const GEZINSKLEUR = [0x74879a, 0xe9e2d0, 0x35332f, 0xc08a3a]; // zoals de stenen van de raad: vissers leisteen, herders krijt, bouwers roet, zoekers oker
+/* elk slaapzeil is van één gezin: het eerste gezin dat er nog geen heeft. Vertrekt een gezin, dan blijft het zeil staan, maar zijn hun spullen weg */
+export function tentVan(R, p) { if (p.gezin == null) { const bezet = new Set(R.plannen.filter(q => q !== p && q.soort === 'afdak' && !q.vernield).map(q => q.gezin)), vrij = [0, 1, 2, 3].filter(f => !bezet.has(f)); p.gezin = vrij.find(f => !R.welzijn?.weg?.includes(f)) ?? vrij[0] ?? 0; } return p.gezin; }
 export const STAM = ['vader', 'moeder', 'grootvader', 'vader', 'moeder', 'tante', 'vader', 'moeder', 'neef', 'zus', 'broer', 'zus'];
 export const VROUW = [0, 1, 0, 0, 1, 1, 0, 1, 0, 1, 0, 1], LEEFTIJD = [34, 31, 58, 41, 37, 22, 45, 39, 27, 33, 26, 24, 8, 9, 11, 6, 10]; // bewoner 0-11, dan de kinderen; zelfde als ROL en LFT in kern/js/jaar1/beeld.js
 export const KINDVAN = [0, 1, 2, 0, 1]; // bij welk gezin elk kind hoort

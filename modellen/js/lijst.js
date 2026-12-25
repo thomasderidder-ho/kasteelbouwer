@@ -34,6 +34,23 @@ const b = (id, o = {}) => ({ id, soort: id, ...o }), v = (id, op) => ({ id, soor
 const HERZIEN = {'skelet': 'Opnieuw bekeken na jouw opmerking: zaagsel, afgezaagde stukken, spaanders en manden leem liggen op de grond.', 'steen': 'Bijgestuurd: de randen van de stenen zijn scherper gebroken, met vollere voegen.', 'steendak': 'Bijgestuurd: de platen zijn een kwart dunner en er steekt geen zijvlak meer uit.', 'leem': 'Bijgestuurd: de leem is minder glad, je ziet dat hij met de hand gestreken is.'};
 const g = (stuk, naam, kort, punten, bron) => ({ m: d('gevel-' + stuk, 'gevel', { stuk }), naam, nieuw: 1, eerste: 1, ronde: HERZIEN[stuk] ? 2 : 1, kort: HERZIEN[stuk] ?? kort, punten, bron });
 export const LIJST = [
+  { groep: 'Nieuw: waterkuil en gezinstenten', L: [
+    { m: b('kuil', { el: .5, sz: 2, t: .4, ouder: 2 }), naam: 'Waterkuil in de zomer', nieuw: 1, ronde: 3, kort: 'De omgeving speelt in op het water: de grond errond blijft groen terwijl het gras elders verdort. Zoom uit tot 40 m of meer om te zien of je de plek herkent.', punten: [
+      ['Planten', 'Munt en zegge op de vochtige wand, russen en gele lis op de rand, daarachter riet, leverkruid en kattenstaart, buitenaan jonge wilgen.'],
+      ['Vrij', 'Het pad naar de put en de draaicirkel van de hefboom blijven open.'],
+      ['Groei', 'Het eerste seizoen is het nog open, na twee seizoenen staat het vol. Zit het grondwater diep, dan staat er minder en is het minder groen.'],
+      ['Nog zwak', 'In de zomer staat het water zo laag dat je het van opzij niet ziet. De bruine wand van de kuil is van dichtbij nog wazig.']] },
+    { m: b('kuil', { id: 'kuil-pas', el: .5, sz: 0, t: .4, ouder: 0 }), naam: 'Waterkuil, pas gegraven', nieuw: 1, ronde: 1, eerste: 1, kort: 'Dezelfde kuil in het seizoen waarin hij klaar is: verse aarde en de eerste russen op de rand.', punten: [] },
+    { m: b('kuil', { id: 'kuil-lente', el: .4, sz: 5, t: .4, ouder: 3 }), naam: 'Waterkuil in de bloeitijd', nieuw: 1, ronde: 1, eerste: 1, kort: 'De gele lis bloeit en de wilgen lopen uit. De wilgen worden elk seizoen hoger.', punten: [] },
+    { m: b('kuil', { id: 'kuil-winter', el: .5, sz: 4, t: .1, ouder: 2 }), naam: 'Waterkuil in de winter', nieuw: 1, ronde: 1, eerste: 1, kort: 'Het riet blijft strokleurig staan, de kruiden zijn dorre stengels en de kuil loopt vol.', punten: [['Nog zwak', 'Er blijft geen sneeuw op de stengels liggen.']] },
+    { m: b('afdak', { gezin: 0, az: 2.1, el: .36, sz: 0, t: .4 }), naam: 'Tent van de vissers', nieuw: 1, ronde: 5, kort: 'Elk gezin heeft nu een eigen tent. De bouwwijze is dezelfde, het doek en de spullen verschillen. De kleuren zijn die van de stenen op de raad.', punten: [
+      ['Doek', 'Blauwgrijs zeildoek met twee lichte banen.'], ['Spullen', 'Een net dat te drogen hangt, twee riemen en een mand vis.'],
+      ['Wie slaapt waar', 'Een gezin slaapt eerst onder zijn eigen zeil. Vertrekt het, dan blijft de tent staan maar zijn de spullen weg.']], bron: ['zeil'], maat: 'Doek 3,4 × 4,2 m, nokbalk op 1,8 m. ' },
+    { m: b('afdak', { id: 'tent-herders', gezin: 1, az: 2.1, el: .36, sz: 0, t: .4 }), naam: 'Tent van de herders', nieuw: 1, ronde: 1, eerste: 1, kort: 'Krijtwit doek met bruine geweven banden en een geweven zijwand.', punten: [['Spullen', 'Een schapenvacht over de balk, een herdersstaf, een melkemmer en een bel.'], ['Nog zwak', 'De vacht leest van ver als een lap doek.']], bron: ['zeil'] },
+    { m: b('afdak', { id: 'tent-bouwers', gezin: 2, az: 2.1, el: .36, sz: 0, t: .4 }), naam: 'Tent van de bouwers', nieuw: 1, ronde: 1, eerste: 1, kort: 'Donker geteerd doek vol lichte herstellappen, met twee dichte zijkanten.', punten: [['Spullen', 'Gekloofde planken, een kapblok met bijl en een rol touw.']], bron: ['zeil'] },
+    { m: b('afdak', { id: 'tent-zoekers', gezin: 3, az: 2.1, el: .36, sz: 0, t: .4 }), naam: 'Tent van de zoekers', nieuw: 1, ronde: 1, eerste: 1, kort: 'Doek geverfd met oker, met een roestbruine zoom. Eén hoek hangt lager.', punten: [['Spullen', 'Bossen kruiden onder de voorrand, manden en een droogrek van twijgen.']], bron: ['zeil'] },
+    { m: b('afdak', { id: 'tent-leeg', gezin: 3, az: 2.1, el: .36, sz: 0, t: .4, vertrokken: 1 }), naam: 'Tent van een vertrokken gezin', nieuw: 1, ronde: 1, eerste: 1, kort: 'Het zeil blijft staan voor wie nog geen slaapplaats heeft. Het lint en de spullen zijn weg.', punten: [], bron: ['zeil'] }
+  ] },
   { groep: 'Bouwmaterialen van het dorp (proef, nog niet in het spel)', L: [
     g('skelet', 'Houtskelet in opbouw', 'Het eerste wat een gezin bouwt: stijlen, regels en schoren op een stenen voet, nog zonder vulling.', [['Constructie', 'De schoor in de hoek houdt het skelet recht in de wind. De stenen voet houdt het hout droog.']]),
     g('leem', 'Leem op vlechtwerk, 14 jaar oud', 'Vlechtwerk van twijgen met aan elke kant 5 cm leem. Op plaatsen waar regen opspat, is de leem losgekomen.', [['Slijtage', 'Onderaan en bij de hoeken breekt de leem het eerst. Daar zie je het vlechtwerk.'], ['Zwak punt', 'De gaten lijken nog wat plat en de leem is te glad voor handwerk.']]),
@@ -101,7 +118,6 @@ export const LIJST = [
       ['Wand', 'Vlechtwerk met leem tussen de palen. De leem staat op een voet van veldstenen en blijft zo droog. Op een helling wordt die voet een muurtje.'],
       ['Bewoning', 'Zodra de hut af is, staan er drie bedden met rieten matras, kruiken, manden, een blok als tafel en een mat. Kijk door de deur naar binnen.'],
       ['Gevel', 'De top is dicht met staande rietbossen. Bovenaan blijft een gat voor de rook en de lucht.']], bron: ['eamta', 'cabane'], maat: 'Plattegrond 4,4 × 3,8 m, wand 1,55 m, nok ongeveer 3,9 m hoog. ' },
-    { m: b('afdak'), naam: 'Slaapzeil', nieuw: 1, ronde: 4, kort: 'Bijgestuurd na jouw opmerking: geen opgehoogde aarde meer, maar rondhout met twijgen en stro.', punten: [['Vloer', 'Drie leggers op de grond, daarop een laag twijgen en dan stro. Water loopt eronderdoor.'], ['Regen', 'Druk op "Regen": het water loopt over het doek en druipt van de lage rand.'], ['Eronder', 'Matrassen, dekens, een kruik en een mand blijven droog en vrij van sneeuw.']], bron: ['zeil'], maat: 'Doek 3,4 × 4,2 m, nokbalk op 1,8 m. ' },
     { m: v('vast', 'afdak'), naam: 'Slaapzeil, vastgezet', nieuw: 1, ronde: 3, kort: 'Hetzelfde slaapzeil met de nieuwe vloer van hout, twijgen en stro.', punten: [
       ['Constructie', 'De stokken zijn koorden geworden. Ze lopen van de top van elke gaffel schuin naar buiten en naar voor, naar een haring met stenen erop. Zeven zware stenen liggen op de achterrand van het doek.']], maat: 'Doek 3,4 × 4,2 m, nokbalk op 1,8 m. ' },
     { m: b('muur'), naam: 'Stenen muurtje', nieuw: 1, ronde: 4, kort: 'Bijgestuurd na jouw opmerking: de lagen lopen nu evenwijdig met de helling, niet meer trapsgewijs. Druk op "Op een helling".', punten: [
@@ -200,10 +216,6 @@ export const LIJST = [
       ['Constructie', 'Vier palen, twee gesloten zijden van vlechtwerk en een rieten dak dat afloopt naar achteren, met stokken en stenen erop tegen de wind.'],
       ['Binnen', 'Een bed van stro en een ruif met hooi, en ervoor een drinkbak.'],
       ['Nog zwak', 'Het dak is flauw voor riet. Voor een stal in jaar 1 vind ik dat aanvaardbaar.']] },
-    { m: b('kuil', { el: .55 }), naam: 'Waterkuil', nieuw: 1, kort: 'Opnieuw gemaakt: geen gras meer in de kuil en geen vreemde kluiten.', punten: [
-      ['Aarde', 'De uitgegraven aarde ligt in lage, uitgespreide hopen aan de lage kant en loopt over in de grond.'],
-      ['Put', 'Een bekisting van gekloofde planken houdt de wanden open. De hefboom draait in een gevorkte paal, met een steen als tegengewicht.'],
-      ['Nog zwak', 'De wand van de kuil mist sporen van de spade.']] },
     { m: { ...v('trap', 'kuil'), el: .5 }, naam: 'Stenen trap in de kuil', nieuw: 1, kort: 'Opnieuw gemaakt: vlakke treden met een zichtbare voorkant, in de wand uitgegraven maar niet meer in de modder verzonken.', punten: [
       ['Constructie', 'Elke trede steunt op de vorige. Rond de put liggen platte stenen, zodat je er droog staat.']] },
     { m: { ...b('geul', { el: .5 }), yaw: 1.75, sz: 0 }, naam: 'Geul', nieuw: 1, ronde: 4, kort: 'Anders opgebouwd: breder, met een strook water. Planken en paaltjes staan enkel nog in het midden, rond de oversteek.', punten: [
