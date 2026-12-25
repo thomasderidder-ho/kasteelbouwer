@@ -32,7 +32,7 @@ const SOORT = {
   mirte: { twijg: 'mirtetak', vrij: .2, kaart: .115, stap: .5, op: .75, bm: .6, dik: .0022 },
   vuur: { twijg: 'pruiktak', kaart: .16, dicht: 17, op: .35, dik: .0034 },
   rozemarijn: { twijg: 'rozemtak', kaart: .12, stap: .42, op: .9, dik: .0024 },   /* rozemarijn, kermeseik en tijm: enkel op andere eilanden, zie eilandflora.js */
-  kermeseik: { twijg: 'eiktak', kaart: .13, dicht: 44, op: .4, dik: .003 },
+  kermeseik: { twijg: 'kermestak', kaart: .13, dicht: 44, op: .4, dik: .003 },
   tijm: { twijg: 'mirtetak', kaart: .06, dicht: 150, op: .7, dik: .0014 },
   jeneverbes: { twijg: 'jenevertak', vrij: .1, kaart: .16, stap: .36, op: .7, dik: .0022 },
   genista: { twijg: 'stekeltak', kaart: .085, dicht: 170, op: .5, bloei: .6, bm: 1.05, bt: 'vlindertak', dik: .0008 },
