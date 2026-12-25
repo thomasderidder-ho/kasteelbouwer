@@ -57,7 +57,7 @@ import { WILD } from './wild/aan.js';
 import { maakWild } from './wild/index.js';
 import { maakKudde, KUDDE_AAN } from './kudde.js';
 import { maakDingen } from './dingen.js';
-import { maakKlussen } from './klussen.js';
+import { maakKlussen, eters } from './klussen.js';
 import { maakAanwezig } from './vogels/aanwezig.js';
 import { VOGELS } from './vogels/aan.js';
 import { SPOOR } from './plek.js';
@@ -183,9 +183,9 @@ else if (vI.y < 1.5) { float n = texture2D(uRuis, vU * .13 + vec2(vI.z * 7., -uT
   struikBij = (x, z) => { const uit = [], a = Math.floor(x / VAK) + 2048, b = Math.floor(z / VAK); for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (const q of vakken.get(sl(a + i, b + j)) || []) if (!q[3].weg) uit.push(q); return uit; };
   const vol = (x, z, r) => KEI.some(k => Math.abs(k[0] - x) < 9 && Math.hypot(k[0] - x, k[1] - z) < k[2] + r) || P.some(p => { const m = Math.abs(p.x - x), n = Math.abs(p.z - z); return m < 7 && n < 7 && !p.weg && p.R > .3 && Math.hypot(m, n) < r + (KERN.planten.S[p.s].h * p.sy > 3 ? .7 : Math.min(1.5, p.R * .7)); });
   /* waar mensen op hun knieën groenten of asperges snijden, is het gras plat en staat er geen struik in de weg */
-  const plukplek = R => ['blad', 'asperges'].filter(k => R.oogst?.[k] && R.wijze === k).map(k => [R.oogst[k].x + .6, R.oogst[k].z + .9]);
+  const RUIMTE = { blad: 1.5, asperges: 1.5, mirte: 1.5, bramen: 2, vijgen: 2.6, aardbeiboom: 2.2 } /* rond een vruchtstruik is er plaats om eromheen te staan */, plukplek = R => { const n = new Set([R.wijze, ...eters(R).values()]); return Object.keys(RUIMTE).filter(k => n.has(k) && R.oogst?.[k]).flatMap(k => { const d = k === 'blad' || k === 'asperges'; return [R.oogst[k], R.rijk?.[k]].filter(Boolean).map(q => [q.x + (d ? .6 : 0), q.z + (d ? .9 : 0), RUIMTE[k]]); }); };
   function plantenBij(R) { const weg = new Set([...weggehaald(R)].filter(i => !valt.has(i)).map(i => PLANTEN[i].nr)), pl = R.plannen.filter(p => p.gezet.some(Boolean) || p.begonnen != null), vl = pl.filter(p => !isLijn(p)), ln = pl.filter(isLijn).flatMap(p => langs(p.vorm.punten, 1)), pk = R.fase === 'plannen' ? [] : plukplek(R), st = R.extra.filter(b => b.stapel || b.mat).map(b => [b.x, b.z]);
-    if (R.boom) P.forEach((p, nr) => { if (eigen.has(nr) || nr < 3 + BUREN.length || Math.hypot(p.x - R.kamp.x, p.z - R.kamp.z) > 70) return; const r = Math.min(1, p.R * .5); if (Math.hypot(p.x - R.vuur.x, p.z - R.vuur.z) < 1.6 + r || vl.some(q => erin(q, p.x, p.z, .2 + r * .5)) || ln.some(([x, z]) => Math.hypot(x - p.x, z - p.z) < .5 + r) || pk.some(([x, z]) => Math.hypot(x - p.x, z - p.z) < 1.5 + p.R && KERN.planten.S[p.s].h * p.sy < 3) || st.some(([x, z]) => Math.hypot(x - p.x, z - p.z) < 1.2 + r)) weg.add(nr); });
+    if (R.boom) P.forEach((p, nr) => { if (eigen.has(nr) || nr < 3 + BUREN.length || Math.hypot(p.x - R.kamp.x, p.z - R.kamp.z) > 70) return; const r = Math.min(1, p.R * .5); if (Math.hypot(p.x - R.vuur.x, p.z - R.vuur.z) < 1.6 + r || vl.some(q => erin(q, p.x, p.z, .2 + r * .5)) || ln.some(([x, z]) => Math.hypot(x - p.x, z - p.z) < .5 + r) || pk.some(([x, z, m]) => Math.hypot(x - p.x, z - p.z) < m + p.R && (KERN.planten.S[p.s].h * p.sy < 3 || /gras/.test(KERN.planten.S[p.s].naam))) || st.some(([x, z]) => Math.hypot(x - p.x, z - p.z) < 1.2 + r)) weg.add(nr); });
     if (boom && toonBoom) weg.add(boom.nr); const s = [...weg].sort((a, b) => a - b).join(); if (s !== wegOud) { wegOud = s; const N = new Set(weg), ix = new Map(P.map((p, i) => [p, i])); KERN.planten.verberg(p => N.has(ix.get(p))); KERN.vuil = true; stronken = [...weggehaald(R)].filter(i => R.gekapt.includes(i) && !valt.has(i)).map(i => PLANTEN[i]); } }
   let stronken = []; const as = new THREE.Vector3(); function valBij() { for (const [i, t0] of valt) { const p = P[PLANTEN[i].nr], q = klokNu - t0, a = Math.min(1, q / 1.9) ** 2.4 * 1.5; if (q > 3.4) { delete p.kn; valt.delete(i); B.vuil.planten = 1; } else { const r = p.d * 7; (p.kn ??= new THREE.Quaternion()).setFromAxisAngle(as.set(Math.cos(r), 0, Math.sin(r)), a); } KERN.vuil = true; } }
 
