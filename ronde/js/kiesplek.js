@@ -34,3 +34,9 @@ export function goedePlekken(R, soort, vormOp) {
   for (const q of L) if (uit.length < 3 && vrij(q) && uit.every(u => u.tekst !== q.tekst)) uit.push(q);
   for (const q of L) if (uit.length < 2 && vrij(q)) uit.push(q); return uit;
 }
+/* is er rond het kamp een plek die uit de wind en droog is? Enkel dan stelt het bord voor om een zeil te verhangen. Onthouden tot er iets bijkomt of wegvalt */
+let beterVan = '', beterIs = false;
+export function kanBeter(R, p) {
+  const k = [p.id, p.vorm.x, p.vorm.z, R.nu, R.gekapt.length, R.zichtV, ...R.plannen.map(q => `${q.id}${q.vernield ? 'x' : ''}`)].join(); if (k === beterVan) return beterIs; const was = p.los; p.los = true;
+  const q = goedePlekken(R, 'afdak', v => ({ x: v.x, z: v.z, hoek: p.vorm.hoek }))[0]; p.los = was; beterVan = k; return beterIs = !!q && !plekWoord(R, 'afdak', q.x, q.z).length;
+}
