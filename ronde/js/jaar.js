@@ -100,6 +100,7 @@ export const regent = R => R.fase !== 'uitvoeren' ? 0 : BUIEN[R.sz].reduce((m, [
    In het eerste seizoen en in de zomer kan het altijd. Uit te zetten met HOOG.aan = false of ?hoogwater=0 */
 export const HOOG = { aan: !(globalThis.location && new URLSearchParams(globalThis.__q ?? location.search).get('hoogwater') === '0'), na: .05 };
 export const beekDicht = R => HOOG.aan && R.fase === 'uitvoeren' && R.sz > 2 && BUIEN[R.sz].some(([a, b]) => R.t > a + .03 && R.t < Math.min(.97, b + HOOG.na));
+export const buiTussen = (R, a, b) => BUIEN[R.sz].some(([v, t]) => v < b && t > a); // valt er regen in dit stuk van het seizoen?
 export const natWerk = R => R.sz < 3 || R.fase !== 'uitvoeren' ? 0 : BUIEN[R.sz].length ? zacht(BUIEN[R.sz][0][0] + .01, BUIEN[R.sz][0][0] + .05, R.t) : 0; // vanaf de eerste bui staat er een klein afdak naast het werk
 
 // ---- water, eten, vuur: wat je in de wereld kan aflezen ----
