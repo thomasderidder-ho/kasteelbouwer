@@ -5,7 +5,8 @@
 import { isKroon, maakKroon } from './kroon.js';
 import { EILAND } from './eilanden/nu.js';
 import * as THREE from 'three';
-import { h2, klem, langs, PAD, RIVIER, KLOOF, N, HALF, WILD, DORP } from './land.js';
+import { X0, Z0, NX, NZ } from './maat.js';
+import { h2, klem, langs, PAD, RIVIER, KLOOF, WILD, DORP } from './land.js';
 
 /* graniet: geen lagen maar een massief met diaklazen (natuurlijke barsten) in drie richtingen, roze tot okerkleurig, roder bij de zee en grijzer in de hoogte,
    met korstmos, donkere waterstrepen en hier en daar een tafone (door zout en wind uitgeholde nis) */
@@ -24,10 +25,10 @@ export const BOSZICHT = (x, z) => { if (EILAND) return false; const dx = x + 106
 const BOS = EILAND ? EILAND.bos : [-127, 112];
 export const BOSJE = (x, z) => BOS && !EILAND?.noot ? 1 - Math.hypot((x - BOS[0]) / 25, (z - BOS[1]) / 21) : -9;   // boven nul: binnen het kastanjebos
 /* puinstromen: vanaf een steile rotsvoet zoekt het puin de steilste weg naar beneden; het kanaal wordt breder en eindigt in een waaier */
-export function puin(land) { if (land.puin) return land.puin; const M = land.puin = new Float32Array(N * N), B = []; for (let z = -190; z < 190; z += 9) for (let x = -200; x < 110; x += 9) { const X = x + h2(x, z) * 8, Z = z + h2(z, x) * 8, h = land.op(X, Z), ny = land.helling(X, Z); if (h > 34 && ny < .7 && ny > .4 && langs(KLOOF, X, Z).d > 14 && B.every(b => Math.hypot(b[0] - X, b[1] - Z) > 21)) B.push([X, Z]); }
-  for (const [n, b] of B.entries()) { let [x, z] = b, dx = 0, dz = 0; const lang = 22 + 34 * h2(n, 3), w0 = .7 + .9 * h2(n, 4); for (let s = 0; s < lang; s += .7) { const gx = land.op(x - 1.5, z) - land.op(x + 1.5, z), gz = land.op(x, z - 1.5) - land.op(x, z + 1.5), g = Math.hypot(gx, gz) || 1; dx = dx * .8 + gx / g * .2; dz = dz * .8 + gz / g * .2; const l = Math.hypot(dx, dz) || 1; x += dx / l * .7; z += dz / l * .7; if (g / 3 < .2 || langs(RIVIER, x, z).d < 6 || langs(KLOOF, x, z).d < 7 || (land.padAf ? land.padAf(x, z) < 2.5 : langs(PAD, x, z).d < 5) || land.van(x, z, 1) > .2 || land.van(x, z, 3) > .1) break; const w = w0 + 2.6 * (s / lang) ** 1.5 + .5 * Math.sin(s * .5 + n), e = Math.ceil(w + 1); for (let j = -e; j <= e; j++) for (let i = -e; i <= e; i++) { const X = Math.round(x + HALF) + i, Z = Math.round(z + HALF) + j; if (X > 0 && Z > 0 && X < N - 1 && Z < N - 1) M[Z * N + X] = Math.max(M[Z * N + X], klem(1.3 - Math.hypot(X - HALF - x, Z - HALF - z) / w) * klem(s / 3 + .3)); } } }
+export function puin(land) { if (land.puin) return land.puin; const M = land.puin = new Float32Array(NX * NZ), B = []; for (let z = -190; z < 190; z += 9) for (let x = -200; x < 110; x += 9) { const X = x + h2(x, z) * 8, Z = z + h2(z, x) * 8, h = land.op(X, Z), ny = land.helling(X, Z); if (h > 34 && ny < .7 && ny > .4 && langs(KLOOF, X, Z).d > 14 && B.every(b => Math.hypot(b[0] - X, b[1] - Z) > 21)) B.push([X, Z]); }
+  for (const [n, b] of B.entries()) { let [x, z] = b, dx = 0, dz = 0; const lang = 22 + 34 * h2(n, 3), w0 = .7 + .9 * h2(n, 4); for (let s = 0; s < lang; s += .7) { const gx = land.op(x - 1.5, z) - land.op(x + 1.5, z), gz = land.op(x, z - 1.5) - land.op(x, z + 1.5), g = Math.hypot(gx, gz) || 1; dx = dx * .8 + gx / g * .2; dz = dz * .8 + gz / g * .2; const l = Math.hypot(dx, dz) || 1; x += dx / l * .7; z += dz / l * .7; if (g / 3 < .2 || langs(RIVIER, x, z).d < 6 || langs(KLOOF, x, z).d < 7 || (land.padAf ? land.padAf(x, z) < 2.5 : langs(PAD, x, z).d < 5) || land.van(x, z, 1) > .2 || land.van(x, z, 3) > .1) break; const w = w0 + 2.6 * (s / lang) ** 1.5 + .5 * Math.sin(s * .5 + n), e = Math.ceil(w + 1); for (let j = -e; j <= e; j++) for (let i = -e; i <= e; i++) { const X = Math.round(x - X0) + i, Z = Math.round(z - Z0) + j; if (X > 0 && Z > 0 && X < NX - 1 && Z < NZ - 1) M[Z * NX + X] = Math.max(M[Z * NX + X], klem(1.3 - Math.hypot(X + X0 - x, Z + Z0 - z) / w) * klem(s / 3 + .3)); } } }
   return M; }
-export const inPuin = (land, x, z) => puin(land)[Math.round(klem(z + HALF, 0, N - 1)) * N + Math.round(klem(x + HALF, 0, N - 1))];
+export const inPuin = (land, x, z) => puin(land)[Math.round(klem(z - Z0, 0, NZ - 1)) * NX + Math.round(klem(x - X0, 0, NX - 1))];
 /* paden, trappen en terrasmuurtjes staan in paden.js; waar die niet gelegd zijn (het kamp) blijven de lijsten leeg */
 export function muren(land) { if (!land.muren) Object.assign(land, { muren: [], tegels: [], muurvak: new Set(), muurkruin: [] }); return land.muren; }
 /* welke soort neemt de plaats in van welke; het getal is hoe vaak */

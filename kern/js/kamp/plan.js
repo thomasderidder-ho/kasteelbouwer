@@ -1,6 +1,7 @@
 /* Kamp: wat staat waar en hoe zit het in elkaar. Elk afdak heeft eigen stokken, een eigen stof en een eigen manier om overeind te blijven. Alles staat op g(x, z), de hoogte van de grond.
    pot.merk zegt bij welk afdak het volgende hoort: vier afdaken verdwijnen na de zomerstorm (zie VERTREK in kamp.js).
    zeil(def) geeft de knopen van het doek terug: bij het bakken berekend (doek.js), op de pagina gelezen. */
+import { X0 as KX, Z0 as KZ, NX as KNX } from '../maat.js';
 import { h2, langs, RIVIER } from '../land.js';
 const mix = (a, b, t) => a + (b - a) * t, meng = (A, B, t) => A.map((v, i) => mix(v, B[i], t)), op = (L, t) => { const k = Math.min(L.length - 2, Math.floor(t * (L.length - 1))); return meng(L[k], L[k + 1], t * (L.length - 1) - k); };
 export const HART = [54, 101], VUUR = [59.6, 103.4];
@@ -11,9 +12,9 @@ export const BOOM = [60.2, 99.2], VALB = [67, 99.3], BUREN = [[58.3, 86.6, 'eik1
    LIG = de slaapplaatsen en hutten: daar is de grond nog wat vlakker gemaakt. [hoek rond het hart, afstand, straal] */
 export const LIG = [[196, 11, 3.1], [243, 11.2, 3.4], [121, 10.4, 2.9], [284, 9.1, 3.2], [158, 12, 3.7], [84, 11, 3], [24, 13, 3.4]];
 export function vlakBank(land) { const H = new Float32Array(land.H), gl = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); }, peil = (x, z) => 12.75 - .025 * (x - 54) - .05 * Math.max(0, x - 61), pl = LIG.map(([h, d, r]) => { const a = h * Math.PI / 180, x = HART[0] + Math.cos(a) * d, z = HART[1] + Math.sin(a) * d; return [x, z, r, peil(x, z)]; });
-  for (let z = 74; z <= 132; z++) for (let x = 28; x <= 96; x++) { const k = (z + 210) * 421 + x + 210, a = Math.atan2(z - HART[1], x - HART[0]), c = Math.cos(a), s = Math.sin(a), rand = 14.6 + .5 * Math.sin(a * 5 + 1) + .4 * Math.sin(a * 9) - (s < 0 ? 1.5 * s * s : 0), uit = rand + (c > 0 ? 7 + 9 * c * c : 6 + 3 * s * s), d = Math.hypot(x - HART[0], z - HART[1]), w = 1 - gl(rand, uit, d); if (w <= 0) continue; let y = peil(x, z) + .1 * Math.sin(x * .55 + z * .3) * Math.sin(z * .47 - x * .2); for (const [X, Z, r, p] of pl) y += (p - .012 * (x - X) - y) * (1 - gl(r, r + 1.6, Math.hypot(x - X, z - Z))); H[k] += (y - H[k]) * w; }
+  for (let z = 74; z <= 132; z++) for (let x = 28; x <= 96; x++) { const k = (z - KZ) * KNX + x - KX, a = Math.atan2(z - HART[1], x - HART[0]), c = Math.cos(a), s = Math.sin(a), rand = 14.6 + .5 * Math.sin(a * 5 + 1) + .4 * Math.sin(a * 9) - (s < 0 ? 1.5 * s * s : 0), uit = rand + (c > 0 ? 7 + 9 * c * c : 6 + 3 * s * s), d = Math.hypot(x - HART[0], z - HART[1]), w = 1 - gl(rand, uit, d); if (w <= 0) continue; let y = peil(x, z) + .1 * Math.sin(x * .55 + z * .3) * Math.sin(z * .47 - x * .2); for (const [X, Z, r, p] of pl) y += (p - .012 * (x - X) - y) * (1 - gl(r, r + 1.6, Math.hypot(x - X, z - Z))); H[k] += (y - H[k]) * w; }
   /* de wei mag hellen, maar niet als een klif */
-  for (let z = 88; z <= 112; z++) for (let x = 62; x <= 88; x++) { const k = (z + 210) * 421 + x + 210, w = 1 - gl(1, 1.65, Math.hypot((x - WEI.x) / (WEI.rx + .6), (z - WEI.z) / (WEI.rz + .6))); H[k] += (11 - .15 * (x - 70) + .12 * Math.sin(x * .7 + z * .4) - H[k]) * w * .85; }
+  for (let z = 88; z <= 112; z++) for (let x = 62; x <= 88; x++) { const k = (z - KZ) * KNX + x - KX, w = 1 - gl(1, 1.65, Math.hypot((x - WEI.x) / (WEI.rx + .6), (z - WEI.z) / (WEI.rz + .6))); H[k] += (11 - .15 * (x - 70) + .12 * Math.sin(x * .7 + z * .4) - H[k]) * w * .85; }
   return H; }
 /* rand van de wei: een onregelmatige ring; a in radialen */
 export const weirand = (a, k = 1) => { const f = k * (1 + .07 * Math.sin(a * 2 + 1) + .05 * Math.sin(a * 3 + 2.2)); return [WEI.x + Math.cos(a) * WEI.rx * f, WEI.z + Math.sin(a) * WEI.rz * f]; };
