@@ -31,7 +31,7 @@ if (globalThis.__kruid) { eigenKroon(KRONEN);
     wildepeer: { zaai: [1.16, .96, .66], groei: [1, 1.08, .92], oogst: [.96, 1, .9], droog: [1.04, .98, .82] },
     kweepeer: { zaai: [1.2, 1.02, .6], groei: [1, 1.1, .9], oogst: [.95, 1, .85], droog: [.92, 1, .8] },
     peerlijsterbes: { zaai: [1.6, .86, .48], groei: [.88, .98, .76], oogst: [.95, 1, .82], droog: [1.1, .96, .7] },
-    druif: { zaai: [1.7, .92, .42], groei: [.94, 1.06, .74], oogst: [.96, 1.04, .8], droog: [1.04, .98, .74] },
+    druif: { zaai: [1.24, .82, .5], groei: [.94, 1.06, .74], oogst: [.96, 1.04, .8], droog: [1.04, .98, .74] },
     laurier: { zaai: [.76, .82, .76], regen: [.72, .78, .75], bloei: [.76, .84, .74], groei: [.84, .94, .74], oogst: [.78, .84, .74], droog: [.78, .82, .74] },
     roos: { zaai: [1.16, .96, .62], groei: [.86, .97, .76], oogst: [.96, 1.02, .84], droog: [1.04, .96, .76] },
     olijfwilg: { zaai: [1.02, 1, .92], groei: [.98, 1.04, 1], oogst: [1, 1.02, 1], droog: [1.02, 1, .96] } });
