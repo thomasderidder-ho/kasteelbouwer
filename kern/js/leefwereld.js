@@ -2,6 +2,7 @@
    Volgorde, want elke stap bouwt op de vorige:
      gesteente -> bodem (dikte, kalk, hoeveel water wegzakt) -> vocht -> zon en zeewind -> gebruik (geiten, houtkap, voetpaden) -> bomen -> heesters -> kruiden.
    Bomen geven schaduw, strooisel en luwte door aan de heesters, en die aan de kruiden (dat laatste zit in planten.js, met het veld 'kroon').
+   Een ander klimaat is een aparte ingang (klimaat.js): het verandert zon, vocht en de lijst van soorten; zonder keuze geldt de Middellandse Zee.
    Een nieuw eiland vraagt enkel een ander gesteente in STEEN en een andere hoogtekaart; een nieuwe soort is één regel in SOORT.
    Voor de ronde over water: geef 'water' mee, een functie (x, z) -> [afstand tot de oever, waterhoogte]. Bron, beek en poel werken dan vanzelf door.
 
@@ -11,6 +12,7 @@
 import { klem, mix, glad, fbm } from './land.js';
 import { laagOp } from './eilanden/lagen.js';
 import { HOOFDWIND, windveld, windpast } from './wind.js';
+import { KLIMAAT } from './klimaat.js';
 
 /* bodem: dikte op vlak land (m); door: deel van de regen dat wegzakt; kalk: 0 zuur, 1 kalkrijk */
 export const STEEN = {
@@ -28,6 +30,7 @@ export const ONDERGROND = { schuin: (x, y, z) => ['kap', 'klei', 'kalk', 'klei']
 /* Wat een soort verdraagt. Elke eigenschap is [vanaf, goed vanaf, goed tot, tot], op een schaal van 0 tot 1:
    v vocht, b bodemdikte (1 = 1,2 m of meer), h hoogte (m), z zon op de plek, l licht (1 = geen kruin erboven), k kalk, g begrazing en kap.
    n = hoe vlak de grond ligt (1 = vlak), laag = enkel op deze aardlagen (schuine lagen, zie eilanden/lagen.js).
+   zoutmin: vraagt zoveel zoute wind om de struiken voor te blijven. wind: hoeveel wind ze verdraagt (zonder: de lijst in wind.js). kl: in welk klimaat ze groeit (klimaat.js).
    zout: 1 = groeit in de zoute wind, 0 = verdraagt er niets van. w: hoe algemeen. geplant: mensen planten en sparen deze boom, dus vaker dicht bij het dorp. */
 const S = (w, zout, o) => ({ w, zout, ...o });
 export const BOOM = {
@@ -76,17 +79,17 @@ export const KRUID = {
   tijm1: S(1.9, .7, { v: [-1, 0, .36, .5], b: [-1, 0, .5, .8], l: [.6, .85, 2, 2], k: [.3, .6, 2, 2], g: [-1, 0, 2, 2] }) };
 const trap = (r, v) => { if (!r) return 1; const a = r[1] > r[0] ? klem((v - r[0]) / (r[1] - r[0])) : v >= r[0] ? 1 : 0, b = r[3] > r[2] ? klem((r[3] - v) / (r[3] - r[2])) : v <= r[3] ? 1 : 0; return Math.min(a, b); };
 /* hoe goed past een soort op een plek (0 tot 1): de slechtste voorwaarde beslist, de rest weegt licht mee */
-export const past = (s, p, licht = 1) => { if (s.laag && !s.laag.includes(p.laag)) return 0; const f = [trap(s.n, p.ny), trap(s.v, p.vocht), trap(s.b, p.bodem), trap(s.h, p.h), trap(s.z, p.zon), trap(s.l, licht), trap(s.k, p.kalk), trap(s.g, p.druk), 1 - p.zout * (1 - s.zout)]; let m = 1, q = 1; for (const x of f) { m = Math.min(m, x); q *= x; } return m * .6 + q * .4 * (m > 0); };
+export const past = (s, p, licht = 1) => { if (s.laag && !s.laag.includes(p.laag)) return 0; const f = [trap(s.n, p.ny), trap(s.v, p.vocht), trap(s.b, p.bodem), trap(s.h, p.h), trap(s.z, p.zon), trap(s.l, licht), trap(s.k, p.kalk), trap(s.g, p.druk), 1 - p.zout * (1 - s.zout)]; if (s.zoutmin) f.push(klem(p.zout / s.zoutmin - .5)); let m = 1, q = 1; for (const x of f) { m = Math.min(m, x); q *= x; } return m * .6 + q * .4 * (m > 0); };
 /* alle soorten van een laag met hun kans op deze plek; 'best' zegt hoe goed de beste past */
-export const keuze = (laag, p, licht, heeft) => { const L = []; let best = 0; for (const n in laag) { if (heeft && !heeft(n)) continue; const f = past(laag[n], p, licht) * (p.wind === undefined ? 1 : windpast(n, p.wind)); if (f > .02) { L.push([n, laag[n].w * f * f * (laag[n].geplant ? 1 + 2.5 * p.druk : 1)]); if (f > best) best = f; } } return { L, best }; };
+export const keuze = (laag, p, licht, heeft) => { const L = []; let best = 0; for (const n in laag) { if (heeft && !heeft(n)) continue; const f = past(laag[n], p, licht) * (p.wind === undefined ? 1 : windpast(n, p.wind, laag[n].wind)); if (f > .02) { L.push([n, laag[n].w * f * f * (laag[n].geplant ? 1 + 2.5 * p.druk : 1)]); if (f > best) best = f; } } return { L, best }; };
 
 /* rekent de velden uit op een raster van 2 m */
-export function leefwereld(land, { x0, z0, bx, bz, steen = 'graniet', wind = [1, .1], water, mens, stap = 2 }) {
+export function leefwereld(land, { x0, z0, bx, bz, steen = 'graniet', wind = [1, .1], water, mens, stap = 2, klimaat: C = KLIMAAT.middellands }) {
   const n = Math.round(bx / stap) + 1, nz = Math.round(bz / stap) + 1, NN = n * nz, kaart = ONDERGROND[steen] || ONDERGROND.graniet, X = i => i * stap + x0, Z = j => j * stap + z0, veld = () => new Float32Array(NN), H = veld(), hel = veld(), bodem = veld(), vocht = veld(), zon = veld(), zout = veld(), luw = veld(), druk = veld(), kalk = veld(), door = veld(), A = veld(), oever = veld();
   for (let j = 0; j < nz; j++) for (let i = 0; i < n; i++) H[j * n + i] = land.op(X(i), Z(j));
   const at = (i, j) => H[klem(j, 0, nz - 1) * n + klem(i, 0, n - 1)], NB = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, 1.414], [1, -1, 1.414], [-1, 1, 1.414], [-1, -1, 1.414]];
-  // helling, zon (stand in voor- en najaar op 42° breedte) en gesteente
-  for (let j = 0; j < nz; j++) for (let i = 0; i < n; i++) { const k = j * n + i, gx = (at(i + 1, j) - at(i - 1, j)) / (2 * stap), gz = (at(i, j + 1) - at(i, j - 1)) / (2 * stap), l = Math.hypot(gx, 1, gz); hel[k] = Math.hypot(gx, gz); zon[k] = klem((.7 - gz * .7) / l * .72); const s = STEEN[kaart(X(i), H[k], Z(j))]; kalk[k] = s.kalk; door[k] = s.door; bodem[k] = s.bodem; }
+  // helling, zon (stand in voor- en najaar, volgens het klimaat) en gesteente
+  for (let j = 0; j < nz; j++) for (let i = 0; i < n; i++) { const k = j * n + i, gx = (at(i + 1, j) - at(i - 1, j)) / (2 * stap), gz = (at(i, j + 1) - at(i, j - 1)) / (2 * stap), l = Math.hypot(gx, 1, gz); hel[k] = Math.hypot(gx, gz); zon[k] = klem((C.zon[0] - gz * C.zon[1]) / l * C.kracht); const s = STEEN[kaart(X(i), H[k], Z(j))]; kalk[k] = s.kalk; door[k] = s.door; bodem[k] = s.bodem; }
   // regen zoekt haar weg: elk punt geeft zijn water door aan de lagere buren, naar verhouding van de helling
   { const orde = Array.from({ length: NN }, (_, k) => k).filter(k => H[k] > 0).sort((a, b) => H[b] - H[a]); for (const k of orde) A[k] += (1 - door[k] * .6) * stap; for (const k of orde) { const i = k % n, j = k / n | 0; let t = 0; const w = []; for (const [a, b, d] of NB) { const p = i + a, q = j + b; if (p < 0 || q < 0 || p >= n || q >= nz) continue; const v = (H[k] - H[q * n + p]) / d / stap; if (v > 0) { const g = v ** 1.2; w.push([q * n + p, g]); t += g; } } for (const [m, g] of w) A[m] += A[k] * g / t; } }
   // bodem: dun waar het steil of bol is, dik in kommen en onderaan een helling
@@ -98,7 +101,7 @@ export function leefwereld(land, { x0, z0, bx, bz, steen = 'graniet', wind = [1,
   if (mens) { const d = veld().fill(1e9), B = Array.from({ length: 200 }, () => []); for (const [x, z] of mens.vanaf) { const k = Math.round((z - z0) / stap) * n + Math.round((x - x0) / stap); d[k] = 0; B[0].push(k); } for (let b = 0; b < B.length; b++) for (const k of B[b]) { if (d[k] < b * 2 - .01) continue; const i = k % n, j = k / n | 0; for (const [a, c, l] of NB) { const x = i + a, z = j + c; if (x < 0 || z < 0 || x >= n || z >= nz) continue; const m = z * n + x; if (H[m] <= .3) continue; const w = d[k] + l * stap * (1 + 2.6 * Math.min(1.6, Math.max(0, (hel[k] + hel[m]) / 2 - .12))); if (w < d[m] - .05) { d[m] = w; B[Math.min(B.length - 1, w / 2 | 0)]?.push(m); } } }
     for (let k = 0; k < NN; k++) { const x = X(k % n), z = Z(k / n | 0); druk[k] = klem((glad(mens.ver, mens.nabij, d[k]) * (.62 + .76 * fbm(x * .022 + 40, z * .022 + 7, 3)) + (mens.pad ? .4 * glad(8, .5, mens.pad(x, z)) : 0)) * glad(1.5, .7, hel[k])) * (mens.kracht ?? 1); } }
   // vocht: wat toestroomt en in de bodem blijft, min zon en wind; hoog valt meer regen
-  for (let k = 0; k < NN; k++) { if (H[k] <= 0) { vocht[k] = 1; continue; } const x = X(k % n), z = Z(k / n | 0), kom = klem((Math.log(A[k] / (hel[k] + .06)) - 2.6) / 6.5), [d, y] = water ? water(x, z) : [1e9, 0], w = glad(17, .5, d) * glad(6, 1, H[k] - (y ?? H[k])); oever[k] = d; vocht[k] = klem(.04 + .5 * kom + .34 * bodem[k] * (1 - .55 * door[k]) + .1 * glad(35, 90, H[k]) - .42 * (zon[k] - .5) - .08 * (1 - luw[k]) * zout[k] + .06 * luw[k]); vocht[k] = Math.max(vocht[k], w) + .12 * w; }
+  for (let k = 0; k < NN; k++) { if (H[k] <= 0) { vocht[k] = 1; continue; } const x = X(k % n), z = Z(k / n | 0), kom = klem((Math.log(A[k] / (hel[k] + .06)) - 2.6) / 6.5), [d, y] = water ? water(x, z) : [1e9, 0], w = glad(17, .5, d) * glad(6, 1, H[k] - (y ?? H[k])); oever[k] = d; vocht[k] = klem(C.basis + .5 * kom + .34 * bodem[k] * (1 - .55 * door[k]) + .1 * glad(35, 90, H[k]) - C.droogt * (zon[k] - C.vlak) - .08 * (1 - luw[k]) * zout[k] + .06 * luw[k]); vocht[k] = Math.max(vocht[k], w) + .12 * w; }
   /* met een hoofdwind: hoe open ligt de plek, en zout dat van de kant van de wind komt */ const W = HOOFDWIND[steen] ? windveld({ H, n, nz, stap, wind }) : null; if (W) zout.set(W.zout);
   const lees = (F, x, z) => { const u = klem((x - x0) / stap, 0, n - 1.001), v = klem((z - z0) / stap, 0, nz - 1.001), i = u | 0, j = v | 0, f = u - i, g = v - j, k = j * n + i; return mix(mix(F[k], F[k + 1], f), mix(F[k + n], F[k + n + 1], f), g); };
   return { n, nz, stap, x0, z0, H, bodem, vocht, zon, zout, luw, druk, kalk, hel, oever, wind: W?.open, lees, op: (x, z) => ({ h: lees(H, x, z), bodem: lees(bodem, x, z), vocht: lees(vocht, x, z), zon: lees(zon, x, z), zout: lees(zout, x, z), luw: lees(luw, x, z), druk: lees(druk, x, z), kalk: lees(kalk, x, z), hel: lees(hel, x, z), wind: W ? lees(W.open, x, z) : undefined }) }; }
