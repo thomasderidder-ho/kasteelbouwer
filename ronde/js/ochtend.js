@@ -18,6 +18,18 @@ export const leeg = w => { ontspan(w); w.zit = w.avond = w.binnen = false; w.av 
 // ---- een nieuwe fase: niemand springt tegelijk op ----
 /* wie zit, blijft nog tot 'lang' seconden zitten voor hij opstaat (samen.js staOp) */
 export const talm = (R, lang) => { const r = samen(R).r; for (const w of [...R.wie, ...R.kinderen]) if (w.zit && !w.ocht) w.talm = r() * lang; };
+// ---- vertrekken bij het begin van een seizoen ----
+/* Niet iedereen tegelijk: de verkenners eerst, daarna gezin na gezin. Wie nog niet aan de beurt is, blijft zitten waar hij zat (jaar.js stap). Seconden zoals de speler ze ziet, ook als het spel traag loopt */
+export const VERTREK = { eerst: 2.5, gezin: 6.5, los: 3.5 };
+const gezien = (R, dt) => dt / Math.max(.2, R.tempo || 1);
+export function vertrek(R) {
+  const r = samen(R).r, rij = [0, 1, 2, 3]; for (let i = 3; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [rij[i], rij[j]] = [rij[j], rij[i]]; }
+  const beurt = g => VERTREK.eerst + Math.max(0, rij.indexOf(g)) * VERTREK.gezin + r() * VERTREK.los;
+  for (const w of R.wie) w.later = w.uit || w.taak || w.last || w.rol === 'geit' ? 0 : w.rol === 'verken' ? .5 + r() * 2 : beurt(w.gezin);
+  R.kinderen.forEach((k, i) => { if (k.zit && !k.ocht) k.talm = beurt(KINDVAN[i]) * Math.max(.2, R.tempo || 1); });
+}
+/* de tijd die wie bouwt zo verliest, haalt hij in met zijn handen en niet met zijn voeten: niemand hoeft daarvoor te haasten (jaar.js werk) */
+export function nogNiet(R, w, dt) { if (w.rol === 'bouw') w.achter = (w.achter || 0) + dt; if ((w.later -= gezien(R, dt)) > 0) return; w.later = 0; if (w.zit && !w.ocht) w.talm = samen(R).r() * .8; }
 export const valtNacht = R => { R.nacht = { s: 0 }; };
 export function nachtStap(R, dt) { // geeft true zolang het nog donker wordt
   if (!R.nacht) return false; if ((R.nacht.s += dt) > DONKER || !['plannen', 'raad'].includes(R.fase)) { R.nacht = null; talm(R, 12); return false; }
@@ -32,12 +44,12 @@ export function legNeer(R, w, bed, s, diep = true) {
 }
 
 // ---- wakker worden ----
-const haast = R => R.fase !== 'plannen';
+const haast = (R, w) => R.fase !== 'plannen' && !(w.later > 0); // wie pas later vertrekt, wordt rustig wakker
 const zet = (w, st, s) => { w.ocht.st = st; w.ocht.s = s; };
 /* geeft true zolang de ochtend over deze mens beslist */
 export function ochtend(R, w, dt) {
   const O = w.ocht; if (!O) return false; const r = samen(R).r; w.stil = true; w.doet = null; w.draagt = false; w.last = null; O.s -= dt; O.t = (O.t || 0) + dt;
-  if (haast(R)) { w.laat = (w.laat || 0) + dt; if (!O.vlug) { O.vlug = true; O.s = Math.min(O.s, r() * (O.st === 'slaapt' || O.st === 'binnen' ? 3 : 1)); if (O.st === 'wekt') { const k = O.wek; if (k?.ocht) k.ocht.gewekt = false; if (k?.kijk === w) { k.kijk = null; k.praat = 0; } return klaar(w); } } }
+  if (haast(R, w)) { w.laat = (w.laat || 0) + dt; if (!O.vlug) { O.vlug = true; O.s = Math.min(O.s, r() * (O.st === 'slaapt' || O.st === 'binnen' ? 3 : 1)); if (O.st === 'wekt') { const k = O.wek; if (k?.ocht) k.ocht.gewekt = false; if (k?.kijk === w) { k.kijk = null; k.praat = 0; } return klaar(w); } } }
   if (O.st === 'binnen') { if (O.s > 0) return true; w.binnen = false; w.door = 5; w.bezig = null; zet(w, 'buiten', 9); return true; }
   if (O.st === 'buiten') { w.stil = loop(R.net, w, O.uit.x, O.uit.z, dt, false, .3); if (!w.stil && O.s > 0) return true; w.door = 0; w.stil = true; if (O.vlug) return klaar(w); w.hoek = naar(w, R.vuur); w.bezig = 'rekken'; zet(w, 'staat', REK); return true; }
   if (O.st === 'staat') { if (O.s > 0) return true; return klaar(w); }

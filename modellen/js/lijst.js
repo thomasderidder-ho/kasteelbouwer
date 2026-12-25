@@ -119,6 +119,9 @@ export const LIJST = [
     { m: d('natafdak', 'natafdak'), naam: 'Schuilzeiltje met werkbank', nieuw: 1, ronde: 3, kort: 'Het model is hetzelfde. Nieuw is dat het spel nu op elke plaats weet hoe hoog je hoofd mag komen.', punten: [
       ['Vrije hoogte', 'Aan de hoge kant 1,8 tot 1,95 m, in het midden 1,5 m, aan de lage kant 1,3 m. Dat geldt ook voor de hut, het slaapzeil, het voorraadrek, het schaduwzeil en de stal. De mensen in het spel bukken er nog niet voor.'],
       ['Constructie', 'Eén lage kant, zodat het water daar afloopt. De palen staan in de grond met stenen rond de voet.']] },
+    { m: b('hut', { id: 'hut-winter', sz: 4, t: .3 }), naam: 'Hut in de Wintertijd', nieuw: 1, eerste: 1, ronde: 1, kort: 'Nieuw: een oud slaapzeil hangt binnen als kamertje rond de bedden. Kijk door de deur.', punten: [
+      ['Waarom', 'Een kleine ruimte rond de slapers blijft warmer dan de hele hut. Het zeil komt pas in de hut als het buiten niet meer nodig is.'],
+      ['Zeegras', 'Een laag droog zeegras op de vloer en een wal onder het zeil houden de tocht tegen.']] },
     { m: v('vast', 'afdak'), naam: 'Slaapzeil, vastgezet', nieuw: 1, ronde: 3, kort: 'Hetzelfde slaapzeil met de nieuwe vloer van hout, twijgen en stro.', punten: [
       ['Constructie', 'De stokken zijn koorden geworden. Ze lopen van de top van elke gaffel schuin naar buiten en naar voor, naar een haring met stenen erop. Zeven zware stenen liggen op de achterrand van het doek.']], maat: 'Doek 3,4 × 4,2 m, nokbalk op 1,8 m. ' },
     { m: b('muur'), naam: 'Stenen muurtje', nieuw: 1, ronde: 4, kort: 'Bijgestuurd na jouw opmerking: de lagen lopen nu evenwijdig met de helling, niet meer trapsgewijs. Druk op "Op een helling".', punten: [
