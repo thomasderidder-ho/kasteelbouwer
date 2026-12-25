@@ -35,8 +35,8 @@ export const lijstplanten = (maak, vorm) => {
 
   /* acanthus: grote rozet van glanzend, diep gelobd blad dat in een boog overhangt; daaruit hoge, dichte aren met paarse kappen en witte lippen. Komt op met de herfstregen, verdort in de droge tijd; de aren blijven bruin staan */
   maak('acanthus1', [
-    jaar([92, 120, 60, .62], [80, 102, 54, .95], [82, 108, 54, 1], [86, 112, 54, 1], [138, 138, 70, .9], null),
-    jaar([34, 66, 28, .62, 48, 84, 34], [25, 52, 27, .95], [28, 58, 27, 1, 40, 76, 31], [28, 58, 26, 1, 36, 68, 28], [78, 92, 40, .9, 142, 128, 62], null),
+    jaar([92, 120, 60, .62], [80, 102, 54, .95], [82, 108, 54, 1], [86, 112, 54, 1], [104, 116, 58, .95], null),
+    jaar([34, 66, 28, .62, 48, 84, 34], [25, 52, 27, .95], [28, 58, 27, 1, 40, 76, 31], [28, 58, 26, 1, 36, 68, 28], [44, 68, 30, .95, 92, 94, 44], null),
     jaar([116, 92, 64, .94], null, null, [122, 132, 78, 1], [130, 116, 74, 1], [122, 94, 66, 1]),
     jaar([96, 72, 56, .94], null, null, [134, 96, 122, 1, 116, 122, 82], [122, 80, 92, 1, 128, 98, 76], [110, 80, 64, 1]),
     jaar(null, null, null, [238, 230, 226, 1], null, null),

@@ -121,9 +121,9 @@ export function kruidplanten(af) { const L = {}, maak = (naam, delen, bouw) => {
   /* kardoen: van herfst tot voorjaar een grote, zilvergrijze rozet van diep ingesneden, stekelige bladeren die overhangen; in de Grastijd een dikke, vertakte stengel met stekelige korven als kleine artisjokken, in de Oogsttijd elk met een violetblauwe kwast; daarna verdort alles en blijft het bruine geraamte met pluis staan.
      Maten: blad 30-60 cm (tot 35 cm breed), stengel tot 2 m, korf 5-10 cm, tot 7 per stengel (Flora of New Zealand, Cynara cardunculus); rozet sterft af na de zomer en komt terug in de herfst, bloei juni en juli (IUCN GISD) */
   maak('kardoen1', [
-    jaar([68, 80, 60, .5], [64, 77, 63, .85], [66, 82, 62, 1], [64, 79, 55, 1, 74, 85, 60], [88, 92, 64, .9, 112, 98, 64], null),
+    jaar([68, 80, 60, .5], [64, 77, 63, .85], [66, 82, 62, 1], [64, 79, 55, 1, 74, 85, 60], [62, 74, 51, .95, 88, 84, 56], null),
     jaar([98, 78, 54, 1], [80, 64, 48, .92], null, [128, 138, 106, 1], [140, 142, 110, 1], [128, 102, 66, 1]),
-    jaar(null, null, null, [66, 80, 56, 1], [76, 82, 57, 1, 106, 96, 64], [120, 96, 62, 1]),
+    jaar(null, null, null, [66, 80, 56, 1], [60, 72, 50, 1, 88, 84, 56], [120, 96, 62, 1]),
     jaar([92, 70, 46, 1], [74, 58, 44, .92], null, [82, 98, 54, 1], [84, 84, 58, 1, 88, 72, 64], [126, 98, 60, 1]),
     jaar(null, null, null, null, [92, 46, 170, 1], null),
     jaar(null, null, null, [98, 52, 168, 1], [86, 44, 164, 1], null),
