@@ -11,7 +11,7 @@ const oud = f => (f.leeftijd || 30) >= 55, naarU = (g, q) => q - TRAAG / T2 * (M
 for (const O of Object.values(BUKKEN)) { let a = 0, b = 1; for (let i = 0; i < 20; i++) { const m = (a + b) / 2; if (naarU(O.greep, m) < O.greep) a = m; else b = m; } O.pak = a; }
 /* n = de hoeveelste keer: wie veel opraapt, doet het niet telkens op dezelfde manier */
 export function kiesBuk(f, n = 0, twee = false) { if (twee) return 'twee'; const h = hash(f.id, n, 71), rok = f.rokLang > .6; if (oud(f)) return h < .75 ? 'knie' : 'schep'; if (f.kind) return h < .25 ? 'hurk' : 'schep'; if (rok) return h < .5 ? 'schep' : h < .8 ? 'knie' : 'hurk'; return f.rokLang >= .62 ? h < .3 ? 'hurk' : h < .6 ? 'schep' : h < .8 ? 'leun' : 'knie' : h < .6 ? 'schep' : 'leun' /* met een korte tuniek hurkt een volwassene niet diep */; }
-export const duurBuk = (f, naam) => BUKKEN[naam].duur * (f.kind ? .95 : oud(f) ? 1.05 : naam === 'knie' ? .85 : 1.08) * (.95 + .12 * hash(f.id, 72));
+export const duurBuk = (f, naam) => BUKKEN[naam].duur * (f.kind ? 1.08 : oud(f) ? 1.05 : naam === 'knie' ? .85 : 1.22) * (.95 + .12 * hash(f.id, 72));
 /* wanneer de hand grijpt, als deel van de duur */
 export const pakBuk = naam => BUKKEN[naam].pak;
 /* waar de hand vanzelf uitkomt: vooruit en naar rechts, in de maat van deze mens */
@@ -27,7 +27,7 @@ export function buk(o, A, grond) { const O = BUKKEN[o.naam]; if (!O || o.q <= 0 
   for (const k of [0, 1]) { const b = z > 0 ? k : 1 - k, s = 12 + b * 12, D = uit.hand[k], mee = b === 1 || tweeH ? bel : bel * .3, v = uit.voet[k], q = 36 + b * 3; D.c[0] = A[0] + C[s] + af[0] * mee; D.c[1] = A[1] + C[s + 1] + af[1] * mee; D.c[2] = A[2] + C[s + 2] * z + af[2] * mee; for (const [n_, w] of [['fd', 3], ['pd', 6], ['pool', 9]]) { D[n_][0] = C[s + w]; D[n_][1] = C[s + w + 1]; D[n_][2] = C[s + w + 2] * z; }
     if (b === 1 || tweeH) { /* de vingers wijzen naar de grond en de palm naar het ding */ const w = bel * .7; D.fd[0] = mix(D.fd[0], .55, w); D.fd[1] = mix(D.fd[1], -.8, w); D.fd[2] = mix(D.fd[2], tweeH ? 0 : -.15 * z, w); { const dicht = glad(O.greep - .02, O.greep + .04, u); D.g = .15 + .75 * (o.dicht === undefined ? dicht : 1 - dicht); /* neemt hij iets, of legt hij iets neer? */ } } else D.g = .3;
     D.w = Math.min(rand, tweeH ? 1 : 1 - glad(O.greep + .18, .84, u)) * W * (o.hand ? o.hand[k] : 1); /* daarna hangt de arm weer zoals hij zelf wil */ v.x = C[q + 2] * W; v.y = C[q] * W; v.ps = C[q + 1] * W; }
-  uit.gepakt = u >= O.greep; return uit; }
+  uit.bel = bel; uit.gepakt = u >= O.greep; return uit; }
 /* wie werk doet waarbij hij telkens iets van de grond neemt: zelf de klok houden. Houdt het werk op terwijl hij gebukt staat, dan komt hij eerst recht */
 export function maakRaper(f) { let n = 0, t = 0, naam = null, rust = 0, w = 1; const o = { naam: null, q: 0, kant: 1, punt: null, w: 1 };
   return (bezig, dt, { stapt = 0, twee = false, kant = 1 } = {}) => { if (!naam) { if (!bezig || stapt > .25 || (rust -= dt) > 0) return null; naam = kiesBuk(f, n++, twee); t = 0; w = 1; o.kant = kant; } t += dt * (bezig ? 1 : 1.3); if (stapt > .3) w = Math.max(0, w - dt * 3); const q = t / duurBuk(f, naam); if (q >= 1 || w <= 0) { naam = null; rust = .25 + .8 * hash(f.id, n, 73); return null; } o.naam = naam; o.q = q; o.w = w * w * (3 - 2 * w); return o; }; }
