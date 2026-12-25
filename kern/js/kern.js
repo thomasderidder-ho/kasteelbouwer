@@ -1,6 +1,7 @@
 /* Kern, laag 1: samenstellen, camera, seizoenen en bediening. */
 import * as THREE from 'three';
 import { STAND } from './stand.js';
+import { maakVooraf } from './jaar1/vooraf.js';
 import { metStruikschaduw } from './struikschaduw.js';
 import { maakVoetkaart, voetlijst, metStamvoet, metVoetgras } from './stamvoet.js';
 import { maakLand, pakUit, perceelkaart, WILD, PROEF, JAAR1, CORSICA } from './land.js';
@@ -105,4 +106,4 @@ for (const n of (Q.get('uit') || '').split(',')) delen.zet(n, false);
 if ($('delen')) for (const n in DEEL) { const l = document.createElement('label'), i = document.createElement('input'); i.type = 'checkbox'; i.checked = delen.aan[n]; i.onchange = () => delen.zet(n, i.checked); l.append(i, DEEL[n]); $('delen').append(l); }
 if ($('mist')) { $('mist').oninput = e => { K.mist = +e.target.value; }; $('uur').onchange = e => { K.uur = +e.target.value; }; $('kwal').value = kwal; $('kwal').onchange = e => { try { localStorage.setItem('kern-kwaliteit', e.target.value); } catch {} location.reload(); }; $('meet').onclick = e => { const c = $('cijfers'); c.hidden = !c.hidden; e.currentTarget.setAttribute('aria-pressed', !c.hidden); }; }
 // alles vertalen vóór het beeld verschijnt, zonder de pagina te blokkeren
-klok('klaar om te vertalen'); { const o = ren.getRenderTarget(); ren.setRenderTarget(beeld.doel); const k = ren.compileAsync(sc, cam); if (!JAAR1) await k; ren.setRenderTarget(o); } klok('vertaald'); /* jaar 1: het vertalen loopt door terwijl het spel laadt; het eerste beeld komt pas als alles klaarstaat */ if (!JAAR1) stap(performance.now()); klok('eerste beeld'); if ($('graaf')) $('graaf').onclick = () => { kijk('kuil'); water.kuil.graaf(); }; document.body.classList.add('klaar'); T.programmas = ren.info.programs.length; window.__klaar = true; if (!window.__hand) ren.setAnimationLoop(stap);
+klok('klaar om te vertalen'); { const o = ren.getRenderTarget(); ren.setRenderTarget(beeld.doel); if (JAAR1) { K.vooraf = maakVooraf({ ren, sc, cam, beeld }); K.vooraf.zichtbaar(sc); } else await ren.compileAsync(sc, cam); ren.setRenderTarget(o); } klok('vertaald'); /* jaar 1: enkel wat nu te zien is, en het vertalen loopt door terwijl het spel laadt; de rest volgt achter het startscherm (jaar1/vooraf.js) */ if (!JAAR1) stap(performance.now()); klok('eerste beeld'); if ($('graaf')) $('graaf').onclick = () => { kijk('kuil'); water.kuil.graaf(); }; document.body.classList.add('klaar'); T.programmas = ren.info.programs.length; window.__klaar = true; if (!window.__hand) ren.setAnimationLoop(stap);
