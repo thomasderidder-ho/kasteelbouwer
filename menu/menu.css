@@ -1,0 +1,68 @@
+/* Menu en wachtscherm bij het kampvuur. Kleuren, letter, hoeken en knoppen zijn die van het spel (ronde/stijl.css).
+   Tijdens het laden zit de pagina vast. Daarom beweegt hier alles als film of met transform en opacity: dat tekent de browser los van het script. */
+:root{color-scheme:light;--papier:#f3f1ec;--inkt:#2b2a28;--zacht:#6b6862;--blauw:#2f6ea6;--mist:#efe3cd;
+  --l:env(safe-area-inset-left,0px);--r:env(safe-area-inset-right,0px);--b:env(safe-area-inset-bottom,0px);--o:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0;overflow:hidden;background:#b9ac93;color:var(--inkt);font:500 18px/1.4 "Barlow Semi Condensed","Arial Narrow",sans-serif;user-select:none;-webkit-user-select:none}
+h1,h2,p{margin:0}
+h2{font-size:30px;line-height:1.05;font-weight:600}
+button{font:inherit;color:inherit;border:0;border-radius:8px;background:#e7e1d3;min-height:44px;padding:6px 14px;cursor:pointer;touch-action:manipulation}
+button:hover{background:#ddd5c3}
+button:focus-visible{outline:3px solid var(--blauw);outline-offset:2px}
+button small{display:block;font-size:15px;line-height:1.3;color:var(--zacht)}
+button b{font-weight:600}
+button.verder{background:var(--blauw);color:#fff}button.verder:hover{background:#275d8d}button.verder small{color:#fff}
+
+/* het beeld: eerst een foto, daarna de film op precies dezelfde plaats */
+#scene,#scene>*{position:absolute;inset:0}
+#scene :is(img,video){position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 62%}
+#scene video{opacity:0}
+#scene.film video{opacity:1}
+/* zolang de film niet speelt (traag net, spaarstand): mist en vuurgloed over de foto */
+#scene.film :is(.gloed,.nevel){display:none}
+#scene .nevel{inset:22% -60% 30% -60%;background:radial-gradient(closest-side,#f1e4ca88,#f1e4ca00);animation:drijf 26s ease-in-out infinite alternate}
+#scene .twee{inset:38% -80% 12% -40%;animation-duration:37s;animation-direction:alternate-reverse}
+#scene .gloed{inset:auto;left:46%;top:60%;width:40vmin;height:40vmin;margin:-20vmin;background:radial-gradient(closest-side,#ffb55a66,#ffb55a00);animation:gloei 1.7s ease-in-out infinite alternate}
+@keyframes drijf{from{transform:translateX(-14%)}to{transform:translateX(14%)}}
+@keyframes gloei{0%{opacity:.55}35%{opacity:.9}60%{opacity:.65}100%{opacity:1}}
+
+/* staand: titel boven op het bladerdek, paneel onderaan op het gras */
+#menu{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;gap:16px;padding:calc(var(--o) + 26px) calc(var(--r) + 16px) calc(var(--b) + 18px) calc(var(--l) + 16px);transition:opacity .5s;background:linear-gradient(#17201bb8,#17201b00 30%)}
+#menu.weg{opacity:0;pointer-events:none}
+#titel{font-size:clamp(34px,9.6vw,58px);line-height:1;font-weight:600;max-width:9.5em;text-wrap:balance;color:#f7f3e8}
+#paneel{width:min(520px,100%);max-height:62vh;overflow:auto;align-self:center;display:grid;gap:12px;padding:18px;border-radius:12px;background:var(--papier);box-shadow:0 6px 30px #2b2a2855}
+.spelers{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.spelers button{min-height:84px;padding:8px 2px}.spelers small{white-space:nowrap}.spelers b{display:block;font-size:22px;line-height:1.2}
+.spelen{display:grid;gap:8px}.spelen button{text-align:left;padding:8px 14px}
+.rij{display:flex;gap:8px}.rij button{flex:1;padding:6px 8px;white-space:nowrap}
+.noot{font-size:14px;line-height:1.25;color:var(--zacht)}
+
+/* liggend: de mist links is vrij voor titel en paneel, de mensen zitten rechts van het midden */
+@media (orientation:landscape){
+  #scene :is(img,video){object-position:78% 62%}
+  #scene .gloed{left:60%;top:70%}
+  #menu{justify-content:flex-start;gap:clamp(12px,3vh,28px);padding:calc(var(--o) + clamp(16px,7vh,72px)) 24px 16px calc(var(--l) + clamp(20px,4.5vw,80px));background:none}
+  #titel{font-size:clamp(28px,min(4vw,8vh),62px);color:var(--inkt);max-width:8.5em}
+  #paneel{align-self:flex-start;width:clamp(312px,28vw,400px);max-height:none}
+}
+@media (orientation:landscape) and (max-height:480px){
+  #titel{max-width:none;font-size:26px}#paneel{padding:12px;gap:8px}h2{font-size:22px}.spelers button{min-height:64px}.spelen button{padding:5px 12px;line-height:1.25}
+}
+
+/* wachten: het plaatje uit het spel (donker glas) met de voortgangsbalk van de bordjes */
+#wacht{position:absolute;left:50%;bottom:calc(var(--b) + clamp(18px,5vh,48px));transform:translateX(-50%);width:min(320px,calc(100% - 32px));padding:10px 16px 13px;border-radius:12px;background:rgb(33 32 28/.7);color:#f7f3e8;text-align:center;font-weight:600}
+#wacht u{display:block;height:6px;border-radius:3px;margin-top:7px;background:#fff3;overflow:hidden}
+#wacht i{display:block;height:100%;border-radius:3px;background:#8fc0ea;transform-origin:0 50%;animation:vul var(--T,10s) cubic-bezier(.2,.6,.5,1) both}
+#wacht.klaar{opacity:0;transition:opacity .4s}
+@keyframes vul{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+
+/* de mist trekt dicht tot een vol vlak; het volgende scherm lost dat vlak zelf op */
+#wit{position:absolute;inset:0;display:grid;place-items:center;text-align:center;overflow:hidden}
+#wit::before,#wit::after{content:"";position:absolute;inset:-50%;background:radial-gradient(closest-side,var(--mist) 45%,#efe3cd00);animation:dicht 1.9s ease-in both}
+#wit::after{inset:0;background:var(--mist);animation:vol 1.3s ease-in .9s both}
+#wit>div{position:relative;z-index:1;display:grid;gap:14px;justify-items:center;padding:24px;animation:vol .5s 2.5s both}
+@keyframes dicht{from{opacity:0;transform:translate(-22%,16%) scale(.9)}to{opacity:1;transform:scale(1.5)}}
+@keyframes vol{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){#scene :is(.nevel,.gloed){animation:none}#wit::before{animation-name:vol}}
+#wacht:not(.klaar){animation:vol .4s .45s both}
