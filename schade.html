@@ -18,6 +18,8 @@
   <div id="klok"><button id="speel" aria-label="Afspelen"></button><input id="schuif" type="range" min="0" step="0.01" aria-label="Tijd"><button id="geluid" aria-pressed="false">Geluid</button></div>
   <details id="makers"><summary>Makers van het geluid</summary><p>Stenen leggen: daveincamas (CC BY 4.0, <a href="https://freesound.org/s/44240/">freesound 44240</a>, ingekort). Regen: alex36917 (CC BY 4.0, <a href="https://freesound.org/s/524605/">freesound 524605</a>, ingekort en gemengd). Vrij van rechten (CC0): jobel0092, gfrog, craigsmith en gluckose, via freesound. Hout en spade: gemaakt met Magnific.</p></details>
 </div>
-<script>window.__corsica = window.__kust = window.__jaar1 = window.__spel = window.__hand = window.__kruid = true;</script>
+<script>window.__corsica = window.__kust = window.__jaar1 = window.__spel = window.__hand = window.__kruid = true;
+/* kleren in vier gedempte kleuren, zodat je de werkers uit elkaar houdt; de hoofddoek is ongeverfd linnen en dus altijd lichter dan het kleed */
+window.__verf = (f, i) => { if (f.kind) return; const K = f.kleur, P = ['#8d5638', '#6d7a80', '#a8884e', '#bfb196', '#77764f', '#7d5f45', '#5f6f7c', '#9a6a3c', '#b9aa8c', '#6b7355', '#8a4f3c', '#a5854f'], romp = K.romp.clone().set(P[i % 12]), grijs = (romp.r + romp.g + romp.b) / 3; romp.lerp(romp.clone().setRGB(grijs, grijs, grijs), .22); K.romp = romp; K.rok = romp.clone().multiplyScalar(.93); K.bovenarm = romp.clone().multiplyScalar(.97); if (!f.armBloot) K.onderarm = romp.clone().multiplyScalar(.92); if (f.rokLang > .5) K.dij = K.rok.clone(); if (f.vrouw) K.hoofd = romp.clone().set('#e2dccd'); f.gezinskleur = null; };</script>
 <script type="module">try { await import('./kern/js/kern.js'); await import('./schade/js/pagina.js'); } catch (e) { console.error(e); document.getElementById('ladenT').textContent = 'Het eiland kan niet geladen worden. Herlaad de pagina. Lukt het dan nog niet, open ze dan op de game-pc.'; }</script>
 </body></html>

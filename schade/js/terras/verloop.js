@@ -1,7 +1,7 @@
 /* Terrassen: de tijdlijn. In het echt weken werk (zie dagen in regel.js); hier telkens zestien seconden per terras. */
 import { klem, zacht } from './plek.js';
 export function maakVerloop(P) {
-  const { N, W, RAND } = P, DUUR = 17, T = { lijn: 0, werk: 9 }; T.af = T.werk + 1 + N * DUUR; T.later = T.af + 4; T.jaren = T.later + 11; T.einde = T.jaren + 9; const m = Math.sqrt(P.GAT.r / 7);
+  const { N, W, RAND } = P, DUUR = 17, T = { lijn: 0, werk: 13 }; T.af = T.werk + 1 + N * DUUR; T.later = T.af + 4; T.jaren = T.later + 11; T.einde = T.jaren + 9; const m = Math.sqrt(P.GAT.r / 7);
   /* bij "Tien jaar later" kijkt de camera naar de breedste begroeide plek van het laagste muurtje */
   const mooi = P.klimplekken(.5).filter(q => q.z > RAND[1] + 1).sort((a, b) => b.breed - a.breed || Math.abs(a.x) - Math.abs(b.x))[0];
   const DELEN = [

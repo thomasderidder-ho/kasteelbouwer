@@ -14,6 +14,7 @@ export function maakPlek({ x: X0, z: Z0, hoek, lang: L, breed: W, aantal: N, tra
   const RAND = Array.from({ length: N + 1 }, (_, i) => N * W / 2 - i * W), PEIL = Array.from({ length: N }, (_, i) => { let q = 0; for (let k = -8; k <= 8; k++) { const x = k / 8 * L * .45; q += land(x, krom(x) + RAND[i] - W / 2); } return q / 17; }), eind = (x, i = 0) => zacht(L / 2 + .75, L / 2 - .35, Math.abs(x) + .3 * rz(x > 0 ? 3 : 9, i * 4, 41)), DW = .3, LEUN = .14;
   /* de indeling. Trappen staan in elke muur op dezelfde plaats, met een dwarspad ertussen: zo loopt één weg van onder naar boven. Een bed is hoogstens een meter diep, want verder reikt een arm van twee kanten niet; ertussen loopt een smal weggetje */
   const TRAP = Array.from({ length: trappen }, (_, k) => ((k + .5) / trappen - .5) * L + .5 * rz(k * 7, 3, 53)), DWARS = .29, NB = Math.max(1, Math.round((W - DW - .75) / 1.35)), PADJE = .36, BD = (W - DW - .78 - (NB - 1) * PADJE) / NB, BED = Array.from({ length: NB }, (_, j) => DW + .5 + j * (BD + PADJE)), HALF = L / 2 - .65;
+  const LIJN = TRAP.reduce((a, t) => Math.abs(t) < Math.abs(a) ? t : a);
   const VAKKEN = [-HALF, ...TRAP, HALF].slice(0, -1).map((q, k, A) => [q + (k ? DWARS + .04 : 0), (A[k + 1] ?? HALF + DWARS + .04) - DWARS - .04]).filter(([a, b]) => b - a > .8);
   /* 1 in het bed, 0 op een pad; m = meter achter de voorkant van het terras */
   const inBed = (x, m) => { let q = 0; for (const b of BED) q = Math.max(q, zacht(b - .07, b + .07, m) * zacht(b + BD + .07, b + BD - .07, m)); for (const t of TRAP) q *= zacht(DWARS - .05, DWARS + .1, Math.abs(x - t)); return q * zacht(HALF + .1, HALF - .15, Math.abs(x)); };
@@ -29,6 +30,10 @@ export function maakPlek({ x: X0, z: Z0, hoek, lang: L, breed: W, aantal: N, tra
     if (v > 0 && v < 1) y += .05 * kaal * (rz(x * 2.6, d * 2.6, 47) + .6 * rz(x * 6, d * 6, 48));   /* vers gestort: kluiten en kuilen */
     /* het bed ligt iets hoger dan het pad, met ruggen en voren langs de hoogtelijn */
     const m = RAND[i] - d, wieb = .05 * rz(x * 1.6, i * 3 + d, 49), rug = v >= 1 && bed ? bed * inBed(x + wieb, m + wieb) : 0, tuin = v >= 1 && bed && Math.abs(x) < HALF + .3 && m > DW && m < W - .1; if (tuin) y += rug * (.05 + .045 * Math.cos((m - BED[0]) / BD * 6.283 * 3) + .03 * rz(x * 4, d * 4, 51)) - .03 * (1 - rug);
+    /* waar gewerkt wordt, is het gras platgetrapt: op de strook waar de stenen liggen en op het vlak dat nog niet afgegraven is */
+    if (!oud && v > 0 && d < RAND[0] + 2.9 && d > RAND[i] - W + .5) kaal = Math.max(kaal, zacht(0, .05, v) * eind(x, i) * zacht(RAND[0] + 2.9, RAND[0] + 2.1, d + .4 * rz(x * .9, d * .9, 57)) * (.36 + .26 * rz(x * 1.7, d * 1.7, 58)));
+    /* de middelste trap ligt het dichtst bij alles: daar slijt een looplijn uit */
+    if (oud && d > RAND[0]) kaal = Math.max(kaal, .62 * zacht(.5, .12, Math.abs(x - LIJN + .34 + .12 * rz(d, 5, 59))) * zacht(RAND[0] + 3.2, RAND[0] + 1.2, d));
     if (oud) { const g = .5 + .5 * rz(x * 1.3, d * 1.3, 52); const loop_ = tuin ? (1 - rug) * (.4 + .4 * rz(x * 2.1, d * 2.1, 54)) : 0; kaal = Math.max(rug, loop_, kaal * (1 - oud * (.72 + .28 * g))); vocht = meng(vocht, .85 * rug, oud); }
     const rand = zacht(r - .1, r - .9, Math.hypot(x, z)); return [h + (y - h) * rand, klem(kaal) * rand, klem(vocht), 0, diep * (1 - oud) * rand]; }
   /* evenveel afgraven als ophogen: het peil van elk terras schuift tot het klopt */
