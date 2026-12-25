@@ -14,11 +14,13 @@
    De andere soorten komen uit algemene plantenkennis. Maten op het kaartje zijn vergroot waar het echte blad kleiner is dan een beeldpunt. */
 import * as THREE from 'three';
 import { h2 } from './land.js';
+import { EETNAMEN, eettekens } from './eettekens.js';
+import { HOUTNAMEN, houttekens } from './houttekens.js';
 export const BLADRIJK = !!globalThis.__kruid && !globalThis.__oudblad;
-export const KOL = 6, RIJ = 15, NAMEN = ['lauwer', 'heide', 'roede', 'cistus', 'cistusr', 'mastiek', 'mirte', 'filaria', 'olijf', 'eik', 'kastanje', 'els', 'naald', 'lavendel', 'draad', 'braam', 'krans', 'varen', 'stekel', 'lob', 'hand', 'klok', 'vlinder', 'open', 'taxus', 'bes', 'eiktak', 'kasttak', 'denbol', 'aardtak', 'heidetak', 'filariatak', 'sneeuwtak', 'bremtak', 'roedetak', 'rozetak', 'cistustak', 'wolfstak', 'braamtak', 'mastiektak', 'mirtetak', 'pruiktak', 'terptak', 'vlindertak', 'heidebloei', 'lobtak', 'amandeltak', 'olijftak',
+export const KOL = 6, NAMEN = ['lauwer', 'heide', 'roede', 'cistus', 'cistusr', 'mastiek', 'mirte', 'filaria', 'olijf', 'eik', 'kastanje', 'els', 'naald', 'lavendel', 'draad', 'braam', 'krans', 'varen', 'stekel', 'lob', 'hand', 'klok', 'vlinder', 'open', 'taxus', 'bes', 'eiktak', 'kasttak', 'denbol', 'aardtak', 'heidetak', 'filariatak', 'sneeuwtak', 'bremtak', 'roedetak', 'rozetak', 'cistustak', 'wolfstak', 'braamtak', 'mastiektak', 'mirtetak', 'pruiktak', 'terptak', 'vlindertak', 'heidebloei', 'lobtak', 'amandeltak', 'olijftak',
   /* onderdelen van kruiden, gebruikt door kruidkaart.js */ 'varenveer', 'riem', 'lavtak', 'lavaar', 'lavkuif', 'strotak', 'strohoofd', 'niesblad', 'niesbloem', 'ster6', 'aarknop', 'zachtblad', 'klokje', 'bloem5', 'wolaar', 'distelblad', 'distelbloem', 'distelkorf', 'rustros', 'pluim', 'kapbloem', 'kaptak', 'venkelblad', 'lamstak',
   /* bloemen, vruchten en twijgen van struiken, gebruikt door struiktooi.js en struikkroon.js */ 'urntros', 'vrucht', 'roosbloem', 'mirtebloem', 'tuil', 'besros', 'pruik', 'wolfscherm', 'jenevertak', 'rozemtak', 'rozemaar', 'stekeltak', 'kermestak',
-  /* tijm en kardoen */ 'tijmtak', 'tijmkop', 'kardblad', 'kardkorf', 'kwast'];
+  /* tijm en kardoen */ 'tijmtak', 'tijmkop', 'kardblad', 'kardkorf', 'kwast', /* eetbare planten */ ...EETNAMEN, ...HOUTNAMEN], RIJ = Math.ceil(NAMEN.length / KOL);
 
 /* soort -> [bladtype, stand (op: omhoog, uit: naar buiten, hang: omlaag), hoe sterk die stand is, hoe steil het kaartje op de kroon staat (0 vlak, 1 rechtop), maat, bloemtype, maat van de bloem tegenover het blad] */
 export const BLAD = {
@@ -217,7 +219,9 @@ const TEKEN = {
   kwast: () => { x.lineCap = 'round'; for (let k = 0; k < 90; k++) { const q = rn(-1, 1), a = 1.571 - q * .72, l = rn(1.35, 1.8) * (1 - .12 * q * q), X = Math.cos(a) * l * .9, Y = Math.sin(a) * l; x.strokeStyle = kl(100 + 120 * (k / 90) + rn(-18, 18), k % 5 ? .05 : .35); x.lineWidth = .034; x.beginPath(); x.moveTo(q * .16, .02); x.quadraticCurveTo(X * .35, Y * .6, X, Y); x.stroke(); } },
   /* genista: warrig, sterk vertakt, groen doorntakje met amper blad en losse gele vlinderbloemen */
   stekeltak: () => { x.lineCap = 'round'; const tak = (X, Y, a, l, d, lc) => { const X2 = X + Math.cos(a) * l, Y2 = Y + Math.sin(a) * l; x.strokeStyle = kl(lc, 0, d ? 0 : .5); x.lineWidth = .04 - .009 * d; x.beginPath(); x.moveTo(X, Y); x.lineTo(X2, Y2); x.stroke(); if (d < 3) for (let i = 0; i < 4 - (d > 1); i++) { const t = .22 + .22 * i; tak(X + (X2 - X) * t, Y + (Y2 - Y) * t, a + (i % 2 ? 1 : -1) * rn(.5, 1.05), l * rn(.42, .58), d + 1, lc + rn(-22, 26)); } else blad(X2, Y2, a, .07, .006, { licht: lc + 40, nerf: 0 }); if (d > 0 && R() < .8) blad((X + X2) / 2, (Y + Y2) / 2, a + rn(-1, 1), .09, .02, { licht: lc + 20, nerf: 0 }); }; for (const [q, lc] of [[-.5, 110], [.45, 125], [-.1, 185], [.75, 170], [-.8, 160]]) tak(q * .1, .02, 1.571 - q * .8, rn(1.05, 1.3), 0, lc); } };
-const VANBOVEN = /^(open|bes|strohoofd|niesbloem|ster6|lavkuif|aarknop|riem|niesblad|varenveer|lavaar|zachtblad|klokje|bloem5|distelblad|distelbloem|distelkorf|wolaar|pluim|kapbloem|kaptak|venkelblad|lamstak|urntros|vrucht|roosbloem|mirtebloem|tuil|besros|pruik|wolfscherm|rozemaar|tijmkop|kardblad|kardkorf|kwast)$/;
+const VANBOVEN = new RegExp(`^(open|bes|strohoofd|niesbloem|ster6|lavkuif|aarknop|riem|niesblad|varenveer|lavaar|zachtblad|klokje|bloem5|distelblad|distelbloem|distelkorf|wolaar|pluim|kapbloem|kaptak|venkelblad|lamstak|urntros|vrucht|roosbloem|mirtebloem|tuil|besros|pruik|wolfscherm|rozemaar|tijmkop|kardblad|kardkorf|kwast|${EETNAMEN.join('|')}|vlierscherm|vlierbes|druiftros|bloesemtak|wildroos|gladvrucht)$`);
+
+Object.assign(TEKEN, eettekens({ penseel: () => x, blad, kl, rn }), houttekens({ penseel: () => x, blad, kl, rn, loof, ls }));
 
 /* maakt het vel; m = beeldpunten per vakje. Buiten de rand van 4 % blijft alles leeg, zodat vakjes van ver niet in elkaar lopen */
 const enkel = (n, k) => n === 'open' || n === 'bes' || n === 'naald' || n === 'varen' || k > 25, LAGEN = [[.42, .8, .5], [-.1, .9, 1]];

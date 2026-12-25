@@ -2,7 +2,7 @@
    Vergeleken met veldfoto's van dezelfde soort (iNaturalist Open Data, enkel om te vergelijken; er zit geen foto in het spel). Aantallen bladeren en bloemen zijn een vereenvoudiging, maten bij benadering.
    Kleuren volgen het bestaande palet: gedempt, met per seizoen hoogstens enkele soorten die eruit springen. */
 import { h2 } from './land.js';
-import { V, G, tel, jaar, maakKruid } from './kruidkaart.js';
+import { V, G, tel, jaar, maakKruid, blad } from './kruidkaart.js';
 const uit = (p, op = .8) => V(p.x, 0, p.z).normalize().add(V(0, op, 0)).normalize(), mix = (a, b, t) => a.clone().lerp(b, t);
 
 /* geeft per naam een functie die de plant maakt: habitus.js roept ze op in de vaste volgorde, want de bewaarde plantenlijsten verwijzen naar het nummer van de soort */
@@ -61,8 +61,6 @@ export function kruidplanten(af) { const L = {}, maak = (naam, delen, bouw) => {
     for (let k = 0; k < N; k++) { const a = k * G, i = k / N, l = .66 + .2 * h2(k, 321) - .1 * Math.abs(i - .5), c = Math.cos(a), s = Math.sin(a), e0 = 1.42 - .42 * i, e1 = 1 - 1.5 * i - .25 * h2(k, 322), n = tel(5, 3), pt = [V(c * .02, .0, s * .02)]; for (let j = 0; j < n; j++) { const e = e0 + (e1 - e0) * (j + .5) / n, o = pt[j]; pt.push(V(o.x + c * Math.cos(e) * l / n, o.y + Math.sin(e) * l / n, o.z + s * Math.cos(e) * l / n)); } const kr = (h2(k, 323) - .5) * .5; b.strook('riem', pt, pt.map((_, j) => V(-s, kr * j / n, c).multiplyScalar(.075)), V(c * .55, .8, s * .55).normalize(), 0, .84 + .28 * h2(k, 324), .32); }
     const H = 1.62, as = t => V(.13 * t * t, H * t, .03 * Math.sin(t * 2.4)); b.lijn([0, .22, .45, .7, .97].map(as), .0135, .004, 1, tel(6, 4)); const n = tel(52, 30); for (let k = 0; k < n; k++) { const t = k / n, a = k * G, c = Math.cos(a), s = Math.sin(a), o = as(.44 + .21 * t), st = .056 - .02 * t, e = o.clone().add(V(c * st, .026, s * st)); b.stengel(o, e, .0016, .0013, 5); b.schijf('ster6', e, V(c, .28, s).normalize(), .032 - .009 * t * t, V(c * .6, .8, s * .6).normalize(), 2, .92 + .16 * h2(k, 326), k); }
     for (const [t, l, w, deel] of [[.63, .62, .06, 3], [.42, .86, .06, 4]]) { const o = as(t); b.twijg('aarknop', o, as(t + .1).sub(o), l, w, V(0, 1, 0), deel, 1, tel(3, 2), t * 9, .5); } });
-  /* blad van een rozet of aan een stengel: voet o, richting a, lengte l, halve breedte w, helling bij de voet en aan de top (radialen), n stukken */
-  const blad = (b, cel, o, a, l, w, e0, e1, n, deel, tint, br) => { const c = Math.cos(a), s = Math.sin(a), pt = [o.clone()]; for (let j = 0; j < n; j++) { const e = e0 + (e1 - e0) * (j + .5) / n, p = pt[j]; pt.push(V(p.x + c * Math.cos(e) * l / n, p.y + Math.sin(e) * l / n, p.z + s * Math.cos(e) * l / n)); } b.strook(cel, pt, [V(-s * w, 0, c * w)], V(c * .45, 1, s * .45).normalize(), deel, tint, br); };
 
   /* affodil: bos lange, smalle, gekielde riemen; daaruit één stevige stengel, vertakt als een kandelaar, met op elke tak onderaan ronde vruchtjes, dan witte sterren met een bruine streep, en bovenaan een tros bruinroze knoppen */
   maak('affodil1', [
