@@ -1,0 +1,5 @@
+/* Schuine lagen: welke laag ligt hier aan de oppervlakte, en kan er een huis op staan?
+   L = { top, west, zuid, dip, richt, grens: [onderkant kap, onderkant klei, onderkant onderste bank] }, zelfde formule als eilandreeks/schuin/schuin.py (thread "Eilanden laten variëren"). 1 = kalkkap, 2 = klei, 3 = onderste kalkbank, 4 = mergel */
+export const laagOp = (L, x, z, h) => { const vlak = L.top - L.dip * ((x - L.west) * Math.cos(L.richt) + (z - L.zuid) * Math.sin(L.richt)) + 1.6 * Math.sin(x / 170 + z / 240 + .6), s = h - vlak; return 1 + (s < L.grens[0]) + (s < L.grens[1]) + (s < L.grens[2]); };
+/* klei houdt stand zolang ze bijna vlak ligt; op een helling van meer dan 1 op 6 kruipt en schuift ze als ze nat wordt (grens = keuze van Claude: natte klei schuift al bij hellingen van ongeveer 8 tot 12 graden, algemene kennis) */
+export const KLEIGRENS = 1 / 6; export const maakVast = (L, hoog, dx = 0, dz = 0) => (x, z) => { const h = hoog(x, z), l = laagOp(L, x + dx, z + dz, h); if (l === 1 || l === 3) return true; return Math.hypot(hoog(x + 3, z) - hoog(x - 3, z), hoog(x, z + 3) - hoog(x, z - 3)) / 6 < KLEIGRENS; };
