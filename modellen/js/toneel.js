@@ -84,6 +84,7 @@ const doos = L => { let a = [1e9, 1e9, 1e9], b = [-1e9, -1e9, -1e9]; for (const 
 export function zet(m, { schuin = false, sz = 1, voorstel = 0, houd = false, weer = null } = {}) {
   R.zicht.fill(1); R.zichtV++; /* geen nevel boven onbekend land */ gevelWeg(); const vorigeN = houd ? T.n / (T.N || 1) : 1, start = m.start ?? {};
   Object.assign(R, { plannen: [], extra: [], eten: 0, hout: 0, mand: {}, fase: 'uitvoeren', t: weer?.t ?? m.t ?? 0, sz: weer?.sz ?? m.sz ?? sz, stenen: null, plekken: null }); R.nu = R.sz; delete R.vind.leem; R.hulp = null; R.gekapt = []; R.raadSteen = null; MENS1.last = null; R.gemeld = []; R.oogst = {}; R.schatten = []; R.schatplek = null; R.actief.clear(); R.kinderen = []; VLIEG.uit();
+  B.modellen.ouder = m.ouder ?? 0; /* hoeveel seizoenen het bouwwerk er al staat */
   if (m.sz == null && m.id === 'kisten') R.nu = 0;
   let p = null, q = null;
   /* de waterplaats hoort bij een kampplek: dan verhuist het kamp even mee */ if (R.boom !== (m.plek ?? 'eik')) { R.boom = m.plek ?? 'eik'; const b = BOMEN.find(q => q.id === R.boom); vuur0 ??= { kamp: R.kamp, vuur: R.vuur }; if (R.boom === 'eik') Object.assign(R, vuur0); else { R.kamp = b; R.vuur = { ...R.vuur, x: b.x + vuur0.vuur.x - vuur0.kamp.x, z: b.z + vuur0.vuur.z - vuur0.kamp.z }; } zetPlek(R.boom); }
@@ -94,20 +95,20 @@ export function zet(m, { schuin = false, sz = 1, voorstel = 0, houd = false, wee
     else p = zetPlan(m.soort, SOORTEN[m.soort].gebaar === 'direct' ? null : zoekPlek(m.soort, schuin).vorm);
     if (m.soort === 'rek' && !NIEUW.aan) vorigRek(p);
     if (voorstel) { const v = VOORSTEL[m.id][voorstel - 1].maak(p); p.delen = v; p.gezet = new Array(v.length).fill(false); }
-    if (m.variant != null) p.variant = m.variant;
+    if (m.variant != null) p.variant = m.variant; if (m.gezin != null) p.gezin = m.gezin; R.welzijn.weg = m.vertrokken ? [m.gezin] : [];
     const [a, b] = doos(p.delen), gr = R.plannen.length > 1 ? doos(R.plannen.flatMap(o => o.delen)) : [a, b]; q = { x: (gr[0][0] + gr[1][0]) / 2, z: (gr[0][2] + gr[1][2]) / 2, h: gr[1][1] - hoogte((gr[0][0] + gr[1][0]) / 2, (gr[0][2] + gr[1][2]) / 2), r: Math.hypot(gr[1][0] - gr[0][0], gr[1][2] - gr[0][2]) / 2 };
   } else q = voorstel && m.id === 'vlieger' ? DING.vlieger(m, voorstel) : DING[m.ding](m);
   if (m.midden) { q.x += m.midden[0]; q.z += m.midden[1]; } /* het midden van het beeld verschoven, in meter */
   if (!weer && q.sz != null) R.sz = R.nu = q.sz; if (!weer && q.t != null) R.t = q.t; if (q.fase) R.fase = q.fase;
   T.model = m; T.plan = p; T.N = p ? p.delen.length : 0; T.q = q; B.vuil.planten = B.vuil.delen = B.vuil.plannen = B.vuil.grond = 1;
   stadium(p ? Math.max(1, Math.round(vorigeN * T.N)) : 0);
-  if (m.id === 'kuil' || m.op === 'kuil') R.bron = { id: 'niets' };
+  if (m.soort === 'kuil' || m.op === 'kuil') R.bron = { id: 'niets' };
   wijk(); if (huidig !== m || !houd || m.id === 'vlieger') { huidig = m; const yaw = B.vrijeHoek(R, q.x, q.z, Math.max(6, q.r * 3), m.yaw ?? .6); Object.assign(O, { x: q.x, z: q.z, y: hoogte(q.x, q.z) + (q.op ?? Math.max(.3, q.h * .45)), az: m.az ?? q.vanaf ?? yaw, el: q.ex ?? m.el ?? .3, r: ruim(q) * (m.dichter ?? 1) }); O.nu = null; }
   /* de mens staat naast het model, aan de kant van de camera, en kijkt ernaar */
   const af = plekMens(q, O.az + 1.15); /* eerst ver weg: dan staat hij meteen stil in plaats van erheen te rennen */ Object.assign(MENS1, { x: STRAND.x, z: STRAND.z }); B.teken(R, 0, klok); MENS1.x = af[0]; MENS1.z = af[1]; MENS1.hoek = Math.atan2(q.x - af[0], q.z - af[1]);
   T.plekval = p && !isLijn(p) && !m.op ? zoekPlek(m.soort, schuin)?.val : null;
 }
-function plekMens(q, a) { if (VLIEG.S.aan) { const h = VLIEG.S.hoek, s = Math.sin(h), c = Math.cos(h); return [VLIEG.S.x - s * .9 + c * .9, VLIEG.S.z - c * .9 - s * .9]; } if (T.model.id === 'kuil' || T.model.op === 'kuil') return [q.x + Math.sin(a) * 4.9, q.z + Math.cos(a) * 4.9]; const L = R.plannen.flatMap(p => p.delen); for (let d = VOORSTEL[T.model.id] ? q.r * .85 : .7; d < 14; d += .15) { const x = q.x + Math.sin(a) * d, z = q.z + Math.cos(a) * d; if (L.length ? L.every(e => Math.hypot(e.x - x, e.z - z) > .45 + Math.min(1.9, Math.max(e.sx, e.sz) / 2 * .8)) : d > q.r + .35) return [x, z]; } return [q.x + q.r + 1, q.z]; }
+function plekMens(q, a) { if (VLIEG.S.aan) { const h = VLIEG.S.hoek, s = Math.sin(h), c = Math.cos(h); return [VLIEG.S.x - s * .9 + c * .9, VLIEG.S.z - c * .9 - s * .9]; } if (T.model.soort === 'kuil' || T.model.op === 'kuil') return [q.x + Math.sin(a) * 4.9, q.z + Math.cos(a) * 4.9]; const L = R.plannen.flatMap(p => p.delen); for (let d = VOORSTEL[T.model.id] ? q.r * .85 : .7; d < 14; d += .15) { const x = q.x + Math.sin(a) * d, z = q.z + Math.cos(a) * d; if (L.length ? L.every(e => Math.hypot(e.x - x, e.z - z) > .45 + Math.min(1.9, Math.max(e.sx, e.sz) / 2 * .8)) : d > q.r + .35) return [x, z]; } return [q.x + q.r + 1, q.z]; }
 export function stadium(n) {
   const p = T.plan; T.n = n; if (!p) return; for (let i = 0; i < p.delen.length; i++) p.gezet[i] = i < n; p.begonnen = 0; p.klaar = n >= p.delen.length ? 0 : null; T.deel = p.delen[Math.min(n, p.delen.length) - 1];
   const k = T.model; if (k.soort === 'rek' && p.klaar != null) { R.eten = k.eten ?? 5; R.mand = { vissen: 1, kaas: 1, vijgen: .8, honing: .6, gierst: .8, bramen: .4, schip: .4 }; } else if (k.soort === 'rek') R.eten = 0;

@@ -7,7 +7,7 @@ import { isLijn, wereld, maat, SOORTEN } from './kamp.js';
 import { hoogte, inBeek } from './land.js';
 import { gebruik } from './gebruik.js';
 import { isWeg } from './welzijn.js';
-import { KINDVAN } from './gezin.js';
+import { KINDVAN, tentVan } from './gezin.js';
 import { avondNeer } from './avond.js';
 import { legNeer, leeg } from './ochtend.js';
 import { samen, zitplek, vuurkring, staOp, spelUit, warmgroep, kleine, rustNeer, speelNeer, opBed, HOU } from './samen.js';
@@ -43,7 +43,7 @@ function bedden(R) {
 function slapers(R, groot) {
   const S = samen(R), r = S.r, V = R.vuur, B = bedden(R), bezet = [...R.wie, ...R.kinderen].filter(w => w.zit), klein = R.kinderen.filter(k => !k.zit && !k.uit), fam = [0, 1, 2, 3].map(f => [...klein.filter(k => KINDVAN[R.kinderen.indexOf(k)] === f), ...groot.filter(w => w.gezin === f)]), wek = new Map(); groot.forEach((w, n) => wek.set(w, 3 + n * 3.4 + r() * 5)); klein.forEach((k, n) => wek.set(k, 17 + n * 5 + r() * 9));
   /* wie een dak heeft: gezin per gezin, het grootste eerst; een gezin blijft zoveel mogelijk onder hetzelfde dak */
-  const rest = []; for (const l of fam.sort((a, b) => b.length - a.length)) for (const w of l) { const b = B.shift(); if (b) legNeer(R, w, b, wek.get(w)); else rest.push(w); }
+  const rest = []; const wacht = []; /* eerst iedereen onder het zeil van zijn eigen gezin, daarna wie over is op de plaatsen die nog vrij zijn */ for (const [f, l] of fam.map((l, f) => [f, l]).sort((a, b) => b[1].length - a[1].length)) for (const w of l) { const i = B.findIndex(b => b.q.soort === 'afdak' && tentVan(R, b.q) === f); if (i < 0) wacht.push(w); else legNeer(R, w, B.splice(i, 1)[0], wek.get(w)); } for (const w of wacht) { const b = B.shift(); if (b) legNeer(R, w, b, wek.get(w)); else rest.push(w); }
   /* de anderen liggen bij het vuur, met het vuur in de flank en niet dichter dan een armlengte bij elkaar; in de winter slaapt niemand in de sneeuw: die zit te dutten */
   const gelegd = [], los = (x, z, m) => [...bezet, ...gelegd].every(q => Math.hypot(q.x - x, q.z - z) > m), mag = (x, z) => hoogte(x, z) > .7 && !inBeek(x, z) && !inIets(R, { x, z }) && !R.vol?.(x, z, .5) && !R.extra.some(b => Math.hypot(b.x - x, b.z - z) < (b.stapel ? 2.2 : 1.3)) && !R.plannen.some(p => !p.vernield && p.vorm.x != null && !['kring', 'schaduw'].includes(p.soort) && Math.hypot(p.vorm.x - x, p.vorm.z - z) < maat(p)[1] / 2 + 1);
   let a0 = r() * 6.28; for (const w of rest) { let b = null; for (let d = R.sz === 4 ? 2.3 : 2.9; d < 12 && !b; d += .55) for (let i = 0; i < 30 && !b; i++) { const a = a0 + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * .21, x = V.x + Math.cos(a) * d, z = V.z + Math.sin(a) * d, t = a + Math.PI / 2 + (r() - .5) * .5, k = R.sz === 4 ? 0 : .7; if (mag(x, z) && los(x, z, R.sz === 4 ? .95 : 1.45) && (!k || mag(x + Math.cos(t) * k, z + Math.sin(t) * k))) { b = { x, z, a: t }; a0 = a + .3; } }

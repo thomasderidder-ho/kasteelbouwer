@@ -35,7 +35,7 @@ export function zetArm(lijf, li, k, root, A1, A2, doelen, uit, VS) { const z = k
 const OPHOOFD = { kruik: [.325, .102, 0], bundel: [.255, .07, .1], zak: [.36, .13, 0], baal: [.36, .15, 0], kist: [.36, .135, 0], mand: [.33, .13, 0], steen: [.33, .13, 0] };
 export function opHoofd(k, vorm, m, w) { const z = k ? 1 : -1, [y, b, x] = OPHOOFD[vorm] || OPHOOFD.zak; return { w, m, c: [x, y, z * b], fd: vorm === 'bundel' ? [.1, .75, -z * .6] : [.22, .95, -z * .06], pd: vorm === 'bundel' ? [0, .7, -z * .5] : [0, .05, -z], pool: [.35, -.15, z], g: vorm === 'bundel' ? .7 : .32 }; }
 /* wie draagt er met welke hand: soms los, soms links, rechts of beide */
-export function draagHanden(f, t) { const v = f.stijl.rechts ? 1 : 0, D = 6.5 + f.id % 4, w = wissel(t, f.id, D, 4, k => { const i = k + f.id & 7, s = hash(f.id, k + f.id >> 3, 3) < .4; return [1, 0, s ? 1 : 2, 3, s ? 2 : 1, 0, 2, 0][i]; }); const a = Math.min(1, w[1] + w[3]), b = Math.min(1, w[2] + w[3]); return v ? [b, a] : [a, b]; }
+export function draagHanden(f, t) { const v = f.stijl.rechts ? 1 : 0, D = 6.5 + f.id % 4, w = wissel(t, f.id, D, 4, k => { const i = k + f.id & 7, s = hash(f.id, k + f.id >> 3, 3) < .4; return [1, 1, s ? 1 : 2, 3, s ? 2 : 1, 1, 2, 3][i]; }); const a = zacht(2 * (w[1] + w[3])), b = zacht(2 * (w[2] + w[3])); /* wie van hand wisselt, legt eerst de andere hand eraan en laat dan pas los */ return v ? [b, a] : [a, b]; }
 /* gebaren bij het stilstaan */
 const GEBAAR = [() => [], 
   (z, R, t, k0) => [k0].map(k => { const s = k ? 1 : -1; return [k, { m: R.b, c: [.045, .105, s * .168], fd: [.75, -.45, -s * .25], pd: [-.1, -.1, -s], pool: [-.55, .05, s], g: .3 }]; }),   // één hand in de zij: de andere hangt, twee gelijke armen lezen als een pop

@@ -15,7 +15,7 @@ let weg = 0; document.addEventListener('visibilitychange', () => { if (document.
 M.tikken = []; addEventListener('click', () => { if (M.tikken.length < 5) M.tikken.push(Math.round((performance.now() - T0) / 1000)); });
 async function tempo() { const a = []; let v = await raf(); for (let i = 0; i < 24; i++) { const t = await raf(); a.push(t - v); v = t; } a.sort((x, y) => x - y); return r1(a[12]); }
 const RIJEN = [ // naam, stand, afstand van de camera, wat er getoond wordt
-  ['Grastijd', 'werk0', 26], ['Oogsttijd', 'werk1', 26], ['Droge tijd', 'werk2', 26], ['Zomerstorm', 'storm', 26], ['Zaaitijd', 'werk3', 26], ['Wintertijd', 'werk4', 26], ['Mensen van dichtbij', 'werk4', 8], ['Hele kamp van ver', 'werk4', 70], ['Bloeitijd', 'werk5', 26], ['Avond bij het vuur', 'avond5', 20], ['Bloeitijd, tweede keer', 'werk5', 26]];
+  ['Grastijd', 'werk0', 26], ['Oogsttijd', 'werk1', 26], ['Droge tijd', 'werk2', 26], ['Zomerstorm', 'storm', 26], ['Zaaitijd', 'werk3', 26], ['Wintertijd', 'werk4', 26], ['Mensen van dichtbij', 'werk4', 8], ['Hele kamp van ver', 'werk4', 70], ['Bloeitijd', 'werk5', 26], ['Avond bij het vuur', 'avond5', 20]];
 
 async function speel() {
   M.scherm = innerWidth + 'x' + innerHeight; M.toestel = { soort: toestel, browser }; zeg('Kijken of er een meting onderbroken werd.'); await vorige(); if ((M.herstarts || 0) > 5) { M.af = true; M.teVaak = true; return; } await begint('laden');
