@@ -16,5 +16,5 @@ Geschrapt: "beeld schuift mee bij het slepen" stond in het verslag, maar de opna
 Half: seizoen vroeg leeg; soort plant niet herkenbaar; bordje niet bij zijn onderwerp; haar en baarden.
 Gemist: trillende schaduw van gewassen; lijn op rotsen bij inzoomen; geiten die rondjes lopen, voeten in het water en geen bagage bij de aankomst; bundeltjes die blijven liggen in een perfecte kring; licht op figuren rond het vuur (juist geprezen); grove figuren te dichtbij; schuiven met Shift; haperende camera dicht bij de grond; rijker schaduwlicht.
 
-## Nieuwste versie (0e27a63, versie 22 in test)
-Een nieuwe beoordelaar gaf 30 punten; 2 vervielen (slepen, zelfde opnamefout) en een vijftal hangt van de opname af. Het herstelde slepen-blad toont het verschil tussen versie 12 en 22: na "Hier bouwen" kwam vroeger de kaart van diezelfde taak, nu de volgende taak. Als vergelijking tussen twee versies is de rondgang dus al bruikbaar.
+## Nieuwste versie (0e27a63, versie 21)
+Een nieuwe beoordelaar gaf 30 punten; 2 vervielen (slepen, zelfde opnamefout) en een vijftal hangt van de opname af. Het herstelde slepen-blad toont het verschil tussen versie 12 en 21: na "Hier bouwen" kwam vroeger de kaart van diezelfde taak, nu de volgende taak. Als vergelijking tussen twee versies is de rondgang dus al bruikbaar.
