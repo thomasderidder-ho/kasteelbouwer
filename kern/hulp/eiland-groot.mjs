@@ -14,11 +14,11 @@ const VONDST = { schuin: [
   { soort: 'spleten', naam: 'De gescheurde rand', lijn: [[36, -204], [42, -192], [54, -181], [70, -171]], kant: -1, scheur: [[6, .08, .95, 2.6, 8], [13, .02, .8, 2.2, 7], [21, .3, .98, 1.7, 5]] },
   { soort: 'blokken', naam: 'De gevallen blokken', x: 22, z: -172, r: 48, rand: [[40, -200], [44, -190], [54, -180], [66, -172]], naar: [-.8, .6], ver: 62, aantal: 120, groot: 4.6 },
   { soort: 'blokken', naam: 'Blokken onder de westwand', x: -158, z: 62, r: 40, rand: [[-181, 38], [-181, 56], [-180, 72], [-176, 88]], naar: [.97, .22], ver: 46, aantal: 62, groot: 3.6 },
-  { soort: 'meertjes', naam: 'De meertjes achter de schollen', x: -267, z: 0, r: 0, doos: [-300, 100, -232, 232], naar: [0, 1], boog: .005, wand: 9, uitloop: 16, schol: [
-    { voet: 118, breed: 17, lang: 31, van: -23, tot: 23, peil: 28.5, diep: 2.6, over: 14, water: [[-267, 123]] },
-    { voet: 156, breed: 15, lang: 26, van: -20, tot: 24, peil: 20, diep: 2.3, over: -11, water: [[-266, 161]] },
-    { voet: 190, breed: 13, lang: 20, van: -15, tot: 19, peil: 11, diep: 1.9, over: 8, water: [[-265, 194]] }] },
-  { soort: 'blokken', naam: 'Blokken onder de schollen', x: -266, z: 165, r: 60, rand: [[-288, 120], [-266, 117], [-246, 120]], naar: [0, 1], ver: 9, aantal: 26, groot: 2.6 },
+  { soort: 'meertjes', naam: 'De meertjes achter de schollen', x: -267, z: 0, r: 0, doos: [-300, 100, -232, 232], naar: [0, 1], wand: 8, uitloop: 16, schol: [
+    { voet: 117, boog: .022, scheef: .08, golf: 1.6, breed: 16, lang: 29, van: -24, tot: 22, peil: 28.4, diep: 2.8, over: 13, kantel: .05, poel: [[-17, 24, 4]], water: [[-267, 122]] },
+    { voet: 157, boog: .012, scheef: -.2, golf: 2.2, breed: 14, lang: 24, van: -21, tot: 26, peil: 20, diep: 2.4, over: -10, kantel: -.09, poel: [[17, 20, 4.5]], water: [[-266, 161]] },
+    { voet: 188, boog: .016, scheef: .22, golf: 1.8, breed: 12, lang: 21, van: -17, tot: 17, peil: 11, diep: 1.8, over: 8, kantel: .1, water: [[-265, 193]] }] },
+  { soort: 'blokken', naam: 'Blokken onder de schollen', x: -266, z: 165, r: 60, rand: [[-288, 120], [-266, 117], [-246, 120]], naar: [0, 1], ver: 9, aantal: 34, groot: 3 },
   { soort: 'plaveisel', naam: 'Het kale plaveisel', x: 226, z: -186, r: 46, breed: 25, hoek: .35 },
   { soort: 'plaveisel', naam: 'Kale kalkplaat', x: -178, z: -156, r: 32, breed: 19, hoek: -.5 }] };
 const T = TEKSTEN[naam], KANTEN = ['A', 'B', 'C'], IDS = ['eik', 'den', 'kurk'];
@@ -39,6 +39,7 @@ if (stap === 'land') { const D = JSON.parse(fs.readFileSync(wat + '/spel.json'))
     /* een keienstrand is nooit recht: de golven leggen de keien in halve bogen van een meter of tien */ for (const q of KIE) { const d = Math.hypot(x - q.x, z - q.z); if (d < 58 && h > -1.6 && h < 1.8) { const la = (x - q.x) * -q.naar[1] + (z - q.z) * q.naar[0], b = Math.abs(Math.sin(la * .3 + (fbm(la * .05 + 9, 3, 2) - .5) * 5)); h += (.3 * (b - .62) + .22 * (fbm(x * .19, z * .19, 2) - .5)) * glad(58, 40, d) * glad(-1.6, -.4, h) * glad(1.8, .9, h); } }
     const g = langs(RIVIER, x, z); if (g.d < 26) { const [bodem, br, st] = g.v, u = g.d + (fbm(x * .11, z * .11, 2) - .5) * Math.min(1.6, g.d * .5); h = zachtMin(h, bodem - .9 + .9 * glad(br * .4, br, u) + Math.max(0, u - br) * st + Math.max(0, u - br - 5) ** 1.5 * .12, .5); } return h; };
   /* de plekken om te ontdekken komen erbovenop; eerst de vormen, dan de blokken die erin gevallen zijn */
+  (await import('../js/eilanden/nu.js')).EILAND.vondsten = VONDST[naam] ?? [];   // de lagen (lagen.js) moeten de nieuwe plekken kennen, niet die van de vorige keer
   const { vormer, strooiBlokken, REGEL } = await import('../js/eilanden/vondsten.js'), VO = VONDST[naam] ?? [], vorm = vormer(VO.filter(v => v.soort !== 'blokken'), hoogte), met = (x, z) => vorm(x, z, hoogte(x, z)), vrij = KANTEN.flatMap(k => { const q = PLEK.per[k]; return [...q.plekken.map(p => [p.x, p.z, 17]), ...q.bron1.map(p => [...p, 5]), ...q.bronnen.map(p => [...p, 5]), ...Object.values(q.bronplek).flatMap(b => Object.values(b).flatMap(p => Array.isArray(p[0]) ? p : [p])).map(p => [p[0], p[1], 5])]; });
   for (const v of VO) { if (!REGEL[T.gesteente].includes(v.soort)) throw new Error(`${v.soort} past niet bij ${T.gesteente}`); if (v.soort === 'blokken') { v.stenen = strooiBlokken(v, met, (x, z, r) => vrij.every(p => Math.hypot(p[0] - x, p[1] - z) > p[2] + r) && langs(RIVIER, x, z).d > r + 4); console.log(v.naam, v.stenen.length, 'blokken, grootste', Math.max(...v.stenen.map(q => q[3]))); } }
   PLEK.vondsten = VO.map(({ doos, ...v }) => v.soort === 'meertjes' ? { ...v, doos } : v); schrijf(PLEK); const blok = vormer(VO.filter(v => v.soort === 'blokken'), met);
