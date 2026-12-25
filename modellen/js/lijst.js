@@ -118,6 +118,9 @@ export const LIJST = [
       ['Wand', 'Vlechtwerk met leem tussen de palen. De leem staat op een voet van veldstenen en blijft zo droog. Op een helling wordt die voet een muurtje.'],
       ['Bewoning', 'Zodra de hut af is, staan er drie bedden met rieten matras, kruiken, manden, een blok als tafel en een mat. Kijk door de deur naar binnen.'],
       ['Gevel', 'De top is dicht met staande rietbossen. Bovenaan blijft een gat voor de rook en de lucht.']], bron: ['eamta', 'cabane'], maat: 'Plattegrond 4,4 × 3,8 m, wand 1,55 m, nok ongeveer 3,9 m hoog. ' },
+    { m: b('hut', { id: 'hut-winter', sz: 4, t: .3 }), naam: 'Hut in de Wintertijd', nieuw: 1, eerste: 1, ronde: 1, kort: 'Nieuw: een oud slaapzeil hangt binnen als kamertje rond de bedden. Kijk door de deur.', punten: [
+      ['Waarom', 'Een kleine ruimte rond de slapers blijft warmer dan de hele hut. Het zeil komt pas in de hut als het buiten niet meer nodig is.'],
+      ['Zeegras', 'Een laag droog zeegras op de vloer en een wal onder het zeil houden de tocht tegen.']] },
     { m: v('vast', 'afdak'), naam: 'Slaapzeil, vastgezet', nieuw: 1, ronde: 3, kort: 'Hetzelfde slaapzeil met de nieuwe vloer van hout, twijgen en stro.', punten: [
       ['Constructie', 'De stokken zijn koorden geworden. Ze lopen van de top van elke gaffel schuin naar buiten en naar voor, naar een haring met stenen erop. Zeven zware stenen liggen op de achterrand van het doek.']], maat: 'Doek 3,4 × 4,2 m, nokbalk op 1,8 m. ' },
     { m: b('muur'), naam: 'Stenen muurtje', nieuw: 1, ronde: 4, kort: 'Bijgestuurd na jouw opmerking: de lagen lopen nu evenwijdig met de helling, niet meer trapsgewijs. Druk op "Op een helling".', punten: [
