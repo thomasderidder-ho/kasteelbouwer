@@ -5,7 +5,7 @@
 import { h2, klem, glad } from './land.js';
 import { HOOFDWIND, openop } from './wind.js';
 import { EILAND } from './eilanden/nu.js';
-export const KARAKTER = !!(globalThis.__kruid && globalThis.__jaar1 && globalThis.__karakter !== false);
+export const KARAKTER = !!(globalThis.__kruid && globalThis.__jaar1 && globalThis.__karakter !== false && !(typeof location === 'object' && new URLSearchParams(location.search).has('bak') /* plantenlijsten bakken: maten zonder karakter bewaren */));
 /* waar de wind vandaan komt; eilanden zonder eigen hoofdwind houden de richting waarin het gras al waait */
 const WIND = HOOFDWIND[EILAND?.steen] ?? [.83, -.56], WL = Math.hypot(...WIND), U = WIND[0] / WL, V = WIND[1] / WL;
 export const WINDKANT = [U, V];
@@ -17,12 +17,13 @@ export function zeewind(hoogte) { const vak = new Map(), M = 12, punt = (i, j) =
 /* hoe ver de vorm van een soort uiteenloopt: [kans op een laag, breed kussen, hoe smal en rechtop de andere worden]. Gezien op de reeksen van Maxtree (6 tot 9 modellen per soort): kermeseik is nu eens een kussen, dan weer een boompje; boomwolfsmelk een parasol */
 const SPREIDING = { kermeseik: [.45, 1.22], filaria: [.15, 1.15], sneeuwbal: [.3, 1.16], wolfsmelk: [.6, 1], mastiek: [.4, 1.08], cistus: [.35, 1.05], tamarisk: [.25, 1.1], boomheide: [.1, 1.2], mirte: [.25, 1.12], rozemarijn: [.3, 1.1], jeneverbes: [.35, 1.2], arbousier: [.15, 1.12] };
 /* n = vast getal per plant; jong = 0 tot 1 als de leeftijd al vastligt (groepjes in eetplek.js), anders loot de plant ze zelf */
-export function karakter(p, s, n, wind, jong) { const r = k => h2(n, 400 + k), boom = p.g === 0, w = wind(p.x, p.z), hoog = s.h * p.sy > .25;
+export function karakter(p, s, n, wind, jong) { const r = k => h2(n, 400 + k), boom = p.g === 0, w = wind(p.x, p.z), v0 = Math.max(.62 * p.sy / p.sx, Math.min(p.sy / p.sx, .66)), hoog = s.h * p.sy > .25;
   if (!boom) { const a = jong ?? r(1), f = a < .24 ? .46 + 1.2 * a : a > .84 ? 1.2 + 1.4 * (a - .84) : .82 + .62 * (a - .24), smal = 1 + .34 * (r(2) - .5); p.sx *= f * smal * (a < .24 ? .9 : 1); p.sy *= f / Math.sqrt(smal) * (a < .24 ? 1.12 : 1) * (.9 + .2 * r(3)); }
   if (!boom && jong === undefined) { const q = SPREIDING[s.naam.replace(/\d+k?$/, '')]; if (q) { const laag = r(7) < q[0]; p.sx *= laag ? 1.14 : 1 / Math.sqrt(q[1]); p.sy *= laag ? .72 : q[1]; } }
   /* op een goede plek staat kardoen als een groepje reuzen */ if (s.naam === 'kardoen1' && jong === undefined && h2(Math.floor(p.x / 9), Math.floor(p.z / 9) + 7) < .3) { p.sy *= 1.9; p.sx *= 1.4; }
+  /* kuiflavendel wordt hoogstens ongeveer 85 cm hoog */ if (s.naam === 'lavendel1' && s.h * p.sy > .72) { const f = (.72 + .13 * r(8)) / (s.h * p.sy); p.sy *= f; p.sx *= Math.sqrt(f); }
   /* de kampbomen en hun buren, vooraan in de lijst, houden hun maat: het spel rekent ermee */ if (boom && n < 12) return;
-  p.sy *= 1 - (boom ? .28 : .46) * w; if (!boom) p.sx *= 1 + .1 * w;
+  p.sy *= 1 - (boom ? .28 : .46) * w; if (!boom) p.sx *= 1 + .1 * w; /* een struik mag een kussen worden, geen schijf */ if (!boom && p.sy < v0 * p.sx) { const g = Math.sqrt(p.sy * p.sx); p.sy = g * Math.sqrt(v0); p.sx = g / Math.sqrt(v0); }
   if (!hoog || p.hel) return; const h = (boom ? .05 : .16) * r(4), a = r(5) * 6.283, k = w * (boom ? .2 : .34) * (.6 + .8 * r(6)); p.hel = [Math.cos(a) * h - U * k, Math.sin(a) * h - V * k]; }
 
 /* Een bloemstengel groeit van onder naar boven, terwijl het seizoen vordert; bij het verdorren valt eerst de top weg. y = hoogte in de plant, g = hoe ver deze plant in de overgang zit */
