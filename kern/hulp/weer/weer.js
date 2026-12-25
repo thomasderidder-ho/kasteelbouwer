@@ -6,7 +6,7 @@ const TEKST = {
   lente: 'Vochtige bruine aarde, fris licht, wolken met blauw ertussen. Er beweegt enkel wat gras.', hitte: 'Bijna witte lucht, korte donkere schaduwen, bleke gebarsten grond en stro in plaats van gras. Windstil: enkel mensen en dieren bewegen.',
   herfst: 'Zacht laag licht, vochtige grond, bruinend gras en nevel in de verte.', mist: 'Voorgrond scherp en donker, alles erachter lost in lagen op. Grijs in plaats van goud.',
   bui: 'Grijs gelijkmatig licht, donkere natte grond, plassen. Enkel de regen beweegt.', nabui: 'De bui trekt weg: donkere lucht, laag licht op de hut, stille plassen.',
-  wind: 'Helder en droog, scherpe schaduwen. Het gras buigt één kant op en de rook ligt plat.', sneeuw: 'Sneeuw op takken en daken, donkere modder waar rond het vuur gelopen wordt.' };
+  wind: 'Helder en droog, scherpe schaduwen, vergelend gras dat in vlagen golft.', sneeuw: 'Sneeuw op takken en daken, donkere modder waar rond het vuur gelopen wordt.' };
 let weer = VOLGORDE.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'lente', modus = 'proef', klaar = false, bezig = false, P, B, K, W, Z; const bron = window.claude?.hot; { const d = bron?.data; if (d && TEKST[d.weer] && MODI[d.modus]) ({ weer, modus } = d); bron?.snapshot?.(() => ({ weer, modus })); }
 const knop = (id, L, kies) => { for (const [k, n] of L) { const b = document.createElement('button'); b.textContent = n; b.dataset.k = k; b.onclick = () => kies(k); $(id).append(b); } };
 knop('wModus', Object.entries(MODI), k => zet(weer, k)); knop('wSoorten', VOLGORDE.map(k => [k, NAAM[k]]), k => zet(k, modus));
@@ -22,7 +22,7 @@ async function zet(w, m) { if (!klaar || bezig) { if (!klaar) { weer = w; modus 
   const X = m === 'nu' ? Z(w) : W[w], oud = B.weertype; if (X.sz === oud.sz && !!X.nu === !!oud.nu) { B.weertype = X; return; }   // zelfde seizoen: loopt geleidelijk over
   if (w === oudW && m === 'streef' && oudM === 'proef') return;
   bezig = true; oplos = 0; foto(); await raf(); wissel(X); bezig = false; oplos = DUUR = oudW === w ? .7 : 1.4; }
-function wissel(X) { const R = P.R; B.weertype = X; B.weerSprong = true; R.sz = R.nu = X.sz; R.t = X.t; Object.assign(B.vuil, { planten: 1, plannen: 1, grond: 1, gewas: 1 }); for (let i = 0; i < 4; i++) { R.t = X.t; P.stap(.5); } R.t = X.t; B.weerSprong = false; }
+function wissel(X) { const R = P.R; B.weertype = X; B.weerSprong = B.meteen = true; R.sz = R.nu = X.sz; R.t = X.t; Object.assign(B.vuil, { planten: 1, plannen: 1, grond: 1, gewas: 1 }); for (let i = 0; i < 4; i++) { R.t = X.t; P.stap(.5); } R.t = X.t; B.weerSprong = B.meteen = false; }
 
 (async () => { knoppen(); toonDoel(weer); await raf(); await raf();
   await import('./js/spel.js'); while (!window.PROEF) await new Promise(r => setTimeout(r, 30));
