@@ -39,11 +39,14 @@ while True:
     K=[b for b in kind.get(a,[]) if b!=a]
     if not K: break
     b=max(K,key=lambda c:Af[c])
+    if 'stop' in O and np.hypot(b%NX+X0-O['stop'][0],b//NX+Z0-O['stop'][1])<O['stop'][2]: break   # hier komt de beek uit een meer
     if Af[b]<grens: break
     P.append(b);a=b
 beek=[(int(p%NX)+X0,int(p//NX)+Z0,float(h1.ravel()[p]),float(Af[p])) for p in P][::-1]
 # bronnen: waar het land een holte vormt en de beek nog niet is; in graniet en lei komt water uit de barsten aan het begin van een dal, in kalk laag aan de rand
-hol=nd.gaussian_filter(h,9)-h;S=np.where(M&(D>14)&(grond<.6)&(h>2),hol*1.2+.5*np.log(A1[::2,::2]+1)-(h-h.min())*O.get('laag',.0)+ruis(77,40,3,X,Z)*1.5,-99);bp=np.array([b[:2] for b in beek[::6]],float)
+hol=nd.gaussian_filter(h,9)-h;S=np.where(M&(D>26)&(grond<.6)&(h>2),hol*1.2+.5*np.log(A1[::2,::2]+1)-(h-h.min())*O.get('laag',.0)+ruis(77,40,3,X,Z)*1.5,-99);
+for x,z,R in O.get('droog',[]): S[np.hypot(X-x,Z-z)<R]=-99
+bp=np.array([b[:2] for b in beek[::6]],float)
 for x,z in bp: S[np.hypot(X-x,Z-z)<30]=-99
 bron=[list(v) for v in O.get('bronnen',[])]
 while len(bron)<O.get('aantal',10):
