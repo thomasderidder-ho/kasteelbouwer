@@ -9,23 +9,30 @@
 import * as THREE from 'three';
 import { EILAND } from './eilanden/nu.js';
 import { h2 } from './land.js';
+import { kruidplanten } from './kruidplant.js';
 const V = (...a) => new THREE.Vector3(...a), G = 2.39996, S = (w, zout, o) => ({ w, zout, ...o }), OPEN = [.5, .8, 2, 2];
 const FLORA = {
   kalk: { nieuw: ['aleppoden1', 'aleppoden2', 'rozemarijn1', 'kermeseik1', 'tijm1', 'johannesbrood1', 'donzeik1', 'amandel2'], regels: { mirte1: .35, filaria1: .6, brem2: .45, mastiek1: .7, mastiek2: .7, jeneverbes1: 2.2, aleppoden1: .4, nieskruid1: .5, polgras1: .8, kussen1: .6 }, tint: { dor: .34, gras: [1.05, 1.02, 1.1], droog: [1.08, 1.05, 1.12] } },
   lei: { nieuw: [], regels: { boomheide1: 1.8, boomheide2: 1.7, cistus1: 1.7, varen1: 1.6, brem2: 1.2, mastiek1: .5, mastiek2: .5, kastanje1: 2, kastanje2: 2, laricio1: 1.5, laricio2: 1.5, pkussenc: .6 }, tint: { dor: 0, gras: [.93, .99, 1], droog: [.95, .95, 1] } },
   lava: { nieuw: ['johannesbrood1'], regels: { brem2: 1.8, wolfsmelk1: 1.7, mastiek1: .55, mastiek2: .6, filaria1: .6, cistusr1: 1.5, jeneverbes1: .5, immortelle1: 1.3, polgras1: 1.3 }, tint: { dor: .16, gras: [.96, .97, .84], droog: [.98, .9, .86] } },
   zand: { nieuw: ['parasolden3', 'johannesbrood1', 'amandel2'], regels: { parasolden2: 0, steeneik1: .8, polgras1: 1.6, brem2: 1.5, jeneverbes1: 3.5, mirte1: .6, filaria1: .6, nieskruid1: .4, sneeuwbal1: .5, tamarisk1: 2.2, cistus2: 1.4, kussen1: .5 }, tint: { dor: .28, gras: [1.06, 1.02, .94], droog: [1.05, 1.02, .94] } } };
-FLORA.kalkklei = FLORA.kalk;   // de kap en de klei verschillen vanzelf door bodem, kalk en vocht (leefwereld.js)
+/* schuine lagen: kalk met eigen planten per laag (1 kalkplaat, 2 klei, 3 kalk, 4 klei): kappertje in steile kalk, espartogras op de klei, zeevenkel en lamsoor vlak boven de zee. De rest verschilt vanzelf door bodem, kalk en vocht (leefwereld.js).
+   Vormen vergeleken met veldfoto's (iNaturalist Open Data, enkel om te vergelijken); van Lygeum en Limonium waren er weinig, 13 en 13 uit deze streek. Aantallen en grenzen zijn schattingen */
+FLORA.kalkklei = { ...FLORA.kalk, nieuw: [...FLORA.kalk.nieuw, 'kappertje1', 'esparto1', 'zeevenkel1', 'lamsoor1'] };
 const F = EILAND && globalThis.__kruid ? FLORA[EILAND.gesteente] : null;
 export const EILANDSOORTEN = F ? F.nieuw : [];
 
 /* regels en kleurklassen, na verrijk() in kruidlaag.js */
 export function eilandregels({ BOOM, HEESTER, KRUID, BLOEI, KLASSE, TINT, SPREID, RUIL }) { if (!F) return; if (F.nieuw.includes('parasolden3')) RUIL.parasolden1 = [['parasolden3', 1]];   // de grote den op de kampplek
-  Object.assign(KLASSE, { rozemarijn: 'altijd', kermeseik: 'altijd', tijm: 'struik', donzeik: 'loof' });
+  Object.assign(KLASSE, { rozemarijn: 'altijd', kermeseik: 'altijd', tijm: 'struik', kappertje: 'struik', esparto: 'struik', zeevenkel: 'altijd', lamsoor: 'struik', donzeik: 'loof' });
   Object.assign(BLOEI, { rozemarijn: { regen: .15, bloei: .55, groei: .15 }, tijm: { groei: .55, oogst: .15 } });
   Object.assign(TINT, { rozemarijn: { zaai: [.94, .98, .94], regen: [.88, .94, .92], oogst: [1, .98, .92], droog: [1, .96, .88] }, tijm: { zaai: [.96, .96, .88], regen: [.88, .9, .88], droog: [1.12, .98, .82] } });
-  SPREID.tijm1 = [12, 1, 1.5];
+  Object.assign(SPREID, { tijm1: [12, 1, 1.5], kappertje1: [4, 2, 1.8], esparto1: [14, .9, 1.4], zeevenkel1: [7, .9, 1.8], lamsoor1: [10, .6, 1.5] });
   const nieuw = {
+    kappertje1: [KRUID, S(2.2, .8, { laag: [1, 3], n: [-1, -1, .84, .97], v: [-1, 0, .5, .7], b: [-1, 0, .5, .9], l: OPEN, z: [.3, .46, 2, 2] })],
+    esparto1: [KRUID, S(3.4, .9, { laag: [2, 4], v: [-1, 0, .6, .8], l: OPEN })],
+    zeevenkel1: [KRUID, S(2.2, 1, { h: [-9, 0, 5, 8], v: [-1, 0, .5, .75], b: [-1, 0, .3, .55], l: OPEN })],
+    lamsoor1: [KRUID, S(4, 1, { laag: [2, 3, 4], h: [-9, 0, 5, 9], v: [-1, 0, .7, .9], l: OPEN })],
     amandel2: [BOOM, S(.55, .3, { v: [.08, .2, .55, .72], b: [.15, .3, 9, 9], h: [-9, 0, 40, 60], z: [.36, .5, 2, 2], g: [-1, .05, 1, 1.6] })],
     johannesbrood1: [BOOM, S(.45, .5, { v: [.06, .16, .5, .66], b: [.15, .3, 9, 9], h: [-9, 0, 26, 40], z: [.36, .5, 2, 2], g: [-1, -1, .8, 1.3] })],
     aleppoden2: [BOOM, { ...BOOM.aleppoden1, w: .7, zout: 1, b: [.12, .26, 9, 9] }],
@@ -35,8 +42,9 @@ export function eilandregels({ BOOM, HEESTER, KRUID, BLOEI, KLASSE, TINT, SPREID
   if (EILAND.gesteente === 'zand') Object.assign(KRUID.polgras1, { zout: 1, v: [.06, .16, .74, .92] }); }
 
 /* vormen, met de bouwstenen van struikvorm.js; bomen lopen via kroon.js */
-export function eilandvormen({ maak, pluim, massa, tak, strooi, klaar, isKroon, maakKroon }) { for (const naam of EILANDSOORTEN) {
-  if (isKroon(naam)) maakKroon(naam, klaar);
+export function eilandvormen({ maak, pluim, massa, tak, strooi, klaar, isKroon, maakKroon, af }) { const kruid = kruidplanten(af); for (const naam of EILANDSOORTEN) {
+  if (kruid[naam]) kruid[naam]();
+  else if (isKroon(naam)) maakKroon(naam, klaar);
   /* rozemarijn: stijve, opgaande scheuten uit één voet, onderaan kaal hout */
   else if (naam === 'rozemarijn1') maak(naam, (P, T) => { for (let k = 0; k < 16; k++) { const a = k * G + .4, q = Math.sqrt((k + .3) / 16), c = Math.cos(a), s = Math.sin(a), R = .5 * q, H = .98 - .4 * q * q + .18 * (h2(k, 401) - .5); if (k < 6) tak(P, T, V(c * .04, -.1, s * .04), V(c * R * .7, H * .4, s * R * .7), .02, .012, .15); pluim(P, T, [V(c * R * .6, .1 + .05 * q, s * R * .6), V(c * R, H * .5, s * R), V(c * R * 1.12, H, s * R * 1.12)], .13, 402 + k, { dik: .5, bloei: t => t > .4 ? .35 : 0 }); } }, [66, 80, 58], [78, 66, 54], [142, 140, 176]);
   /* kermeseik: lage, dichte en stekelige kussens die tot één struweel aaneengroeien */
