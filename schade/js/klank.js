@@ -8,4 +8,4 @@ const speel = (b, van = 0, luid = 1, toon = 1, duur) => { const s = ac.createBuf
 /* a en b = de klok bij het vorige en dit beeld; speelt = loopt de tijd gewoon door? */
 export function klink(a, b, speelt) { if (!ac || !aan) return; const v = b - W.nul, binnen = v >= 0 && B.val && v < B.val.duration, sprong = b < a || b - a > .3; if (!speelt || sprong || !binnen) { stop(); if (!speelt || sprong) return; }
   if (binnen && !loopt) { loopt = speel(B.val, v); loopt.t0 = ac.currentTime - v; } else if (loopt && Math.abs(ac.currentTime - loopt.t0 - v) > .25) stop();   /* loopt het beeld achter, dan begint het geluid opnieuw op de juiste plaats */
-  if (B.leg) for (const t of leggen) if (t > a && t <= b) speel(B.leg, t * 7 % 1 < .5 ? .4 : .88, .55, .8 + t * 13 % 1 * .25, .6); }
+  if (B.leg) for (const t of leggen) if (t > a && t <= b) { const k = W.knip || [.4, .88]; speel(B.leg, k[Math.floor(t * 7 % 1 * k.length)], .55, .8 + t * 13 % 1 * .25, W.lang || .6); }; }
