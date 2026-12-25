@@ -8,6 +8,7 @@
 import * as THREE from 'three';
 import { h2 } from '../land.js';
 import { U } from '../stof.js';
+import { UV as KUV } from '../maat.js';
 import { maakPot } from './hout.js';
 const G = 9.81, STAP = 1 / 60;
 
@@ -25,7 +26,7 @@ uniform vec4 uVal; uniform float uZak; uniform vec3 uVoet, uBoom; uniform vec2 u
 vec3 valN(vec3 n) { float a = uVal.x, u = dot(n.xz, uVal.yz); vec2 r = n.xz - u * uVal.yz; float c = cos(a), s = sin(a); return vec3(uVal.y * (u * c + n.y * s) + r.x, n.y * c - u * s, uVal.z * (u * c + n.y * s) + r.y); }
 vec3 val(vec3 p) { float h = max(0., p.y - uVoet.y) / uBoom.x; p.xz += uZwaai * h * h; { float f = uBoom.z * h * .05; p.xz += vec2(sin(p.y * 1.7 + p.x * 2.1 + uVal.w), cos(p.x * 1.3 + p.z * 2.3 + uVal.w * 1.1)) * f; }
   if (uVal.x < .004) return p; if (uZak > 0. && h > .15) { vec2 q = p.xz - uVoet.xz; float u = dot(q, uVal.yz), k = smoothstep(.15, .5, h) * uZak; vec2 w = q - u * uVal.yz; p.xz = uVoet.xz + uVal.yz * u * (u < 0. ? 1. - .42 * k : 1.) + w * (1. + .14 * k); p.y -= k * .5 * max(0., -u) * .3; }   // eens neer zakt de kroon in: takken die nog omhoog staan, plooien
-  p = uVoet + valN(p - uVoet); if (h > .12) { float q = texture2D(uHoogte, (p.xz + 210.5) / 421.).r, n = fract(sin(dot(floor(p.xz * 3.), vec2(12.99, 78.23))) * 43758.5), d = q + .06 + .5 * n * h - p.y; if (d > 0.) { vec2 r = p.xz - uVoet.xz; r -= uVal.yz * dot(r, uVal.yz); p.xz += normalize(r + vec2(.001)) * min(d, 3.) * .34 + uVal.yz * d * .1 * (n - .3); p.y = q + .06 + .5 * n * h; } } return p; }`;
+  p = uVoet + valN(p - uVoet); if (h > .12) { float q = texture2D(uHoogte, (p.xz${KUV}).r, n = fract(sin(dot(floor(p.xz * 3.), vec2(12.99, 78.23))) * 43758.5), d = q + .06 + .5 * n * h - p.y; if (d > 0.) { vec2 r = p.xz - uVoet.xz; r -= uVal.yz * dot(r, uVal.yz); p.xz += normalize(r + vec2(.001)) * min(d, 3.) * .34 + uVal.yz * d * .1 * (n - .3); p.y = q + .06 + .5 * n * h; } } return p; }`;
 /* maakt van een bestaande stof een stof die mee valt; instanced = de vorm staat via een matrix op haar plaats */
 export function metVal(stof, uni, instanced, extra) { const m = new THREE.MeshLambertMaterial({ side: stof.side, vertexColors: stof.vertexColors }); m.onBeforeCompile = (sh, ren) => { stof.onBeforeCompile(sh, ren); Object.assign(sh.uniforms, uni, { uHoogte: U.uHoogte }); extra?.(sh); const M = instanced ? 'instanceMatrix' : 'mat4(1.)', heeft = /uniform[^;]*sampler2D uHoogte/.test(sh.vertexShader);
     sh.vertexShader = sh.vertexShader.replace('void main() {', (heeft ? VALGLSL.replace('uniform highp sampler2D uHoogte;', '') : VALGLSL) + '\nvarying float vZaag;\nvoid main() {').replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>\n${instanced ? '{ mat3 q = mat3(instanceMatrix); objectNormal = normalize(inverse(q) * valN(normalize(q * objectNormal))); }' : 'objectNormal = valN(objectNormal);'}`)

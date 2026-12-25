@@ -6,9 +6,10 @@
    3. metStamvoet: het onderste stuk stam neemt de kleur van de grond ernaast over, met een rafelige rand en wat mos.
    De maten in VOET zijn naar het oog gekozen bij het algemene beeld van de soort, niet gemeten. */
 import * as THREE from 'three';
-import { HALF, h2, klem } from './land.js';
+import { h2, klem } from './land.js';
 import { U } from './stof.js';
 import { G } from './seizoen.js';
+import { X0, Z0, BX, UV, UVV, kaartmaat } from './maat.js';
 import { KRUIDRIJK } from './kruidlaag.js';
 
 /* breed = straal op de grond t.o.v. de stam; hoog = begin van de verbreding, in stamstralen; n = aantal wortels; rib = hoe diep de groeven ertussen; w = stamstraal, waar die niet uit de vorm af te lezen is */
@@ -36,17 +37,17 @@ export function maakVoet(naam, p, k) { const V = voetVan(naam); if (!V) return n
   const kl = [0, 0, 0]; for (let i = 0; i < 42; i++) for (let q = 0; q < 3; q++) kl[q] += k[i * 3 + q] / 42; const uit = { p: [], n: [], k: [], r: w * V.breed, w, rond: V.w ? 0 : 42, as }; for (let j = 0; j + 1 < Y.length; j++) for (let i = 0; i < m; i++) { const q = (i + 1) % m; for (const [J, I] of [[j, i], [j, q], [j + 1, q], [j, i], [j + 1, q], [j + 1, i]]) { uit.p.push(...P[J][I]); uit.n.push(...no(J, I)); const f = Math.min(1, J / 3), s = 1 + f * (.36 * Math.min(1, rib(I / m * 6.2832)) - .3); uit.k.push(...kl.map(v => Math.min(255, v * s))); } } return uit; }
 
 /* ---------- de kaart van bovenaf: rood = hoe dicht bij de voet, groen = hoeveel afgevallen blad erbij hoort ---------- */
-const M = 2048, leeg = new THREE.DataTexture(new Uint8Array(4), 1, 1); leeg.needsUpdate = true;
+const [M, MZ] = kaartmaat(2048), leeg = new THREE.DataTexture(new Uint8Array(4), 1, 1); leeg.needsUpdate = true;
 export const VOETKAART = { tVoet: { value: leeg } };
 /* lijst = [x, z, straal op de grond, aandeel blad]; later bijkomende voeten (palen, stapels) kunnen met zet() */
-export function maakVoetkaart(lijst) { const d = new Uint8Array(M * M * 2), px = 2 * HALF / M, t = new THREE.DataTexture(d, M, M, THREE.RGFormat, THREE.UnsignedByteType); t.minFilter = t.magFilter = THREE.LinearFilter; t.unpackAlignment = 1;
-  const zet = L => { for (const [x, z, r, blad] of L) { const ring = .6 + 1.3 * r, R = r + ring, a = (x + HALF) / px - .5, b = (z + HALF) / px - .5, e = R / px; for (let j = Math.max(0, Math.ceil(b - e)); j <= Math.min(M - 1, b + e); j++) for (let i = Math.max(0, Math.ceil(a - e)); i <= Math.min(M - 1, a + e); i++) { const v = klem((R - Math.hypot(i - a, j - b) * px) / ring), k = (j * M + i) * 2; if (v * 255 > d[k]) { d[k] = v * 255; d[k + 1] = blad * 255; } } } t.needsUpdate = true; };
+export function maakVoetkaart(lijst) { const d = new Uint8Array(M * MZ * 2), px = BX / M, t = new THREE.DataTexture(d, M, MZ, THREE.RGFormat, THREE.UnsignedByteType); t.minFilter = t.magFilter = THREE.LinearFilter; t.unpackAlignment = 1;
+  const zet = L => { for (const [x, z, r, blad] of L) { const ring = .6 + 1.3 * r, R = r + ring, a = (x - X0) / px - .5, b = (z - Z0) / px - .5, e = R / px; for (let j = Math.max(0, Math.ceil(b - e)); j <= Math.min(MZ - 1, b + e); j++) for (let i = Math.max(0, Math.ceil(a - e)); i <= Math.min(M - 1, a + e); i++) { const v = klem((R - Math.hypot(i - a, j - b) * px) / ring), k = (j * M + i) * 2; if (v * 255 > d[k]) { d[k] = v * 255; d[k + 1] = blad * 255; } } } t.needsUpdate = true; };
   zet(lijst); VOETKAART.tVoet.value = t; return { zet, tex: t }; }
 /* voeten van alle bomen, en van rotsblokken vanaf een halve meter */
 export function voetlijst(planten, rotsen) { const L = []; for (const p of planten.P) { const s = planten.S[p.s]; if (s.voet) L.push([p.x, p.z, s.voetR * p.sx, 1]); } if (rotsen) { const m = new THREE.Matrix4(), p = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3(); for (let i = 0; i < rotsen.count; i++) { rotsen.getMatrixAt(i, m); m.decompose(p, q, s); if (s.y > .5) L.push([p.x, p.z, s.y * .85, .35]); } } return L; }
 
 /* ---------- in de shader die de grond bakt (na het blad en de sporen) ---------- */
-export const VOET_KOP = `uniform sampler2D tVoet; vec2 voetkaart(vec2 w) { return texture2D(tVoet, w / ${2 * HALF}. + .5).rg; }`;
+export const VOET_KOP = `uniform sampler2D tVoet; vec2 voetkaart(vec2 w) { return texture2D(tVoet, w${UVV}).rg; }`;
 /* vo = hoeveel van de vlek hier geldt, met een rafelige rand */
 export const VOET_BEGIN = 'vec2 vt = voetkaart(vP); vec4 v5 = texture2D(uRuis, vP * 1.13 + .4), v6 = texture2D(uRuis, vP * 2.9); vec4 v7 = texture2D(uRuis, vP * .27 + .7); vt.r *= smoothstep(.3, .56, v7.g + .34 * vt.r); float vo = smoothstep(.22, .7, vt.r + ((v5.r - .5) * .9 + (g4.g - .5) * .6) * step(.004, vt.r)) * step(.5, h);';
 export const VOET_VERF = `if (vt.r > .004) { kr = max(kr, vo); vec3 ce = cellen(vP * 7.3 + v5.rg * .5), cf = cellen(vP * 5.1 + 9.); float gras = smoothstep(.44, .58, v5.b * .55 + g4.a * .45), mos = smoothstep(.5, .62, v6.g * .4 + g4.b * .6);
@@ -59,6 +60,6 @@ export const metVoetgras = mat => { const o = mat.onBeforeCompile; mat.onBeforeC
 
 /* ---------- hout: het onderste stuk stam neemt de grondkleur over ---------- */
 export function metStamvoet(mat, uN) { const o = mat.onBeforeCompile; mat.customProgramCacheKey = () => 'stamvoet'; mat.onBeforeCompile = (sh, r) => { o.call(mat, sh, r); for (const k of ['uKaart', 'uFijn', 'uKaart2', 'uFijn2', 'uFc', 'uFc2']) sh.uniforms[k] = uN[k]; Object.assign(sh.uniforms, { uHoogte: U.uHoogte }, G); const sleutel = 'vG = gang(instanceMatrix[3].xyz, iL.z, iL.w);'; if (!sh.vertexShader.includes(sleutel)) return console.warn('stamvoet: stof niet herkend');
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nvarying vec4 vVoet; uniform sampler2D uHoogte, uKaart, uFijn, uKaart2, uFijn2; uniform vec3 uFc, uFc2; vec4 grondkleur(sampler2D K, sampler2D F, vec3 fc, vec2 w) { vec2 f = (w - fc.xy) / fc.z; vec4 c = max(abs(f.x), abs(f.y)) < .9 ? texture2D(F, f * .5 + .5) : texture2D(K, w / ${2 * HALF}. + .5); return vec4(c.rgb * c.rgb, c.a); }`)
-      .replace(sleutel, `${sleutel} vVoet = vec4(vK.rgb, 9.); if (kl.a < .1 && iL.y > 1.6 && position.y < 2.2) { vVoet.a = vW.y - texture2D(uHoogte, (vW.xz + ${HALF}. + .5) / ${2 * HALF + 1}.).r; vec2 w = vW.xz + normalize(vWn.xz + 1e-4) * .12; vec4 g = vG < 1. ? grondkleur(uKaart, uFijn, uFc, w) : vec4(0.); if (vG > 0.) g = mix(g, grondkleur(uKaart2, uFijn2, uFc2, w), vG); if (uLijn < 148.) g.rgb = mix(g.rgb, vec3(.79, .81, .79), clamp(smoothstep(0., 26., vW.y - uLijn - (iL.z - .5) * uKaal.w + (texture2D(uRuis, w * .021).r - .5) * 46. + (texture2D(uRuis, w * .09).g - .5) * 22.) * g.a, 0., .94)); vVoet.rgb = g.rgb; }`);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nvarying vec4 vVoet; uniform sampler2D uHoogte, uKaart, uFijn, uKaart2, uFijn2; uniform vec3 uFc, uFc2; vec4 grondkleur(sampler2D K, sampler2D F, vec3 fc, vec2 w) { vec2 f = (w - fc.xy) / fc.z; vec4 c = max(abs(f.x), abs(f.y)) < .9 ? texture2D(F, f * .5 + .5) : texture2D(K, w${UVV}); return vec4(c.rgb * c.rgb, c.a); }`)
+      .replace(sleutel, `${sleutel} vVoet = vec4(vK.rgb, 9.); if (kl.a < .1 && iL.y > 1.6 && position.y < 2.2) { vVoet.a = vW.y - texture2D(uHoogte, (vW.xz${UV}).r; vec2 w = vW.xz + normalize(vWn.xz + 1e-4) * .12; vec4 g = vG < 1. ? grondkleur(uKaart, uFijn, uFc, w) : vec4(0.); if (vG > 0.) g = mix(g, grondkleur(uKaart2, uFijn2, uFc2, w), vG); if (uLijn < 148.) g.rgb = mix(g.rgb, vec3(.79, .81, .79), clamp(smoothstep(0., 26., vW.y - uLijn - (iL.z - .5) * uKaal.w + (texture2D(uRuis, w * .021).r - .5) * 46. + (texture2D(uRuis, w * .09).g - .5) * 22.) * g.a, 0., .94)); vVoet.rgb = g.rgb; }`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vVoet;').replace('#include <normal_fragment_begin>', `float voetOp = 0.; if (vK.a <= .1 && vVoet.a < 1.2) { float ra = texture2D(uRuis, vec2(vW.x + vW.z, vW.y * .7) * .83).g - .5, rb = texture2D(uRuis, vec2(vW.x - vW.z, vW.y) * 2.6).r - .5, hg = vVoet.a + ra * .5 + rb * .2; diffuseColor.rgb = mix(diffuseColor.rgb, mix(diffuseColor.rgb * vec3(.62, .72, .42), vec3(.13, .145, .055), .5), smoothstep(.75, .12, hg) * smoothstep(.42, .6, ra + .5 + .1 * vWn.y) * .7); diffuseColor.rgb = mix(diffuseColor.rgb, vVoet.rgb, voetOp = smoothstep(.34, .0, vVoet.a + ra * .42 + rb * .2)); diffuseColor.rgb /= mix(1., vAo, voetOp * .85); }\n#include <normal_fragment_begin>\nnormal = normalize(mix(normal, mat3(viewMatrix) * vec3(0., 1., 0.), voetOp * .75));`); }; mat.needsUpdate = true; }

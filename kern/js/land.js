@@ -6,8 +6,10 @@ export const PROEF = !!globalThis.__wild, JAAR1 = !!globalThis.__jaar1, WILD = P
 /* CORSICA: dezelfde compositie in graniet, met maquis en dennen (enkel op corsica.html) */
 export const CORSICA = !!globalThis.__corsica;
 import { vlakPlek, pasVlak } from './jaar1/plekken.js';
+import { X0, Z0, NX, NZ } from './maat.js';
 import { EILAND } from './eilanden/nu.js';   // een ander eiland (?eiland=naam): eigen rivier, kloof en voorden
-export const HALF = 210, N = 421, STAP = 1;           // vierkant van 420 m, hoogteraster van 1 m
+export { HALF, X0, Z0, X1, Z1, NX, NZ, BX, BZ, TX, TZ, UV, UVV, RANDG, buiten, kaartmaat } from './maat.js';
+export const STAP = 1;           // hoogteraster van 1 m; hoe groot de kaart is staat in maat.js
 const klem = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * t, glad = (a, b, v) => { const t = klem((v - a) / (b - a)); return t * t * (3 - 2 * t); };
 const h2 = (i, j) => { let n = Math.imul(i | 0, 374761393) + Math.imul(j | 0, 668265263); n = Math.imul(n ^ n >>> 13, 1274126177); return ((n ^ n >>> 16) >>> 0) / 4294967296; };
 export const ruis = (x, z) => { const i = Math.floor(x), j = Math.floor(z), f = x - i, g = z - j, u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g); return mix(mix(h2(i, j), h2(i + 1, j), u), mix(h2(i, j + 1), h2(i + 1, j + 1), u), v); };
@@ -59,22 +61,22 @@ export function hoogte(x, z) {
   const zee = -1.2 - 11 * glad(0, 55, -K) - 3 * glad(0, 6, -K); const br = mix(30, 4, C), t = glad(-1, br, K); return K < -1 ? zee : mix(zee, h, C > .5 ? Math.pow(t, .7) : t);
 }
 let vlak = null; const metPlek = (x, z) => JAAR1 ? vlakPlek(hoogte(x, z), x, z, vlak ??= pasVlak(hoogte)) : hoogte(x, z);
-export function reken(hoogte_ = metPlek) { const H = new Float32Array(N * N), vak = new Uint8Array(N * N * 4); for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const k = j * N + i, x = i - HALF, z = j - HALF, h = H[k] = Math.round(hoogte_(x, z) * 200) / 200;
+export function reken(hoogte_ = metPlek) { const H = new Float32Array(NX * NZ), vak = new Uint8Array(NX * NZ * 4); for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { const k = j * NX + i, x = i + X0, z = j + Z0, h = H[k] = Math.round(hoogte_(x, z) * 200) / 200;
     const r = langs(RIVIER, x, z), kl = langs(KLOOF, x, z), nat = klem(Math.max(1 - (r.d - r.v[1]) / 26, .7 * (1 - kl.d / 14), glad(6, 1.5, h) * .5)), pad = WILD ? 0 : Math.max(CORSICA ? glad(1.9, 1, langs(PAD.slice(35), x, z).d) : glad(2.3, 1.2, langs(PAD, x, z).d), glad(2.8, 1.9, langs(DORP.as, x, z).d), glad(8, 6.8, Math.hypot(x - DORP.plein[0], (z - DORP.plein[1]) * 1.2)));
     vak.set([nat * 255, akkerZone(x, z) * (1 - dorpZone(x, z)) * 255, pad * 255, dorpZone(x, z) * 255], k * 4); } return { H, vak }; }
 export function maakLand({ H, vak }) {
-  const nor = new Uint8Array(N * N * 4);
-  const at = (i, j) => H[klem(j, 0, N - 1) * N + klem(i, 0, N - 1)];
+  const nor = new Uint8Array(NX * NZ * 4);
+  const at = (i, j) => H[klem(j, 0, NZ - 1) * NX + klem(i, 0, NX - 1)];
   // hemelzicht: vergelijk met het gemiddelde van de omgeving (twee stralen)
-  const S = new Float64Array((N + 1) * (N + 1)); for (let j = 0; j < N; j++) { let r = 0; for (let i = 0; i < N; i++) { r += H[j * N + i]; S[(j + 1) * (N + 1) + i + 1] = S[j * (N + 1) + i + 1] + r; } } const gem = (i, j, r) => { const a = Math.max(0, i - r), b = Math.min(N, i + r + 1), c = Math.max(0, j - r), d = Math.min(N, j + r + 1); return (S[d * (N + 1) + b] - S[c * (N + 1) + b] - S[d * (N + 1) + a] + S[c * (N + 1) + a]) / (b - a) / (d - c); };
-  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const k = j * N + i, h = H[k], nx = at(i - 1, j) - at(i + 1, j), nz = at(i, j - 1) - at(i, j + 1), l = Math.hypot(nx, 2, nz), ao = klem(1 - Math.max(0, gem(i, j, 3) - h) * .22 - Math.max(0, gem(i, j, 14) - h) * .035, .25);
+  const S = new Float64Array((NX + 1) * (NZ + 1)); for (let j = 0; j < NZ; j++) { let r = 0; for (let i = 0; i < NX; i++) { r += H[j * NX + i]; S[(j + 1) * (NX + 1) + i + 1] = S[j * (NX + 1) + i + 1] + r; } } const gem = (i, j, r) => { const a = Math.max(0, i - r), b = Math.min(NX, i + r + 1), c = Math.max(0, j - r), d = Math.min(NZ, j + r + 1); return (S[d * (NX + 1) + b] - S[c * (NX + 1) + b] - S[d * (NX + 1) + a] + S[c * (NX + 1) + a]) / (b - a) / (d - c); };
+  for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { const k = j * NX + i, h = H[k], nx = at(i - 1, j) - at(i + 1, j), nz = at(i, j - 1) - at(i, j + 1), l = Math.hypot(nx, 2, nz), ao = klem(1 - Math.max(0, gem(i, j, 3) - h) * .22 - Math.max(0, gem(i, j, 14) - h) * .035, .25);
     nor.set([(nx / l * .5 + .5) * 255, (nz / l * .5 + .5) * 255, 2 / l * 255, ao * 255], k * 4); }
-  const op = (x, z) => { const X = klem(x + HALF, 0, N - 1.001), Z = klem(z + HALF, 0, N - 1.001), i = X | 0, j = Z | 0, f = X - i, g = Z - j; return mix(mix(H[j * N + i], H[j * N + i + 1], f), mix(H[(j + 1) * N + i], H[(j + 1) * N + i + 1], f), g); };
-  const helling = (x, z) => { const i = Math.round(klem(x + HALF, 0, N - 1)), j = Math.round(klem(z + HALF, 0, N - 1)); return nor[(j * N + i) * 4 + 2] / 255; }, van = (x, z, c) => vak[(Math.round(klem(z + HALF, 0, N - 1)) * N + Math.round(klem(x + HALF, 0, N - 1))) * 4 + c] / 255;
+  const op = (x, z) => { const X = klem(x - X0, 0, NX - 1.001), Z = klem(z - Z0, 0, NZ - 1.001), i = X | 0, j = Z | 0, f = X - i, g = Z - j; return mix(mix(H[j * NX + i], H[j * NX + i + 1], f), mix(H[(j + 1) * NX + i], H[(j + 1) * NX + i + 1], f), g); };
+  const helling = (x, z) => { const i = Math.round(klem(x - X0, 0, NX - 1)), j = Math.round(klem(z - Z0, 0, NZ - 1)); return nor[(j * NX + i) * 4 + 2] / 255; }, van = (x, z, c) => vak[(Math.round(klem(z - Z0, 0, NZ - 1)) * NX + Math.round(klem(x - X0, 0, NX - 1))) * 4 + c] / 255;
   return { H, nor, vak, op, helling, van };
 }
 export { klem, mix, glad, h2 };
 
 /* percelen als beeld: R soort, G hoek, B afstand tot de rand (0..12 m), A nummer */
-export function perceelkaart() { const P = new Uint8Array(N * N * 4); for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const q = perceel(i - HALF, j - HALF); P.set([q.soort * 40, (q.hoek + 2) / 4 * 255, Math.min(255, q.rand / 12 * 255), q.k * 16], (j * N + i) * 4); } return P; }
-export async function pakUit(tekst) { const b = Uint8Array.from(atob(tekst), c => c.charCodeAt(0)), r = new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()), D = new Int16Array(r.buffer, 0, N * N), H = new Float32Array(N * N), vak = new Uint8Array(N * N * 4), o = N * N * 2; for (let j = 0; j < N; j++) for (let i = 0, v = 0; i < N; i++) { v += D[j * N + i]; H[j * N + i] = v / 200; } for (let c = 0; c < 4; c++) for (let k = 0; k < N * N; k++) vak[k * 4 + c] = r[o + c * N * N + k]; return { H, vak }; }
+export function perceelkaart() { const P = new Uint8Array(NX * NZ * 4); for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { const q = perceel(i + X0, j + Z0); P.set([q.soort * 40, (q.hoek + 2) / 4 * 255, Math.min(255, q.rand / 12 * 255), q.k * 16], (j * NX + i) * 4); } return P; }
+export async function pakUit(tekst) { const b = Uint8Array.from(atob(tekst), c => c.charCodeAt(0)), r = new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()), D = new Int16Array(r.buffer, 0, NX * NZ), H = new Float32Array(NX * NZ), vak = new Uint8Array(NX * NZ * 4), o = NX * NZ * 2; for (let j = 0; j < NZ; j++) for (let i = 0, v = 0; i < NX; i++) { v += D[j * NX + i]; H[j * NX + i] = v / 200; } for (let c = 0; c < 4; c++) for (let k = 0; k < NX * NZ; k++) vak[k * 4 + c] = r[o + c * NX * NZ + k]; return { H, vak }; }

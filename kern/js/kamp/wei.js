@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { U } from '../stof.js';
 import { maakPot } from './hout.js';
+import { UV } from '../maat.js';
 import { weirand, WEI, HOOP, VAL, VALB } from './plan.js';
 export const HOOGTE = 1.02, POORT = { a: 2.45, breed: 1.9 };
 const mix = (a, b, t) => a + (b - a) * t;
@@ -29,9 +30,9 @@ export function maakWei(g, hout) {
   const GL = `attribute vec4 aS, aV; uniform float uKlok, uRaak; uniform vec2 uVal2; uniform highp sampler2D uHoogte; varying float vF;
 vec3 plaats(vec3 p) { float f = clamp((uKlok - aS.x) / aS.y, 0., 1.); vF = 1.; if (f <= 0. || (aS.x <= -1e4 && uKlok > -1e4 - aS.x)) return vec3(0., -300., 0.);
   if (aS.z < -1.5) { p.xz += uVal2 * -1.7 * (1. - smoothstep(0., 1., f)); p.y += .3 * sin(f * 3.14); }
-  else if (aS.z < 0.) { float k = f * 5., s = (floor(k) + smoothstep(.55, .8, fract(k))) / 5.; p.y += .5 * (1. - s); p.xz += vec2(sin(aS.w * 40.), cos(aS.w * 40.)) * (1. - s) * .12 * (p.y - texture2D(uHoogte, (aV.zw + 210.5) / 421.).r); }
+  else if (aS.z < 0.) { float k = f * 5., s = (floor(k) + smoothstep(.55, .8, fract(k))) / 5.; p.y += .5 * (1. - s); p.xz += vec2(sin(aS.w * 40.), cos(aS.w * 40.)) * (1. - s) * .12 * (p.y - texture2D(uHoogte, (aV.zw${UV}).r); }
   else { vF = f * 1.06 - aS.z; float r = max(0., aS.z - f + .35); p.y += (1. - f) * r * .55; p.xz -= normalize(aV.zw - vec2(${WEI.x.toFixed(1)}, ${WEI.z.toFixed(1)})) * -(1. - f) * r * .5; }
-  float b = uRaak < 0. ? 0. : smoothstep(0., .28, uRaak - aV.x * .012) * aV.y; if (b > 0.) { float g = texture2D(uHoogte, (p.xz + 210.5) / 421.).r, h = max(0., p.y - g), a = b * (1.25 + .3 * aS.w), dr = (aS.w - .5) * 1.5; vec2 d = mat2(cos(dr), sin(dr), -sin(dr), cos(dr)) * uVal2; p.xz += d * (h * sin(a) + b * .5 * aS.w); p.y = texture2D(uHoogte, (p.xz + 210.5) / 421.).r + h * cos(a) + .03 + .05 * aS.w; }
+  float b = uRaak < 0. ? 0. : smoothstep(0., .28, uRaak - aV.x * .012) * aV.y; if (b > 0.) { float g = texture2D(uHoogte, (p.xz${UV}).r, h = max(0., p.y - g), a = b * (1.25 + .3 * aS.w), dr = (aS.w - .5) * 1.5; vec2 d = mat2(cos(dr), sin(dr), -sin(dr), cos(dr)) * uVal2; p.xz += d * (h * sin(a) + b * .5 * aS.w); p.y = texture2D(uHoogte, (p.xz${UV}).r + h * cos(a) + .03 + .05 * aS.w; }
   return p; }`;
   let oud = null; const stof = uni => { const mat = new THREE.MeshLambertMaterial({ vertexColors: true }); mat.onBeforeCompile = (sh, r) => { hout.onBeforeCompile(sh, r); Object.assign(sh.uniforms, uni); sh.vertexShader = sh.vertexShader.replace('void main() {', GL.replace('uniform highp sampler2D uHoogte;', '') + '\nvoid main() {').replace('#include <project_vertex>', 'transformed = plaats(transformed); vW = transformed;\n#include <project_vertex>'); sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'varying float vF;\nvoid main() { if (vF < 0.) discard;'); }; mat.customProgramCacheKey = () => 'wei'; return mat; };
   const diep = uni => new THREE.ShaderMaterial({ uniforms: uni, side: THREE.DoubleSide, vertexShader: GL + ' void main() { gl_Position = projectionMatrix * viewMatrix * vec4(plaats(position), 1.); }', fragmentShader: 'varying float vF; void main() { if (vF < 0.) discard; gl_FragColor = vec4(1.); }' });
