@@ -1,0 +1,202 @@
+# code | korte weergave (bron: chat 21-12 t/m 24-12 22:00 UTC, en nota's bij modellen). Een punt per opmerking.
+V|zwevende figuren en gebouwen, dieren over zee
+B|animatie schuift over de ondergrond, helling = plat
+B|mensen en dieren kijken niet waar ze lopen
+O|water onderbroken, waterval zonder schuim
+G|stappen overgeslagen, plots staat er een nederzetting
+Z|dorpen van dichtbij rommelig
+G|verkenners teleporteren
+V|tuinmuren zweven aan kloven
+O|geen steile geplaveide paden
+V|route niet verbonden met de brug
+V|vloer zit in de ondergrond op een helling
+L|zwart geflikker na schuiven of zoomen
+L|vlakken flikkeren bij bewegen van camera
+L|zwarte vlakken in ramen, karikaturaal
+L|gekleurde ruis bij onweer
+L|mist werkt niet op mensen
+Z|bloemen zijn verfspetters
+V|losse stekelige planten werken niet, liever lage massa
+Z|rotsen hard en vreemd
+Z|driehoeken zichtbaar
+O|schaduw bij regen
+O|bruggen lopen dood
+O|waterrad door wanden
+O|aquaduct bergop
+O|toevallige vormen niet logisch
+S|te veel schuiven
+Z|rieten woning voelt niet juist, dakvorm
+V|geen samenhang tussen bebouwing
+V|witte woningen weinig geintegreerd
+G|bouwen gaat in schokjes
+S|zoom pakt punt achter het eiland
+S|beeld hapert na laden
+O|zee stroomt heel snel
+O|tenten te westers voor de situatie
+D|spel liep loos, geen volgende stap
+Z|kastanjes kaal lijken geknot
+R|reuzenvenkel alomtegenwoordig
+V|kruidlaag matcht niet, te veel contrast
+Z|snuit ezel vreemd
+O|weinig gevoel van last bij ezel en mens
+B|overgangen tussen bewegingen schokkerig
+B|stappen van mensen schokkerig
+O|bergop en bergaf niet geloofwaardig
+B|mensen gaan eerst zitten voor ze wandelen
+Z|mensen blobby
+R|bladeren allemaal gelijkend
+Z|knotwilgen niet zoals echte
+R|tegelpatroon in de stormzee
+Z|habitus kruiden benaderen
+K|donder is doffe klop
+K|regen holle klank
+K|zwiep bij golven
+K|bijl lijkt op trommeltjes
+K|winterwind te hard
+# speelsessie 23-12
+O|sloep reageert niet op golven
+O|sloep draait te kort
+O|water reageert niet op mensen en dieren
+O|mensen lopen op rotsen i.p.v. klauteren
+B|wachtenden lopen zenuwachtig heen en weer
+B|verkenner loopt achterstevoren
+R|houtvoorraad te recht en gelijkmatig
+O|houtvoorraad meteen te groot
+K|zee te luid op de klif
+D|help je mee? onduidelijk wat te doen
+Z|vissen te generiek
+S|te veel meldingen, niet van sfeer genoten
+R|iedereen sprint tegelijk naar het vuur
+R|iedereen staat netjes recht rond het vuur, heel fake
+B|kinderen solitair dwaas bij vergadering
+D|onduidelijk of er genoeg materiaal is
+D|onduidelijk waar waterbron is
+D|aanklikbare dingen moeten oplichten
+L|lage struiken zonder schaduw
+D|onduidelijk hoeveel mensen kunnen slapen
+V|geitenhek volgt landschap niet
+O|rietdroger niet geloofwaardig
+R|gewoon mooi om te zien, driemaal op rij
+L|bliksem moet flitsen
+O|verstevigde tenten vliegen toch weg
+D|tekstballon zonder staartje
+G|wie vraagt mee te gaan doet iets anders
+S|volgen onderbroken door melding
+G|bouwwerk raakt niet af
+V|gras groeit over waterkuil
+D|tenten niet te herstellen
+S|halverwege chaos, je ondergaat alles
+O|bewoners werken extra maar reclameren
+Z|vlieger model niet goed
+D|geen overzicht van open acties en vrije werkers
+B|kinderen schuilen rechtopstaand
+S|camera horizontaal, toont de hond niet
+D|hut blijft onaf, reden niet te zien
+G|vondst van eten levert niets mee
+V|boomstammen niet opgenomen in de grond
+O|grot is een object, volgt geen geologie
+Z|beloftes te droog
+K|metalige toon, ruis
+K|regen heel slecht
+K|wind heel slecht
+Z|modellen van lage kwaliteit naast het eiland
+# 24-12 dag
+S|witte kaders overal in de wereld storen
+D|ballon is een kader
+S|ballonnen niet compact, dubbele lijnen
+S|grote labels op iPhone
+S|+ werkt soms niet
+Z|leem model niet goed
+D|geul tekenen moeilijk
+D|onduidelijk waar geul best komt
+D|voorraad niet zichtbaar bij kiezen
+O|positie muurtje heeft geen reden
+D|jongens zitten vast, geen riet
+S|melding verbergt aantal vrije werkers
+O|waterput voorgesteld naast bestaande
+G|natte plek gemeld maar nergens te zien
+D|wat stel je voor bij geiten zoeken niet relevant
+S|volgen per ongeluk onderbroken
+O|schade: voorteken niet natuurlijk
+K|schade geluid niet goed
+S|oplichten is een grote gloed
+S|camerastandpunten met storende voorgrond
+L|struiken flikkeren vanaf 25 m
+S|schuiven op iPhone omgekeerd
+O|monding niet realistisch
+R|zandbank te constant
+R|golven stoppen bruusk in een zone
+B|houterig, opeenvolging van voorgemaakte animaties
+R|iedereen in de boot zelfde houding, heel fake
+# nota's bij modellen
+O|zeil hangt niet over de balken
+V|zeil: geen spullen eronder
+O|zeil: aarde ophogen voor afvloeien
+O|ophoging aarde vreemd
+V|akker verloren in de omgeving
+R|bank te regelmatig
+Z|blokken lijken een pompoen
+G|droogrek toont voorraad niet
+O|geul niet uit het landschap gehaald
+O|werfsporen moeten verdwijnen na tijd
+G|geen zaagsel en afval bij opbouw
+Z|stenen te afgerond
+Z|steenplaten te dik, vlak steekt uit
+R|hooi: varianten nodig
+Z|hut meer verfijning
+V|hut: geen bewoning binnen
+O|kisten: vertrekken van wat gevonden wordt
+O|houtmijt afgedekt?
+O|regen loopt niet af van daken
+R|kring te perfect
+L|kringen schuiven mee met camera
+Z|kruik zeer slecht
+V|gras groeit over kuil
+Z|aarde zijn vreemde blubs
+R|leemput: smurrie en talud onregelmatig
+O|leemput te recht, zou inkalven
+O|grote leemput te recht
+Z|meerpaal kop niet verweerd
+V|zand rond meerpaal niet realistisch
+V|moestuin banaal, sluit niet aan bij natuur
+R|moestuin: mix van gewassen
+B|gewas golft op en neer
+Z|gewas transparant
+V|moestuin verloren in context
+Z|muur lijkt zandzakjes
+R|muur onregelmatigheid
+O|muur op helling evenwijdig
+V|natafdak: geen werkspullen
+O|natafdak: mensen moeten bukken waar nodig
+B|hoofd door het zeil
+O|gootje, water komt nergens vandaan
+V|velden rondom niet geloofwaardig
+B|simulatie oogst bekijken
+V|raapstenen zweven
+R|raapstenen als vervallen muur, langer
+V|raapsteen op diverse ondergronden
+R|rek meer variatie
+V|rek: materiaal op de grond ernaast
+G|leeg rek niet duidelijk
+R|schaduwzeil te symmetrisch
+O|schaduwzeil zonder trekkabels
+O|schaduwzeil water loopt niet af
+Z|scherven niet de moeite om te verzamelen
+V|stuk met oor zweeft
+V|kop van kruik ligt niet realistisch
+R|scherf varianten
+G|weide niet kort gegeten, geen sporen
+R|brandstapel onregelmatig
+O|brandstapel blokken moeten in elkaar liggen
+R|twijgstapel onregelmatig
+V|trap te diep in de modder
+O|stokken verkeerd georienteerd
+Z|vlieger model
+B|vliegeraar animatie
+Z|vogelschrik zwakke modellering
+Z|vuur meer realisme
+O|weide moet op helling werken
+R|werf te veel op een rij
+V|leem zweeft
+O|bouwmateriaal afstemmen op het gebouw
+Z|zeil opgevouwen, gescheurd
