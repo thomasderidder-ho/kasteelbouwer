@@ -18,10 +18,10 @@ export const SOORTEN = {
   akker: { naam: 'Akker', van: 3, tot: 3, max: 1, gebaar: 'vlak', uitleg: 'Zaai nu, en oogst volgend jaar. Het zaad dat overblijft, eten we op.' },
   moes: { naam: 'Zomerveld', van: 0, tot: 0, max: 1, gebaar: 'vlak', uitleg: 'Een groot veld met gierst, kikkererwten en kalebassen door elkaar. Zaai nu, en oogst in augustus.' },
   oogst: { naam: 'Oogsten', van: 9, max: 1, gebaar: 'vlak', uitleg: '' },
-  geul: { naam: 'Geul', van: 4, max: 3, gebaar: 'lijn', uitleg: 'Een smalle geul in de helling, boven de hut. Zo loopt het regenwater eromheen.' },
+  geul: { naam: 'Geul', van: 3, max: 3, gebaar: 'lijn', uitleg: 'Een smalle geul aan de hoge kant van een zeil of een hut. Zo loopt het regenwater eromheen.' },
   palen: { naam: 'Palen voor het dorp', van: 4, max: 2, gebaar: 'gebouw', b: 2.4, l: 4.6, uitleg: 'Straks bouwen we een dorp. Daar hebben we lange palen voor nodig. In de winter kan je bomen het best omhakken. We nemen de palen mee naar het dorp.' },
   kring: { naam: 'Zitplaatsen', van: 5, max: 1, gebaar: 'direct', uitleg: 'Rond het vuur komen twaalf zitplaatsen. Daar beslissen jullie straks samen.' },
-  muur: { naam: 'Stenen muurtje', van: 1, max: 3, gebaar: 'lijn', uitleg: 'Een muurtje aan de kant van de zee houdt de wind en de regen tegen.' },
+  muur: { naam: 'Stenen muurtje', van: 1, max: 8, /* wie graag muren bouwt, mag dat (Klaus, 25 december) */ gebaar: 'lijn', uitleg: 'Een muurtje aan de kant van de wind. Erachter waait het minder en blijft het droger.' },
   bank: { naam: 'Zitbank', van: 1, max: 4, gebaar: 'punt', kent: 'uitzicht', uitleg: 'Een boomstam om op te zitten.' },
   ...BETER,
 };
@@ -66,7 +66,7 @@ export const vanRand = (p, x, z) => { const [a, b] = maat(p), [lx, lz] = lokaal(
 export const buren = R => BUREN.filter(b => b.bij === R.boom);
 export function schaduwboom(R, vorm) { return buren(R).map(b => ({ ...b, d: vanBoom(vorm, b.x, b.z) })).sort((a, b) => a.d - b.d)[0]; } // de boom waar de omheining langs loopt
 const HOOG = new Set(['hut', 'rek', 'mijt', 'hooi', 'palen']);
-const telt = R => R.plannen.filter(p => !p.vernield);
+const telt = R => R.plannen.filter(p => !p.vernield && !p.los); // los = een zeil dat nu ergens anders opgehangen wordt
 export const waterDragers = d => Math.max(0, Math.ceil((d - 14) / 32)); // zoveel mensen halen elke dag water als het d meter ver is
 /* waar we water halen: x en z op het droge, a = de richting naar het water, d = zoveel meter tot de rand */
 export function waterkant() { const { x, z } = BRONNEN[2]; for (let d = .4; d < 9; d += .2) for (let i = 0; i < 32; i++) { const a = i * .19635; if (inBeek(x + Math.sin(a) * d, z + Math.cos(a) * d)) return { x, z, a, d }; } return { x, z, a: 0, d: 1.5 }; }
@@ -107,6 +107,7 @@ export function plekFout(soort, vorm, R, stil) { // stil: enkel zoeken naar een 
     if (SOORTEN[q.soort].op && soort !== 'schaduw' && q.op !== p.op && q.delen.some(d => isLijn(p) ? pt.some(([x, z]) => Math.hypot(x - d.x, z - d.z) < .6) : erin(p, d.x, d.z, .2))) return 'Hier staat al iets.';
     if (q.soort === 'schaduw' && soort !== 'schaduw' && !SOORTEN[soort].op && !isLijn(p) && q.delen.some(d => d.mat !== 'zeil' && d.sy > 3 && erin(p, d.x, d.z, .1))) return 'Hier staat een paal van het schaduwzeil.';
     if (SOORTEN[q.soort].gebaar === 'direct' || (q.soort === 'schaduw') !== (soort === 'schaduw') && !HOOG.has(q.soort) && !HOOG.has(soort)) continue; // een slaapzeil past onder het schaduwzeil, een hut niet
+    if (isLijn(q) && isLijn(p)) { if (q.soort === soort) { const Z = langs(q.vorm.punten, .5); if (pt.filter(([x, z]) => Z.some(([a, b]) => Math.hypot(a - x, b - z) < 1.6)).length > 2) return soort === 'muur' ? 'Hier staat al een muurtje.' : 'Hier ligt al een geul.'; } continue; } // aansluiten of kruisen mag, erbovenop niet
     if (isLijn(q) || isLijn(p)) { const l = isLijn(p) ? p : q, v = l === p ? q : p; if (!isLijn(v) && langs(l.vorm.punten, 1).some(([x, z]) => erin(v, x, z, v.soort === 'hut' ? .5 : -.2))) return 'Hier staat al iets.'; continue; }
     if (overlap(p, q)) return 'Hier staat al iets.';
   }
@@ -200,7 +201,7 @@ export const lading = (p, m) => LADING[m] * (m === 'steen' ? { muur: 2, oever: 3
 export const EZELLAST = { knot: 30, twijg: 40, balk: 10 }; // zoveel stukken brengt de ezel per keer
 export const BRAND = { mens: .12, ezel: .4, seizoen: [.5, .5, .5, 1, 2, 1] }; // brandhout, geteld in seizoenen: wat één keer dragen oplevert, en wat het vuur per seizoen opbrandt
 // Seconden werk per deel. Dit is de knop voor het evenwicht tussen werk en mensen: meet met automatische spelers (proef.mjs) voor je eraan draait.
-export const WERK = { oogst: 4.5, muur: .6, kuil: 2.4, oever: 3, mijt: 3.5, hooi: 6, klieven: 1.8, geul: 2.4, weide: 1.1, afdak: 1.6, hut: .6, rek: 4.5, schaduw: 9, kring: 9, palen: 9, veld: 1.25, rest: 2.2, ...WERKBETER };
+export const WERK = { oogst: 4.5, muur: .6, kuil: 2.4, oever: 3, mijt: 3.5, hooi: 6, klieven: 1.8, geul: 1.2, weide: 1.1, afdak: 1.6, hut: .6, rek: 4.5, schaduw: 9, kring: 9, palen: 9, veld: 1.25, rest: 2.2, ...WERKBETER };
 export const ZWAAR = 1.35; // alles samen zwaarder of lichter. Bij 1,35 krijgt wie alles wil ongeveer driekwart af, en wie enkel het nodige bouwt bijna alles.
 export const ZETTIJD = p => ZWAAR * (p.soort !== 'oogst' && p.gewas ? GEWASSEN[p.gewas].werk * WERK.veld : p.soort === 'oogst' ? WERK.oogst * Math.min(1, 10 / Math.max(1, p.delen?.length || 1)) : (WERK[p.soort] || WERK.rest) * (p.licht ? .5 : 1));
 export const bedden = p => p.klaar != null && !p.vernield ? SOORTEN[p.soort].bedden || 0 : 0;

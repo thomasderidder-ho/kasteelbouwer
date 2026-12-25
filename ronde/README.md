@@ -133,3 +133,16 @@ Lokale server op deze map, dan `/` openen. Met `?nieuw` begin je zonder bewaard 
 - Wie tegen is, gaat mee, maar niet graag: het gezin staat op van het vuur. Had het dat jaar al een slecht einde (`welzijn.leed`), dan vertrekt het met de boot. Dat staat er vóór de beslissing bij.
 - Er blijven altijd minstens drie gezinnen over. Een jaar mislukt nooit door de raad.
 - `node hulp/raadproef.mjs` rekent alle verdelingen van wensen na: er is altijd minstens één plek die mag (het dal, met twee beloftes).
+
+## Wind, natte grond en hitte (`js/elementen.js`, 25 december)
+
+Akkoord van Thomas: een slechte plek kost hoogstens twee mensen per seizoen. Het kost enkel mensen, nooit voorraad.
+
+- **Wind**: een slaapzeil op een open plek waait elk seizoen om. Eén mens zet de zeilen recht (`last`, post 'nat' met `el: 'wind'`). Oplossen: een muurtje aan de windkant, of het zeil gratis ergens anders hangen (`verhang`).
+- **Natte grond**: een zeil of hut waar regenwater langs loopt, kost één mens die water wegschept. Die graaft ook de geul, dus de geul kost niemand extra.
+- **Hitte**: zonder schaduw werkt iedereen in de Droge tijd aan driekwart van het tempo. Een schaduwzeil of een kamp onder bomen (`schaduwrijk`) lost dat op.
+- **Leren**: in de Grastijd kost het nog niets, dan vertelt een bewoner het. Bij het plaatsen staat "In de wind" of "Hier loopt regenwater" (`plekWoord`). Hoogstens één klacht per seizoen; de tweede keer zegt de klacht ook wat helpt.
+- **Voor het beeld**: `waait(R)`, `staatNat(R)` en `koel(R, x, z)` geven de zeilen en plekken; `w.el` op een post zegt waarom iemand werkt.
+- **Meten**: `node ronde/hulp/elementen.mjs schuin-A jaar blind,goed`. Mensen kwijt over een heel jaar, gemiddeld over 12 kampplaatsen: goede plek 0,6; enkel verhangen 2,0; leren uit klachten 3,3; niets oplossen 5,8.
+- `WIND` en `GROEN` komen uit `land.js` van het eiland. Boomnummers nakijken na een wijziging in de begroeiing: `node ronde/hulp/bomen.mjs`.
+- **Muurtjes** (Klaus, 25 december): hoogstens 8, en ook buiten de groene zone. Het spel zegt dan dat het muurtje geen wind tegenhoudt. Ze liggen nooit op elkaar; aansluiten mag. Wat op is, staat met de reden onder 'Al gekozen'.

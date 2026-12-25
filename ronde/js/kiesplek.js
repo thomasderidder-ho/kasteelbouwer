@@ -3,6 +3,7 @@
    Of iets mag, beslist plekFout in kamp.js; hier wordt enkel gekozen tussen de plekken die mogen. */
 import { plekFout, buren, vanBoom, waterdiepte, SOORTEN } from './kamp.js';
 import { hoogte, totBeek, PLANTEN } from './land.js';
+import { plekWoord } from './elementen.js';
 const af = (a, x, z) => Math.hypot(a.x - x, a.z - z);
 /* hoogteverschil per meter over de breedte van het bouwwerk */
 function schuin(x, z, r) { let laag = 1e9, hoog = -1e9; for (let i = 0; i < 8; i++) { const h = hoogte(x + Math.sin(i * .785) * r, z + Math.cos(i * .785) * r); laag = Math.min(laag, h); hoog = Math.max(hoog, h); } return (hoog - laag) / (2 * r); }
@@ -16,18 +17,26 @@ const WAARDE = {
   zon: q => [Math.min(q.b, 9) * 1.2 - q.d * .3 - q.s * 15, [q.b > 6 ? 'Veel zon' : q.b > 3.5 ? 'Een beetje schaduw' : 'Veel schaduw', bij(q.d)]],
   bank: q => { const u = uitzicht(q.x, q.z); return [u * 2 - q.d * .15 - q.s * 12, [u > 1.2 ? 'Hoog, je kijkt ver' : u > .3 ? 'Een beetje hoger' : 'Lager gelegen', bij(q.d)]]; },
   slapen: q => [-q.s * 80 - q.d * .3, [vlak(q.s), bij(q.d)]],
+  /* wind en regenwater wegen mee, maar beslissen niet: dicht bij het vuur in de wind blijft een echte keuze. Wie een zeil verhangt (los), zoekt net een betere plek: dan komt die eerst */
+  bed: (q, R, soort) => { const w = plekWoord(R, soort, q.x, q.z); return [-q.s * 80 - q.d * .3 - w.length * (R.plannen.some(p => p.los) ? 60 : 4), [...w.map((t, i) => i ? t[0].toLowerCase() + t.slice(1) : t), !w.length && vlak(q.s), bij(q.d)]]; },
 };
-Object.assign(WAARDE, { moes: WAARDE.akker, mijt: WAARDE.zon, hooi: WAARDE.zon, afdak: WAARDE.slapen, hut: WAARDE.slapen, rek: WAARDE.slapen, schaduw: WAARDE.slapen, palen: WAARDE.slapen });
+Object.assign(WAARDE, { moes: WAARDE.akker, mijt: WAARDE.zon, hooi: WAARDE.zon, afdak: WAARDE.bed, hut: WAARDE.bed, rek: WAARDE.slapen, schaduw: WAARDE.slapen, palen: WAARDE.slapen });
 /* plekken die een melding noemde en die voor dit werk dienen */
 export const vondstenVoor = (R, soort) => soort === 'kuil' && R.natteGrond ? [{ ...R.natteGrond, tekst: 'Natte grond, gevonden door de kinderen' }] : [];
 export function goedePlekken(R, soort, vormOp) {
   const S = SOORTEN[soort], W = WAARDE[soort]; if (!W || S.gebaar === 'lijn' || S.gebaar === 'direct') return [];
   const ver = soort === 'kuil' ? 44 : 33, r = S.gebaar === 'vlak' ? soort === 'moes' ? 6 : 4 : 2.4, groot = [...PLANTEN.filter(p => !p.soort && af(p, R.kamp.x, R.kamp.z) < ver + 12), ...buren(R), R.kamp], L = [];
   for (let x = R.kamp.x - ver; x <= R.kamp.x + ver; x += 2) for (let z = R.kamp.z - ver; z <= R.kamp.z + ver; z += 2) { if (af(R.kamp, x, z) > ver) continue; const vorm = vormOp({ x, z }); if (plekFout(soort, vorm, R)) continue;
-    const [punt, woorden] = W({ x, z, vorm, s: schuin(x, z, r), d: af(R.vuur, x, z), b: Math.min(...groot.map(p => af(p, x, z))) }, R); L.push({ x, z, hoek: vorm.hoek, punt, tekst: woorden.filter(Boolean).join(', '), /* een nadeel dat je best eerst ziet */ let: /Schuine|weinig water|zit diep|Veel schaduw|Lager|ver /.test(woorden.join(' ').replace('niet ver', '')) }); }
+    const [punt, woorden] = W({ x, z, vorm, s: schuin(x, z, r), d: af(R.vuur, x, z), b: Math.min(...groot.map(p => af(p, x, z))) }, R, soort); L.push({ x, z, hoek: vorm.hoek, punt, tekst: woorden.filter(Boolean).join(', '), /* een nadeel dat je best eerst ziet */ let: /Schuine|In de wind|regenwater|weinig water|zit diep|Veel schaduw|Lager|ver /.test(woorden.join(' ').replace('niet ver', '')) }); }
   L.sort((a, b) => b.punt - a.punt); const uit = [], los = S.gebaar === 'vlak' ? 9 : 7, vrij = q => uit.every(u => af(u, q.x, q.z) > los);
   /* noemde iemand een plek voor dit werk, dan staat die hier altijd bij, en eerst (vaste regel, Thomas 24-12) */
   for (const v of vondstenVoor(R, soort)) { const vorm = vormOp(v), q = plekFout(soort, vorm, R) ? L.filter(q => af(q, v.x, v.z) < 8).sort((a, b) => af(a, v.x, v.z) - af(b, v.x, v.z))[0] : { x: v.x, z: v.z, hoek: vorm.hoek, punt: 0 }; if (q && vrij(q)) uit.push({ ...q, tekst: v.tekst, let: false, vondst: true }); }
   for (const q of L) if (uit.length < 3 && vrij(q) && uit.every(u => u.tekst !== q.tekst)) uit.push(q);
   for (const q of L) if (uit.length < 2 && vrij(q)) uit.push(q); return uit;
+}
+/* is er rond het kamp een plek die uit de wind en droog is? Enkel dan stelt het bord voor om een zeil te verhangen. Onthouden tot er iets bijkomt of wegvalt */
+let beterVan = '', beterIs = false;
+export function kanBeter(R, p) {
+  const k = [p.id, p.vorm.x, p.vorm.z, R.nu, R.gekapt.length, R.zichtV, ...R.plannen.map(q => `${q.id}${q.vernield ? 'x' : ''}`)].join(); if (k === beterVan) return beterIs; const was = p.los; p.los = true;
+  const q = goedePlekken(R, 'afdak', v => ({ x: v.x, z: v.z, hoek: p.vorm.hoek }))[0]; p.los = was; beterVan = k; return beterIs = !!q && !plekWoord(R, 'afdak', q.x, q.z).length;
 }
