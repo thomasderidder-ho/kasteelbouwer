@@ -7,6 +7,7 @@ import { UK } from './kruidlaag.js';
 import { KARAKTER, karakter } from './karakter.js';
 import { EILAND } from './eilanden/nu.js';
 import { EILANDSOORTEN } from './eilandflora.js';
+import { zetGrasvrij } from './extraplant.js';
 const HARD = /^(graniet|lei|lava|zandsteen)$/.test(EILAND?.gesteente ?? 'graniet');
 /* naam in het spel: [vorm, aantal per plaats, straal van het groepje in meter, waar: K enkel kalk, klei en zand, G enkel harde steen, nat: zo dicht mogelijk bij het water] */
 const SOORT = {
@@ -25,7 +26,7 @@ export const EETHIER = hier.map(([, s]) => s[0]).filter(n => !GEKEND.has(n));
 export function reserve(S) { const ix = Object.fromEntries(S.map(s => [s.naam, s.nr])), L = []; for (const [id, [vorm, n]] of hier) if (ix[vorm] !== undefined) for (let i = 0; i < n * PER; i++) L.push({ s: ix[vorm], id, x: 0, y: -999, z: 0, d: h2(L.length, 91) * 6.283, sx: 1, sy: 1, l: 1, g: 2, m: 1, leeg: true, weg: true }); return L; }
 
 /* zet elk groepje op zijn plaats: de eerste plant op de plek zelf, de andere eromheen, naar buiten toe kleiner; niet in een boom of struik, niet op een pad en niet op een rotswand */
-export function zetReserve({ L, plaatsen, S, P, land, voet, wind }) { for (const p of P) if (p.wijk) p.wijk = p.weg = false; for (const p of L) p.leeg = p.weg = true; const W = land.wei; if (W) for (let i = 3; i < W.length; i += 4) W[i] = 0; const vrij = {}, G = land.raster.grof, buren = [], groot = (x, z, r) => buren.some(p => Math.hypot(p.x - x, p.z - z) < r + S[p.s].r * p.sx * .75);
+export function zetReserve({ L, plaatsen, S, P, land, voet, wind }) { for (const p of P) if (p.wijk) p.wijk = p.weg = false; for (const p of L) p.leeg = p.weg = true; const W = land.wei; if (W) for (let i = 3; i < W.length; i += 4) W[i] = 0; zetGrasvrij(W); const vrij = {}, G = land.raster.grof, buren = [], groot = (x, z, r) => buren.some(p => Math.hypot(p.x - x, p.z - z) < r + S[p.s].r * p.sx * .75);
   for (const p of L) (vrij[p.id] ??= []).push(p); const gebruikt = [];
   for (const [nr, q] of plaatsen.entries()) { const s = SOORT[q.id], rij = vrij[q.id], van = gebruikt.length; if (!s || !rij) continue; buren.length = 0; for (const p of P) if (!p.leeg && Math.abs(p.x - q.x) < 14 && Math.abs(p.z - q.z) < 14 && S[p.s].h * p.sy > .7) buren.push(p);
     for (let i = 0; i < s[1] && rij.length; i++) { const p = rij.shift(), vorm = S[p.s], hout = vorm.h > 1.2, r = hout ? vorm.r * .7 : .2; let best = null, top = -1e9;
