@@ -1,6 +1,6 @@
 /* Tekeningen van de planten uit de handgeschreven lijst van Thomas (lijstplant.js), op hetzelfde bladvel als de andere (bladeren.js): x van -1 tot 1, y van 0 (steel) tot 2 (top).
    Rood = helderheid, groen = hoe bleek, blauw = hout. Vormen vergeleken met veldfoto's (iNaturalist Open Data, enkel om te vergelijken; er zit geen foto in het spel). */
-export const LIJSTNAMEN = ['dasblad', 'dasbloem', 'acanblad', 'acankap', 'acanlip', 'lupblad', 'lupbloem', 'smeerklok', 'engelblad', 'engelscherm', 'salieblad', 'saliebloem', 'clemblad', 'clembloem', 'clempluis', 'smilblad', 'smilbes'];
+export const LIJSTNAMEN = ['dasblad', 'dasbloem', 'acanblad', 'acankap', 'acanlip', 'lupblad', 'lupbloem', 'smeerklok', 'engelblad', 'engelscherm', 'salieblad', 'clemblad', 'clembloem', 'clempluis', 'smilblad', 'smilbes'];
 const C = Math.cos, S = Math.sin, W = Math.PI / 2;
 
 export const lijsttekens = ({ penseel, blad, kl, rn }) => { const L = {}, maak = (n, f) => { L[n] = () => f(penseel()); };
@@ -38,8 +38,6 @@ export const lijsttekens = ({ penseel, blad, kl, rn }) => { const L = {}, maak =
 
   /* salie: langwerpig, stomp, fijn gerimpeld en viltig blad */
   maak('salieblad', x => { const br = t => .34 * (t < .4 ? .16 + .84 * S(t / .4 * W) : Math.max(0, C((t - .4) / .6 * W)) ** .7); gaaf(x, br, 182, 214); for (let i = 1; i < 15; i++) for (const k of [-1, 1]) { const t = i / 16; lijn(x, [[0, 1.94 * t], [k * br(t) * .5, 1.94 * t + .06], [k * br(t) * .9, 1.94 * t + .09]], .018, kl(142)); for (const q of [.3, .65]) stip(x, k * br(t) * q, 1.94 * t + .09, .02, kl(236, .3)); } lijn(x, [[0, .02], [0, 1.8]], .05, kl(240, .5)); });
-  /* salie, stuk van de aar: krans van tweelippige bloemen boven bruinpaarse kelken */
-  maak('saliebloem', x => { lijn(x, [[0, .02], [0, 1.95]], .06, kl(92)); for (let r = 0; r < 4; r++) { const m = 1 - .13 * r; for (const q of [-1, 1, -.45, .4]) { const Y = .1 + r * .49, a = W - q * 1.15; blad(0, Y, a, .32 * m, .09, { top: .7, spits: .5, licht: 96, vouw: 16, nerf: 0 }); if ((r === 1 && q === 1) || (r === 2 && q < -.6)) continue; const X = C(a) * .24 * m, Z = Y + S(a) * .24 * m; blad(X, Z, a + q * .5, .5 * m, .085, { top: .75, spits: .5, licht: 232, vouw: 20, nerf: 0 }); blad(X, Z, a - q * .5, .46 * m, .11, { top: .8, spits: .4, licht: 200, vouw: 20, nerf: .3 }); } } });
 
   /* scherpe bosrank: dubbel geveerd blad met kleine, gave, eironde blaadjes op dunne steeltjes */
   maak('clemblad', x => { const pt = [[0, .02], [.08, .7], [-.05, 1.5]]; lijn(x, pt, .035, kl(120, 0, .5)); for (const [Y, l] of [[.3, .62], [.8, .56], [1.28, .44]]) for (const k of [-1, 1]) { const a = W - k * 1.05, E = [C(a) * l, Y + S(a) * l * .7]; lijn(x, [[.03, Y], E], .02, kl(140, 0, .3)); for (const z of [-.85, .85, 0]) { const m = z ? .27 : .36, o = z ? .62 : 1; blad(.03 + (E[0] - .03) * o, Y + (E[1] - Y) * o, a + z, m, m * .36, { top: .4, spits: .9, licht: rn(150, 226), vouw: 34, nerf: .35 }); } } blad(-.05, 1.48, W, .42, .15, { top: .4, spits: .9, licht: 206, nerf: .35 }); });
