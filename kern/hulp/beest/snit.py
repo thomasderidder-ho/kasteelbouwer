@@ -33,7 +33,7 @@ STUK['vest']=dict(vorm=lambda P:romp(P,(.146,.170),(.162,.194),.80),weg=lambda m
 STUK['lijfje']=dict(vorm=lambda P:romp(P,(.136,.165),(.142,.176),.86),weg=lambda m:(m[:,1]<.955)|hals(m,.098,.05)|((m[:,2]>.150)&(m[:,1]>1.19)),weg2=lambda V:(V[:,0]>.02)&(np.abs(V[:,2])<.010),snit=lambda R,m:(1-.03*glad(1.2,1.0,m[:,1])[:,None],.0),dik=.013,stijf=.5)
 # wollen jurk zonder mouwen over het linnen hemd; jurk-op = dezelfde jurk, vooraan opgeschort in de gordel
 _j=dict(vorm=lambda P:romp(P,(.150,.180),(.255,.285),.10),weg=lambda m:(m[:,1]<.215)|hals(m,.092,.03)|((m[:,2]>.154)&(m[:,1]>1.18)),snit=lambda R,m:(1+(.10*glad(1.12,1.0,m[:,1])+.24*glad(1.0,.88,m[:,1])+.10*glad(.9,.3,m[:,1]))[:,None],.06),band=1.004,dik=.012,stijf=.30)
-STUK['jurk']=_j; STUK['jurk-op']={**_j,'op':[((.25,.23,.13),(.148,.972,.095)),((.25,.23,-.13),(.146,.975,-.085))]}
+STUK['jurk']=_j; STUK['jurk-op']={**_j,'op':[((.20,.23,.20),(.135,.955,.120))]}   # één hoek: zo valt de rest schuin tot onder de knie
 K=STUK[NAAM]
 cel=.008; ax=[np.arange(-.40,.44,cel),np.arange(-.02,1.52,cel),np.arange(-.66,.66,cel)]; D=K['vorm'](np.stack(np.meshgrid(*ax,indexing='ij'),-1)); D[[0,-1]]=.05; D[:,[0,-1]]=.05; D[:,:,[0,-1]]=.05; v,f,_,_=marching_cubes(D,0,spacing=(cel,)*3); v+=A(ax[0][0],ax[1][0],ax[2][0])
 bpy.ops.wm.read_factory_settings(use_empty=True); sc=bpy.context.scene; me=bpy.data.meshes.new('m'); me.from_pydata(v.tolist(),[],f.tolist()); o=bpy.data.objects.new('o',me); sc.collection.objects.link(o); bpy.context.view_layer.objects.active=o; o.select_set(True); me.remesh_voxel_size=.0112 if 'jurk' in NAAM or NAAM in('hemd-groot','broek-wijd') else .0100; bpy.ops.object.voxel_remesh(); me=o.data
