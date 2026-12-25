@@ -2,6 +2,7 @@
 import { RIVIER, KLOOF, DORP, JAAR1, langs, mix, klem } from './land.js';
 import { kleurGrond } from './zaaien.js';
 import { BRONNEN } from './kuilen.js';
+import { HOOFDWIND } from './wind.js';
 import { X0, Z0, BX, BZ } from './maat.js';
 import { EILAND, bestand } from './eilanden/nu.js';
 /* waar water is: afstand tot de oever en hoogte van het water. De beek in de kloof valt een deel van het jaar droog en telt dus als water dat 5 m verder ligt; een bron loopt het hele jaar en houdt enkel haar omgeving nat */
@@ -12,4 +13,4 @@ const P = 4, M = BX / P + 1, MZ = BZ / P + 1;   // de twee velden die de grond e
 export const pakLeef = W => { const u = new Uint8Array(M * MZ * 2); for (let k = 0; k < M * MZ; k++) { const x = k % M * P + X0, z = (k / M | 0) * P + Z0; u[k] = 255 * klem(W.lees(W.vocht, x, z)); u[M * MZ + k] = 255 * klem(W.lees(W.druk, x, z)); } return u; };
 export async function zetLeef(land, live) { let W = null; if (!live) try { const { LEEF } = await (EILAND ? bestand('plantdata-leef') : JAAR1 ? import('./jaar1/plantdata-leef.js') : import('./plantdata-leef.js')), b = Uint8Array.from(atob(LEEF), c => c.charCodeAt(0)), u = new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
     const lees = (F, x, z) => { const a = klem((x - X0) / P, 0, M - 1.001), b = klem((z - Z0) / P, 0, MZ - 1.001), i = a | 0, j = b | 0, f = a - i, k = j * M + i; return mix(mix(F[k], F[k + 1], f), mix(F[k + M], F[k + M + 1], f), b - j) / 255; }; W = { vocht: u.subarray(0, M * MZ), druk: u.subarray(M * MZ), lees }; } catch (e) { console.error('leefdata', e); }
-  land.leef = W ?? (await import('./leefwereld.js')).leefwereld(land, { x0: X0, z0: Z0, bx: BX, bz: BZ, steen: EILAND?.steen ?? 'graniet', wind: [1, .1], water, mens: mens(land) }); kleurGrond(land); }
+  land.leef = W ?? (await import('./leefwereld.js')).leefwereld(land, { x0: X0, z0: Z0, bx: BX, bz: BZ, steen: EILAND?.steen ?? 'graniet', wind: HOOFDWIND[EILAND?.steen] ?? [1, .1], water, mens: mens(land) }); kleurGrond(land); }
