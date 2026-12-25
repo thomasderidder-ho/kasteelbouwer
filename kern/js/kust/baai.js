@@ -1,7 +1,7 @@
 /* Kust: de baai waar de eerste bewoners aan land gaan. Zuivere data, zonder three.js, zodat ook looproutes en proefspelers (node) er meteen mee rekenen.
    Het strand is een boog rond een punt in zee: zo ligt de waterlijn overal ongeveer even schuin en komt een golf bijna evenwijdig binnen.
    Het land blijft ongewijzigd buiten x 75..180, z 40..125 en binnen 18 m van de kampplek op de zuidheuvel (66, 120). */
-import { X0, Z0, NX } from '../maat.js';
+import { X0, Z0, NX, NZ } from '../maat.js';
 import { EILAND } from '../eilanden/nu.js';
 import { AANLEG, DRAAI, THUIS as THUISBAAI, plaats, thuis, richt } from './aanleg.js';
 /* KUST: de uitgewerkte baai, zee en landing (enkel als de pagina de vlag __kust zet) */
