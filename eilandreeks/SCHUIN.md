@@ -50,3 +50,6 @@ kern/js/maat.js; plek.js: kaart { x0, z0, nx, nz } en domein [x van, z van, x to
 ## Aanlegplaatsen (25-12, 06:00)
 - West is nu een echt keienstrand: getekende rolkeien (`KIEZEL` in stof.js) en losse keien langs `lijn` (kust/rotsen.js), automatisch bij elke aanleg met soort `kiezel`. Namen en luwte per plaats staan in TEKSTEN.kust van eiland-groot.mjs. luwte is `goed beschut`, `matig beschut` of `open voor de wind`.
 - Langszij aanleggen kan hier niet (rots in de kreek 2 tot 5 m hoog). Een later eiland heeft daarvoor een vlakke rotsrand nodig: 0,4 tot 0,8 m boven water, 8 m lang, minstens 1 m water ervoor.
+
+## Kijkpagina (25-12, vraag van Thomas: "Kan ik het nieuwe eiland eens gewoon bekijken in een viewer")
+Het eiland zonder spel: `kern/hulp/kijk/`. Bouwen: `node kern/hulp/kijk/planten.mjs <uit>` (oude bomen van alle negen kampplaatsen in één plantenlijst), dan `node kern/hulp/kijk/bouw.mjs <map met esbuild> <uit>`. De kern kreeg één instelling erbij: `window.__verste` (hoe ver je mag uitzoomen, standaard 460).
