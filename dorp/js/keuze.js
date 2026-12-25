@@ -1,0 +1,14 @@
+/* Van alle mogelijke liggingen (ligging.js) naar wat de speler te kiezen krijgt: een paar gewone dorpsplaatsen die onderling verschillen, en één uitgesproken plaats per eiland.
+   Een plaats telt pas mee als een dorp er dertig jaar kan groeien: proef(q) laat het groeien en geeft { goed, mis } terug. Zuivere rekenregels. */
+import { afst } from './meet.js'; import { liggingen, EXTREEM } from './ligging.js';
+/* welke uitgesproken plaats past het best bij welk gesteente: keuze van Claude, volgens hoe die rots verweert. Kalk breekt in wanden, graniet in koppen en blokken, leisteen in smalle ruggen, lava geeft steile flanken zonder vlakke grond */
+export const VOORKEUR = { kalk: { klif: 2.2 }, mergel: { klif: 1.2 }, graniet: { kop: 1.6, gehucht: 1.2 }, leisteen: { kam: 1.4, kop: .8 }, basalt: { flank: 1.2, klif: .8 }, tuf: { flank: 1.2, klif: 1 }, zandsteen: { kop: 1, klif: 1 }, klei: { gehucht: .5 } };
+/* wat zeker in orde moet zijn; de rest van de maatstaf is schoonheid */
+export const HARD = ['Elk gezin een huis', 'Voordeur te voet bereikbaar', 'Steilste straat', 'Graafwerk onder een huis'];
+export function dorpskeuze(land, { gewoon = 4, uiteen = 110, proef = () => ({ goed: true }), pogingen = 3 } = {}) {
+  const L = liggingen(land, { perSoort: 6 }), V = VOORKEUR[land.gesteente] ?? {}, uit = [], af = [], keur = q => { const p = proef(q); if (!p.goed) af.push({ ...q, mis: p.mis }); return p.goed; }, vrij = q => uit.every(p => afst(p.plein, q.plein) > uiteen);
+  const steil = q => Math.abs(land.hoog(q.plein[0] + 9, q.plein[1]) - land.hoog(q.plein[0] - 9, q.plein[1])) / 18 + Math.abs(land.hoog(q.plein[0], q.plein[1] + 9) - land.hoog(q.plein[0], q.plein[1] - 9)) / 18;
+  /* eerst de uitgesproken plaats: die is het zeldzaamst */ const E = L.filter(q => EXTREEM.includes(q.soort) || q.soort === 'flank' && steil(q) > .42).map(q => [q.s + (V[q.soort] ?? 0) - (q.soort === 'flank' && !['basalt', 'tuf'].includes(land.gesteente) ? 3.5 : 0) /* een gewoon flankdorp komt op bijna elk eiland al bij de gewone plaatsen */ + (land.rots && q.soort === 'gehucht' ? 3 : 0), q]).sort((a, b) => b[0] - a[0]); { let n = 0; const T = {}; for (const [, q] of E) { if (n >= pogingen * 2) break; if ((T[q.soort] ?? 0) >= pogingen) continue; T[q.soort] = (T[q.soort] ?? 0) + 1; n++; if (keur(q)) { uit.push({ ...q, uitgesproken: true }); break; } } }
+  /* dan de gewone, telkens een andere soort zolang het kan: water, helling, kom, vlakte; daarna een tweede van de beste soort */
+  for (const ronde of [0, 1]) for (const s of ['oever', 'flank', 'kom', 'vlak']) { if (uit.length > gewoon) break; if (ronde === 0 ? uit.some(q => q.soort === s) : false) continue; let n = 0; for (const q of L.filter(q => q.soort === s && vrij(q))) { if (n++ >= pogingen) break; if (af.some(a => a.plein === q.plein)) continue; if (keur(q)) { uit.push(q); break; } } }
+  return { keuze: uit, afgekeurd: af }; }
