@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="nl"><head><meta charset="utf-8">
-<title>Eiland Schuine lagen bekijken</title>
-<meta name="claude:search" content="Kijkpagina van het eiland Schuine lagen, kalksteen op klei. Vrij rond het eiland draaien, zoomen en verschuiven, met knoppen naar de drie landingsplaatsen, de klif, de beek en de kampplaatsen, en keuze van het seizoen. Ook: viewer, 3D, landschap, aanleg, kamp.">
+<title>Eilanden bekijken</title>
+<meta name="claude:search" content="Kijkpagina met acht eilanden, elk op een andere ondergrond: graniet, lava, zandsteen, leisteen, kalksteen, kalksteen op klei, zand en klei, tuf. Je kiest een eiland, draait er vrij rond, zoomt en verschuift. Knoppen brengen je naar de landingsplaatsen, de kampplaatsen en plekken om te ontdekken, en je kiest het seizoen. Ook: viewer, 3D, landschap, Schuine lagen, Kegelvulkaan, Halve krater.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600&display=swap">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js"}}</script>
@@ -17,28 +17,46 @@ button:focus-visible{outline:3px solid var(--blauw);outline-offset:2px}
 .rij::-webkit-scrollbar{display:none}
 .rij button{flex:none;min-height:44px;padding:0 14px;border-radius:8px;background:var(--papier);box-shadow:0 1px 5px #0004;white-space:nowrap}
 .rij button[aria-pressed=true]{background:var(--inkt);color:#fff}
+.rij[hidden]{display:none}#groepen button[aria-expanded=true]{box-shadow:inset 0 -4px var(--blauw),0 1px 5px #0004}
 .rij i{flex:none;align-self:center;font-style:normal;color:#fff;text-shadow:0 0 5px #000a,0 1px 2px #000a;padding:0 2px 0 8px}
+#ander{position:fixed;left:calc(10px + env(safe-area-inset-left));top:calc(10px + env(safe-area-inset-top));min-height:44px;padding:0 14px;border-radius:8px;background:var(--papier);box-shadow:0 1px 5px #0004}
+body.leeg #ander{display:none}
 #weg{position:fixed;right:calc(10px + env(safe-area-inset-right));top:calc(10px + env(safe-area-inset-top));min-height:44px;padding:0 14px;border-radius:8px;background:var(--papier);box-shadow:0 1px 5px #0004}
 #uitleg{position:fixed;left:50%;top:calc(66px + env(safe-area-inset-top));transform:translateX(-50%);width:min(340px,calc(100% - 20px));background:var(--papier);border-radius:8px;padding:12px 14px;box-shadow:0 1px 8px #0005;transition:opacity .5s;pointer-events:none}
 #uitleg.uit{opacity:0}
 #laden{position:fixed;inset:0;display:grid;place-content:center;gap:12px;text-align:center;background:#c9d2d3;padding:24px;transition:opacity .8s}
 #laden h1{font-size:26px;font-weight:600;line-height:1.1}#laden p{max-width:32ch;color:#3e3c35}
 #laden.uit{opacity:0;pointer-events:none}
+#kies{position:fixed;inset:0;overflow-y:auto;background:var(--papier);padding:calc(18px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left))}
+#kies[hidden]{display:none}#kies h1{font-size:32px;line-height:1.05;font-weight:600;margin:0 auto 14px;max-width:1240px}
+#kaarten{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,160px),1fr));gap:16px 12px;max-width:1240px;margin:0 auto}
+#kaarten button{text-align:left;display:block;padding:0}#kaarten img{width:100%;aspect-ratio:3/2;object-fit:cover;border-radius:6px;display:block;background:#2f5a70}#kaarten b{display:block;font-weight:600;font-size:19px;line-height:1.1;margin:7px 0 2px}#kaarten span{color:var(--zacht)}
+@media(min-width:900px){#kaarten{grid-template-columns:repeat(4,minmax(0,1fr));gap:22px 16px}}
 body.leeg #paneel{display:none}
-body:not(.klaar) #paneel,body:not(.klaar) #weg,body:not(.klaar) #uitleg{visibility:hidden}
+body:not(.klaar) #paneel,body:not(.klaar) #weg,body:not(.klaar) #ander,body:not(.klaar) #uitleg{visibility:hidden}
 @media(min-width:900px){.rij{justify-content:center;flex-wrap:wrap}}
 @media(max-height:480px){#paneel{display:flex;gap:0;overflow-x:auto;scrollbar-width:none;pointer-events:auto}#paneel::-webkit-scrollbar{display:none}.rij{flex:none;overflow:visible;flex-wrap:nowrap}#seizoenen{order:-1}#uitleg{top:calc(10px + env(safe-area-inset-top))}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body>
-<canvas id="cv" aria-label="Het eiland Schuine lagen"></canvas>
+<canvas id="cv" aria-label="Het eiland"></canvas>
+<button id="ander">Ander eiland</button>
 <button id="weg" aria-pressed="false">Knoppen weg</button>
 <div id="uitleg"></div>
 <div id="paneel">
+  <nav class="rij" id="groepen" aria-label="Soort plekken"></nav>
   <nav class="rij" id="plekken" aria-label="Plekken"></nav>
   <nav class="rij" id="seizoenen" aria-label="Seizoen"></nav>
 </div>
-<div id="laden" role="status"><h1>Schuine lagen</h1><p id="stand">Het eiland wordt opgebouwd. Dat kan een halve minuut duren.</p></div>
-<script>window.__corsica = window.__kust = window.__jaar1 = window.__hand = window.__kruid = true; window.__verste = 1500; window.__q = 'eiland=schuin&aanleg=A' + (/^#k=(licht|midden|vol)$/.test(location.hash) ? '&' + location.hash.slice(1) : '');
+<div id="laden" role="status"><h1 id="eilandnaam">Eilanden</h1><p id="stand">Het eiland wordt opgebouwd. Dat kan een halve minuut duren.</p></div>
+<div id="kies" hidden><h1>Kies een eiland</h1><div id="kaarten"></div></div>
+<script>window.__corsica = window.__kust = window.__jaar1 = window.__hand = window.__kruid = true; window.__verste = 1500;
 window.mis = t => { document.getElementById('laden').classList.remove('uit'); document.getElementById('stand').textContent = t; };</script>
-<script type="module">try { await import('./js/kijk.js'); } catch (e) { console.error(e); mis('Het eiland kon niet geladen worden. Herlaad de pagina. Melding: ' + String(e.message || e).slice(0, 160)); }</script>
+<script type="module">
+import { EILANDEN } from './js/eilanden.js';
+const $ = id => document.getElementById(id), merk = decodeURIComponent(location.hash.slice(1)), [vraag, trap] = merk.split('.');   // #dalen, of voor tests #dalen.vol (licht, midden, vol)
+async function open(id) { $('kies').hidden = true; $('eilandnaam').textContent = EILANDEN[id].naam; document.title = EILANDEN[id].naam; window.__q = `eiland=${id}&aanleg=A` + (/^(licht|midden|vol)$/.test(trap) ? '&k=' + trap : '');
+  try { await import('./js/kijk.js'); } catch (e) { console.error(e); mis('Het eiland kon niet geladen worden. Herlaad de pagina. Melding: ' + String(e.message || e).slice(0, 160)); } }
+$('ander').onclick = () => { try { history.replaceState(null, '', '#'); } catch { location.hash = ''; } location.reload(); };   // herladen maakt het geheugen vrij voor het volgende eiland
+if (Object.hasOwn(EILANDEN, vraag)) open(vraag); else { $('kaarten').append(...Object.entries(EILANDEN).map(([id, e]) => { const b = document.createElement('button'), i = new Image(), n = document.createElement('b'), s = document.createElement('span'); i.src = `beeld/${id}.jpg`; i.alt = ''; n.textContent = e.naam; s.textContent = e.steen; b.append(i, n, s); b.onclick = () => { try { history.replaceState(null, '', '#' + id); } catch { /* zonder adres werkt het ook */ } open(id); }; return b; })); $('kies').hidden = false; }
+</script>
 </body></html>

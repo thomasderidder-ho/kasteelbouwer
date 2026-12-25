@@ -14,7 +14,7 @@ import { SPIEGEL, SPIEGELS } from './spiegel.js';
 import { HALF, X0, Z0, X1, Z1, NX, NZ, UV, buiten } from './maat.js';
 import { BAAI, PEIL } from './kust/baai.js';
 import { zoekMeren, MEERZAK, VONDSTEN } from './eilanden/vondsten.js';
-const MEREN = VONDSTEN.some(v => v.soort === 'meertjes');
+const MEREN = VONDSTEN.some(v => v.meer);
 export const ZW = { tZoet: { value: null }, uLagune: OV.uOLag, uTroebel: { value: 0 }, uGrijs: OV.uGrijs, uPluim: { value: 0 }, uOpen: { value: 0 }, uBron: { value: 0 }, tZog: { value: new THREE.DataTexture(new Uint8Array([128, 0, 0, 255]), 1, 1) } };
 OV.uOPeil = U.uPeil;
 /* waterstand achter de bank. Is de bank weggespoeld, dan houdt niets het water nog tegen: het helt af naar zee */

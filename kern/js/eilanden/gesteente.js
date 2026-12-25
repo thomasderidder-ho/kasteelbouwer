@@ -32,10 +32,16 @@ export const GESTEENTE = {
   zand: `${KOP} vec3 rots(vec3 p, vec3 n) { vec2 q = kant(p); vec4 a = texture2D(uRuis, p.xz * .012 + p.y * .006), b = texture2D(uRuis, q * .05), g = texture2D(uRuis, q * .24 + .3), k = texture2D(uRuis, q * .95);
     float l = (p.y + p.x * .06 + (a.r - .5) * 6.) * .8, nr = floor(l), t = fract(sin(nr * 12.9) * 437.5), s = (p.y * 2.2 + (p.x + p.z) * (t - .5) * 1.4) * 2.;
     vec3 c = mix(vec3(.6, .45, .28), vec3(.72, .58, .38), t); c = mix(c, vec3(.55, .32, .17), smoothstep(.5, .7, a.b * .4 + t * .6) * .5);
-    ${NAT} c *= 1. - .4 * naad(l, .06) * gVoeg * smoothstep(.2, .45, g.g) - .1 * naad(s, .2); return c * (.76 + .28 * g.b + .24 * k.g); }` };
+    ${NAT} c *= 1. - .4 * naad(l, .06) * gVoeg * smoothstep(.2, .45, g.g) - .1 * naad(s, .2); return c * (.76 + .28 * g.b + .24 * k.g); }`,
+  /* tuf: verharde as in honderden lagen, okergeel tot grijs, met donkere brokjes en hier en daar een band van zwarte slakken; zacht, dus regen snijdt er geultjes in */
+  tuf: `${KOP} vec3 rots(vec3 p, vec3 n) { vec2 q = kant(p); vec4 a = texture2D(uRuis, p.xz * .012 + p.y * .006), b = texture2D(uRuis, q * .05), g = texture2D(uRuis, q * .24 + .3), k = texture2D(uRuis, q * .95);
+    float l = (p.y + p.x * .05 + (a.r - .5) * 8. + (b.g - .5) * .8) * .5, nr = floor(l), t = fract(sin(nr * 12.9) * 437.5), m = l * 5. + t, d = fract(sin(floor(m) * 7.7) * 91.3), zij = 1. - smoothstep(.6, .85, n.y);
+    vec3 c = mix(vec3(.54, .44, .28), vec3(.66, .57, .4), t * .6 + d * .4); c = mix(c, vec3(.23, .2, .185), step(.84, t) * .75 * zij); c = mix(c, vec3(.58, .36, .2), smoothstep(.55, .72, a.b * .5 + b.r * .5) * .35);
+    float w = p.x * .8 + p.z * .6, ge = texture2D(uRuis, vec2(w * .22 + (g.r - .5) * .16 + (b.g - .5) * .4, p.y * .04)).g; c *= 1. - .22 * zij * smoothstep(.54, .38, ge); c = mix(c, vec3(.2, .18, .165), smoothstep(.66, .7, k.r) * .6);
+    ${NAT} c *= 1. - .3 * naad(l, .06) * gVoeg * smoothstep(.2, .45, g.g) - .12 * naad(m, .12) * zij; return c * (.76 + .28 * g.b + .24 * k.g); }` };
 /* losse keien en grind (rotsen op het strand, blokken in de rivier): de tint van hun gesteente; null = het graniet van het eigen eiland */
-export const TINT = { kalk: [1.12, 1.06, .93], kalkklei: [1.14, 1.05, .88], klei: [.98, .84, .66], lei: [.62, .67, .72], lava: [.4, .37, .36], zand: [1.18, .93, .66] };
+export const TINT = { kalk: [1.12, 1.06, .93], kalkklei: [1.14, 1.05, .88], klei: [.98, .84, .66], lei: [.62, .67, .72], lava: [.4, .37, .36], zand: [1.18, .93, .66], tuf: [.98, .84, .62] };
 export const TINTGLSL = g => TINT[g] ? `c = mix(c, vec3(${TINT[g].map(v => v.toFixed(3))}) * dot(c, vec3(.35, .45, .2)), .85);` : '';
 /* de kleur van zand en grind op het strand, als factor op het zand van het eigen eiland: kalk bijna wit (schelpgruis), lei grijs grind, lava zwart, zandsteen goudgeel. zand('.7, .6, .5') geeft de kleur voor de shader */
-export const ZAND = { kalk: [1.2, 1.3, 1.46], kalkklei: [1.18, 1.1, 1.0], klei: [.92, .86, .78], lei: [.55, .65, .8], lava: [.24, .255, .3], zand: [1.12, 1.03, .84] };
+export const ZAND = { kalk: [1.2, 1.3, 1.46], kalkklei: [1.18, 1.1, 1.0], klei: [.92, .86, .78], lei: [.55, .65, .8], lava: [.24, .255, .3], zand: [1.12, 1.03, .84], tuf: [.62, .57, .5] };
 export const zandKleur = g => c => { const f = ZAND[g]; return f ? `vec3(${c.split(',').map((v, i) => Math.min(.92, v * f[i]).toFixed(3))})` : `vec3(${c})`; };

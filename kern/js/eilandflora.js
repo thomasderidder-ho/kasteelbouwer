@@ -18,6 +18,8 @@ const FLORA = {
   zand: { nieuw: ['parasolden3', 'johannesbrood1', 'amandel2'], regels: { parasolden2: 0, steeneik1: .8, polgras1: 1.6, brem2: 1.5, jeneverbes1: 3.5, mirte1: .6, filaria1: .6, nieskruid1: .4, sneeuwbal1: .5, tamarisk1: 2.2, cistus2: 1.4, kussen1: .5 }, tint: { dor: .28, gras: [1.06, 1.02, .94], droog: [1.05, 1.02, .94] } } };
 /* schuine lagen: kalk met eigen planten per laag (1 kalkplaat, 2 klei, 3 kalk, 4 klei): kappertje in steile kalk, espartogras op de klei, zeevenkel en lamsoor vlak boven de zee. De rest verschilt vanzelf door bodem, kalk en vocht (leefwereld.js).
    Vormen vergeleken met veldfoto's (iNaturalist Open Data, enkel om te vergelijken); van Lygeum en Limonium waren er weinig, 13 en 13 uit deze streek. Aantallen en grenzen zijn schattingen */
+/* tuf: verharde as geeft diepe, vruchtbare grond die water vasthoudt: kastanje, eik en brem; op de kale wanden enkel pioniers. Algemene kennis, aantallen zijn schattingen */
+FLORA.tuf = { nieuw: ['johannesbrood1'], regels: { kastanje1: 1.8, kastanje2: 1.8, brem2: 1.6, wolfsmelk1: 1.4, steeneik1: 1.3, mastiek1: .7, mastiek2: .7, immortelle1: 1.2 }, tint: { dor: .1, gras: [.99, .99, .9], droog: [1, .96, .9] } };
 FLORA.kalkklei = { ...FLORA.kalk, regels: { ...FLORA.kalk.regels, kardoen1: 2.6 }, nieuw: [...FLORA.kalk.nieuw, 'kappertje1', 'esparto1', 'zeevenkel1', 'lamsoor1'] };
 const F = EILAND && globalThis.__kruid ? FLORA[EILAND.gesteente] : null;
 export const EILANDSOORTEN = F ? F.nieuw : [];

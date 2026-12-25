@@ -4,6 +4,7 @@
 import { kruidKaarten, kleurKruid, verfDelen } from './kruidkaart.js';
 import { VASTE, nietOpen } from './jaar1/plekken.js';
 import { EILAND } from './eilanden/nu.js';
+import { BESCHUT } from './eilanden/beschut.js';
 import { eilandregels, eilandvormen, EILANDSOORTEN } from './eilandflora.js';
 import { BLADRIJK, bladVan, vak, KOL as BK, RIJ as BR, bladVel, BLADKLEUR, BLADFIJN } from './bladeren.js';
 import { inKuil } from './kuilen.js';
@@ -127,6 +128,7 @@ function groei(land, dorp, S, dicht, voor) { if (CORSICA) muren(land); const ix 
   // over de kruin van de stapelmuur hangt wat er op het terras groeit
   for (const [x, z] of CORSICA ? land.muurkruin : []) if (R() < .72) zet(kies([['pkussen', 1.2], ['pkussenb', .7], ['varen1', .6], ['boomheide2', .25], ['brem1', .5]]), x + (R() - .5) * .5, z + (R() - .5) * .5, .55 + .5 * R(), { vrij: 0, laag: 2 });
   if (KRUIDRIJK && land.leef) zetTaxus({ land, P, S, schaduw });
+  if (JAAR1) { const t = teller; for (const [n, x, z, m, ho] of BESCHUT) zet(n, x, z, m, { vrij: 0, plek: 1, ho, laag: /mastiek|jeneverbes/.test(n) ? 1 : 0 }); teller = t; }   // luwte bij het kamp (eilanden/beschut.js)
   }
   dorp.planten?.(zet);
   const klaar = teller;
