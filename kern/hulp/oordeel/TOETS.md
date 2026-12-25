@@ -18,3 +18,6 @@ Gemist: trillende schaduw van gewassen; lijn op rotsen bij inzoomen; geiten die 
 
 ## Nieuwste versie (0e27a63, versie 21)
 Een nieuwe beoordelaar gaf 30 punten; 2 vervielen (slepen, zelfde opnamefout) en een vijftal hangt van de opname af. Het herstelde slepen-blad toont het verschil tussen versie 12 en 21: na "Hier bouwen" kwam vroeger de kaart van diezelfde taak, nu de volgende taak. Als vergelijking tussen twee versies is de rondgang dus al bruikbaar.
+
+## Opnamefout (25-12)
+Tot 25-12 sloeg speel.mjs tussen twee beelden elke tekenopdracht over, ook die van de grondkaart, het water en de rimpels. Daardoor was de grond later in het seizoen zwart en lag er gras in plaats van zand waar de sloep landt. Punten over grond, oever en water uit de toets op versie 12 en 21 tellen dus niet. De treffer "toon bij avond" is daardoor onzeker: 5 of 6 van de 20. Opnieuw gefilmd op versie 22 (55f5f57): grond en zand kloppen; oplichtende varens, stok door het lijf en witte bomen bij het zoomen blijven staan.

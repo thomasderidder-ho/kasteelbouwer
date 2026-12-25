@@ -19,3 +19,5 @@ Vond de review ze niet? Dan ontbreekt er meestal een blad: voeg de plaats, het o
 
 ## Voor je bevindingen doorgeeft
 Kijk de zwaarste zelf na in de beelden, en vraag je bij elk af of de opname het veroorzaakt. Twee van de dertig punten vervielen zo. Zwarte grond of grond die laat omspringt kan ook van de trage tekenaar zonder grafische kaart komen: laat dat op een echt toestel nakijken.
+
+Sla in de opname nooit meer over dan het grote beeld (de hoofdscène). Het spel tekent grond, water en rimpels met dezelfde opdracht. Met dat herstel duurt de rondgang langer: ongeveer 25 minuten voor werk en licht, de aankomst nog langer.

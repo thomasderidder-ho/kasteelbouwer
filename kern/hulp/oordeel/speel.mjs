@@ -13,7 +13,7 @@ await p.route('https://cdn.jsdelivr.net/npm/three@*/**', r => { const f = DRIE +
 await p.route(/fonts\.(googleapis|gstatic)/, r => r.abort());
 const t0 = Date.now(); await p.goto(`http://127.0.0.1:${POORT + 1000}/jaar1.html?test&k=${E.K || 'vol'}&zaad=${E.ZAAD || 7}${E.Q ? '&' + E.Q : ''}`); await p.waitForFunction(() => window.PROEF, null, { timeout: 600000 });
 await p.evaluate(() => { window.requestAnimationFrame = () => 0; const L = document.getElementById('laden'); L && L.remove(); /* tussenbeelden rekenen wel, maar schilderen niet */
-  const r = PROEF.beeld.ren, e = r.render.bind(r); window.__schilder = true; r.render = (...a) => __schilder ? e(...a) : undefined; const n = 1 / 30;
+  const r = PROEF.beeld.ren, e = r.render.bind(r); window.__schilder = true; /* enkel het grote beeld overslaan: grondkaart, water en rimpels worden met dezelfde opdracht getekend en moeten doorgaan */ r.render = (...a) => __schilder || (r.getRenderTarget() && a[0] !== PROEF.beeld.kern.sc) ? e(...a) : undefined; const n = 1 / 30;
   window.__loop = s => { const N = Math.max(1, Math.round(s / n)); __schilder = false; for (let i = 0; i < N - 1; i++) PROEF.stap(n); __schilder = true; const j = performance.now(); PROEF.stap(n); return performance.now() - j; }; window.__spul = [];
   /* welke geluiden er klinken, zodat je die naast het beeld kan leggen */ const G = PROEF.geluid; for (const k of Object.keys(G)) if (typeof G[k] === 'function' && k !== 'stap') { const f = G[k]; try { G[k] = function (...a) { __spul.push([k, a.filter(q => typeof q !== 'object').join(' ')]); return f.apply(this, a); }; } catch { /* vast */ } } });
 console.log('klaar in', ((Date.now() - t0) / 1000).toFixed(0), 's, poort', POORT);
