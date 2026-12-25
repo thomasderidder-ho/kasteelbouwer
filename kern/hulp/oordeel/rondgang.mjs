@@ -17,7 +17,14 @@ const kamp = () => lees('({x:PROEF.R.kamp.x,z:PROEF.R.kamp.z})'), wie = () => le
 
 const vondsten = async () => {const V = await lees(`(async()=>(await import('/ronde/js/vinden.js')).VINDEN.map(v=>({t:v.titel,x:v.x,z:v.z})))()`); if (V.length) { const b = []; for (const q of V.slice(0, 9)) { await vast(q.x, q.z, 7, .4, .25); b.push(await foto()); } blad('vondsten', 'Plekken die het spel de speler laat ontdekken: ' + V.slice(0, 9).map((q, i) => (i + 1) + ' ' + q.t).join(', ') + '. Zie je wat er beloofd wordt? Is het even goed gemaakt als de rest?', b); } };
 
+/* de echte weg van een speler: Werkers, Regel dit, het groene vlak verslepen, Hier bouwen, en wat dan verschijnt */
+const slepen = async () => { const druk = re => js(`(()=>{const e=[...document.querySelectorAll('button')].find(e=>e.offsetParent&&${re}.test(e.textContent));e&&e.click();return !!e})()`);
+  await druk('/Werkers/'); await op('loop', { s: .5 }); if (!await druk('/Regel dit/')) return console.log('geen taak om te plaatsen'); await op('loop', { s: 2.5 }); const s0 = await foto(0), [x, y, n] = JSON.parse(execFileSync('python3', [hier + 'groen.py', s0]).toString()); if (n < 60) return console.log('geen groen vlak gevonden');
+  const cam = () => lees('[PROEF.beeld.K.x,PROEF.beeld.K.z,PROEF.beeld.K.afst].map(v=>+v.toFixed(2))'), c0 = await cam(), nx = x < 400 ? x + 130 : x - 130, r = await op('sleep', { x, y, nx, ny: y + 15, n: 6, beelden: 1 }), c1 = await cam(), s1 = await foto(0); await druk('/^Hier bouwen/'); await op('loop', { s: 1.5 }); const s2 = await foto(0);
+  blad('slepen', 'Een nieuw bouwwerk verslepen. 1 voor, 2 tot 7 tijdens, 8 na het loslaten, 9 na "Hier bouwen". Beweegt enkel het bouwwerk, of ook het beeld? Is na beeld 9 duidelijk wat je nu moet doen?', [s0, ...r.beelden, s1, s2], 3, { camera_voor: c0, camera_na: c1 }); };
+
 const DELEN = {
+  async slepen() { if ((await op('stand')).fase === 'aankomst') await naarPlan(); await slepen(); },
   async vondsten() { if ((await op('stand')).fase === 'aankomst') await naarPlan(); await vondsten(); },
   async aankomst() {
     const B = [], fase = []; await klik('Aan land'); await op('tempo', { v: .8 }); let i = 0;
@@ -33,8 +40,7 @@ const DELEN = {
     for (const [ronde, lijst] of [[1, kies.slice(0, 9)], [2, kies.slice(9, 18)]]) { const b = []; for (const q of lijst) { await vast(q.x, q.z, 3.2, ronde, .3); b.push(await foto()); } blad('dichtbij-' + ronde, 'Negen willekeurige plekken in de natuur, op 3 meter. Per beeld: welke plant of steen is dit, herken je de soort? Is de onderkant opgenomen in de grond? Is iets lichter dan zijn schaduw toelaat?', b); }
     for (const [n, a] of [['midden', 22], ['dichtbij', 8]]) { await vast(k.x + 12, k.z - 10, a, .8, .2); const f = await op('flikker', { n: 6 }); if (f.kaart) { fs.copyFileSync(f.kaart, `/tmp/fl-${poort}-${n}.jpg`); blad('trillen-' + n, 'Roze = springt heen en weer bij een heel kleine camerabeweging. Op welk ding ligt het roze (schaduw, gras, blad, water)? Van een beetje blad is normaal.', [`/tmp/fl-${poort}-${n}.jpg`], 1, { meting: f }); } }
     await vondsten();
-    /* een bouwwerk verslepen: beelden en de weg van de camera */ await vast(k.x, k.z, 30, 0, .5); await klaarzetten(); await js(`(()=>{const Q=PROEF.Q,R=PROEF.R;if(!R.plannen.some(p=>p.soort==='kuil'))for(let d=5;d<30;d+=1.5)for(let a=0;a<6.28;a+=.4)if(!Q.plan(R,'kuil',{x:R.kamp.x+Math.sin(a)*d,z:R.kamp.z+Math.cos(a)*d,hoek:0}).fout)return 1})()`); const p = await lees(`(()=>{const p=PROEF.R.plannen.at(-1);if(!p)return null;const v=p.vorm;return {x:v.x??v.punten[0][0],z:v.z??v.punten[0][1],soort:p.soort}})()`);
-    if (p) { await vast(p.x, p.z, 22, 0, .5); await op('tik', { x: 400, y: 225 }); await op('loop', { s: 1 }); const s0 = await foto(0), c0 = await lees('({x:PROEF.beeld.K.x,z:PROEF.beeld.K.z,a:PROEF.beeld.K.afst})'), r = await op('sleep', { x: 400, y: 225, nx: 520, ny: 160, n: 6, beelden: 1 }), c1 = await lees('({x:PROEF.beeld.K.x,z:PROEF.beeld.K.z,a:PROEF.beeld.K.afst})'), s1 = await foto(0); blad('slepen', `Een gepland bouwwerk (${p.soort}) aantikken en 120 punten naar rechts slepen. Beeld 1 voor, 2 tot 7 tijdens, 8 na het loslaten. Beweegt enkel het bouwwerk, of ook het beeld? Is de volgende stap duidelijk?`, [s0, ...r.beelden, s1], 3, { camera_voor: c0, camera_na: c1 }); }
+    await slepen();
     for (const t of ['Werkers', 'Verzamelaars', 'Verkenners']) { await js(`(()=>{const e=[...document.querySelectorAll('button')].find(e=>e.offsetParent&&e.textContent.includes('${t}'));e&&e.click();return 1})()`); await op('loop', { s: .5 }); L.schermen = [...(L.schermen || []), await foto(0)]; } blad('takenschermen', 'De drie taakschermen. Weet je hoe je iemand stuurt en of je genoeg hebt?', L.schermen, 2);
   },
   async werk() { /* het eerste seizoen volgen, bouwers van dichtbij, wat verschijnt, wat er overblijft in het tweede */

@@ -16,3 +16,6 @@ Lees KIJKWIJZER.md en BLADEN.md, bekijk alle bladen in de map, lees geen project
 
 ## Een nieuwe opmerking van Thomas verwerken
 Vond de review ze niet? Dan ontbreekt er meestal een blad: voeg de plaats, het ogenblik of de vergelijking toe aan `rondgang.mjs`. Een extra regel in de kijkwijzer hielp in de toets veel minder.
+
+## Voor je bevindingen doorgeeft
+Kijk de zwaarste zelf na in de beelden, en vraag je bij elk af of de opname het veroorzaakt. Twee van de dertig punten vervielen zo. Zwarte grond of grond die laat omspringt kan ook van de trage tekenaar zonder grafische kaart komen: laat dat op een echt toestel nakijken.
