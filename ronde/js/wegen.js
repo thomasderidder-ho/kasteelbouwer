@@ -13,8 +13,9 @@ export const KLIM = { mens: .85, hond: 1, klimmer: 1.5, geit: 1.7 }; // klimmer 
 const KLAUTER = .78; // vanaf dit deel van de grens gaat het traag
 const traagVanaf = klim => klim === KLIM.klimmer ? KLIM.mens : KLAUTER * klim, traagheid = klim => klim === KLIM.klimmer ? .3 : .6;
 let dicht = null, nat = null, steil = null; // één keer opzoeken: waar niemand loopt, waar je door de beek stapt en hoe steil het is
+const vast = new Map();
 let ruig = null; // waar een struik staat: daar loopt niemand door als het anders kan
-export function herzien() { ruig = new Uint8Array(N); for (const p of LAND.STRUIKEN || []) { const c = celVan(p.x, p.z); if (Math.hypot(celX(c) - p.x, celZ(c) - p.z) < 1.15) ruig[c] = 1; } dicht = Uint8Array.from({ length: N }, (_, k) => zeeCel(k)); nat = Float32Array.from({ length: N }, (_, k) => beekCel(k)); steil = Float32Array.from({ length: N }, (_, k) => { const x = celX(k), z = celZ(k); let m = 0; for (const [a, b] of [[0, 0], [.7, .7], [-.7, .7], [.7, -.7], [-.7, -.7]]) m = Math.max(m, Math.hypot(hoogte(x + a + .5, z + b) - hoogte(x + a - .5, z + b), hoogte(x + a, z + b + .5) - hoogte(x + a, z + b - .5))); return m; }); }
+export function herzien() { vast.clear(); ruig = new Uint8Array(N); for (const p of LAND.STRUIKEN || []) { const c = celVan(p.x, p.z); if (Math.hypot(celX(c) - p.x, celZ(c) - p.z) < 1.15) ruig[c] = 1; } dicht = Uint8Array.from({ length: N }, (_, k) => zeeCel(k)); nat = Float32Array.from({ length: N }, (_, k) => beekCel(k)); steil = Float32Array.from({ length: N }, (_, k) => { const x = celX(k), z = celZ(k); let m = 0; for (const [a, b] of [[0, 0], [.7, .7], [-.7, .7], [.7, -.7], [-.7, -.7]]) m = Math.max(m, Math.hypot(hoogte(x + a + .5, z + b) - hoogte(x + a - .5, z + b), hoogte(x + a, z + b + .5) - hoogte(x + a, z + b - .5))); return m; }); }
 herzien();
 export function nieuwNet() {
   return { pad: new Uint8Array(N), blok: new Uint8Array(N), vol: new Uint8Array(N), muren: [], slijt: new Float32Array(N), velden: new Map() };
@@ -22,27 +23,42 @@ export function nieuwNet() {
 export const steilOp = w => steil[celVan(w.x, w.z)];
 export const vergeet = net => net.velden.clear();
 
+/* wat een stap van cel naar buurcel kost, hangt voor het grootste deel van het land af: dat wordt per soort loper één keer uitgerekend. Op een groot eiland scheelt dat het meeste rekenwerk */
+const BD = Int32Array.from(BUUR, b => b[1] * NX + b[0]);
+function stapkost(klim) {
+  let W = vast.get(klim); if (W) return W; vast.set(klim, W = new Float64Array(N * 8).fill(Infinity));
+  for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) for (let q = 0; q < 8; q++) {
+    const [di, dj, d] = BUUR[q], a = i + di, b = j + dj; if (a < 1 || b < 1 || a >= NX - 1 || b >= NZ - 1) continue;
+    const c = j * NX + i, n = b * NX + a; if (dicht[n]) continue;
+    const s = Math.abs(H[n] - H[c]) / (d * STAP);
+    let w = d * STAP * (1 + s * 3.5 + (s > .55 ? 14 : 0));
+    if (s > klim || steil[n] > klim) w += d * STAP * (30 + 60 * (Math.max(s, steil[n]) - klim)); // enkel als er echt geen andere weg is
+    else if (steil[n] > traagVanaf(klim)) w += d * STAP * (klim === KLIM.klimmer ? 4 : 1.6); // klauteren: traag, dus enkel als het een flinke omweg spaart
+    W[c * 8 + q] = w;
+  }
+  return W;
+}
+let hk = new Float64Array(N), hc = new Int32Array(N); // de wachtrij: kost en cel, goedkoopste vooraan
+const kost = new Float64Array(N);
 function maakVeld(net, doel, klim) { // vanuit het doel naar buiten rekenen: elke cel weet dan haar volgende stap
-  const kost = new Float64Array(N).fill(1e9), volg = new Int32Array(N).fill(-1), hoop = [[0, doel]];
-  kost[doel] = 0;
-  const op = e => { let i = hoop.push(e) - 1; while (i) { const p = (i - 1) >> 1; if (hoop[p][0] <= e[0]) break; hoop[i] = hoop[p]; i = p; } hoop[i] = e; };
-  const af = () => { const top = hoop[0], e = hoop.pop(); if (hoop.length) { let i = 0; for (;;) { let k = 2 * i + 1; if (k >= hoop.length) break; if (k + 1 < hoop.length && hoop[k + 1][0] < hoop[k][0]) k++; if (hoop[k][0] >= e[0]) break; hoop[i] = hoop[k]; i = k; } hoop[i] = e; } return top; };
-  while (hoop.length) {
-    const [k, c] = af(); if (k > kost[c]) continue;
-    const i = c % NX, j = (c / NX) | 0;
-    for (const [di, dj, d] of BUUR) {
-      const a = i + di, b = j + dj; if (a < 1 || b < 1 || a >= NX - 1 || b >= NZ - 1) continue;
-      const n = b * NX + a, h = H[n]; if (dicht[n]) continue;
-      const s = Math.abs(h - H[c]) / (d * STAP);
-      let w = d * STAP * (1 + s * 3.5 + (s > .55 ? 14 : 0));
-      if (s > klim || steil[n] > klim) w += d * STAP * (30 + 60 * (Math.max(s, steil[n]) - klim)); // enkel als er echt geen andere weg is
-      else if (steil[n] > traagVanaf(klim)) w += d * STAP * (klim === KLIM.klimmer ? 4 : 1.6); // klauteren: traag, dus enkel als het een flinke omweg spaart
-      w *= net.pad[n] ? .62 : net.slijt[n] > .5 ? .85 : 1;
-      if (net.blok[n]) w *= 9; // binnen de omheining: enkel wie er moet zijn
-      if (ruig[n] && !net.pad[n]) w *= 2.6;
-      if (net.vol[n]) w *= 12; // hier staat iets: eromheen
-      w += nat[n];
-      if (k + w < kost[n]) { kost[n] = k + w; volg[n] = c; op([k + w, n]); }
+  const W = stapkost(klim), volg = new Int32Array(N).fill(-1), { pad, slijt, blok, vol } = net; let len = 1;
+  kost.fill(1e9); kost[doel] = 0; hk[0] = 0; hc[0] = doel;
+  while (len) {
+    const k = hk[0], c = hc[0], ek = hk[--len], ec = hc[len];
+    if (len) { let i = 0; for (;;) { let m = 2 * i + 1; if (m >= len) break; if (m + 1 < len && hk[m + 1] < hk[m]) m++; if (hk[m] >= ek) break; hk[i] = hk[m]; hc[i] = hc[m]; i = m; } hk[i] = ek; hc[i] = ec; }
+    if (k > kost[c]) continue;
+    for (let q = 0; q < 8; q++) {
+      let w = W[c * 8 + q]; if (w === Infinity) continue; const n = c + BD[q];
+      w *= pad[n] ? .62 : slijt[n] > .5 ? .85 : 1;
+      if (blok[n]) w *= 9; // binnen de omheining: enkel wie er moet zijn
+      if (ruig[n] && !pad[n]) w *= 2.6;
+      if (vol[n]) w *= 12; // hier staat iets: eromheen
+      w += nat[n]; const t = k + w;
+      if (t < kost[n]) {
+        kost[n] = t; volg[n] = c;
+        if (len === hk.length) { const a = new Float64Array(len * 2), b = new Int32Array(len * 2); a.set(hk); b.set(hc); hk = a; hc = b; }
+        let i = len++; while (i) { const p = (i - 1) >> 1; if (hk[p] <= t) break; hk[i] = hk[p]; hc[i] = hc[p]; i = p; } hk[i] = t; hc[i] = n;
+      }
     }
   }
   return volg;
