@@ -14,8 +14,8 @@ const tros = (b, cel, q, m, l, w, deel, k, y, f = 1.3) => { const d = q.n.clone(
 
 export const TOOI = {
   /* aardbeiboom: in dezelfde maanden trosjes witte urnbloemen en rijpe vruchten van vorig jaar, van geel over oranje naar rood */
-  arbousier: { delen: [jaar([214, 206, 178, 1], [212, 206, 184, 1]), jaar([168, 34, 14, 1, 196, 96, 18], [164, 28, 14, 1, 188, 72, 16], null, null, [120, 128, 60, .6], [186, 150, 62, .85])],
-    bouw(b, uit, m) { kies(uit, .3, 741, .2).forEach((q, k) => { if (k % 5 < 2) tros(b, 'urntros', q, m, .13, .065, 0, k, -.6); else for (let i = 0; i < 1 + k % 3; i++) { const a = i * G + k; b.kom('vrucht', top(q, m, 1.45).addScaledVector(q.n, .05).add(V(Math.cos(a) * .05, -.03 - .035 * i, Math.sin(a) * .05)), q.n.clone().add(V(0, .3, 0)).normalize(), (.034 + .008 * h2(k, i + 742)), -.032, OP, 1, .86 + .28 * h2(k, i + 743), tel(6, 4)); } }); } },
+  arbousier: { delen: [jaar([178, 172, 140, 1], [176, 172, 146, 1]), jaar([168, 34, 14, 1, 196, 96, 18], [164, 28, 14, 1, 188, 72, 16], null, null, [120, 128, 60, .6], [186, 150, 62, .85])],
+    bouw(b, uit, m) { kies(uit, .3, 741, .2).forEach((q, k) => { if (k % 4 === 0) tros(b, 'urntros', q, m, .1, .045, 0, k, -.6); else for (let i = 0; i < 1 + k % 3; i++) { const a = i * G + k; b.kom('vrucht', top(q, m, 1.45).addScaledVector(q.n, .05).add(V(Math.cos(a) * .05, -.03 - .035 * i, Math.sin(a) * .05)), q.n.clone().add(V(0, .3, 0)).normalize(), (.034 + .008 * h2(k, i + 742)), -.032, OP, 1, .86 + .28 * h2(k, i + 743), tel(6, 4)); } }); } },
   /* mastiek: rood naar zwart rijpende bessen dicht op de twijg, in de lente donkerrode bloemtrosjes */
   mastiek: { delen: [jaar([122, 16, 10, 1, 34, 16, 18], [36, 16, 18, 1, 96, 14, 12], null, null, [134, 34, 20, .8], [138, 18, 12, 1]), jaar(null, null, [146, 52, 38, 1])],
     bouw(b, uit, m) { kies(uit, .4, 745).forEach((q, k) => { tros(b, 'besros', q, m, .1, .05, k % 3 ? 0 : 1, k, .5, 1.25); }); } },
@@ -40,8 +40,8 @@ export const TOOI = {
   braam: { delen: [jaar(null, null, null, [216, 182, 196, .9], [218, 186, 198, 1]), jaar(null, null, null, [196, 190, 130, .9], [200, 194, 132, 1]), jaar([30, 18, 28, 1], null, null, null, [28, 16, 26, .9, 132, 22, 20], [26, 14, 24, 1, 122, 18, 18])],
     bouw(b, uit, m) { kies(uit, .3, 781).forEach((q, k) => { for (let i = 0; i < tel(3, 2); i++) { const a = i * G + k, P = top(q, m, 1.25).addScaledVector(q.n, .045).add(V(Math.cos(a) * .04, .03 * i - .02, Math.sin(a) * .04)); if (k % 3 === 0) roos(b, 'roosbloem', P, kijk(q, .9), .026, 0, 1, k * 3 + i, .34); else b.kom('strohoofd', P, q.n.clone().add(V(0, .4, 0)).normalize(), .025, -.03, OP, 2, .85 + .3 * h2(k, i + 782), tel(6, 4)); } }); } },
   /* boomwolfsmelk: geelgroene schermen boven op de bladkransen */
-  wolfsmelk: { delen: [jaar(null, [150, 160, 66, .8], [196, 188, 58, 1], [188, 164, 62, 1])],
-    bouw(b, uit, m) { kies(uit, .62, 785, .15).forEach((q, k) => { b.kom('wolfscherm', top(q, m, 1.5), kijk(q, .5), .062 + .016 * h2(k, 786), -.018, OP, 0, .88 + .24 * h2(k, 787), tel(6, 4)); }); } },
+  wolfsmelk: { delen: [jaar(null, [150, 160, 66, .8], [150, 152, 40, 1], [158, 136, 46, 1])],
+    bouw(b, uit, m) { kies(uit, .46, 785, .15).forEach((q, k) => { b.kom('wolfscherm', top(q, m, 1.5), kijk(q, .5), .062 + .016 * h2(k, 786), -.018, OP, 0, .88 + .24 * h2(k, 787), tel(6, 4)); }); } },
   /* pruikenboom: de uitgebloeide, harige pluimen die als rook in de struik hangen */
   vuur: { delen: [jaar([176, 118, 112, 1], null, null, [196, 184, 132, .7], [204, 150, 144, 1], [196, 136, 130, 1])],
     bouw(b, uit, m) { kies(uit, .26, 791, .3).forEach((q, k) => tros(b, 'pruik', q, m, .25, .12, 0, k, .7, 1.3)); } },
