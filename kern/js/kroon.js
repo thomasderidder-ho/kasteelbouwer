@@ -7,10 +7,12 @@ import { SOBER, KRONEN } from './stand.js';
 import { zetVoet } from './stamvoet.js';
 import { NAMEN } from './bladeren.js';
 import { zetSchors } from './schors.js';
+import { tooiVan, hangTooi } from './struiktooi.js';
+export const eigenKroon = o => Object.assign(KROONSOORT, o);   // bomen uit eethout.js
 const TAK = { kurkeik: 'eiktak', steeneik: 'eiktak', kastanje: 'kasttak', den: 'denbol', laricio: 'denbol' };
 export const KROON = globalThis.__kruid && new URLSearchParams(globalThis.location?.search ?? '').get('kroon') !== 'oud' && KRONEN;
 /* soort, hoogte, straal, zaad, blad, stam (kleur volgens hoogte), halve kaartmaat in meter; schaal: de vorm wordt groter gebouwd en dan verkleind, zodat de takken bij de echte boomhoogte passen */
-const schors = (a, b, y0) => y => y < y0 ? a : b, KROONSOORT = {
+const schors = (a, b, y0) => y => y < y0 ? a : b, KROONSOORT = {   /* eetbare bomen: zie eethout.js */
   kurkeik1: ['kurkeik', 5.8, 3.4, 47, [62, 74, 40], schors([84, 64, 50], [80, 70, 57], 1.1), .24], kurkeik2: ['kurkeik', 5.2, 3, 64, [66, 78, 44], schors([112, 58, 36], [92, 80, 66], 1.5), .24],
   steeneik1: ['steeneik', 3.05, 1.9, 5, [58, 72, 44], () => [74, 68, 60], .24, 2], steeneik2: ['steeneik', 3.4, 2, 11, [56, 70, 44], () => [74, 68, 60], .24, 2],
   kastanje1: ['kastanje', 8.2, 4, 12, [74, 96, 36], () => [74, 64, 54], .34], kastanje2: ['kastanje', 6.6, 3.2, 31, [76, 98, 36], () => [76, 66, 56], .34],
@@ -41,4 +43,6 @@ export function kroonKaarten(s, B1, vak, KOL, RIJ, fijn) { const { G, kaart, maa
   G.einden.forEach((q, i) => { const t = G.trossen[q.tros], d = V(q.d).normalize(), uit = V(q.p).sub(V(t.c)).divide(V([t.a, t.b, t.a])); uit.addScaledVector(V([q.p[0], 0, q.p[2]]).normalize(), .35).addScaledVector(op, .3).normalize(); if (B1.stand === 'hang') d.addScaledVector(op, -.45).normalize();
     for (let c = 0; c < per; c++) { const g = kaart * (.78 + .44 * R(i, c)) * (per > 2 ? .92 : SOBER ? naald ? 1.3 : 1.18 : 1.1), a = V([R(i, c + 5) - .5, R(i, c + 9) - .5, R(i, c + 13) - .5]), Y = d.clone().addScaledVector(a, .5 + c * .9).normalize(), D = uit.clone().addScaledVector(V([R(i, c + 17) - .5, R(i, c + 21) - .5, R(i, c + 25) - .5]), 1.5); D.addScaledVector(Y, -D.dot(Y)); if (D.lengthSq() < .01) D.set(Y.z, 0, -Y.x); D.normalize(); const X = Y.clone().cross(D).multiplyScalar(R(i, c + 29) < .5 ? g : -g), h = V(q.p).divideScalar(maat).addScaledVector(Y, g * .82), nn = uit.clone().addScaledVector(D, .3 * Math.sign(D.dot(uit) || 1)).normalize(); Y.multiplyScalar(g);
       for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]) { P.push(X.x * x + Y.x * y, X.y * x + Y.y * y, X.z * x + Y.z * y); S0.push(h.x, h.y, h.z); NO.push(nn.x, nn.y, nn.z); UV.push(10 + vx + (x * .5 + .5) / KOL, vy + (y * .5 + .5) / RIJ); BL.push(...bv); } bron.push(n + i * 3); tint.push(.84 + .32 * R(i, c + 33)); } });
-  const g = new THREE.BufferGeometry(), zet = (k, v, m) => g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(v), m)); zet('position', P, 3); zet('hart', S0, 3); zet('normal', NO, 3); zet('uv', UV, 2); zet('bl', BL, 2); return { geo: g, bron, tint, n: P.length / 3 }; }
+  /* bloemen en vruchten van fruitbomen, aan de uiteinden van de twijgen, zoals bij de struiken */
+  const tooi = tooiVan(s.naam), extra = tooi && hangTooi(tooi, G.einden.map(q => { const t = G.trossen[q.tros], u = V(q.p).sub(V(t.c)).divide(V([t.a, t.b, t.a])).addScaledVector(op, .3).normalize(); return { p: V(q.p).divideScalar(maat), d: V(q.d).normalize(), n: u, licht: .5 + .5 * u.y > .3 ? 1 : .4 }; }), kaart, { P, S0, NO, UV, BL });
+  const g = new THREE.BufferGeometry(), zet = (k, v, m) => g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(v), m)); zet('position', P, 3); zet('hart', S0, 3); zet('normal', NO, 3); zet('uv', UV, 2); zet('bl', BL, 2); return { geo: g, bron, tint, n: P.length / 3, extra }; }
