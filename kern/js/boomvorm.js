@@ -15,7 +15,7 @@ export const BOUW = {
   steeneik: { vork: .2, voet: .034, stammen: 2, knik: .42, stap: .19, dicht: 17, macht: 2.4, schotels: (r, H, R) => krans(r, H, R, 15, [.3, .95], .42, .72, .04) },
   kastanje: { vork: .25, voet: .046, stammen: 1, knik: .36, stap: .25, dicht: 9, macht: 2.35, schotels: (r, H, R) => krans(r, H, R, 15, [.32, .95], .44, .78, .05) },
   /* Corsicaanse els: doorgaande stam, smalle kegel; takken vertrekken vanaf laag en gaan schuin omhoog (laag = vanaf welk deel van de vork er zijtakken mogen) */
-  els: { vork: .8, voet: .03, stammen: 1, knik: .13, stap: .19, dicht: 21, macht: 2.4, laag: .16, taps: .8, schotels: (r, H, R) => kegel(r, H, R, 24) },
+  els: { vork: .8, voet: .03, stammen: 1, knik: .05, stap: .19, dicht: 21, macht: 2.4, laag: .16, taps: .8, schotels: (r, H, R) => kegel(r, H, R, 24) },
 };
 /* bladmassa's langs een kegel: onderaan breed, naar de top smal, met lucht tussen de lagen */
 function kegel(r, H, R, n) { return Array.from({ length: n }, (_, k) => { const t = k / (n - 1), y = .24 + .72 * t ** .9, breed = R * (1 - .8 * t) * (t < .12 ? .84 : 1), a = k * 2.39996 + r() * .5, s = R * (.46 - .2 * t) * (.85 + .3 * r()), q = Math.max(0, breed - s * .75); return { c: [Math.cos(a) * q, H * y - s * .3, Math.sin(a) * q], a: s, b: s * .72 }; }); }
