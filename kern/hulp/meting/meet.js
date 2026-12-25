@@ -1,7 +1,7 @@
-/* Meetpagina van jaar 1: speelt vanzelf een stuk van elk seizoen en van de storm, en bewaart hoe vlot dat ging. Duurt hoogstens twee minuten.
+/* Meetpagina van jaar 1: speelt vanzelf een stuk van elk seizoen en van de storm, en bewaart hoe vlot dat ging. Duurt hoogstens drie minuten.
    Per moment twee cijfers: kost = hoe lang het toestel echt werkt aan één beeld (tekenen en wachten tot de grafische kaart klaar is), rit = de tijd tussen twee beelden terwijl de camera draait, dus wat je ziet.
    Er wordt niets over de persoon bewaard: enkel het soort toestel, de grafische kaart en de cijfers. */
-const T0 = performance.now(), EINDE = 112000, KORT = !!window.__kort, el = i => document.getElementById(i), zeg = t => { el('mStand').textContent = t; }, raf = () => new Promise(r => requestAnimationFrame(r)), wacht = ms => new Promise(r => setTimeout(r, ms));
+const T0 = performance.now(), EINDE = 165000, KORT = !!window.__kort, el = i => document.getElementById(i), zeg = t => { el('mStand').textContent = t; }, raf = () => new Promise(r => requestAnimationFrame(r)), wacht = ms => new Promise(r => setTimeout(r, ms));
 const r1 = v => +v.toFixed(1), M = window.__M = { versie: 1, spel: window.__bouw, wanneer: new Date().toISOString(), momenten: {} }; let db;
 const ua = navigator.userAgent, toestel = /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) ? 'iPad' : /Android/.test(ua) ? 'Android' : /Mac/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'pc' : 'ander', browser = /Edg\//.test(ua) ? 'Edge' : /Firefox/.test(ua) ? 'Firefox' : /Chrome|CriOS/.test(ua) ? 'Chrome' : /Safari/.test(ua) ? 'Safari' : 'ander';
 async function bewaar() { try { db ??= await Promise.race([window.claude?.use?.('db'), wacht(8000).then(() => null)]); if (db) { await db.doc('metingen/' + M.wanneer.replace(/[:.]/g, '-')).set(JSON.parse(JSON.stringify(M))); M.bewaard = true; } } catch (e) { M.dbFout = String(e).slice(0, 200); } }
