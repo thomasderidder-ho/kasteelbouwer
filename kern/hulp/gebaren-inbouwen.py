@@ -15,6 +15,11 @@ def doe(p, begin_oud, eind_oud, tot_oud, begin_nieuw, eind_nieuw, tot_nieuw, inv
     n = bron(p); a, b = stuk(n, begin_nieuw, eind_nieuw, tot_nieuw); i, j = stuk(s, begin_oud, eind_oud, tot_oud); s = s[:i] + n[a:b] + s[j:]
     m = list(re.finditer(r"^import .*$", s, re.M)); assert m, p; k = m[-1].end() if p.endswith('kern.js') else m[0].end(); zet(p, s[:k] + '\n' + invoer + s[k:])
 doe('kern/js/kern.js', 'if (!SPEL) luister();', '\nlet pr = ', False, '/* de gebaren van het spel, uit', '\nlet pr = ', False, "import { maakGebaren } from './gebaren.js';")
+p = 'kern/js/kern.js'  # een oudere kern heeft de camera nog niet die over het land glijdt: die komt mee, want de gebaren rekenen ermee
+if os.path.exists(p) and 'function oog(' not in open(p).read():
+    s = open(p).read(); n = bron(p); a, b = stuk(n, '/* C.zacht (het spel)', '\n/* kamp: dunne stokken', False); i, j = stuk(s, 'function camera() {', '\n', False)
+    maat = '' if 'maat.js' in s else 'const X0 = -HALF, Z0 = -HALF, X1 = HALF, Z1 = HALF, NX = HALF * 2 + 1, NZ = NX, buiten = (x, z) => Math.max(Math.abs(x), Math.abs(z));\n'
+    zet(p, s[:i] + maat + n[a:b] + s[j:])
 doe('modellen/js/toneel.js', 'const vinger = new Map(); let knijp = null;', "{ passive: false });", True, '/* de gebaren van het spel', 'elMax: 1.45 });', True, "import { maakGebaren } from '../../kern/js/gebaren.js';")
 doe('dieren/pagina.js', 'const vinger = new Map(); let knijp = 0;', "{ passive: false });", True, '/* de gebaren van het spel', '* 14); } });', True, "import { maakGebaren } from '../kern/js/gebaren.js';")
 if os.path.exists('kern/js/kern.js') and '__verste ?? 460, elMin' in open('kern/js/kern.js').read(): print('klaar. Pas zelf nog de uitlegtekst aan; uitleg("land") en uitleg("ding") in gebaren.js geven de vaste woorden.')
