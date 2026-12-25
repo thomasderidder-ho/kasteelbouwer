@@ -1,6 +1,7 @@
 // Proef, hoort NIET bij het spel: wat doen wind, natte grond en hitte met jaar 1 als de plek van een zeil of hut telt?
 // De regels van het spel blijven onaangeroerd; deze proef vult ze enkel in het geheugen aan (zie haak hieronder).
-// Gebruik: node ronde/hulp/elementen.mjs <eiland-aanleg of -> kaart | jaar <speler,speler> [van-tot]
+// Gebruik: node ronde/hulp/elementen.mjs <eiland-aanleg of -> kaart | hoek | jaar <speler,speler> [van-tot]
+//   hoek = per kampplaats de beste droge plek voor vier zeilen binnen 30 m van het vuur; doel op Schuine lagen: wind hoogstens .6, terwijl het grootste deel van het kamp in de wind blijft
 //   met KAART=<map> schrijft 'kaart' ook de waarden per meter weg
 //   kaart = hoeveel van de toegelaten plekken voor een slaapzeil rond elk kamp winderig, nat of warm zijn
 //   spelers: nu (regels van vandaag) | blind (dichtst bij het vuur, lost niets op) | lost (idem, maar bouwt na de eerste keer een muurtje en geulen) | leert (blind in de Grastijd; daarna zoals lost, en elk nieuw zeil of elke hut op een goede plek of achter het muurtje) | goed (kiest vooraf een goede plek) | slechtst (kiest de slechtste plek, lost niets op)
@@ -56,6 +57,13 @@ if (doe === 'kaart') {
     const pc = f => Math.round(100 * l.filter(f).length / l.length), g = q => q.w <= GRENS.wind && q.n <= GRENS.nat, kw = (k, p) => l.map(q => q[k]).sort((a, b) => a - b)[l.length * p | 0]?.toFixed(2);
     console.log(JSON.stringify({ eiland, kamp: b.id, plekken: l.length, winderig: pc(q => q.w > GRENS.wind), nat: pc(q => q.n > GRENS.nat), beide: pc(q => q.w > GRENS.wind && q.n > GRENS.nat), goed: pc(g), goedKoel: pc(q => g(q) && q.k), koel: pc(q => q.k), wind: [.1, .5, .9].map(p => kw('w', p)), natheid: [.1, .5, .9].map(p => kw('n', p)) }));
     if (process.env.KAART) { const g = []; for (let z = R.kamp.z - 40; z <= R.kamp.z + 40; z++) for (let x = R.kamp.x - 40; x <= R.kamp.x + 40; x++) g.push([+hoogte(x, z).toFixed(2), [0, .8, 1.57].some(h => !plekFout('afdak', { x, z, hoek: h }, R)) ? 1 : 0, +wind(x, z).toFixed(2), +nat(x, z).toFixed(2), koel(R, x, z) ? 1 : 0]); fs.writeFileSync(`${process.env.KAART}/${eiland}-${b.id}.json`, JSON.stringify({ vuur: [R.vuur.x - R.kamp.x, R.vuur.z - R.kamp.z], bomen: PLANTEN.filter(p => !p.soort && Math.hypot(p.x - R.kamp.x, p.z - R.kamp.z) < 56).map(p => [p.x - R.kamp.x, p.z - R.kamp.z]), g })); } }
+} else if (doe === 'hoek') {
+  const VOL = 22; // zoveel van de 32 meetpunten binnen 6 m moeten bruikbaar en droog zijn: ruimte voor ongeveer vier zeilen
+  for (const b of BOMEN) { const R = Q.nieuw(1); R.ontdekt = BOMEN.map(q => q.id); R.mars = null; Q.kiesKamp(R, b.id); const veld = new Map(), hoeken = [];
+    for (let i = -32; i <= 32; i += 2) for (let j = -32; j <= 32; j += 2) { const x = R.kamp.x + i, z = R.kamp.z + j; if ([0, .8, 1.57].some(h => !plekFout('afdak', { x, z, hoek: h }, R))) veld.set(i + ',' + j, { i, j, x, z, w: wind(x, z), droog: nat(x, z) <= GRENS.nat }); }
+    for (const q of veld.values()) { if (Math.hypot(q.x - R.vuur.x, q.z - R.vuur.z) > 30) continue; const bij = []; for (let u = -6; u <= 6; u += 2) for (let v = -6; v <= 6; v += 2) { const p = u * u + v * v <= 40 && veld.get(`${q.i + u},${q.j + v}`); if (p) bij.push(p); } if (bij.filter(p => p.droog).length >= VOL) hoeken.push({ q, w: bij.reduce((a, p) => a + p.w, 0) / bij.length }); }
+    const t = hoeken.sort((a, c) => a.w - c.w)[0], alle = [...veld.values()];
+    console.log(JSON.stringify({ eiland, kamp: b.id, naam: b.naam, inOrde: !!t && t.w <= GRENS.wind, plek: t && [t.q.x, t.q.z], wind: t && +t.w.toFixed(2), totVuur: t && Math.round(Math.hypot(t.q.x - R.vuur.x, t.q.z - R.vuur.z)), luwDeel: Math.round(100 * alle.filter(p => p.w <= GRENS.wind).length / alle.length) })); }
 } else {
   const TERREIN = { weide: { b: 8, d: 7.6 } }, WERK = [['weide', 'afdak', 'afdak'], ['afdak', 'afdak', 'rek'], ['oogst', 'vast', 'vast'], ['herstel', 'hut'], ['hut', 'muur'], []], aantal = (R, k) => R.plannen.filter(p => p.soort === k && !p.vernield).length;
   let sp = 'nu'; const score = (R, p) => (wind(p.x, p.z) > GRENS.wind && !(sp === 'leert' && lijn(R, 'muur', { vorm: p }, WIND, 10)) ? 1 : 0) + (nat(p.x, p.z) > GRENS.nat ? 1 : 0);
