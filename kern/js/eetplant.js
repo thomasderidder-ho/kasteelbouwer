@@ -2,7 +2,7 @@
    Zelfde werkwijze als kruidplant.js: per soort eerst de bouw, dan blad, bloem en zaad, en per onderdeel een kleur en hoogte voor elk van de zes seizoenen.
    Vergeleken met veldfoto's van dezelfde soort rond de Middellandse Zee (iNaturalist Open Data; er zit geen foto in het spel). Seizoenen volgens de oogsttabel van de thread "Eetbare planten kiezen om te oogsten". Maten en aantallen zijn een benadering. */
 import { h2 } from './land.js';
-import { V, G, tel, jaar, maakKruid, blad } from './kruidkaart.js';
+import { V, G, tel, jaar, maakKruid, blad, plat, hang } from './kruidkaart.js';
 const mix = (a, b, t) => a.clone().lerp(b, t), op = (c, s, y = .8) => V(c * .5, y, s * .5).normalize();
 export const EETBAAR = ['smyrnium1', 'venkel1', 'silene1', 'look1', 'netel1', 'strandbiet1', 'cichorei1', 'postelein1', 'waterkers1', 'bosaardbei1', 'nepita1'];
 
@@ -14,13 +14,14 @@ export function eetplanten(af) { const L = {}, maak = (naam, delen, bouw) => { L
 
   /* zwartmoeskervel: van de herfst tot de lente een volle, glanzend groene bos van drietallig blad; vanaf de Bloeitijd dikke, gegroefde, vertakte stengels met op elke top een bol, geelgroen scherm; in de zomer sterft alles af en blijft een bleek geraamte met zwarte zaden staan */
   maak('smyrnium1', [
-    jaar([82, 104, 50, .5], [76, 104, 50, .8], [84, 116, 48, 1], [88, 118, 48, 1], [138, 130, 70, .9, 120, 122, 62], null),
-    jaar([48, 86, 34, .6], [42, 80, 32, .95], [44, 92, 30, 1], [48, 94, 30, 1], [128, 128, 56, .75, 104, 116, 50], null),
+    jaar([82, 104, 50, .5], [76, 104, 50, .8], [84, 116, 48, 1], [88, 118, 48, 1], null, null),
+    jaar([48, 86, 34, .6], [42, 80, 32, .95], [44, 92, 30, 1], [48, 94, 30, 1], null, null),
     jaar([170, 146, 104, .95], null, [118, 140, 62, .9], [124, 146, 62, 1], [160, 146, 88, 1], [178, 152, 108, 1]),
-    jaar([44, 36, 30, .95], null, [158, 186, 62, .9], [172, 194, 62, 1], [96, 92, 46, 1], [38, 32, 28, 1])], b => { const N = tel(26, 13);
+    jaar([44, 36, 30, .95], null, [158, 186, 62, .9], [172, 194, 62, 1], [96, 92, 46, 1], [38, 32, 28, 1]),
+    jaar(null, null, null, null, [172, 160, 92, 1, 136, 116, 72], [128, 102, 68, .8])], b => { plat(b, 'smyrblad', tel(11, 6), .3, .24, .12, 4, 860, 1); const N = tel(26, 13);
     for (let k = 0; k < N; k++) { b.tak = 1 + k % 11; const a = k * G + .3 * h2(k, 801), q = Math.sqrt((k + .4) / N), c = Math.cos(a), s = Math.sin(a), h = (.42 - .26 * q * q) * (.85 + .3 * h2(k, 802)), r = .3 * q, E = V(c * r, h, s * r); b.lijn([V(c * .03, 0, s * .03), V(c * r * .5, h * .66, s * r * .5), E], .006, .0042, 0); blad(b, 'smyrblad', E.clone().add(V(-c * .03, -.03, -s * .03)), a, .27 + .06 * h2(k, 803), .15, .75 - .3 * q, -.35 - .25 * q, tel(3, 2), 1, .8 + .32 * h2(k, 804), 1); }
     b.tak = 12; const top = V(.03, .92, .02), knoop = [V(0, 0, 0), V(.01, .34, 0), V(.02, .64, .01), top]; b.lijn(knoop, .014, .0075, 2, tel(6, 4)); scherm(b, top, V(.05, 1, 0).normalize(), .078, tel(15, 8), .55, 2, 3, tel(.021, .029), 0);
-    const M = tel(11, 5); for (let k = 0; k < M; k++) { b.tak = 12 + k; const y = k < 3 ? .34 : .5 + .05 * (k - 3), a = k * G + .4, l = .34 - .03 * k, A = V(.012 + .01 * y, y, .005), c = Math.cos(a), s = Math.sin(a), E = V(A.x + c * l * .62, y + l * 1.05 + .08 * h2(k, 806), A.z + s * l * .62), B = mix(A, E, .5).add(V(c * .03, -.02, s * .03)); b.lijn([A, B, E], .008, .005, 2, tel(4, 3)); scherm(b, E, V(c * .3, 1, s * .3).normalize(), .06 + .014 * h2(k, 807), tel(12, 7), .55, 2, 3, tel(.02, .028), k * 7); blad(b, 'smyrblad', B, a + .7, .2, .12, .6, -.2, 2, 1, 1.02, 1); if (k % 2) blad(b, 'smyrblad', A, a - .6, .2, .115, .55, -.25, 2, 1, .92, 1); } });
+    const M = tel(11, 5); for (let k = 0; k < M; k++) { b.tak = 12 + k; const y = k < 3 ? .34 : .5 + .05 * (k - 3), a = k * G + .4, l = .34 - .03 * k, A = V(.012 + .01 * y, y, .005), c = Math.cos(a), s = Math.sin(a), E = V(A.x + c * l * .62, y + l * 1.05 + .08 * h2(k, 806), A.z + s * l * .62), B = mix(A, E, .5).add(V(c * .03, -.02, s * .03)); b.lijn([A, B, E], .008, .005, 2, tel(4, 3)); scherm(b, E, V(c * .3, 1, s * .3).normalize(), .06 + .014 * h2(k, 807), tel(12, 7), .55, 2, 3, tel(.02, .028), k * 7); blad(b, 'smyrblad', B, a + .7, .2, .12, .6, -.2, 2, 1, 1.02, 1); hang(b, B, a + 1.4, .11, .03, 4); if (k % 2) blad(b, 'smyrblad', A, a - .6, .2, .115, .55, -.25, 2, 1, .92, 1); } });
 
   /* venkel: in de winter en lente een zachte, blauwgroene pluim van draadfijn blad; in de zomer hoge, gladde, vertakte stengels met weinig blad en vlakke, gele schermen; daarna strokleurig met zaad */
   maak('venkel1', [
@@ -43,17 +44,20 @@ export function eetplanten(af) { const L = {}, maak = (naam, delen, bouw) => { L
 
   /* driekantig look: bosje slappe, gekielde, lichtgroene linten; in de Bloeitijd driekantige stelen met een scherm van hangende witte klokken die naar één kant knikken; verdwijnt in de zomer */
   maak('look1', [
-    jaar([82, 116, 50, .35], [78, 122, 48, .8], [78, 126, 44, 1], [104, 134, 52, 1], [156, 142, 76, .25], null),
+    jaar([82, 116, 50, .35], [78, 122, 48, .8], [78, 126, 44, 1], [104, 134, 52, 1], null, null),
     jaar(null, null, [112, 148, 62, 1], [124, 150, 66, 1], null, null),
-    jaar(null, null, [246, 246, 238, 1], [244, 242, 230, 1, 206, 194, 150], null, null)], b => { const N = tel(34, 18);
+    jaar(null, null, [246, 246, 238, 1], [244, 242, 230, 1, 206, 194, 150], null, null),
+    jaar(null, null, null, null, [172, 154, 104, .9, 134, 108, 74], null)], b => { plat(b, 'riem', tel(15, 8), .1, .27, .0085, 3, 870, .3); const N = tel(34, 18);
     for (let k = 0; k < N; k++) { b.tak = 1 + k % 11; const a = k * G + .5 * h2(k, 841), q = Math.sqrt((k + .5) / N), c = Math.cos(a), s = Math.sin(a), l = .3 + .14 * h2(k, 842); blad(b, 'riem', V(c * .09 * q, 0, s * .09 * q), a, l, tel(.0085, .011), 1.45 - .35 * q, -.2 - .9 * q, tel(4, 3), 0, .78 + .36 * h2(k, 843), .3); }
     for (let k = 0; k < tel(9, 5); k++) { b.tak = 12 + k % 12; const a = k * G + .6, q = Math.sqrt((k + .3) / 9), c = Math.cos(a), s = Math.sin(a), H = .31 + .09 * h2(k, 844), F = V(c * .17 * q, H, s * .17 * q); b.lijn([V(c * .05 * q, 0, s * .05 * q), V(c * .09 * q, H * .55, s * .09 * q), F], .0036, .0028, 1); const kant = a + (h2(k, 845) - .5); for (let i = 0; i < tel(7, 5); i++) { const w = kant + ((i * .618 % 1) - .5) * 4.6, l = .034 + .026 * h2(k * 9 + i, 846), cc = Math.cos(w), ss = Math.sin(w), M = F.clone().add(V(cc * l * .6, l * .55, ss * l * .6)), E = F.clone().add(V(cc * l * 1.05, l * (.25 - .6 * h2(i + k * 3, 848)), ss * l * 1.05)); b.lijn([F, M, E], .0011, .0009, 1); b.twijg('lookklok', E, V(cc * .5, -1, ss * .5).normalize(), .034, .0145, V(cc * .15, 1, ss * .15).normalize(), 2, .95 + .12 * h2(k + i * 5, 847), tel(3, 2), k + i, .85); } } });
 
   /* brandnetel: dichte groep onvertakte, rechte, vierkante stengels; blad per twee, telkens een kwartslag gedraaid, hartvormig, grof gezaagd en wat hangend; vanaf de Grastijd hangende groene sliertjes in de oksels */
   maak('netel1', [
-    jaar([110, 104, 58, .5], [90, 98, 56, .4], [88, 114, 54, .6], [96, 122, 58, 1], [104, 122, 58, 1], [128, 110, 62, .95]),
-    jaar([70, 94, 46, .52, 104, 100, 50], [60, 88, 46, .42], [58, 102, 40, .65], [52, 94, 42, 1], [56, 94, 42, 1], [86, 98, 48, .9, 120, 102, 54]),
-    jaar(null, null, null, [112, 138, 68, 1], [122, 138, 70, 1], [126, 112, 66, .95])], b => { const N = tel(17, 9);
+    jaar(null, null, [88, 114, 54, .6], [96, 122, 58, 1], [104, 122, 58, 1], [128, 110, 62, .95]),
+    jaar(null, null, [58, 102, 40, .65], [52, 94, 42, 1], [56, 94, 42, 1], [86, 98, 48, .9, 120, 102, 54]),
+    jaar(null, null, null, [112, 138, 68, 1], [122, 138, 70, 1], [126, 112, 66, .95]),
+    jaar([142, 120, 78, .97], [112, 90, 66, .9], null, null, null, null),
+    jaar([92, 78, 54, .97], [70, 58, 46, .9], null, null, null, null)], b => { /* winter: kale, dode stengels met zwart, verschrompeld blad; de groene stengels zijn weg tot de Bloeitijd */ for (let k = 0; k < tel(12, 7); k++) { b.tak = 1 + k % 11; const a = k * G + .7, q = Math.sqrt((k + .4) / 12), c = Math.cos(a), s = Math.sin(a), H = .84 * (.5 + .5 * h2(k, 861)), as = t => V(c * (.27 * q + .1 * t * t), H * t, s * (.27 * q + .1 * t * t)); b.lijn([0, .5, 1].map(as), .0036, .0016, 3); for (let i = 0; i < tel(5, 3); i++) hang(b, as(.36 + .13 * i), a * 3 + i * 1.7, .06, .015, 4, .8 + .4 * h2(k * 5 + i, 862)); } const N = tel(17, 9);
     for (let k = 0; k < N; k++) { b.tak = 1 + k % 11; const a = k * G, q = Math.sqrt((k + .4) / N), c = Math.cos(a), s = Math.sin(a), H = (.86 - .2 * q) * (.72 + .36 * h2(k, 851)), as = t => V(c * (.27 * q + .06 * q * t * t), H * t, s * (.27 * q + .06 * q * t * t)); b.lijn([0, .5, 1].map(as), .0042, .0024, 0, tel(4, 3)); const m = tel(8, 6); for (let i = 1; i <= m; i++) { const t = (i / m) ** .92, w = a * 3 + i * 1.571, l = (.075 + .085 * Math.sin(Math.min(1, t * 1.15) * 2.75)) * (.9 + .2 * h2(k * 9 + i, 852)); for (const z of [0, 3.1416]) { const cc = Math.cos(w + z), ss = Math.sin(w + z), p = as(t).add(V(cc * .022, .008, ss * .022)); if (t < .92) b.stengel(as(t), p, .0015, .0012, 0); blad(b, 'netelblad', p, w + z, l, l * .4, t > .9 ? .75 : .3, t > .9 ? -.1 : -.75, tel(3, 2), 1, .76 + .22 * t + .2 * h2(k * 7 + i + z, 853), .72); if (i > 2 && i < m && (k + i) % 2) b.twijg('netelkat', as(t), V(cc, -1, ss).normalize(), .1, .011, op(cc, ss), 2, .92, tel(2, 1), k, .7); } } } });
 
   /* strandbiet: rozet van dikke, glanzende, golvende bladeren op rode stelen; in de zomer liggende tot opstijgende stengels met lange, groene, dan roodbruine aren */
@@ -78,8 +82,8 @@ export function eetplanten(af) { const L = {}, maak = (naam, delen, bouw) => { L
 
   /* postelein: plat tegen de grond, rode vlezige stengels die als een ster uitlopen, met roosjes van dikke, glanzende blaadjes en hier en daar een klein geel bloempje; enkel in de warme maanden */
   maak('postelein1', [
-    jaar([140, 84, 60, .5], null, null, [140, 92, 66, .5], [156, 78, 62, 1], [160, 72, 58, 1]),
-    jaar([110, 104, 52, .5], null, null, [80, 122, 50, .5], [78, 122, 48, 1], [88, 118, 48, 1, 112, 112, 52]),
+    jaar([128, 74, 56, .9], null, null, [140, 92, 66, .5], [156, 78, 62, 1], [160, 72, 58, 1]),
+    jaar(null, null, null, [80, 122, 50, .5], [78, 122, 48, 1], [88, 118, 48, 1, 112, 112, 52]),
     jaar(null, null, null, null, [232, 198, 44, 1], [226, 190, 44, 1])], b => { const N = tel(13, 8);
     for (let k = 0; k < N; k++) { b.tak = 1 + k % 11; const a = k * G + .4 * h2(k, 881), l = .2 + .13 * h2(k, 882), as = t => { const w = a + .35 * (h2(k, 883) - .5) * t * 2; return V(Math.cos(w) * l * t, .012 + .035 * t * t, Math.sin(w) * l * t); }; b.lijn([0, .5, 1].map(as), .0046, .0028, 0, tel(4, 3)); const m = tel(6, 4); for (let i = 0; i < m; i++) { const t = .22 + .78 * i / (m - 1), z = i % 2 ? 1 : -1, w = a + z * 1.1, o = i === m - 1 ? as(1) : as(t).add(V(Math.cos(w) * .035, .014, Math.sin(w) * .035)), u = V(Math.cos(a) * .3 + Math.cos(w) * .3, 1, Math.sin(a) * .3 + Math.sin(w) * .3).normalize(), r = (.03 + .012 * h2(k * 7 + i, 884)) * tel(1, 1.2); if (i < m - 1) b.stengel(as(t), o, .0026, .002, 0); b.kom('postelrozet', o.clone().add(V(0, .012, 0)), u, r, .011, V(0, .9, 0), 1, .82 + .34 * h2(k * 5 + i, 885), tel(6, 5)); if (h2(k * 3 + i, 886) < .3) b.kom('bloem5', o.clone().add(V(0, .022, 0)), u, .0085, .003, V(0, .9, 0), 2, 1.1, 5); } } });
 
@@ -104,7 +108,7 @@ export function eetplanten(af) { const L = {}, maak = (naam, delen, bouw) => { L
   /* nepita, steentijm: losse, grijsgroene, geurende pol van opstijgende stengels met kleine ronde blaadjes per twee; in de zomer en herfst over de hele lengte ijle kransen kleine lila lipbloemen */
   maak('nepita1', [
     jaar([122, 102, 68, 1], [104, 84, 62, .85], [108, 112, 68, .6], [112, 118, 70, .85], [116, 118, 70, 1], [122, 110, 68, 1]),
-    jaar([82, 106, 58, .95], [80, 92, 60, .75, 104, 82, 56], [76, 112, 54, .62], [72, 112, 50, .88], [76, 110, 52, 1], [84, 110, 56, 1]),
+    jaar([82, 106, 58, .95], null, [76, 112, 54, .62], [72, 112, 50, .88], [76, 110, 52, 1], [84, 110, 56, 1]),
     jaar([170, 142, 198, .98], null, null, null, [166, 124, 206, 1], [164, 122, 204, 1]),
     jaar([106, 100, 68, .98], [100, 78, 58, .85], null, null, [98, 116, 68, 1], [106, 108, 68, 1])], b => { const N = tel(46, 24);
     for (let k = 0; k < N; k++) { b.tak = 1 + k % 11; const a = k * G + .5 * h2(k, 916), q = Math.sqrt((k + .4) / N), c = Math.cos(a), s = Math.sin(a), H = (.4 - .16 * q * q) * (.78 + .36 * h2(k, 911)), as = t => V(c * (.03 + .26 * q * Math.sin(t * 1.35)), H * t ** 1.1, s * (.03 + .26 * q * Math.sin(t * 1.35))); b.lijn(tel([0, .35, .7, 1], [0, .5, 1]).map(as), .002, .001, 0); const m = tel(11, 6); for (let i = 0; i < m; i++) { const t = .1 + .88 * i / m, w = a + i * 1.571, l = (.047 - .024 * t) * (.85 + .3 * h2(k * 9 + i, 912)) * tel(1, 1.3); for (const z of [0, 3.1416]) { const cc = Math.cos(w + z), ss = Math.sin(w + z); blad(b, 'zachtblad', as(t), w + z, l, l * .42, .7, -.1, tel(2, 1), 1, .8 + .36 * h2(k * 11 + i + z, 913), .52); if (t > .42) { const u = V(cc * .8, .6, ss * .8).normalize(), E = as(t).addScaledVector(u, .011); b.stengel(as(t), E, .0009, .0008, 0); b.knop(E, .0028, .004, 3); if (h2(k * 13 + i * 2 + z, 914) < tel(.62, .8)) b.twijg('nepbloem', E, V(cc, .25, ss).normalize(), tel(.02, .028), tel(.0095, .0135), op(cc, ss, .9), 2, 1 + .12 * h2(k + i, 915), tel(2, 1), k, .8); } } } } });

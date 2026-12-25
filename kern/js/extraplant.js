@@ -8,7 +8,7 @@
    Aantallen, kleuren en het aantal groepjes per eiland zijn een keuze op het oog. */
 import * as THREE from 'three';
 import { h2, klem, glad } from './land.js';
-import { V, G, tel, jaar, maakKruid, blad } from './kruidkaart.js';
+import { V, G, tel, jaar, maakKruid, blad, plat, hang } from './kruidkaart.js';
 import { X0, Z0, X1, Z1, NX, NZ } from './maat.js';
 import { KARAKTER } from './karakter.js';
 import { EILAND } from './eilanden/nu.js';
@@ -21,7 +21,7 @@ import { KLIMMERS, LIJSTBLOEIT, LIJSTREGEL, LIJSTVER, lijstplanten } from './lij
 const mix = (a, b, t) => a.clone().lerp(b, t), op = (c, s, y = .8) => V(c * .5, y, s * .5).normalize();
 
 /* welke onderdelen een jonge plant nog niet heeft: bloemstengel, bloem en zaad (versies, zie karakter.js) */
-const BLOEIT = { foetidus1: [2, 3, 4, 5], characias1: [2], alant1: [1, 2, 3, 4], hangzegge1: [1, 2], zeegroen1: [1, 2, 3], kustzegge1: [1, 2], ...LIJSTBLOEIT };
+const BLOEIT = { foetidus1: [2, 3, 4, 5], characias1: [2], alant1: [1, 2, 3, 4, 5, 6], hangzegge1: [1, 2], zeegroen1: [1, 2, 3], kustzegge1: [1, 2], ...LIJSTBLOEIT };
 export function extraplanten(af, vorm) { const L = {}, maak = (naam, delen, bouw) => { L[naam] = () => maakKruid(af, naam, delen, bouw, BLOEIT[naam]); };
   /* stinkend nieskruid: enkele stevige stengels met bovenaan een krans van bijna zwartgroen blad, elk blad een open hand van zeven tot tien heel smalle, getande vingers; in de Wintertijd en Bloeitijd komt daarboven een vertakte, opvallend bleke tros met brede schutbladen en knikkende groene klokken met een purperbruine rand.
      In de Grastijd zwellen de zaadpeulen, daarna verdort de bloemstengel en blijft enkel het donkere blad over. Anders dan het Corsicaanse nieskruid (kruidplant.js), dat drie brede, grijsgroene deelblaadjes en wijd open schaaltjes heeft */
@@ -46,24 +46,28 @@ export function extraplanten(af, vorm) { const L = {}, maak = (naam, delen, bouw
   /* Euphorbia characias: rechte, onvertakte stengels uit één voet, onderaan kaal en rossig, daarboven dicht bezet met smal blauwgroen blad dat afhangt; bovenaan een dikke, rolronde kolf van geelgroene kommetjes met een donker hart */
   maak('characias1', [
     jaar([118, 78, 60, 1], [116, 80, 62, 1], [124, 90, 66, 1], [128, 92, 66, 1], [130, 90, 66, 1], [124, 82, 62, 1]),
-    jaar([82, 104, 82, 1], [78, 102, 84, 1], [82, 110, 82, 1], [86, 112, 80, 1], [92, 108, 80, 1, 128, 116, 74], [94, 104, 78, 1, 134, 114, 74]),
-    jaar(null, [128, 146, 82, .86], [176, 190, 70, 1], [170, 176, 72, 1], [176, 132, 82, 1], [148, 112, 78, .96])], b => { const N = tel(13, 9);
+    jaar([82, 104, 82, 1], [78, 102, 84, 1], [82, 110, 82, 1], [86, 112, 80, 1], [92, 108, 80, 1], [94, 104, 78, 1]),
+    jaar(null, [128, 146, 82, .86], [176, 190, 70, 1], [170, 176, 72, 1], [186, 122, 70, 1], [136, 90, 62, .97]),
+    jaar([82, 104, 82, 1], [78, 102, 84, 1], [82, 110, 82, 1], [86, 112, 80, 1], [146, 134, 76, 1, 104, 112, 78], null),
+    jaar(null, null, null, null, null, [142, 108, 72, 1])], b => { const N = tel(13, 9);
     for (let k = 0; k < N; k++) { b.tak = 1 + k % 11; const a = k * G + .5 * h2(k, 1021), q = Math.sqrt((k + .2) / N), c = Math.cos(a), s = Math.sin(a), bl = h2(k, 1022) < .68, H = (bl ? .92 : .66) * (1.05 - .2 * q) * (.86 + .28 * h2(k, 1023)), r = .32 * q, as = t => V(c * (.05 * q + r * Math.sin(Math.min(1, t * 1.25) * 1.45)), H * t, s * (.05 * q + r * Math.sin(Math.min(1, t * 1.25) * 1.45)));
-      b.lijn([0, .3, .65, 1].map(as), .0068, .0044, 0, tel(4, 3)); const top = bl ? .76 : 1, n = tel(bl ? 40 : 38, bl ? 22 : 20); for (let i = 0; i < n; i++) { const t = .3 + (top - .3) * (i + .5) / n, w = i * G + k, jong = klem((t - .3) / (top - .3)), l = (.125 - .03 * Math.abs(jong - .5)) * (.85 + .3 * h2(k * 41 + i, 1024)) * tel(1, 1.1); blad(b, 'riem', as(t), w, l, tel(.0088, .0125), -.45 + (bl ? 1 : 1.5) * jong ** 1.4, -.95 + (bl ? .9 : 1.75) * jong, 2, 1, .7 + .3 * jong + .24 * h2(k * 43 + i, 1025), .4); }
+      b.lijn([0, .3, .65, 1].map(as), .0068, .0044, 0, tel(4, 3)); const top = bl ? .76 : 1, n = tel(bl ? 40 : 38, bl ? 22 : 20); for (let i = 0; i < n; i++) { const t = .3 + (top - .3) * (i + .5) / n, w = i * G + k, jong = klem((t - .3) / (top - .3)), l = (.125 - .03 * Math.abs(jong - .5)) * (.85 + .3 * h2(k * 41 + i, 1024)) * tel(1, 1.1); blad(b, 'riem', as(t), w, l, tel(.0088, .0125), -.45 + (bl ? 1 : 1.5) * jong ** 1.4, -.95 + (bl ? .9 : 1.75) * jong, 2, bl ? 3 : 1, .7 + .3 * jong + .24 * h2(k * 43 + i, 1025), .4); } if (bl) for (let i = 0; i < tel(5, 3); i++) hang(b, as(.3 + .09 * i), i * G + k, .08, .009, 4);
       if (!bl) continue; const d = as(1).sub(as(.8)).normalize(), l = .215 * (.8 + .4 * h2(k, 1026)), O = as(1).addScaledVector(d, -l * .72), M = tel(22, 12); for (let i = 0; i < M; i++) { const t = (i + .5) / M, w = i * G + k * 2, u = V(Math.cos(w), 0, Math.sin(w)), R = .056 * Math.sqrt(Math.max(.1, 1 - (2 * t - .95) ** 2 * .8)), D = u.clone().multiplyScalar(1.05 - .7 * t * t).addScaledVector(d, -.12 + 1.15 * t * t).normalize(); b.kom('charatros', O.clone().addScaledVector(d, l * t).addScaledVector(u, R * (1 - .45 * t * t) * (.55 + .85 * h2(k * 19 + i, 1028))), D, tel(.031, .039) * (.75 + .5 * h2(k * 23 + i, 1029)), .015, op(D.x, D.z, 1), 2, .7 + .5 * h2(k * 17 + i, 1027), tel(5, 4)); }
       b.kom('charatros', O.clone().addScaledVector(d, l * 1.04), d, .036, .014, V(0, 1, 0), 2, 1.08, 5); } });
 
   /* Griekse alant: rozet van heel grote, zachte bladeren; daaruit enkele dikke, rechte stengels met blad dat naar boven kleiner wordt en de stengel omvat; bovenaan op korte takken grote gele hoofdjes met smalle stralen */
   maak('alant1', [
-    jaar([128, 118, 62, .7, 154, 124, 72], null, [60, 88, 42, .45], [54, 84, 36, 1], [54, 80, 36, 1], [126, 122, 60, .95, 152, 128, 72]),
+    jaar(null, null, [60, 88, 42, .45], [54, 84, 36, 1], [54, 80, 36, 1], [126, 122, 60, .95, 152, 128, 72]),
     jaar([128, 96, 64, 1], [100, 80, 60, .95], null, [112, 132, 76, .7], [118, 130, 74, 1], [126, 116, 70, 1]),
-    jaar([142, 114, 70, .95], null, null, [58, 88, 38, .7], [58, 84, 38, 1], [132, 122, 64, 1, 158, 128, 72]),
+    jaar(null, null, null, [58, 88, 38, .7], [58, 84, 38, 1], [132, 122, 64, 1, 158, 128, 72]),
     jaar(null, null, null, null, [240, 172, 24, 1], [206, 152, 48, 1, 128, 92, 58]),
-    jaar([112, 82, 56, 1], [84, 66, 52, .95], null, [104, 126, 70, .7], [112, 128, 68, 1], [112, 96, 62, 1])], b => { const N = tel(11, 7);
+    jaar([112, 82, 56, 1], [84, 66, 52, .95], null, [104, 126, 70, .7], [112, 128, 68, 1], [112, 96, 62, 1]),
+    jaar([176, 146, 104, 1], [132, 110, 84, .95], null, null, null, null),
+    jaar([134, 98, 60, 1, 80, 58, 42], [96, 76, 58, .95], null, null, null, null)], b => { const N = tel(11, 7);
     for (let k = 0; k < N; k++) { b.tak = 1 + k % 11; const a = k * G + .4 * h2(k, 1041), c = Math.cos(a), s = Math.sin(a), l = .5 * (.78 + .4 * h2(k, 1042)), e = 1.2 - .5 * (k / N), O = V(c * .05, 0, s * .05), P = O.clone().add(V(c * Math.cos(e) * l * .36, Math.sin(e) * l * .36, s * Math.cos(e) * l * .36)); b.lijn([O, P], .0075, .006, 1); blad(b, 'alantblad', P, a, l, l * .2, e - .05, -.55 + .3 * h2(k, 1043), tel(5, 3), 0, .8 + .32 * h2(k, 1044), .62); }
-    for (let k = 0; k < tel(4, 3); k++) { b.tak = 12 + k % 12; const a = k * G + .8, c = Math.cos(a), s = Math.sin(a), H = 1.42 * (.8 + .3 * h2(k, 1045)), r = k ? .2 + .06 * k : .05, as = t => V(c * (.03 + r * t ** .8), H * t, s * (.03 + r * t ** .8)); b.lijn([0, .35, .7, 1].map(as), .0105, .0052, 1, tel(5, 4)); const n = tel(10, 7);
-      for (let i = 0; i < n; i++) { const t = .14 + .74 * i / n, l = (.4 - .3 * t) * (.88 + .24 * h2(k * 11 + i, 1046)); blad(b, 'alantblad', as(t), a + i * G, l, l * .25, .75, -.45, tel(4, 2), 2, .84 + .3 * h2(k * 13 + i, 1047), .62); }
-      const hoofd = (F, d, R) => { b.kom('strohoofd', F, d.clone().negate(), R * .42, .012, op(d.x, d.z), 4, .9, 5); b.kom('alantbloem', F.clone().addScaledVector(d, .008), d, R, R * .16, V(d.x * .4, .95, d.z * .4).normalize(), 3, .94 + .14 * h2(k * 5 + R * 999, 1048), tel(7, 5)); }; hoofd(as(1), V(c * .5, 1, s * .5).normalize(), .056);
+    plat(b, 'rotblad', tel(7, 4), .24, .3, .07, 6, 1051); for (let k = 0; k < tel(4, 3); k++) { b.tak = 12 + k % 12; const a = k * G + .8, c = Math.cos(a), s = Math.sin(a), H = 1.42 * (.8 + .3 * h2(k, 1045)), r = k ? .2 + .06 * k : .05, as = t => V(c * (.03 + r * t ** .8), H * t, s * (.03 + r * t ** .8)); b.lijn([0, .35, .7, 1].map(as), .0105, .0052, 1, tel(5, 4)); const n = tel(10, 7);
+      for (let i = 0; i < n; i++) { const t = .14 + .74 * i / n, l = (.4 - .3 * t) * (.88 + .24 * h2(k * 11 + i, 1046)); if (i % 2) hang(b, as(t), a + i * G, l * .6, l * .13, 6, .8 + .4 * h2(k + i, 1050)); blad(b, 'alantblad', as(t), a + i * G, l, l * .25, .75, -.45, tel(4, 2), 2, .84 + .3 * h2(k * 13 + i, 1047), .62); }
+      const hoofd = (F, d, R) => { b.kom('strohoofd', F, d.clone().negate(), R * .42, .012, op(d.x, d.z), 4, .9, 5); b.kom('alantbloem', F.clone().addScaledVector(d, .008), d, R, R * .16, V(d.x * .4, .95, d.z * .4).normalize(), 3, .94 + .14 * h2(k * 5 + R * 999, 1048), tel(7, 5)); b.kom('dorkorf', F.clone().addScaledVector(d, .006), d, R * .72, -R * .3, V(d.x * .4, .95, d.z * .4).normalize(), 5, 1, 5); }; hoofd(as(1), V(c * .5, 1, s * .5).normalize(), .056);
       for (let i = 0; i < tel(5, 3); i++) { const w = a + i * G + .7, t = .8 + .035 * i, A = as(t), l = .24 - .03 * i, E = A.clone().add(V(Math.cos(w) * l * .62, l * .85, Math.sin(w) * l * .62)); b.lijn([A, mix(A, E, .5).add(V(Math.cos(w) * .02, -.008, Math.sin(w) * .02)), E], .0045, .0034, 1); blad(b, 'alantblad', mix(A, E, .4), w, .09, .024, .6, -.1, 1, 2, 1, .62); const d = V(Math.cos(w) * .7, .8, Math.sin(w) * .7).normalize(); if (i < 4) hoofd(E, d, .046 + .01 * h2(k * 7 + i, 1049)); else b.knop(E, .013, .013, 4); } } });
 
   /* hangende zegge: grote, dichte pol van brede, glanzende, gekielde bladeren die in een boog overhangen; daarboven lange dunne halmen die doorbuigen, met vier of vijf lange aren die als katjes naar beneden hangen */
