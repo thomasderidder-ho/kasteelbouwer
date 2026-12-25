@@ -1,5 +1,5 @@
 /* Planten uit de handgeschreven lijst van Thomas (scan van 25 december 2026) die in het wild passen bij de noordelijke en westelijke Middellandse Zee:
-   daslook, acanthus, smalbladige lupine, knolsmeerwortel, gewone engelwortel en echte salie, en als proef twee klimplanten over struiken: scherpe bosrank en steekwinde.
+   daslook, acanthus, smalbladige lupine, lage smeerwortel (Symphytum bulbosum), gewone engelwortel en echte salie, en als proef twee klimplanten over struiken: scherpe bosrank en steekwinde.
    Zelfde werkwijze als extraplant.js, dat ook uitzoekt waar ze staan.
 
    Bronnen (geraadpleegd 25 december 2026):
@@ -49,7 +49,7 @@ export const lijstplanten = (maak, vorm) => {
       for (let i = 0; i < n; i++) { const t = .12 + .72 * i / n, w = a + i * G, l = .05 * (1.1 - .4 * t), e = .65, P = as(t).add(V(Math.cos(w) * l, l * e, Math.sin(w) * l)); b.stengel(as(t), P, .0011, .0009, 0); b.kom('lupblad', P, V(Math.cos(w) * .5, .9, Math.sin(w) * .5).normalize(), tel(.036, .044) * (.85 + .35 * h2(k * 19 + i, 2044)), .009, op(Math.cos(w), Math.sin(w), 1), 1, .78 + .4 * h2(k * 23 + i, 2045), tel(5, 4)); }
       const M = tel(14, 9); for (let i = 0; i < M; i++) { const t = .84 + .34 * i / M, w = i * 2.1 + k, A = as(Math.min(1, t)).add(V(0, Math.max(0, t - 1) * H, 0)), m = 1 - .5 * i / M; blad(b, 'lupbloem', A, w, .037 * m, .0205 * m, .62, .3, 1, 2, .84 + .3 * h2(k * 7 + i, 2046), .9); if (i < 6) blad(b, 'riem', A, w + .6, .042, .0065, .9, .5, 1, 3, 1, .8); } b.stengel(as(1), as(1).add(V(0, .2 * H, 0)), .0022, .001, 0); } });
 
-  /* knolsmeerwortel: lage, onvertakte stengels met breed, ruw blad en aan de top een gekruld trosje hangende, bleekgele klokken; dichte vlek uit kruipende wortelstokken */
+  /* smeerwortel (Symphytum bulbosum): lage, onvertakte stengels met breed, ruw blad en aan de top een gekruld trosje hangende, bleekgele klokken; dichte vlek uit kruipende wortelstokken */
   maak('smeerwortel1', [
     jaar(null, [92, 118, 62, .3], [96, 128, 60, .95], [100, 130, 62, 1], [150, 140, 76, .7], null),
     jaar(null, [58, 94, 36, .3], [62, 108, 36, .95, 78, 126, 44], [58, 102, 34, 1], [142, 136, 62, .7, 166, 148, 84], null),
