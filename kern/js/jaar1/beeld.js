@@ -31,6 +31,7 @@ import { LAAGTES, bronBij } from './land.js';
 import { xz } from '../laagtes.js';
 import { visdammen, landing } from './land.js';
 import { UK } from '../kruidlaag.js';
+import { zachtWeer, WEER, zoalsNu } from './weertype.js';
 import { maakNat } from '../kust/zee.js';
 import { LADING, ORDE } from '../kust/landing.js';
 import { kiesDraag, maakFiguren, figuur, gangMens } from '../kamp/figuur.js';
@@ -258,7 +259,7 @@ else if (vI.y < 1.5) { float n = texture2D(uRuis, vU * .13 + vec2(vI.z * 7., -uT
   let filmWas = false; function weer(R0, t, dt) { const R = nachtBij(R0, dt); return weer_(R, R0, t, dt); }
   function weer_(D, R, t, dt) { const J = KERN.J, a = (D.sz + 3) % 6, dag = dagVan(D), tt = klem(verloop(dag.sz, dag.dag), 0, .999), st = R.fase === 'storm' ? R.st : null, av = R.fase === 'avond' || R.fase === 'raad' ? 1 : R.fase === 'uitvoeren' ? zacht(.93, 1, R.t) : R.fase === 'einde' ? .4 : 0; 
     if (J.a !== a) { if (J.a === (a + 5) % 6 && KERN.volgt()) KERN.zetT(1); else KERN.zetSfeer(JAAR[a]); } KERN.laagwater = R.sz === 0 && !R.nu ? 1 : 0; KERN.bereid(R.fase === 'storm' ? 1 : 2.5); if (!KERN.zetT(tt)) KERN.zetT(0);
-    storm = st == null ? 0 : zacht(1, 14, st) * (1 - .85 * zacht(33, 44, st)); const X = B.weertype, bui = X ? X.bui : regent(R), w = X ? X.wind * (.82 + .18 * Math.sin(t * .31 + 1.7 * Math.sin(t * .13))) : st == null ? .1 + bui * .22 : meng(.12, 1, storm) * (.62 + .28 * Math.sin(t * .9 + 1.3 * Math.sin(t * .37)) + .1 * Math.sin(t * 2.3)), d = Math.max(storm, bui * .5), zon = KERN.zon;
+    storm = st == null ? 0 : zacht(1, 14, st) * (1 - .85 * zacht(33, 44, st)); const X = B.weertype ? zachtWeer(B.weertype, dt, B.weerSprong) : null, bui = X ? X.bui : regent(R), w = X ? X.wind * (.82 + .18 * Math.sin(t * .31 + 1.7 * Math.sin(t * .13))) : st == null ? .1 + bui * .22 : meng(.12, 1, storm) * (.62 + .28 * Math.sin(t * .9 + 1.3 * Math.sin(t * .37)) + .1 * Math.sin(t * 2.3)), d = Math.max(storm, bui * .5), zon = KERN.zon;
     if (d > .001) { for (const k in SK) L[k].value.lerp(SK[k], d); L.uDek.value.x += (1.02 - L.uDek.value.x) * d; L.uMist.value.x += .0016 * d; L.uMist.value.y += .005 * d; L.uStraal.value *= 1 - .55 * d; zon.intensity *= 1 - .7 * d; U.uZonK.value.multiplyScalar(1 - .7 * d); hemel.color.lerp(hk, d); hemel.intensity *= 1 + .45 * d; U.uHemel.value.multiplyScalar(1 + .3 * d); }
     /* licht van het moment, met een eigen standpunt als het begint; in de film van de aankomst zet teken() het zelf */
     /* van de film naar het spel is een harde knip: het licht springt mee. Vroeger doofde de zon daar uit en kwam ze terug, een schemerdip van twee tellen */ const naFilm = filmWas && !film?.loopt; filmWas = !!film?.loopt;
@@ -286,7 +287,7 @@ else if (vI.y < 1.5) { float n = texture2D(uRuis, vU * .13 + vec2(vI.z * 7., -uT
   /* Het jaar is mislukt: iedereen is aan boord en het schip van de aankomst vaart weg. Het kamp blijft leeg achter. */
   let terug = null; const leeg = R => R.fase === 'einde' && R.welzijn.mislukt;
   function terugBij(R, dt) { if (!leeg(R)) { if (terug) { terug = null; if (film) film.L.groep.visible = false; if (KERN.sim) KERN.sim.altijd = false; KERN.vuil = true; } return; } const { L } = filmBij(R); terug ??= { t: L.UIT - 3 }; if (terug.t > L.T) { L.groep.visible = false; if (KERN.sim) KERN.sim.altijd = false; return; } terug.t += dt; if (KERN.sim) KERN.sim.altijd = true; const { schip } = L.toon(terug.t, { wie: i => i >= 20, dieren: false, lading: false, beroer: dt > 0 }); if (K.dhoog === 2) { /* de blik gaat mee met het schip, tot de speler zelf schuift */ const e = 1 - Math.exp(-dt * .8); K.dx += (schip.x - K.dx) * e; K.dz += (schip.z - K.dz) * e; } L.terugOp(terug.t, i => !R.welzijn.weg.includes(R.wie[i]?.gezin)); KERN.vuil = true; }
-  const B = {
+  const B = { weertype: null, weerSprong: false, weertypes: { WEER, zoalsNu },
     /* vanaf het strand naar het vertrekkende schip */
     kijkTerug(R) { const { L } = filmBij(R), dx = L.LAND[0] - L.SCHIP[0], dz = L.LAND[1] - L.SCHIP[1], d = Math.hypot(dx, dz); B.naar(L.SCHIP[0] - dx * .1, L.SCHIP[1] - dz * .1, d * 1.1 + 13, Math.atan2(dx, dz), 2); K.dkantel = .17 - basis(K.dafst); },
     K, V: Dg.V, cam, ren, kringPlek: Dg.kringPlek, maat() {}, omval: valt, js: 0, vuil: { planten: 1, delen: 1, plannen: 1, grond: 1, gewas: 1 },
