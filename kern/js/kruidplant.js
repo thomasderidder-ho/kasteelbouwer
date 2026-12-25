@@ -10,7 +10,7 @@ export function kruidplanten(af) { const L = {}, maak = (naam, delen, bouw) => {
   /* adelaarsvaren: elke veer komt apart uit de grond op een lange kale steel; daarop een groot driehoekig blad dat achterover buigt, met zijveren die onderaan het langst zijn. In de lente krullen die zich ontrollen, in de winter bruin en ingezakt */
   maak('varen1', [
     jaar([128, 100, 48, 1], [92, 60, 38, .42], [84, 60, 40, .2], [112, 128, 58, 1], [110, 118, 56, 1], [126, 116, 56, .95]),
-    jaar([152, 124, 52, 1, 126, 74, 36], [112, 70, 40, .42, 92, 58, 36], [96, 68, 44, .2], [84, 120, 42, 1, 94, 128, 46], [80, 110, 42, 1, 88, 116, 46], [104, 120, 48, .95, 142, 112, 52]),
+    jaar([152, 124, 52, 1, 126, 74, 36], [112, 70, 40, .42, 92, 58, 36], [96, 68, 44, .2], [66, 107, 43, 1, 74, 113, 46], [65, 99, 43, 1, 72, 103, 45], [104, 120, 48, .95, 142, 112, 52]),
     jaar(null, null, [116, 134, 62, 1], null, null, null)], b => { const N = tel(10, 6), M = tel(13, 9);
     for (let k = 0; k < N; k++) { const a = k * G + .5 * h2(k, 341), q = .32 * Math.sqrt((k + .2) / N), h = .32 + .4 * h2(k, 342), L = .86 + .22 * h2(k, 343), c = Math.cos(a), s = Math.sin(a), pt = t => V(c * (q + .07 + L * .74 * t), h + L * (.62 * t - .52 * t * t), s * (q + .07 + L * .74 * t)), rug = t => pt(t + .02).sub(pt(t - .02)).normalize();
       b.lijn([V(c * q * .7, -.03, s * q * .7), V(c * (q + .01), h * .55, s * (q + .01)), pt(0)], .008, .006, 0); b.lijn([pt(0), pt(.33), pt(.66), pt(.95)], .0048, .0018, 0);

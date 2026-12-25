@@ -6,6 +6,7 @@ import { h2 } from './land.js';
 import { SOBER, KRONEN } from './stand.js';
 import { zetVoet } from './stamvoet.js';
 import { NAMEN } from './bladeren.js';
+import { zetSchors } from './schors.js';
 const TAK = { kurkeik: 'eiktak', steeneik: 'eiktak', kastanje: 'kasttak', den: 'denbol', laricio: 'denbol' };
 export const KROON = globalThis.__kruid && new URLSearchParams(globalThis.location?.search ?? '').get('kroon') !== 'oud' && KRONEN;
 /* soort, hoogte, straal, zaad, blad, stam (kleur volgens hoogte), halve kaartmaat in meter; schaal: de vorm wordt groter gebouwd en dan verkleind, zodat de takken bij de echte boomhoogte passen */
@@ -27,11 +28,12 @@ const schors = (a, b, y0) => y => y < y0 ? a : b, KROONSOORT = {
   olijf1: ['steeneik', 2.2, 1.5, 71, [92, 104, 74], () => [84, 78, 68], .24, 1.9, 'olijftak'], olijf2: ['steeneik', 2.6, 1.5, 77, [92, 104, 74], () => [84, 78, 68], .24, 1.8, 'olijftak'] };
 export const isKroon = naam => KROON && naam in KROONSOORT;
 
-export function maakKroon(naam, klaar) { const [soort, H, R, zaad, blad, stam, kaart, maat = 1, twijg] = KROONSOORT[naam], G = takstructuur(soort, H * maat, R * maat, zaad), b = buizen(G, SOBER ? { stapel: 4, grof: .011, kegel: Math.min(2, maat) * (SOBER === 'licht' ? .04 : .03), stuk: SOBER === 'licht' ? 1 : 2 } : { stapel: 2, grof: .0075 }), n = b.p.length / 3, e = G.einden.length, p = new Float32Array((n + e * 3) * 3), k = new Uint8Array(p.length), t = new Uint8Array(n + e * 3), no = new Float32Array(n * 3);
+export function maakKroon(naam, klaar) { const [soort, H, R, zaad, blad, stam, kaart, maat = 1, twijg] = KROONSOORT[naam], G = takstructuur(soort, H * maat, R * maat, zaad), b = buizen(G, SOBER ? { stapel: 4, grof: .011, kegel: Math.min(2, maat) * (SOBER === 'licht' ? .04 : .03), stuk: SOBER === 'licht' ? 1 : 2 } : { stapel: 2, grof: .0075, fijn: .022 }), n = b.p.length / 3, e = G.einden.length, p = new Float32Array((n + e * 3) * 3), k = new Uint8Array(p.length), t = new Uint8Array(n + e * 3), no = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) { const y = b.p[i * 3 + 1] / maat, c = stam(y), dun = b.u[i * 3 + 2], v = (.86 + .28 * h2(Math.floor(b.u[i * 3] * 3), Math.floor(b.u[i * 3 + 1] * 9))) * (dun < .03 ? .82 : 1); for (let a = 0; a < 3; a++) { p[i * 3 + a] = b.p[i * 3 + a] / maat; no[i * 3 + a] = b.n[i * 3 + a]; k[i * 3 + a] = Math.min(255, c[a] * v); } }
   G.einden.forEach((q, i) => { const v = .84 + .3 * h2(q.tros, zaad) * .5 + .16 * h2(i, 71); for (let j = 0; j < 3; j++) { const o = n + i * 3 + j; for (let a = 0; a < 3; a++) { p[o * 3 + a] = (q.p[a] + q.d[a] * kaart * 1.2) / maat; k[o * 3 + a] = Math.min(255, blad[a] * v); } t[o] = 255; } });
   { const st = G.takken[0], i = st.p.findIndex(q => q[1] > H * maat * .1); zetVoet(naam, { w: st.r[Math.max(1, i)] / maat * (soort === 'steeneik' ? 1.35 : 1.02), breed: soort === 'steeneik' ? 1.7 : soort === 'kurkeik' ? 1.85 : 1.7, hoog: 2.4 }); }
-  const s = klaar(naam, p, k, t); s.geo.attributes.normal.array.set(no, 0); s.geraamte = p.slice(0, n * 3); s.kaalK = k.slice(0, n * 3); s.kaalN = no; s.kroon = { twijg, G, kaart: kaart / maat, maat, n }; return s; }
+  const s = klaar(naam, p, k, t); s.geo.attributes.normal.array.set(no, 0); s.geraamte = p.slice(0, n * 3); s.kaalK = k.slice(0, n * 3); s.kaalN = no; s.kroon = { twijg, G, kaart: kaart / maat, maat, n };
+  const sb = new Float32Array(n * 4); for (let i = 0; i < n; i++) sb.set([b.u[i * 3] / maat, b.u[i * 3 + 1], b.top[i] / maat, 0], i * 4); s.schorsO = { maat }; return zetSchors(s, sb, s.schorsO); }
 
 /* kaartjes aan de uiteinden: de steel van de getekende twijg zit op het einde van de tak, de kaart volgt de tak en ligt met haar vlak naar buiten. Het licht volgt de ronding van de bladmassa waar de twijg bij hoort */
 /* 10 bij de plaats in het vel = dit is één volledige twijg, dus van dichtbij niet in kleinere herhalingen opdelen */
