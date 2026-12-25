@@ -8,6 +8,7 @@ import { EILAND } from './eilanden/nu.js';
 export const KARAKTER = !!(globalThis.__kruid && globalThis.__jaar1 && globalThis.__karakter !== false);
 /* waar de wind vandaan komt; eilanden zonder eigen hoofdwind houden de richting waarin het gras al waait */
 const WIND = HOOFDWIND[EILAND?.steen] ?? [.83, -.56], WL = Math.hypot(...WIND), U = WIND[0] / WL, V = WIND[1] / WL;
+export const WINDKANT = [U, V];
 
 /* zeewind op een raster van 12 meter, pas berekend waar er planten staan: 0 = luwte of ver van zee, 1 = open rug aan de kust */
 export function zeewind(hoogte) { const vak = new Map(), M = 12, punt = (i, j) => { const k = i * 4096 + j; let w = vak.get(k); if (w === undefined) { const x = i * M, z = j * M; let zee = 400; for (let s = 8; s < 400; s *= 1.25) if (hoogte(x + U * s, z + V * s) <= 0) { zee = s; break; } w = zee > 330 ? 0 : glad(330, 30, zee) * glad(.3, .95, openop(hoogte, x, z, WIND)); vak.set(k, w); } return w; };
@@ -16,7 +17,8 @@ export function zeewind(hoogte) { const vak = new Map(), M = 12, punt = (i, j) =
 /* n = vast getal per plant; jong = 0 tot 1 als de leeftijd al vastligt (groepjes in eetplek.js), anders loot de plant ze zelf */
 export function karakter(p, s, n, wind, jong) { const r = k => h2(n, 400 + k), boom = p.g === 0, w = wind(p.x, p.z), hoog = s.h * p.sy > .25;
   if (!boom) { const a = jong ?? r(1), f = a < .24 ? .46 + 1.2 * a : a > .84 ? 1.2 + 1.4 * (a - .84) : .82 + .62 * (a - .24), smal = 1 + .34 * (r(2) - .5); p.sx *= f * smal * (a < .24 ? .9 : 1); p.sy *= f / Math.sqrt(smal) * (a < .24 ? 1.12 : 1) * (.9 + .2 * r(3)); }
-  /* de kampbomen en hun buren, vooraan in de lijst, houden hun maat: het spel rekent ermee */ else if (n < 12) return;
+  /* op een goede plek staat kardoen als een groepje reuzen */ if (s.naam === 'kardoen1' && jong === undefined && h2(Math.floor(p.x / 9), Math.floor(p.z / 9) + 7) < .3) { p.sy *= 1.9; p.sx *= 1.4; }
+  /* de kampbomen en hun buren, vooraan in de lijst, houden hun maat: het spel rekent ermee */ if (boom && n < 12) return;
   p.sy *= 1 - (boom ? .28 : .46) * w; if (!boom) p.sx *= 1 + .1 * w;
   if (!hoog || p.hel) return; const h = (boom ? .05 : .16) * r(4), a = r(5) * 6.283, k = w * (boom ? .2 : .34) * (.6 + .8 * r(6)); p.hel = [Math.cos(a) * h - U * k, Math.sin(a) * h - V * k]; }
 
