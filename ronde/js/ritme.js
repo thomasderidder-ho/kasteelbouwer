@@ -39,7 +39,7 @@ const VRAAG = {
   hout: R => R.hout <= 0 && !R.haal.brand && R.t < .8 && R.handen.vrij > 2 && { wie: 5, naam: 'Een bouwer', tekst: 'We hebben geen brandhout meer. Moet er iemand hout halen in het bos?', keuzes: [['Ja, haal hout', () => extra(R, () => { R.haal.brand++; })], ['Nee, raap takken bij het kamp', () => {}]] },
   plant(R) { // een giftige plant lijkt op wat ze vonden: iemand waarschuwt
     const q = R.twijfel, S = q && SOORT[q.id]; if (!S) return null; const [raad, goed, fout] = S.twijfel, k = [[goed, () => kiesPlant(R, true)], [fout, () => kiesPlant(R, false)]]; if ((R.zaad + q.id.length + R.nu) % 2) k.reverse();
-    return { wie: 2, naam: 'De oudste', tekst: `Pas op! Er is een giftige plant die op ${S.naam.toLowerCase()} lijkt. ${raad} Welke nemen we mee?`, keuzes: k };
+    return { wie: 2, naam: 'De oudste', tekst: `Pas op! Er is een giftige plant die op ${S.naam.toLowerCase()} lijkt. ${raad} Pluk zoiets in het echt nooit zonder iemand die planten kent. Welke nemen we mee?`, keuzes: k };
   },
   /* Eén keuze in de rustige helft van de Oogsttijd en de Wintertijd: samen iets vieren, of iets klaarmaken voor later. Beide zijn goed */
   zomer: R => R.sz === 1 && R.t > .5 && R.t < .8 && { wie: 3, naam: 'Een herder', tekst: 'Dit is de langste dag van het jaar. Wat doen we vanavond?', keuzes: [['Een groot vuur maken en zingen', () => { R.feest = R.nu; }], ['Sterke touwen draaien voor de storm', () => { R.klaargezet = 'vast'; }]] },
