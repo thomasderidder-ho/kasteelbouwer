@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="nl"><head><meta charset="utf-8">
+<title>Eiland Schuine lagen bekijken</title>
+<meta name="claude:search" content="Kijkpagina van het eiland Schuine lagen, kalksteen op klei. Vrij rond het eiland draaien, zoomen en verschuiven, met knoppen naar de drie landingsplaatsen, de klif, de beek en de kampplaatsen, en keuze van het seizoen. Ook: viewer, 3D, landschap, aanleg, kamp.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600&display=swap">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js"}}</script>
+<style>
+:root{--papier:#f6f4ee;--inkt:#2b2a26;--zacht:#5f5b50;--blauw:#2f6b9f}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none;background:#c9d2d3;color:var(--inkt);font:500 17px/1.25 "Barlow Semi Condensed","Arial Narrow",system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+button:focus-visible{outline:3px solid var(--blauw);outline-offset:2px}
+#paneel{position:fixed;left:0;right:0;bottom:0;padding-bottom:calc(8px + env(safe-area-inset-bottom));display:grid;gap:8px;pointer-events:none}
+.rij{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px calc(10px + env(safe-area-inset-right)) 2px calc(10px + env(safe-area-inset-left));pointer-events:auto;overscroll-behavior-x:contain}
+.rij::-webkit-scrollbar{display:none}
+.rij button{flex:none;min-height:44px;padding:0 14px;border-radius:8px;background:var(--papier);box-shadow:0 1px 5px #0004;white-space:nowrap}
+.rij button[aria-pressed=true]{background:var(--inkt);color:#fff}
+.rij i{flex:none;align-self:center;font-style:normal;color:#fff;text-shadow:0 0 5px #000a,0 1px 2px #000a;padding:0 2px 0 8px}
+#weg{position:fixed;right:calc(10px + env(safe-area-inset-right));top:calc(10px + env(safe-area-inset-top));min-height:44px;padding:0 14px;border-radius:8px;background:var(--papier);box-shadow:0 1px 5px #0004}
+#uitleg{position:fixed;left:50%;top:calc(66px + env(safe-area-inset-top));transform:translateX(-50%);width:min(340px,calc(100% - 20px));background:var(--papier);border-radius:8px;padding:12px 14px;box-shadow:0 1px 8px #0005;transition:opacity .5s;pointer-events:none}
+#uitleg.uit{opacity:0}
+#laden{position:fixed;inset:0;display:grid;place-content:center;gap:12px;text-align:center;background:#c9d2d3;padding:24px;transition:opacity .8s}
+#laden h1{font-size:26px;font-weight:600;line-height:1.1}#laden p{max-width:32ch;color:#3e3c35}
+#laden.uit{opacity:0;pointer-events:none}
+body.leeg #paneel{display:none}
+body:not(.klaar) #paneel,body:not(.klaar) #weg,body:not(.klaar) #uitleg{visibility:hidden}
+@media(min-width:900px){.rij{justify-content:center;flex-wrap:wrap}}
+@media(max-height:480px){#paneel{display:flex;gap:0;overflow-x:auto;scrollbar-width:none;pointer-events:auto}#paneel::-webkit-scrollbar{display:none}.rij{flex:none;overflow:visible;flex-wrap:nowrap}#seizoenen{order:-1}#uitleg{top:calc(10px + env(safe-area-inset-top))}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<canvas id="cv" aria-label="Het eiland Schuine lagen"></canvas>
+<button id="weg" aria-pressed="false">Knoppen weg</button>
+<div id="uitleg"></div>
+<div id="paneel">
+  <nav class="rij" id="plekken" aria-label="Plekken"></nav>
+  <nav class="rij" id="seizoenen" aria-label="Seizoen"></nav>
+</div>
+<div id="laden" role="status"><h1>Schuine lagen</h1><p id="stand">Het eiland wordt opgebouwd. Dat kan een halve minuut duren.</p></div>
+<script>window.__corsica = window.__kust = window.__jaar1 = window.__hand = window.__kruid = true; window.__verste = 1500; window.__q = 'eiland=schuin&aanleg=A' + (/^#k=(licht|midden|vol)$/.test(location.hash) ? '&' + location.hash.slice(1) : '');
+window.mis = t => { document.getElementById('laden').classList.remove('uit'); document.getElementById('stand').textContent = t; };</script>
+<script type="module">try { await import('./js/kijk.js'); } catch (e) { console.error(e); mis('Het eiland kon niet geladen worden. Herlaad de pagina. Melding: ' + String(e.message || e).slice(0, 160)); }</script>
+</body></html>

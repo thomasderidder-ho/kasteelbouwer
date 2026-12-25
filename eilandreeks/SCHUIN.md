@@ -50,3 +50,12 @@ kern/js/maat.js; plek.js: kaart { x0, z0, nx, nz } en domein [x van, z van, x to
 ## Aanlegplaatsen (25-12, 06:00)
 - West is nu een echt keienstrand: getekende rolkeien (`KIEZEL` in stof.js) en losse keien langs `lijn` (kust/rotsen.js), automatisch bij elke aanleg met soort `kiezel`. Namen en luwte per plaats staan in TEKSTEN.kust van eiland-groot.mjs. luwte is `goed beschut`, `matig beschut` of `open voor de wind`.
 - Langszij aanleggen kan hier niet (rots in de kreek 2 tot 5 m hoog). Een later eiland heeft daarvoor een vlakke rotsrand nodig: 0,4 tot 0,8 m boven water, 8 m lang, minstens 1 m water ervoor.
+
+## Kijkpagina (25-12, vraag van Thomas: "Kan ik het nieuwe eiland eens gewoon bekijken in een viewer")
+Het eiland zonder spel: `kern/hulp/kijk/`. Bouwen: `node kern/hulp/kijk/planten.mjs <uit>` (oude bomen van alle negen kampplaatsen in één plantenlijst), dan `node kern/hulp/kijk/bouw.mjs <map met esbuild> <uit>`. De kern kreeg één instelling erbij: `window.__verste` (hoe ver je mag uitzoomen, standaard 460).
+
+## Plekken om te ontdekken (25-12, vraag van Thomas)
+- Regel per gesteente, vormen en begroeiing: `kern/js/eilanden/vondsten.js` (REGEL). Waar ze op dit eiland liggen: `VONDST` in `kern/hulp/eiland-groot.mjs`. Na een wijziging: stap `land`, dan planten A, B, C, dan `bij`, dan keuring.
+- Meertjes: elke schol heeft voet, boog, scheef, golf, breed (water), lang, van/tot, peil, diep, kantel. `zoekMeren` vult vanaf een punt tot het peil; loopt het water weg, dan is het meertje 0 m2 groot. `lagen.js` laat de aardlagen mee zakken en kantelen. Water: soort 8 in de kaart van `zoet.js`, zakt met het grondwater (MEERZAK). Mensen lopen er niet door (`jaar1/land.js`).
+- Het gebied van de schollen (x -300 tot -232, z 100 tot 232) is slechte bouwgrond: de klei schuift er.
+- Dorpsplaatsen herrekend door "Dorp van nul af ontwerpen" op e60a9c4 (vervangt de lijst hierboven): (-428, -6) op de helling, (228, 134), (312, -82), (-224, 38) en nieuw (36, 30). (28, -110) vervalt. Afschuiving en ingestorte kom, elk plus 10 m, zijn geen bouwgrond; die zones staan bij hen met de hand in dorp/hulp/reeks.mjs, dus meld het als ze verschuiven.
