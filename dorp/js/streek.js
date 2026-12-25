@@ -8,9 +8,10 @@ const VORM = { graniet: ['klokkenmuur', 'ringen', 'steen'], leisteen: ['koornis'
 const WAAROM = {
   gewelf: 'Zwaar hout is schaars en kalk brandt men zelf, dus een gewelf van steen onder witte pleister. De steunberen vangen de druk naar buiten op.',
   koornis: 'De steen splijt in dunne platen. Daarmee stapel je zonder hoekblokken een ronde muur: achter het altaar zit een halfronde koornis.',
-  toren: 'Zandsteen laat zich recht kappen, dus staat er een vierkante toren op de hoek. De klok hangt hoog, zodat men ze ook op de verste akker hoort.',
+  toren: 'De steen laat zich recht kappen, dus staat er een vierkante toren op de hoek. De klok hangt hoog, zodat men ze ook op de verste akker hoort.',
   koepel: 'Basalt laat zich bijna niet kappen. Dus dikke gestapelde muren en een lage koepel van lichte lavasteen, dichtgestreken met kalk. Het regenwater loopt naar de put.' };
-export function eigen(omg) { const [kapel, plein, schouw] = VORM[omg.gesteente] ?? VORM.graniet, waait = omg.luw(...omg.plein) < 0; return { kapel: omg.bouw.metser ? kapel : 'klokkenmuur', plein, schouw: schouw === 'pan' && omg.bouw.dek !== 'pan' ? 'kapje' : schouw, /* open plek: een lagere toren en lage, dikke schouwen */ waait, reden: omg.bouw.metser ? WAAROM[kapel] ?? '' : '' }; }
+export function eigen(omg) { let [kapel, plein, schouw] = VORM[omg.gesteente] ?? VORM.graniet, waait = omg.luw(...omg.plein) < 0; /* zelfde kalk, andere plek: op een rug een toren die men van beide kanten ziet; een gehucht is te klein voor een gewelf en krijgt een zaaltje met een klok in de gevel */ if (kapel === 'gewelf' && omg.type === 'kam') kapel = 'toren'; if (kapel === 'gewelf' && omg.type === 'gehucht') kapel = 'klokkenmuur';
+  return { kapel: omg.bouw.metser ? kapel : 'klokkenmuur', plein, schouw: schouw === 'pan' && omg.bouw.dek !== 'pan' ? 'kapje' : schouw, /* open plek: een lagere toren en lage, dikke schouwen */ waait, reden: omg.bouw.metser ? WAAROM[kapel] ?? '' : '' }; }
 /* put, wijnrank of boom op het plein: uitleg in hart.js */
 export const hartVan = omg => omg.type === 'kop' ? 'put' : ['basalt', 'tuf'].includes(omg.gesteente) && ['flank', 'klif'].includes(omg.type) ? 'druif' : 'boom';
 export const HARTWAAROM = { put: ' Er staat geen grote boom: op een open top waait die scheef en er komt geen bron boven. Het plein vangt zelf regen op, in een bak onder de steen, met de put in het midden.', druif: ' Geen grote boom maar een wijnrank op vier zuilen: die geeft na enkele jaren al schaduw en vraagt minder water.' };
