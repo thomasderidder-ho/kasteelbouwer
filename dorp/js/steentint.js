@@ -1,6 +1,6 @@
 /* Elk eiland bouwt met zijn eigen steen. Alle steen in het dorp (muren, straten, dakplaten, kapel, bronbak) krijgt hier de kleur van het gesteente van het eiland, tegenover het warme graniet waarvoor de textuur gemaakt is.
    Witgekalkte vlakken blijven wit. De getallen zijn de verhouding tussen de kleur van de rots in eiland/speel/gesteente.js en die van het graniet, wat getemperd. Op graniet verandert er niets */
 import { Bouw } from '../../kern/js/jaar1/model/bouw.js'; import { ELDERS } from './elders.js';
-export const MUUR = { kalk: [1.36, 1.38, 1.46], mergel: [1.2, 1.28, 1.36], leisteen: [.68, .84, 1.12], zandsteen: [1.38, 1.25, 1.02], basalt: [.5, .56, .7] }, PLAAT = { kalk: [1.22, 1.18, 1.08], mergel: [1.18, 1.12, 1], leisteen: [.82, .88, .98], zandsteen: [1.3, 1.02, .74] };
+export const MUUR = { kalk: [1.36, 1.38, 1.46], mergel: [1.2, 1.28, 1.36], leisteen: [.68, .84, 1.12], zandsteen: [1.38, 1.25, 1.02], basalt: [.68, .73, .86] }, PLAAT = { kalk: [1.22, 1.18, 1.08], mergel: [1.18, 1.12, 1], leisteen: [.82, .88, .98], zandsteen: [1.3, 1.02, .74] };
 const M = MUUR[ELDERS?.gesteente], P = PLAAT[ELDERS?.gesteente];
 if (M) { const punt = Bouw.prototype.punt; Bouw.prototype.punt = function (p, n, u, v, laag, k = 1, wap = 0) { const T = laag === 'lei' ? P : laag === 'graniet' || laag === 'steen' ? M : null, kl = this.kl; if (!T || kl[0] > 1.32 && kl[2] > 1.28) return punt.call(this, p, n, u, v, laag, k, wap); this.kl = [kl[0] * T[0], kl[1] * T[1], kl[2] * T[2]]; const q = punt.call(this, p, n, u, v, laag, k, wap); this.kl = kl; return q; }; }

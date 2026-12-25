@@ -11,3 +11,6 @@ const WAAROM = {
   toren: 'Zandsteen laat zich recht kappen, dus staat er een vierkante toren op de hoek. De klok hangt hoog, zodat men ze ook op de verste akker hoort.',
   koepel: 'Basalt laat zich bijna niet kappen. Dus dikke gestapelde muren en een lage koepel van lichte lavasteen, dichtgestreken met kalk. Het regenwater loopt naar de put.' };
 export function eigen(omg) { const [kapel, plein, schouw] = VORM[omg.gesteente] ?? VORM.graniet, waait = omg.luw(...omg.plein) < 0; return { kapel: omg.bouw.metser ? kapel : 'klokkenmuur', plein, schouw: schouw === 'pan' && omg.bouw.dek !== 'pan' ? 'kapje' : schouw, /* open plek: een lagere toren en lage, dikke schouwen */ waait, reden: omg.bouw.metser ? WAAROM[kapel] ?? '' : '' }; }
+/* put, wijnrank of boom op het plein: uitleg in hart.js */
+export const hartVan = omg => omg.type === 'kop' ? 'put' : ['basalt', 'tuf'].includes(omg.gesteente) && ['flank', 'klif'].includes(omg.type) ? 'druif' : 'boom';
+export const HARTWAAROM = { put: ' Er staat geen grote boom: op een open top waait die scheef en er komt geen bron boven. Het plein vangt zelf regen op, in een bak onder de steen, met de put in het midden.', druif: ' Geen grote boom maar een wijnrank op vier zuilen: die geeft na enkele jaren al schaduw en vraagt minder water.' };
