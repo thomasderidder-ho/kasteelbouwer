@@ -34,3 +34,15 @@ kern/js/rots.js met gesteenteOp(x, z); model/rotsvond.js voor vondsten in de rot
 
 ## Kern klaar voor grotere kaarten (van "Spel gelaagd", tak 4noli4, 52bb721)
 kern/js/maat.js; plek.js: kaart { x0, z0, nx, nz } en domein [x van, z van, x tot, z tot] (land waar regels en looproutes mee rekenen). Losse landing zit erin. Zelf nog aanpassen: kern/hulp/eiland-land.mjs en land-bak.mjs (HALF = 210, N = 421). Commit melden zodra er ruw land is; zij spelen er dan jaren op uit. Eerste stap om 3 uur: 4noli4 in deze tak samenvoegen en de controle van het eigen eiland opnieuw draaien.
+
+## Stand 25-12, 05:00 (Brussel)
+- Spelen: `jaar1.html?eiland=schuin&aanleg=A` (west), `B` (oost), `C` (zuid). Elke aanlegplaats heeft eigen kampplaatsen en eigen planten.
+- Begroeiing per laag in `kern/js/zaaien.js` (functie `draagt`) en `kern/js/leefwereld.js` (ondergrond `schuin`): open garrigue op de kalkplaat, bos in de kommen, gras en struiken op de klei. Verhoudingen zijn een schatting.
+- Keuring per aanlegplaats: `node --import "data:text/javascript,globalThis.__aanleg='B'" ronde/hulp/keuring.mjs schuin 1`. Alle negen kampplaatsen gehaald, met zaad 1 en 2.
+- Aankomst bekeken in de testbrowser op A, B en C. B komt nu gewoon op het strandje aan; langszij aanleggen volgt van "Kust, schip en landing".
+- `kust/zee.js`: nat zand spiegelt de hemel enkel nog waar het vlak is (geen lichte vlekken op steile oevers).
+- Niet gemeten op echte toestellen.
+
+## Dorpsplaatsen (van "Dorp van nul af ontwerpen", 25-12; uitslag in /mnt/project-files/kasteel/dorp/schuin-dorpsplaatsen.json)
+- Uitgesproken: gehuchten onder de kalkkap (-428, -6). Helling: (28, -110). Gewoon: (228, 134), (312, -82), (-224, 38). Klei steiler dan 1 op 6 telt als schuivend (keuze van Claude).
+- Te voet bereikbaar binnen het speelgebied van jaar 1: west (A) (-428, -6) op 145 m en (-224, 38) op 304 m; oost (B) (312, -82) op 106 m en (228, 134) op 219 m; zuid (C) (28, -110) op 335 m. De andere plaatsen liggen telkens buiten het speelgebied van die aanlegplaats.

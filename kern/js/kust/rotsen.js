@@ -2,6 +2,7 @@
    afgeronde kist met enkele afgesneden vlakken, niet als een bol. Alles samen is één tekenopdracht. */
 import { EILAND } from '../eilanden/nu.js';
 import { TINTGLSL, zandKleur } from '../eilanden/gesteente.js';
+import { LAGEN } from '../eilanden/lagen.js';
 import * as THREE from 'three';
 import { h2, fbm } from '../land.js';
 import { U, WOLK } from '../stof.js';
@@ -9,7 +10,7 @@ import { KEIEN, PEIL } from './baai.js';
 import { zeeStof } from './zee.js';
 import { aard, vorm } from '../rots.js';
 /* op een ander gesteente dan graniet breken ook de kustblokken op hun eigen manier: banken in kalk en zandsteen, platen in lei, hoekig in lava. De zee rondt de ribben wat af */
-const SOORT = EILAND && EILAND.gesteente !== 'graniet' ? EILAND.gesteente : null, DONKER = { lava: .42, lei: .58 }[SOORT] ?? 1;
+const SOORT = LAGEN ? 'kalk' /* op het strand liggen blokken uit de kalkplaat erboven */ : EILAND && EILAND.gesteente !== 'graniet' ? EILAND.gesteente : null, DONKER = { lava: .42, lei: .58 }[SOORT] ?? 1;
 function eigenBlok(nr, r, hf, det) { const A = aard(SOORT), g = vorm(SOORT, nr, det, { ...(SOORT === 'lava' ? { rond: .34, vl: 22, ruig: .14 } : {}), scherp: A.scherp * (SOORT === 'lava' ? 1 : .6), wijk: A.wijk * 1.1, lagen: A.lagen * (r > 1.8 ? 1.35 : 1), ...(SOORT === 'lei' ? { lagen: r > 1.8 ? 13 : 8, wijk: .2, scherp: 40 } : {}) }).toNonIndexed(), P = g.attributes.position.array, G = g.attributes.normal.array, fy = hf / A.h; for (let i = 0; i < P.length; i += 3) { P[i] *= r; P[i + 1] *= r * fy; P[i + 2] *= r; G[i + 1] /= fy; const l = Math.hypot(G[i], G[i + 1], G[i + 2]) || 1; G[i] /= l; G[i + 1] /= l; G[i + 2] /= l; }
   /* lei: de platen staan schuin, zoals in de rotswand */ if (SOORT === 'lei') { const h = .42 + .2 * h2(nr, 92), c = Math.cos(h), q = Math.sin(h); for (const L of [P, G]) for (let i = 0; i < L.length; i += 3) { const x = L[i], y = L[i + 1]; L[i] = x * c - y * q; L[i + 1] = x * q + y * c; } } return { P, G }; }
 function blok(nr, r, hf, det, plaat) { const g = new THREE.IcosahedronGeometry(1, det), P = g.attributes.position.array, v = new THREE.Vector3(), R = k => h2(nr * 13 + 5, k + 300), e = plaat ? 5 : 2.7 + 1.5 * R(1), sx = 1 + .35 * R(2), sz = .82 + .25 * R(3), vl = Array.from({ length: 9 }, (_, k) => [new THREE.Vector3(R(k + 10) - .5, R(k + 20) * .8 - .2, R(k + 30) - .5).normalize(), .66 + .26 * R(k + 40)]), bn = new THREE.Vector3(R(50) - .5, (R(51) - .5) * .25, R(52) - .5).normalize(), bd = (R(53) - .5) * .5, barst = r > 2 && R(54) > .35;
