@@ -12,7 +12,7 @@ import { X0, Z0, X1, Z1, NX, NZ } from './maat.js';
 import { KRUIDRIJK, SPREID, afstand } from './kruidlaag.js';
 import { PLEKKEN } from './jaar1/plekken.js';
 /* opvallende kruiden (hoge kaarsen en aren): hoe natuurlijk het ook is, veel en gelijkmatig verspreid trekken ze alle aandacht. Daarom enkel in een paar streken per soort, en nooit binnen 36 m van een kampplek (Thomas, 25 december 2026) */
-const OPVALLEND = /zeeajuin|vingerhoed|toorts|distel|affodil/, ruimKamp = (x, z) => !JAAR1 || PLEKKEN.every(p => Math.hypot(x - p.x, z - p.z) > 36);
+const OPVALLEND = /zeeajuin|vingerhoed|toorts|distel|kardoen|affodil/, ruimKamp = (x, z) => !JAAR1 || PLEKKEN.every(p => Math.hypot(x - p.x, z - p.z) > 36);
 /* vanaf het pad aan de akkers blijft het zicht op het dorp open: daar staan geen bomen vlak voor de kijker */
 const kijkgat = (x, z) => { if (EILAND) return false; const a = x + 66, b = z - 89, l = a * .722 - b * .691; return l > -6 && l < 48 && Math.abs(a * .691 + b * .722) < 4 + l * .3; };
 export function zaai({ land, zet, R, kr, vrij, dicht, heeft }) { const W = land.leef, tik = {}; let q = 0; for (const L of [BOOM, HEESTER, KRUID]) for (const n in L) tik[n] ??= q++ * 17.3;

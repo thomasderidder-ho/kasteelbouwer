@@ -12,13 +12,13 @@ import { h2 } from './land.js';
 import { kruidplanten } from './kruidplant.js';
 const V = (...a) => new THREE.Vector3(...a), G = 2.39996, S = (w, zout, o) => ({ w, zout, ...o }), OPEN = [.5, .8, 2, 2];
 const FLORA = {
-  kalk: { nieuw: ['aleppoden1', 'aleppoden2', 'rozemarijn1', 'kermeseik1', 'tijm1', 'johannesbrood1', 'donzeik1', 'amandel2'], regels: { mirte1: .35, filaria1: .6, brem2: .45, mastiek1: .7, mastiek2: .7, jeneverbes1: 2.2, aleppoden1: .4, nieskruid1: .5, polgras1: .8, kussen1: .6 }, tint: { dor: .34, gras: [1.05, 1.02, 1.1], droog: [1.08, 1.05, 1.12] } },
+  kalk: { nieuw: ['aleppoden1', 'aleppoden2', 'rozemarijn1', 'kermeseik1', 'tijm1', 'johannesbrood1', 'donzeik1', 'amandel2'], regels: { mirte1: .35, filaria1: .6, brem2: .45, mastiek1: .7, mastiek2: .7, jeneverbes1: 2.2, aleppoden1: .4, nieskruid1: .5, polgras1: .8, kussen1: .6, kardoen1: 1.6 }, tint: { dor: .34, gras: [1.05, 1.02, 1.1], droog: [1.08, 1.05, 1.12] } },
   lei: { nieuw: [], regels: { boomheide1: 1.8, boomheide2: 1.7, cistus1: 1.7, varen1: 1.6, brem2: 1.2, mastiek1: .5, mastiek2: .5, kastanje1: 2, kastanje2: 2, laricio1: 1.5, laricio2: 1.5, pkussenc: .6 }, tint: { dor: 0, gras: [.93, .99, 1], droog: [.95, .95, 1] } },
   lava: { nieuw: ['johannesbrood1'], regels: { brem2: 1.8, wolfsmelk1: 1.7, mastiek1: .55, mastiek2: .6, filaria1: .6, cistusr1: 1.5, jeneverbes1: .5, immortelle1: 1.3, polgras1: 1.3 }, tint: { dor: .16, gras: [.96, .97, .84], droog: [.98, .9, .86] } },
   zand: { nieuw: ['parasolden3', 'johannesbrood1', 'amandel2'], regels: { parasolden2: 0, steeneik1: .8, polgras1: 1.6, brem2: 1.5, jeneverbes1: 3.5, mirte1: .6, filaria1: .6, nieskruid1: .4, sneeuwbal1: .5, tamarisk1: 2.2, cistus2: 1.4, kussen1: .5 }, tint: { dor: .28, gras: [1.06, 1.02, .94], droog: [1.05, 1.02, .94] } } };
 /* schuine lagen: kalk met eigen planten per laag (1 kalkplaat, 2 klei, 3 kalk, 4 klei): kappertje in steile kalk, espartogras op de klei, zeevenkel en lamsoor vlak boven de zee. De rest verschilt vanzelf door bodem, kalk en vocht (leefwereld.js).
    Vormen vergeleken met veldfoto's (iNaturalist Open Data, enkel om te vergelijken); van Lygeum en Limonium waren er weinig, 13 en 13 uit deze streek. Aantallen en grenzen zijn schattingen */
-FLORA.kalkklei = { ...FLORA.kalk, nieuw: [...FLORA.kalk.nieuw, 'kappertje1', 'esparto1', 'zeevenkel1', 'lamsoor1'] };
+FLORA.kalkklei = { ...FLORA.kalk, regels: { ...FLORA.kalk.regels, kardoen1: 2.6 }, nieuw: [...FLORA.kalk.nieuw, 'kappertje1', 'esparto1', 'zeevenkel1', 'lamsoor1'] };
 const F = EILAND && globalThis.__kruid ? FLORA[EILAND.gesteente] : null;
 export const EILANDSOORTEN = F ? F.nieuw : [];
 
