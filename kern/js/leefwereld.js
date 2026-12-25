@@ -9,6 +9,7 @@
    Corsica, Acta Oecologica 2000, samenvatting via AGRIS); dicht bij de stal wordt zwaarder begraasd en cistus wordt door geiten gemeden (core.ac.uk 36211084); maquis op zure
    grond, garrigue met open plekken op kalk (Wikipedia, Garrigue); kurkeik en olijf tot ca. 600 m, dennen hoger (Lonely Planet, Corse). De getallen per soort zijn schattingen. */
 import { klem, mix, glad, fbm } from './land.js';
+import { laagOp } from './eilanden/lagen.js';
 
 /* bodem: dikte op vlak land (m); door: deel van de regen dat wegzakt; kalk: 0 zuur, 1 kalkrijk */
 export const STEEN = {
@@ -18,7 +19,7 @@ export const STEEN = {
   lei: { naam: 'leisteen', bodem: .55, door: .12, kalk: .1 },
   lava: { naam: 'jonge lava en as', bodem: 1.1, door: .75, kalk: .3 } };
 /* welke steen ligt waar: uniform, of in hellende lagen */
-export const ONDERGROND = { graniet: () => 'graniet', lei: () => 'lei', lava: () => 'lava', kalk: () => 'kalk', klei: () => 'klei', kalkklei: (x, y, z) => { const s = y + x * .16 + z * .1 + (fbm(x * .012 + 5, z * .012, 2) - .5) * 14, q = ((s / 34) % 1 + 1) % 1; return q < .52 ? 'kalk' : 'klei'; } };
+export const ONDERGROND = { schuin: (x, y, z) => ['kalk', 'klei', 'kalk', 'klei'][laagOp(x, y, z) - 1], graniet: () => 'graniet', lei: () => 'lei', lava: () => 'lava', kalk: () => 'kalk', klei: () => 'klei', kalkklei: (x, y, z) => { const s = y + x * .16 + z * .1 + (fbm(x * .012 + 5, z * .012, 2) - .5) * 14, q = ((s / 34) % 1 + 1) % 1; return q < .52 ? 'kalk' : 'klei'; } };
 
 /* Wat een soort verdraagt. Elke eigenschap is [vanaf, goed vanaf, goed tot, tot], op een schaal van 0 tot 1:
    v vocht, b bodemdikte (1 = 1,2 m of meer), h hoogte (m), z zon op de plek, l licht (1 = geen kruin erboven), k kalk, g begrazing en kap.
