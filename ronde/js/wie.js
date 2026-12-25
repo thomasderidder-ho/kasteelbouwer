@@ -77,7 +77,7 @@ export async function kiesSpel() {
   window.__meteen = false;
   /* de vraag staat over het laadscherm; het schip wacht tot er gekozen is */
   const L = document.getElementById('laden'), v = document.getElementById('voor'), in_ = document.getElementById('voorin'), el = (n, t, k) => { const e = document.createElement(n); if (t) e.textContent = t; if (k) e.className = k; return e; }, knop = (t, doe, k) => { const b = el('button', t, k); b.type = 'button'; b.onclick = doe; return b; };
-  L?.classList.add('wacht'); v.classList.add('wie'); document.body.classList.add('bord'); /* zelfde knoppen als in het spel */ v.hidden = false;
+  L?.classList.add('wacht'); v.classList.add('wie'); v.hidden = false;
   await new Promise(klaar => {
     let scherm = null; const toon = (...e) => in_.replaceChildren(...e.flat().filter(Boolean)), ga = async o => { in_.querySelectorAll('button').forEach(b => { b.disabled = true; }); if (o) { await wacht(lezen, 5000); await open(P.geef(o.id) || o); } else onthoud({ speler: P.speler }); klaar(); };
     const spel = (o, klas) => { const b = knop('', () => ga(o), klas); b.dataset.spel = o.id; b.append(el('b', `${klas === 'groot' ? 'Verder: ' : ''}${o.waar || 'waar je was'}`), el('small', [landVan(o.eiland), wanneer(o.laatst)].filter(Boolean).join(', '))); return b; };

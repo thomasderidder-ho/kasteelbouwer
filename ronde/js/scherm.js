@@ -511,7 +511,7 @@ function uitleg() {
     rij('hand', 'stil', gsm ? 'Schuif met één vinger' : 'Sleep om te schuiven', gsm || matchMedia('(pointer: coarse)').matches ? 'Zoom en draai met twee vingers.' : 'Zoom met het wieltje. Draai met de rechtermuisknop of met het wieltje ingedrukt.'),
     rij('wacht', 'stil', 'Stop wanneer je wil', SPEL ? `Het spel onthoudt waar je was. Dit is het spel van ${SPEL.naamVan(SPEL.speler)}.` : 'Het spel onthoudt waar je was.')]));
   if ($('makers')) { const m = el('details'), c = $('makers').content.cloneNode(true); m.append(el('summary', c.querySelector('h3')?.textContent || 'Met dank aan')); c.querySelector('h3')?.remove(); m.append(c); d.append(m); } // wie de opnames en modellen maakte, enkel op pagina's die ze gebruiken
-  const k = el('div', '', 'rij'); const n = SPEL ? knop('Ander spel', () => herbegin({})) : knop('Opnieuw beginnen', () => k.replaceChildren(...zekerRij(() => { begonnen = false; try { localStorage.removeItem(SLEUTEL); } catch { /* niets te wissen */ } location.search = '?nieuw'; }, () => $('bHulp').onclick()))); k.append(knop('Speeltijd per stap', tijden), n); blad.toon([d, k]);
+  const k = el('div', '', 'rij'); const n = SPEL ? knop('Ander spel', () => herbegin({})) : knop('Opnieuw beginnen', () => k.replaceChildren(...zekerRij(() => { begonnen = false; try { localStorage.removeItem(SLEUTEL); } catch { /* niets te wissen */ } location.search = '?nieuw'; }, () => $('bHulp').onclick()))); k.style.paddingRight = '92px'; /* naast 'Sluit' */ k.append(knop('Speeltijd per stap', tijden), n); blad.toon([d, k]);
 }
 $('bHulp').onclick = uitleg;
 
