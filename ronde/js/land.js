@@ -105,6 +105,7 @@ export const PUNT = {
   kraanvogels: [[76, 44], [96, 12]], bron: [[9, -4], [-24, 1]], sporen: [[38, -16], [-44, -6]], olijf: [[68, 8], [-18, 48]], dolfijn: [-14, 90], uitzicht: [-18, 57, 2.7], schildpad: [[4, 50], [-22, 46]], vuurvlieg: [[38, 26], [34, 44]],
 };
 export const KIJK = { keuze: [36, 0, 480, 185, 0], kaart: [6, -6, 172, 0], aankomst: [7, 11, 74, .1], begin: [12, 14, 80] }; // standpunten van de camera
+export const WIND = [-.8, .6]; // waar de wind vandaan komt [oost, zuid]: zuidwest
 export const TEKST = {}; // andere woorden voor vindplaatsen, als het land anders ligt
 export const vanKamp = x => klem((x - STRAND.x) * .8, -30, 80); // waar aan de kust de vissers van dit kamp staan, gerekend vanaf het strand
 
@@ -123,4 +124,5 @@ export const PLANTEN = [];
   }
 }
 
+export const GROEN = PLANTEN.map(p => ({ x: p.x, z: p.z, h: p.soort ? 1.5 : 5 * p.m })); // wat schaduw en luwte geeft, met zijn hoogte
 export const visdammen = () => []; // plekken in de rivier waar gevist wordt achter een stenen dam; enkel in het echte landschap

@@ -39,5 +39,5 @@ export function maakKuil({ KERN, hoogte }) {
       const ruw = q > 0 && q < 1.1 ? (h2(i * 7, j) - .5) * .07 * V.f : hoop(x, z) > .03 ? (h2(i * 7, j) - .5) * .09 * V.f : 0; pos[k * 3] = x; pos[k * 3 + 1] = hoogte(x, z) + zak(x, z) + ruw - (i < 2 ? .9 * V.f : 0) - (i === RIJ ? .12 : 0); pos[k * 3 + 2] = z;
       const pad = zacht(.42, .12, bin) * zacht(1.9, 1.2, q), wal = zacht(.02, .1, hoop(x, z)); aA[k * 2] = Math.max(1 - zacht(.72, 1.08, q), pad * .85, wal) * Math.min(1, V.f * 2); aA[k * 2 + 1] = 1 - zacht(-.1, .55, q); }
     H ??= new Float32Array(n); D ??= new Float32Array(n); A ??= new Float32Array(n); for (let k = 0; k < n; k++) { H[k] = hoogte(pos[k * 3], pos[k * 3 + 2]) - (k >= RIJ * STRAAL ? .12 : 0); D[k] = pos[k * 3 + 1] - H[k]; A[k] = aA[k * 2]; } dieper(f_); return true; }
-  return { zet, zak, M, get V() { return V; } };
+  return { zet, zak, M, rand: a => V ? rand(a) : KUIL.rand, get V() { return V; } };
 }

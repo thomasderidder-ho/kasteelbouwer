@@ -78,6 +78,8 @@ Lokale server op deze map, dan `/` openen. Met `?nieuw` begin je zonder bewaard 
 - **Buiten slapen** (`jaar.js` `WARM`, `NACHT`, `DAGWEG`, `R.buiten`): ligt het doel van een tocht verder dan ze in één seizoen heen en terug halen (ongeveer 190 m weg), dan lopen de verkenners door tot de avond en slapen ze waar ze zijn. Enkel na de Grastijd en de Oogsttijd, en nooit twee nachten na elkaar. Kiest de speler niets nieuws, dan komen ze naar huis. Hoe ver hij hen mag sturen, staat in `VERST` (150 m, op groot land 320 m); `tochtSchatting` geeft `nacht` mee zodat het scherm het vooraf zegt.
 - **Hoog water** (`HOOG`, `beekDicht(R)`, `wegen.js` `steektOver`): na een harde bui vanaf de Zaaitijd wacht wie door de beek moet op de oever tot het water zakt. Uitzetten met `?hoogwater=0`.
 - **Looproutes rekenen enkel zover als nodig** (`wegen.js` `veldNaar(net, x, z, klim, van)`): geef altijd de cel mee van wie vertrekt, anders wordt heel het eiland doorgerekend.
+- **Eetbare planten** (`planten.js`): 27 soorten met hun oogsttijd, groeiplaats en ondergrond. De verkenners herkennen er hoogstens drie nieuwe per tocht. Een plant met een giftige dubbelganger wordt een vraag (`ritme.js` `plant`); fout kost buikpijn en één goodwill. Bij Eten zoeken staan hoogstens drie planten naast vis, mosselen, honing en kaas. Kruiden geven geen eten, wel één goodwill bij de vondst. `groeit(R)` geeft alle groeiplaatsen, `R.oogst[id]` de plek die ze kennen.
+- **Te vaak doorwerken** (`jaar.js` `MOEGRENS`): moesten mensen die moe zijn twee seizoenen na elkaar veel meehelpen, dan klagen ze en zakt de goodwill met één.
 - **Aanlegplaats** (`aanleg.js`): `vanOpZee(a)` geeft wat de speler ziet voor hij kiest, `aanlegFout(a)` waarom een aanlegplaats geen eerlijk eerste jaar geeft. Het eerste seizoen begint pas te lopen als het meeste volk in het kamp is (`opWeg`).
 - **Keuring**: `node ronde/hulp/aanlegkeuring.mjs <plekken.json>` (ruw, alle grove eilanden) en `node ronde/hulp/keuring.mjs <eiland of -> [zaden]` (vlaktes, wegen en hele speeljaren per kampplaats).
 - **Wat moet en wat mag** (`noodzaak.js`): `nodigNu(R)` geeft hoogstens vier punten met gevolg en een ander antwoord, `grootsteZorg(R)` één, `vrijeKeuze(R)` de rest.
@@ -131,3 +133,15 @@ Lokale server op deze map, dan `/` openen. Met `?nieuw` begin je zonder bewaard 
 - Wie tegen is, gaat mee, maar niet graag: het gezin staat op van het vuur. Had het dat jaar al een slecht einde (`welzijn.leed`), dan vertrekt het met de boot. Dat staat er vóór de beslissing bij.
 - Er blijven altijd minstens drie gezinnen over. Een jaar mislukt nooit door de raad.
 - `node hulp/raadproef.mjs` rekent alle verdelingen van wensen na: er is altijd minstens één plek die mag (het dal, met twee beloftes).
+
+## Wind, natte grond en hitte (`js/elementen.js`, 25 december)
+
+Akkoord van Thomas: een slechte plek kost hoogstens twee mensen per seizoen. Het kost enkel mensen, nooit voorraad.
+
+- **Wind**: een slaapzeil op een open plek waait elk seizoen om. Eén mens zet de zeilen recht (`last`, post 'nat' met `el: 'wind'`). Oplossen: een muurtje aan de windkant, of het zeil gratis ergens anders hangen (`verhang`).
+- **Natte grond**: een zeil of hut waar regenwater langs loopt, kost één mens die water wegschept. Die graaft ook de geul, dus de geul kost niemand extra.
+- **Hitte**: zonder schaduw werkt iedereen in de Droge tijd aan driekwart van het tempo. Een schaduwzeil of een kamp onder bomen (`schaduwrijk`) lost dat op.
+- **Leren**: in de Grastijd kost het nog niets, dan vertelt een bewoner het. Bij het plaatsen staat "In de wind" of "Hier loopt regenwater" (`plekWoord`). Hoogstens één klacht per seizoen; de tweede keer zegt de klacht ook wat helpt.
+- **Voor het beeld**: `waait(R)`, `staatNat(R)` en `koel(R, x, z)` geven de zeilen en plekken; `w.el` op een post zegt waarom iemand werkt.
+- **Meten**: `node ronde/hulp/elementen.mjs schuin-A jaar blind,goed`. Mensen kwijt over een heel jaar, gemiddeld over 12 kampplaatsen: goede plek 0,6; enkel verhangen 2,0; leren uit klachten 3,3; niets oplossen 5,8.
+- `WIND` en `GROEN` komen uit `land.js` van het eiland. Boomnummers nakijken na een wijziging in de begroeiing: `node ronde/hulp/bomen.mjs`.

@@ -13,7 +13,7 @@ export function maakSchaduwlaag({ ren, sc, zon }) {
   function loop(o, f) { if (!o.visible) return; if (o.castShadow && (o.isMesh || o.isLine || o.isPoints)) f(o); for (const k of o.children) loop(k, f); }
   const zonder = (lijst, doe) => { for (const o of lijst) o.castShadow = false; try { doe(); } finally { for (const o of lijst) o.castShadow = true; } };
   const erop = doe => { const wis = ren.clear; ren.clear = () => {}; try { doe(); } finally { ren.clear = wis; } };   // bovenop de vorige laag: niet eerst leegmaken
-  function maakBewaard() { const m = zon.shadow.map, d = m.depthTexture; bewaard?.dispose(); bewaard = new THREE.WebGLRenderTarget(m.width, m.height); const t = bewaard.depthTexture = new THREE.DepthTexture(m.width, m.height, d.type); t.format = d.format; t.compareFunction = d.compareFunction; t.minFilter = d.minFilter; t.magFilter = d.magFilter; ren.initRenderTarget(bewaard); }
+  function maakBewaard() { const m = zon.shadow.map, d = m.depthTexture; bewaard?.dispose(); bewaard = new THREE.WebGLRenderTarget(m.width, m.height, { format: THREE.RedFormat }); /* enkel de diepte telt: het kleurvlak mag zo klein mogelijk */ const t = bewaard.depthTexture = new THREE.DepthTexture(m.width, m.height, d.type); t.format = d.format; t.compareFunction = d.compareFunction; t.minFilter = d.minFilter; t.magFilter = d.magFilter; ren.initRenderTarget(bewaard); }
   kaart.render = function (lichten, scene, cam) {
     if (!kaart.enabled || (!kaart.autoUpdate && !kaart.needsUpdate) || !lichten.length) return;
     const heel = () => teken.call(kaart, lichten, scene, cam); if (scene !== sc || lichten.length !== 1 || lichten[0] !== zon || !T.aan) { geldig = false; return heel(); }
