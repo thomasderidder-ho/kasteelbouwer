@@ -34,6 +34,12 @@ const b = (id, o = {}) => ({ id, soort: id, ...o }), v = (id, op) => ({ id, soor
 const HERZIEN = {'skelet': 'Opnieuw bekeken na jouw opmerking: zaagsel, afgezaagde stukken, spaanders en manden leem liggen op de grond.', 'steen': 'Bijgestuurd: de randen van de stenen zijn scherper gebroken, met vollere voegen.', 'steendak': 'Bijgestuurd: de platen zijn een kwart dunner en er steekt geen zijvlak meer uit.', 'leem': 'Bijgestuurd: de leem is minder glad, je ziet dat hij met de hand gestreken is.'};
 const g = (stuk, naam, kort, punten, bron) => ({ m: d('gevel-' + stuk, 'gevel', { stuk }), naam, nieuw: 1, eerste: 1, ronde: HERZIEN[stuk] ? 2 : 1, kort: HERZIEN[stuk] ?? kort, punten, bron });
 export const LIJST = [
+  { groep: 'Proef: dichter bij de regenbeelden', L: [
+    { m: b('hut', { sz: 0, t: .4 }), naam: 'Hut', nieuw: 1, ronde: 3, kort: 'Proef met de regenbeelden als streefdoel: zelfde plattegrond en regels, nieuwe oppervlakken. Druk op "Regen" en zoom in op het riet.', punten: [
+      ['Riet', 'Plukken losse halmen liggen over elkaar en hangen rafelig over de dakrand. Liggers van rondhout houden het riet tegen de wind; boven de deur zijn ze onderbroken.'],
+      ['Leem', 'Grijzer, met krimpbarsten, afgeschilferde plekken en stro. In de regen wordt de voet van de wand nat van opspattend water.'],
+      ['Hout en steen', 'Dikkere, vergrijsde palen met lange droogscheuren. Keien half in de grond tegen de voet, een deel met mos.'],
+      ['Nog zwak', 'De barsten hebben weinig diepte, de halmranden zijn korrelig, de topgevel is nog het oude riet en de keien zijn hoekig.']], bron: ['eamta', 'cabane'], maat: 'Plattegrond 4,4 × 3,8 m, wand 1,55 m, nok ongeveer 3,9 m hoog. ' }] },
   { groep: 'Nieuw: waterkuil en gezinstenten', L: [
     { m: b('kuil', { el: .5, sz: 2, t: .4, ouder: 2 }), naam: 'Waterkuil in de zomer', nieuw: 1, ronde: 3, kort: 'De omgeving speelt in op het water: de grond errond blijft groen terwijl het gras elders verdort. Zoom uit tot 40 m of meer om te zien of je de plek herkent.', punten: [
       ['Planten', 'Munt en zegge op de vochtige wand, russen en gele lis op de rand, daarachter riet, leverkruid en kattenstaart, buitenaan jonge wilgen.'],
@@ -113,11 +119,6 @@ export const LIJST = [
     { m: d('natafdak', 'natafdak'), naam: 'Schuilzeiltje met werkbank', nieuw: 1, ronde: 3, kort: 'Het model is hetzelfde. Nieuw is dat het spel nu op elke plaats weet hoe hoog je hoofd mag komen.', punten: [
       ['Vrije hoogte', 'Aan de hoge kant 1,8 tot 1,95 m, in het midden 1,5 m, aan de lage kant 1,3 m. Dat geldt ook voor de hut, het slaapzeil, het voorraadrek, het schaduwzeil en de stal. De mensen in het spel bukken er nog niet voor.'],
       ['Constructie', 'Eén lage kant, zodat het water daar afloopt. De palen staan in de grond met stenen rond de voet.']] },
-    { m: b('hut'), naam: 'Hut', nieuw: 1, kort: 'Helemaal opnieuw gemodelleerd, op dezelfde plattegrond. In het spel verandert er niets aan werk of materiaal.', punten: [
-      ['Dak', 'Helling 47 graden in plaats van 37, want riet moet steil liggen. Negen rijen riet over elkaar, 27 cm dik, met een nok van omgeslagen riet onder gekruiste stokken. Boven de deur is de dakrand opgelicht, anders stoot je je hoofd.'],
-      ['Wand', 'Vlechtwerk met leem tussen de palen. De leem staat op een voet van veldstenen en blijft zo droog. Op een helling wordt die voet een muurtje.'],
-      ['Bewoning', 'Zodra de hut af is, staan er drie bedden met rieten matras, kruiken, manden, een blok als tafel en een mat. Kijk door de deur naar binnen.'],
-      ['Gevel', 'De top is dicht met staande rietbossen. Bovenaan blijft een gat voor de rook en de lucht.']], bron: ['eamta', 'cabane'], maat: 'Plattegrond 4,4 × 3,8 m, wand 1,55 m, nok ongeveer 3,9 m hoog. ' },
     { m: v('vast', 'afdak'), naam: 'Slaapzeil, vastgezet', nieuw: 1, ronde: 3, kort: 'Hetzelfde slaapzeil met de nieuwe vloer van hout, twijgen en stro.', punten: [
       ['Constructie', 'De stokken zijn koorden geworden. Ze lopen van de top van elke gaffel schuin naar buiten en naar voor, naar een haring met stenen erop. Zeven zware stenen liggen op de achterrand van het doek.']], maat: 'Doek 3,4 × 4,2 m, nokbalk op 1,8 m. ' },
     { m: b('muur'), naam: 'Stenen muurtje', nieuw: 1, ronde: 4, kort: 'Bijgestuurd na jouw opmerking: de lagen lopen nu evenwijdig met de helling, niet meer trapsgewijs. Druk op "Op een helling".', punten: [
