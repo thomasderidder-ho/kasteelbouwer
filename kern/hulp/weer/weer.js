@@ -3,7 +3,7 @@
 const $ = i => document.getElementById(i), raf = () => new Promise(r => requestAnimationFrame(r)), VOLGORDE = ['lente', 'hitte', 'herfst', 'mist', 'bui', 'nabui', 'wind', 'sneeuw'];
 const NAAM = { lente: 'Lente', hitte: 'Hitte', herfst: 'Herfst', mist: 'Mist', bui: 'Regen', nabui: 'Na de bui', wind: 'Wind', sneeuw: 'Sneeuw' }, MODI = { nu: 'Nu', proef: 'Proef', streef: 'Streefbeeld' };
 const TEKST = {
-  lente: 'Vochtige bruine aarde, fris licht, wolken met blauw ertussen. Er beweegt enkel wat gras.', hitte: 'Bijna witte lucht, korte donkere schaduwen, bleke gebarsten grond en stro in plaats van gras. Windstil: enkel mensen en dieren bewegen.',
+  lente: 'Vochtige bruine aarde, fris licht, wolken met blauw ertussen. Er beweegt enkel wat gras.', hitte: 'Bijna witte lucht, korte donkere schaduwen, bleke stoffige grond en stro in plaats van gras. Windstil: enkel mensen en dieren bewegen.',
   herfst: 'Zacht laag licht, vochtige grond, bruinend gras en nevel in de verte.', mist: 'Voorgrond scherp en donker, alles erachter lost in lagen op. Grijs in plaats van goud.',
   bui: 'Grijs gelijkmatig licht, donkere natte grond, plassen. Enkel de regen beweegt.', nabui: 'De bui trekt weg: donkere lucht, laag licht op de hut, stille plassen.',
   wind: 'Helder en droog, scherpe schaduwen, vergelend gras dat in vlagen golft.', sneeuw: 'Sneeuw op takken en daken, donkere modder waar rond het vuur gelopen wordt.' };
