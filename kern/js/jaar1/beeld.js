@@ -194,7 +194,7 @@ else if (vI.y < 1.5) { float n = texture2D(uRuis, vU * .13 + vec2(vI.z * 7., -uT
   let stronken = []; const as = new THREE.Vector3(); function valBij() { for (const [i, t0] of valt) { const p = P[PLANTEN[i].nr], q = klokNu - t0, a = Math.min(1, q / 1.9) ** 2.4 * 1.5; if (q > 3.4) { delete p.kn; valt.delete(i); B.vuil.planten = 1; } else { const r = p.d * 7; (p.kn ??= new THREE.Quaternion()).setFromAxisAngle(as.set(Math.cos(r), 0, Math.sin(r)), a); } KERN.vuil = true; } }
 
   // ---- de boom die in de storm valt ----
-  let boom = null, toonBoom = false; const vlaag = maakVlaag(KERN, { r: 3, H: 8 });
+  let boom = null, toonBoom = false; const vlaag = maakVlaag(KERN, { r: 3, H: 8, tint: ['#5d6b3a', '#4c5c33', '#6c7a48', '#566038'] }); /* afgerukt zomerblad is groen: geel blad langs het voorraadrek las als eten dat wegwaait */
   const VOORTEKEN = 23.4, RAAK = 25.4; /* de boom die zal vallen wordt al klaargezet in de rust voor de storm (zelfde boom en richting als de regels straks kiezen); kiest de speler intussen een andere weide, dan wordt hij opnieuw gemaakt */
   const boomNu = R => R.valboom ? { id: R.valboom.id, val: R.val } : (() => { const w = R.plannen.find(p => p.soort === 'weide'), b = w && schaduwboom(R, w.vorm); return b ? { id: b.id, val: Math.atan2(w.vorm.x - b.x, w.vorm.z - b.z) } : null; })();
   let boomT = 0; function boomVooraf(R, dt) { if (R.sz !== 2 || R.valboom || !['plannen', 'uitvoeren'].includes(R.fase) || (boomT += dt) < 2) return; boomT = 0; const q = boomNu(R); if (q && (boom?.id !== q.id || boom.val !== q.val)) { boomMaak(q); VO.warm(boom.b.groep, vlaag.groep); } }
