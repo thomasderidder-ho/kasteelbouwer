@@ -6,8 +6,8 @@
      4 fijn     kleine schubben met ondiepe spleten (els, esdoorn, steeneik, johannesbrood)
    De spleten zijn een cellenpatroon dat rond de tak sluit, dus zonder naad. Het geeft ook reliëf in het licht. Van ver vloeit het uit tot een rustige kleur. De maten zijn naar het oog gekozen, niet gemeten. */
 import * as THREE from 'three';
-import { KRUIDRIJK } from './kruidlaag.js';
 import { SOBER } from './stand.js';
+const KRUIDRIJK = !!globalThis.__kruid;   // niet uit kruidlaag.js halen: die laadt in een gebundelde pagina soms later, en dan valt de schors weg en tekent de boom van dichtbij niet
 const SOORT = naam => /^kurk/.test(naam) ? 1 : /den|laricio|parasol/.test(naam) ? 3 : /^(els|ahorn|steeneik|johannes|vijg)/.test(naam) ? 4 : 2;
 
 /* hout: vier getallen per punt van het hout (langs, rond, straal, vrij); de verbrede voet van stamvoet.js staat achteraan in de vorm en wordt hier bijgerekend, met dezelfde richting als de stam */
