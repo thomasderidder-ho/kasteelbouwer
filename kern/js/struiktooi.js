@@ -27,7 +27,7 @@ export const TOOI = {
     bouw(b, uit, m) { kies(uit, .4, 755, .3).forEach((q, k) => { const d = kijk(q, .9); if (k % 5) roos(b, 'roosbloem', top(q, m, 1.55), d, .044, 0, 1, k); else b.kom('vrucht', top(q, m, 1.55), d, .012, -.013, OP, 2, 1, 4); }); } },
   /* Montpelliercistus: veel kleinere witte bloemen, in groepjes aan de toppen */
   cistus: { delen: [jaar(null, null, [234, 230, 218, .7], [236, 232, 222, 1], [230, 226, 210, .6]), jaar(null, null, [226, 184, 60, .7], [228, 186, 60, 1], [220, 176, 60, .6]), jaar([98, 74, 50, 1], [88, 68, 48, .9], null, [112, 108, 62, .8], [120, 92, 56, 1], [116, 82, 50, 1])],
-    bouw(b, uit, m) { kies(uit, .3, 761, .35).forEach((q, k) => { for (let i = 0; i < tel(3, 2); i++) { const a = i * G + k, P = top(q, m, 1.55).add(V(Math.cos(a) * .035, .022 * i, Math.sin(a) * .035)); if ((k + i) % 4) roos(b, 'roosbloem', P, kijk(q, .5 + .3 * i), .026, 0, 1, k * 4 + i, .28); else b.kom('vrucht', P, q.d, .008, -.009, OP, 2, 1, 4); } }); } },
+    bouw(b, uit, m) { kies(uit, .6, 761, .2).forEach((q, k) => { for (let i = 0; i < tel(3, 2); i++) { const a = i * G + k, P = top(q, m, 1.55).add(V(Math.cos(a) * .035, .022 * i, Math.sin(a) * .035)); if ((k + i) % 4) roos(b, 'roosbloem', P, kijk(q, .5 + .3 * i), .026, 0, 1, k * 4 + i, .28); else b.kom('vrucht', P, q.d, .008, -.009, OP, 2, 1, 4); } }); } },
   cistus2: { delen: [jaar(null, null, [234, 230, 218, .7], [236, 232, 222, 1], [230, 226, 210, .5]), jaar(null, null, [226, 184, 60, .7], [228, 186, 60, 1], [220, 176, 60, .5])],
     bouw(b, uit, m) { kies(uit, .16, 765, .3).forEach((q, k) => roos(b, 'roosbloem', top(q, m, 1.55), kijk(q), .034, 0, 1, k)); } },
   /* laurierstruik: vlakke, dichte schermen; roze knoppen in de winter, wit in de lente, daarna metaalblauwe bessen */
@@ -40,11 +40,11 @@ export const TOOI = {
   braam: { delen: [jaar(null, null, null, [216, 182, 196, .9], [218, 186, 198, 1]), jaar(null, null, null, [196, 190, 130, .9], [200, 194, 132, 1]), jaar([30, 18, 28, 1], null, null, null, [28, 16, 26, .9, 132, 22, 20], [26, 14, 24, 1, 122, 18, 18])],
     bouw(b, uit, m) { kies(uit, .3, 781).forEach((q, k) => { for (let i = 0; i < tel(3, 2); i++) { const a = i * G + k, P = top(q, m, 1.25).addScaledVector(q.n, .045).add(V(Math.cos(a) * .04, .03 * i - .02, Math.sin(a) * .04)); if (k % 3 === 0) roos(b, 'roosbloem', P, kijk(q, .9), .026, 0, 1, k * 3 + i, .34); else b.kom('strohoofd', P, q.n.clone().add(V(0, .4, 0)).normalize(), .025, -.03, OP, 2, .85 + .3 * h2(k, i + 782), tel(6, 4)); } }); } },
   /* boomwolfsmelk: geelgroene schermen boven op de bladkransen */
-  wolfsmelk: { delen: [jaar(null, [150, 160, 66, .8], [150, 152, 40, 1], [158, 136, 46, 1])],
+  wolfsmelk: { delen: [jaar(null, [150, 160, 66, .8], [146, 160, 52, 1], [150, 154, 56, 1])],
     bouw(b, uit, m) { kies(uit, .62, 785, .15).forEach((q, k) => { b.kom('wolfscherm', top(q, m, 1.5), kijk(q, .5), .074 + .016 * h2(k, 786), -.018, OP, 0, .88 + .24 * h2(k, 787), tel(6, 4)); }); } },
   /* pruikenboom: de uitgebloeide, harige pluimen die als rook in de struik hangen */
   vuur: { delen: [jaar([176, 118, 112, 1], null, null, [176, 158, 104, .7], [172, 104, 98, 1], [164, 92, 86, 1])],
-    bouw(b, uit, m) { kies(uit, .26, 791, .3).forEach((q, k) => tros(b, 'pruik', q, m, .25, .12, 0, k, .7, 1.3)); } },
+    bouw(b, uit, m) { kies(uit, .42, 791, .3).forEach((q, k) => tros(b, 'pruik', q, m, .25, .12, 0, k, .7, 1.3)); } },
   /* terpentijnboom: trossen kleine vruchten, eerst rood, dan bruin */
   vlam: { delen: [jaar([92, 22, 18, 1, 58, 40, 42], null, null, null, [140, 28, 20, 1], [128, 22, 16, 1])],
     bouw(b, uit, m) { kies(uit, .24, 795, .25).forEach((q, k) => tros(b, 'besros', q, m, .13, .06, 0, k, .5, 1.2)); } },
@@ -59,7 +59,7 @@ export const TOOI = {
     bouw(b, uit, m) { kies(uit, .5, 815, .3).forEach((q, k) => b.kom('tuil', top(q, m, 1.5), kijk(q), .013 + .005 * h2(k, 816), -.012, OP, 0, .88 + .24 * h2(k, 817), tel(5, 4))); } },
   /* kermeseik: kleine eikels in een stekelig napje */
   kermeseik: { delen: [jaar([58, 32, 12, 1], null, null, null, [48, 54, 14, 1], [56, 44, 14, 1]), jaar([32, 25, 13, 1], null, null, null, [32, 31, 13, 1], [32, 27, 14, 1])],
-    bouw(b, uit, m) { kies(uit, .22, 805).forEach((q, k) => { for (let i = 0; i < 1 + k % 2; i++) { const d = q.n.clone().add(V(i * .5, .5, -i * .4)).normalize(), P = top(q, m, 1.5).addScaledVector(q.n, .05).add(V(i * .05, -i * .02, 0)); b.kom('vrucht', P.clone().addScaledVector(d, .032), d, .021, -.044, OP, 0, 1, tel(6, 4)); b.kom('distelbloem', P.clone().addScaledVector(d, .004), d, .033, -.012, OP, 1, .95, tel(6, 4)); b.kom('strohoofd', P, d, .028, -.02, OP, 1, .9, tel(5, 4)); } }); } } };
+    bouw(b, uit, m) { kies(uit, .22, 805).forEach((q, k) => { for (let i = 0; i < 1 + k % 2; i++) { const d = q.n.clone().add(V(i * .5, .5, -i * .4)).normalize(), P = top(q, m, 1.5).addScaledVector(q.n, .05).add(V(i * .05, -i * .02, 0)); b.kom('vrucht', P.clone().addScaledVector(d, .019), d, .012, -.026, OP, 0, 1, tel(6, 4)); b.kom('distelbloem', P.clone().addScaledVector(d, .004), d, .019, -.008, OP, 1, .95, tel(6, 4)); b.kom('strohoofd', P, d, .016, -.012, OP, 1, .9, tel(5, 4)); } }); } } };
 export const tooiVan = naam => globalThis.__kruid ? TOOI[naam] || TOOI[naam.replace(/\d$/, '')] : null;
 /* zet de versiering achter de bladkaartjes in dezelfde vorm; geeft terug waar ze begint, zodat planten.js ze een eigen kleur per seizoen kan geven */
 export function hangTooi(t, uit, m, { P, S0, NO, UV, BL }) { const b = new Plan(), begin = P.length / 3; t.bouw(b, uit, m); for (const [a, c] of [[P, b.kP], [S0, b.kH], [NO, b.kN], [UV, b.kU]]) for (let i = 0; i < c.length; i++) a.push(a === UV && i % 2 === 0 ? c[i] + 40 : c[i]);   /* +40: hoort bij hout, zakt dus niet in als het krimpt (planten.js) */

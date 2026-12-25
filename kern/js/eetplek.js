@@ -19,12 +19,12 @@ const SOORT = {
   mastiek: ['mastiek1', 2, 2.4], kappertje: ['kappertje1', 3, 1.8, 'K'], olijfwilg: ['olijfwilg1', 1, 1] }, PER = 3;
 /* een vaste plant op een goede plek wordt met de jaren een groepje reuzen: de oudste in het midden, jonge aan de rand */
 const REUS = { kardoen: 2.25, zwartmoeskervel: 1.12, venkel: 1.2 };
-const hier = Object.entries(globalThis.__kruid && globalThis.__eet !== false && globalThis.__jaar1 ? SOORT : {}).filter(([, s]) => !s[3] || s[3] === (HARD ? 'G' : 'K')), GEKEND = new Set(['kardoen1', 'mastiek1', ...EILANDSOORTEN]);
+const hier = Object.entries(globalThis.__kruid && globalThis.__eet !== false && globalThis.__jaar1 ? SOORT : {}).filter(([, s]) => EILAND?.alles || !s[3] || s[3] === (HARD ? 'G' : 'K')), GEKEND = new Set(['kardoen1', 'mastiek1', ...EILANDSOORTEN]);
 /* vormen die dit eiland nog niet had */
-export const EETHIER = hier.map(([, s]) => s[0]).filter(n => !GEKEND.has(n));
+export const EETHIER = hier.map(([, s]) => s[0]).filter(n => !GEKEND.has(n)).concat(EILAND?.alles ? ['vijg2', 'vijg3', 'cipres2'] : []);   /* vijg als struik en vijg tegen een muur: voorlopig enkel in de plantenviewer, want ze horen bij tuinen en muren */
 
 /* lege plaatsen, achteraan in de plantenlijst, zodat de nummers van alle andere planten gelijk blijven */
-export function reserve(S) { const ix = Object.fromEntries(S.map(s => [s.naam, s.nr])), L = []; for (const [id, [vorm, n]] of hier) if (ix[vorm] !== undefined) for (let i = 0; i < n * PER; i++) L.push({ s: ix[vorm], id, x: 0, y: -999, z: 0, d: h2(L.length, 91) * 6.283, sx: 1, sy: 1, l: 1, g: 2, m: 1, leeg: true, weg: true }); return L; }
+export function reserve(S) { if (EILAND?.alles) return []; const ix = Object.fromEntries(S.map(s => [s.naam, s.nr])), L = []; for (const [id, [vorm, n]] of hier) if (ix[vorm] !== undefined) for (let i = 0; i < n * PER; i++) L.push({ s: ix[vorm], id, x: 0, y: -999, z: 0, d: h2(L.length, 91) * 6.283, sx: 1, sy: 1, l: 1, g: 2, m: 1, leeg: true, weg: true }); return L; }
 
 /* zet elk groepje op zijn plaats: de eerste plant op de plek zelf, de andere eromheen, naar buiten toe kleiner; niet in een boom of struik, niet op een pad en niet op een rotswand */
 export function zetReserve({ L, plaatsen, S, P, land, voet, wind }) { for (const p of P) if (p.wijk) p.wijk = p.weg = false; for (const p of L) p.leeg = p.weg = true; const W = land.wei; if (W) for (let i = 3; i < W.length; i += 4) W[i] = 0; zetGrasvrij(W); const vrij = {}, G = land.raster.grof, buren = [], groot = (x, z, r) => buren.some(p => Math.hypot(p.x - x, p.z - z) < r + S[p.s].r * p.sx * .75);
