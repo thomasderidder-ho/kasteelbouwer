@@ -51,7 +51,7 @@ export const MEER_VONDST = {
     { soort: 'blokken', naam: 'Blokken onder de klif', x: 225, z: 160, r: 82, rand: [[140, 158], [190, 146], [245, 130], [292, 152]], naar: [-.1, 1], ver: 30, aantal: 70, groot: 3.8 }],
   duinen: [
     { soort: 'duin', naam: 'De witte duinen', x: -420, z: -20, r: 118 }, { soort: 'duin', naam: 'De noordelijke duinen', x: -215, z: -140, r: 64 }, { soort: 'duin', naam: 'De oude duinen', x: 472, z: -152, r: 66 },
-    { soort: 'ven', naam: 'Het duinmeer', x: -362, z: -22, r: 26, breed: 15, hoek: .7, diep: 2.4, water: [[-362, -22]], doos: [-414, -76, -310, 32] },
+    { soort: 'ven', naam: 'Het duinmeer', x: -412, z: 6, r: 27, breed: 15, hoek: .9, diep: 2.6, water: [[-412, 6]], doos: [-466, -48, -358, 60] },
     { soort: 'ven', naam: 'De rietplas', x: 48, z: -70, r: 34, breed: 20, hoek: -.3, diep: 1.8, water: [[48, -70]], doos: [-14, -126, 110, -14] }],
   krater: [
     { soort: 'ven', naam: 'Het ronde meer', x: -358, z: -14, r: 27, breed: 25, hoek: 0, diep: 5.5, water: [[-358, -14]], doos: [-412, -68, -304, 40] },
