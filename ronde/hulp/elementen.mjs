@@ -11,7 +11,9 @@ globalThis.__jaar1 = globalThis.__corsica = true; if (eiland !== '-') globalThis
 const vervang = (s, a, b) => { if (s.split(a).length !== 2) throw Error('haak past niet meer: ' + a.slice(0, 50)); return s.replace(a, () => b); };
 registerHooks({
   resolve(s, c, v) { const r = v(s, c); return r.url.endsWith('/ronde/js/land.js') ? { ...r, url: hier + 'kern/js/jaar1/land.js' } : r; },
-  load(url, c, v) { const r = v(url, c); if (!url.endsWith('/ronde/js/jaar.js')) return r; let s = String(r.source);
+  load(url, c, v) { const r = v(url, c); let s = String(r.source);
+    if (url.endsWith('/kern/js/jaar1/land.js')) return { ...r, source: s + '\nexport const __ALLES = lijst.filter((p, nr) => nr > 11 && p.g < 2);' }; // PLANTEN bevat enkel de bomen die de spelregels kennen
+    if (!url.endsWith('/ronde/js/jaar.js')) return r;
     s = vervang(s, 'for (const k in R.haal) if (R.haal[k]) posten.push(', 'for (const q of globalThis.__last?.(R) ?? []) posten.push(q); for (const k in R.haal) if (R.haal[k]) posten.push(');
     s = vervang(s, "!heeft(R, 'schaduw') ? .85 : 1;", "!heeft(R, 'schaduw') ? globalThis.__hitte?.(R) ?? .85 : 1;");
     s = vervang(s, "if (R.sz === 4 && aard(R).geul && hutplaats(R)", "if (!globalThis.__last && R.sz === 4 && aard(R).geul && hutplaats(R)"); return { ...r, source: s }; },
@@ -23,7 +25,10 @@ const { aard } = await import('../js/aard.js'), L = await import('../../kern/js/
 /* waar de wind vandaan komt [oost, zuid]. Schuine lagen: noordwest, zoals in kern/js/wind.js (tak flpbbt). Andere eilanden hebben nog geen hoofdwind; hier zuidwest, een aanname */
 const WIND = eiland.startsWith('schuin') ? [-.8, -.6] : [-.8, .6], DRAAI = [[-.6, .5], [-.3, .8], [0, 1], [.3, .8], [.6, .5]];
 /* beplanting aan de windkant breekt de wind: een boom telt tot 14 m ver, een struik tot 7 m; twee bomen of vier struiken geven volle luwte. Een schatting */
-function luwte(x, z) { let b = 0; for (const p of PLANTEN) { const dx = p.x - x, dz = p.z - z, d = Math.hypot(dx, dz); if (d < 1 || d > (p.soort ? 7 : 14)) continue; if ((dx * WIND[0] + dz * WIND[1]) / d / Math.hypot(...WIND) > .7) b += p.soort ? .25 : .5; } return 1 - .55 * Math.min(1, b); }
+/* hoogte per plantensoort in m, opgemeten door de thread Beplanting; keer p.sy = hoogte van de plant zelf */
+const HOOG = [2.2,2.6,2.3,9.4,8.5,4.5,4.3,1.9,2.2,2.2,.9,.9,1.1,3,3.3,1.3,3.4,1,.3,.3,.3,.4,8,6.9,6.1,5.4,4.9,5.6,15.4,12.3,10.7,9.9,8.8,7.5,.5,1.3,1.6,1.2,1.7,1,.9,.9,.7,.6,.9,1.9,6.5,5.5,1.2,.9,3.1,2.9,2.3,2.1,2,1.9,1.8,2.1,1,1.3,.6,1.5,1.3,2.2,2.1,8.8,6.7,1.1,1,.3,3.2,6.3,2.7];
+const GROEN = L.__ALLES.map(p => ({ x: p.x, z: p.z, h: HOOG[p.s] * (p.sy ?? p.m) })).filter(p => p.h > 1.2).map(p => ({ ...p, soort: p.h > 2 ? 0 : 1 }));
+function luwte(x, z) { let b = 0; for (const p of GROEN) { const dx = p.x - x, dz = p.z - z, d = Math.hypot(dx, dz); if (d < 1 || d > (p.soort ? 7 : 14)) continue; if ((dx * WIND[0] + dz * WIND[1]) / d / Math.hypot(...WIND) > .7) b += p.soort ? .25 : .5; } return 1 - .55 * Math.min(1, b); }
 export function wind(x, z) { // 1 = vol in de wind, 0 = in de luwte. Zelfde regel als openop() in kern/js/wind.js
   const h = hoogte(x, z); let o = 0, som = 0;
   for (const [a, g] of DRAAI) { const u = WIND[0] * Math.cos(a) - WIND[1] * Math.sin(a), w = WIND[1] * Math.cos(a) + WIND[0] * Math.sin(a); let t = 0; for (let s = 6; s < 180; s *= 1.28) t = Math.max(t, (hoogte(x + u * s, z + w * s) - h - 1.2) / s); const q = klem((t - .03) / .17, 0, 1); o += g * (1 - q * q * (3 - 2 * q)); som += g; } return o / som * luwte(x, z);
@@ -32,7 +37,7 @@ export function wind(x, z) { // 1 = vol in de wind, 0 = in de luwte. Zelfde rege
 const STROOM = (() => { const n = NX * NZ, H = Float32Array.from({ length: n }, (_, k) => hoogte(X0 + k % NX * STAP, Z0 + (k / NX | 0) * STAP)), A = new Float32Array(n).fill(STAP * STAP), rij = Uint32Array.from(H.keys()).sort((a, b) => H[b] - H[a]), B = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, 1.414], [1, -1, 1.414], [-1, 1, 1.414], [-1, -1, 1.414]];
   for (const k of rij) { const i = k % NX, j = k / NX | 0; let som = 0; const d = []; for (const [a, b, l] of B) { if (i + a < 0 || j + b < 0 || i + a >= NX || j + b >= NZ) continue; const q = k + a + b * NX, v = (H[k] - H[q]) / l; if (v > 0) { const g = v ** 1.1; som += g; d.push([q, g]); } } for (const [q, g] of d) A[q] += A[k] * g / som; } return A; })();
 export function nat(x, z) { let m = 0, n = 0; for (let a = -2; a <= 2; a += 2) for (let b = -2; b <= 2; b += 2) { const i = Math.round((x + a - X0) / STAP), j = Math.round((z + b - Z0) / STAP), A = STROOM[j * NX + i] ?? 0; m += Math.log(A / STAP / Math.max(.02, helling(x + a, z + b, 3).s)); n++; } return m / n; }
-export function koel(R, x, z) { return [...PLANTEN.filter(p => !p.soort), ...BUREN.filter(b => b.bij === R.boom && !(R.omgevallen && b.id === R.valboom?.id)), R.kamp].some(p => Math.hypot(p.x - x, p.z - z) < 5.5); } // onder of vlak naast een kroon
+export function koel(R, x, z) { return [...GROEN.filter(p => p.h > 2.5), ...BUREN.filter(b => b.bij === R.boom && !(R.omgevallen && b.id === R.valboom?.id)), R.kamp].some(p => Math.hypot(p.x - x, p.z - z) < 5.5); } // onder of vlak naast een kroon
 export const GRENS = { wind: .6, nat: 6.5 };
 
 // ---- gevolg: enkel handen en humeur, nooit voorraad of een gezin ----
@@ -71,7 +76,9 @@ if (doe === 'kaart') {
     if (!Q.kanSoort(R, k) || (SOORTEN[k].max || 1) <= aantal(R, k)) return null; if (SOORTEN[k].op || SOORTEN[k].gebaar === 'direct') return Q.plan(R, k).plan; const kies = (sp === 'goed' || sp === 'slechtst' || sp === 'leert' && R.nu > 0) && (k === 'afdak' || k === 'hut'), l = [];
     for (let d = k === 'muur' ? 7 : 3; d < 32; d++) for (let a = 0; a < 6.28; a += .4) for (const h of [0, .8, 1.57]) { const x = R.kamp.x + Math.sin(a) * d, z = R.kamp.z + Math.cos(a) * d, vorm = SOORTEN[k].gebaar === 'lijn' ? { punten: [[x - Math.cos(a) * 4, z + Math.sin(a) * 4], [x + Math.cos(a) * 4, z - Math.sin(a) * 4]] } : { x, z, hoek: h, ...TERREIN[k] };
       if (kies) { if (!plekFout(k, vorm, R)) { l.push({ vorm, s: score(R, { x, z }) * (sp === 'slechtst' ? -1 : 1) + d * .001 }); break; } continue; } const u = Q.plan(R, k, vorm); if (!u.fout) return u.plan; }
-    l.sort((a, b) => a.s - b.s); return l[0] ? Q.plan(R, k, l[0].vorm).plan : null;
+    l.sort((a, b) => a.s - b.s);
+    if (k === 'hut') for (let i = 0; i < l.length; i += Math.max(1, l.length / 40 | 0)) { const u = Q.plan(R, k, l[i].vorm); if (u.fout) continue; zet(R, u.plan); if (u.plan.ploeg) return u.plan; Q.schrap(R, u.plan.id); } // het spel toont hoeveel mensen een hut vraagt: is er te weinig volk, dan zoekt de speler een plek dichter bij het hout en de leem
+    return l[0] ? Q.plan(R, k, l[0].vorm).plan : null;
   }
   function dwars(R, k, p, naar, ds) { for (const d of ds) for (const half of [5, 4, 3]) { const x = p.vorm.x + naar[0] * d, z = p.vorm.z + naar[1] * d, u = Q.plan(R, k, { punten: [[x - naar[1] * half, z + naar[0] * half], [x + naar[1] * half, z - naar[0] * half]] }); if (!u.fout) return u.plan; } return null; }
   const beste = R => verzamelNu(R).sort((a, b) => Q.opbrengst(R, 2, b) - Q.opbrengst(R, 2, a))[0], zet = (R, p) => { const n = p.gewas ? 1 : Q.nodig(R, p); while ((p.ploeg || 0) < n && Q.zetPloeg(R, p, 1)); if (!Q.belofte(R, p).ok && !(p.ploeg >= n)) p.ploeg = 0; };
