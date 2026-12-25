@@ -26,7 +26,11 @@ const VONDST = { ...MEER_VONDST, schuin: [
     water: [[-309, 134, 20.5], [-261, 105, 26.2], [-263, 163], [-240, 169], [-317, 186], [-259, 204], [-281, 219]], klei: [[-272, 130, 62, 46, 90, 22, .17], [-277, 200, 56, 56, 90, 9, .2]] },
   { soort: 'blokken', naam: 'Blokken onder de schollen', x: -266, z: 165, r: 80, rand: [[-322, 118], [-288, 104], [-262, 90], [-240, 104], [-216, 132]], naar: [0, 1], ver: 46, aantal: 70, groot: 3.4 },
   { soort: 'plaveisel', naam: 'Het kale plaveisel', x: 226, z: -186, r: 46, breed: 25, hoek: .35 },
-  { soort: 'plaveisel', naam: 'Kale kalkplaat', x: -178, z: -156, r: 32, breed: 19, hoek: -.5 }] };
+  { soort: 'plaveisel', naam: 'Kale kalkplaat', x: -178, z: -156, r: 32, breed: 19, hoek: -.5 },
+  /* twee kampplaatsen met een hoek uit de noordwestenwind: een zeil in de wind waait om (vraag van de speelregels, 25-12-2026) */
+  { soort: 'richel', naam: 'De afgebroken kalkrand', lijn: [[282, -36], [287, -43], [294, -51], [300, -60], [303, -66]], kant: -1, hoog: 2.9, terug: 17 },
+  { soort: 'richel', naam: 'De verzakte hoek', lijn: [[82, -196], [87, -203], [92, -210], [98, -216]], kant: -1, hoog: .7, terug: 9, zak: 1.3, uit: 19 },
+  { soort: 'blokken', naam: 'De blokken op de verzakte hoek', x: 90, z: -205, r: 16, vast: [[84.6, -199.5, 2.3], [87.4, -205.6, 3], [92.8, -211.4, 2.5], [90.6, -201.2, 1.1], [95.6, -207.6, .8], [83.4, -207.8, 1.5]] }] };
 const LOS = ['blokken', 'koppen'], T = TEKSTEN[naam], KANTEN = ['A', 'B', 'C'], IDS = ['eik', 'den', 'kurk'];
 const schrijf = P => fs.writeFileSync(plek, `/* ${T.naam}: uitgerekend door kern/hulp/eiland-groot.mjs uit eilandreeks/${naam}/. Niet met de hand aanpassen. */\nexport const PLEK = ${JSON.stringify(P, null, 1).replace(/\n\s+(?=[-\d\]"[{}])/g, ' ').replace(/ "(naam|gesteente|kaart|lagen|rivier|voorden|aanleg|per|[ABC]|plekken|bronplek|punten|tekst|bron1|bronnen|domein|geiten|vorm|vondsten)":/g, '\n  $1:')};\n`);
 globalThis.__jaar1 = globalThis.__corsica = true;
