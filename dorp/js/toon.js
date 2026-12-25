@@ -34,7 +34,7 @@ const zetNeer = (o, stof) => { const m = new THREE.Mesh(o.geo, STOF[stof]); m.po
 const wegMet = m => { if (m) { groep.remove(m); m.geometry.dispose(); } };
 const met = (st, f) => { metsel.steen = st; const m = f(); metsel.steen = .5; return m; };
 /* een deel van het dorp: maak(fijn) geeft de vorm; het fijne model komt er pas als de camera dichtbij komt */
-const deel = (maak, x) => { const v = maak(.5), d = { v, maak, ...x, ver: v && zetNeer(v, x.stof ? x.stof + 'ver' : x.enkelVer ? 'vast' : 'ver'), dicht: null, dr: [0, v?.driehoeken ?? 0] }; if (v) d.o = v.o; M.push(d); return d; };
+const deel = (maak, x) => { const v = maak(.5), d = { v, maak, ...x, ver: v && zetNeer(v, x.stof ? x.stof + 'ver' : x.enkelVer ? 'vast' : 'ver'), dicht: null, dr: [0, v?.driehoeken ?? 0] }; if (v) d.o = v.o; /* een veld werpt van ver geen schaduw: de vacht zou zichzelf in driehoeken verduisteren */ if (v && x.wat === 'akker') d.ver.castShadow = false; M.push(d); return d; };
 /* akkers en dorsvloer hangen af van jaar en seizoen; bij een nieuw seizoen worden enkel zij opnieuw gemaakt */
 const HALM = { vol: 1, midden: .6, licht: .4 }[K.kwal] ?? .6; let bezet = false;
 function herAkker() { if (!bezet) return; for (let i = M.length - 1; i >= 0; i--) if (M[i].seizoen) { wegMet(M[i].ver); wegMet(M[i].dicht); M.splice(i, 1); } akkers(STAAT.jaar); K.vuil = true; K.ren.shadowMap.needsUpdate = true; }
