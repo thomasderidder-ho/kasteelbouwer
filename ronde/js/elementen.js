@@ -35,6 +35,7 @@ export const hoger = (x, z) => { const h = helling(x, z, 4), l = h.s || 1; retur
 const klaar = p => p.klaar != null && !p.vernield, slaap = R => R.plannen.filter(p => (p.soort === 'afdak' || p.soort === 'hut') && klaar(p)), af = (R, s, straks) => R.plannen.filter(p => p.soort === s && !p.vernield && (p.klaar != null || straks?.(p)));
 /* staat er een muurtje of een geul aan die kant? straks(p) = tel ook dit plan al mee */
 const lijn = (R, s, x, z, naar, ver, straks) => af(R, s, straks).some(m => langs(m.vorm.punten, 1).some(([a, b]) => { const dx = a - x, dz = b - z, d = Math.hypot(dx, dz); return d < ver && (dx * naar[0] + dz * naar[1]) / d > .75; }));
+export const achterMuur = (R, x, z, straks) => lijn(R, 'muur', x, z, WIND, LUW, straks);
 export const inWind = (R, x, z, straks) => wind(x, z) > GRENS.wind && !lijn(R, 'muur', x, z, WIND, LUW, straks); // de luwte achter een muurtje van 1 m reikt ongeveer 10 m
 export const inWater = (R, x, z, straks) => nat(x, z) > GRENS.nat && !lijn(R, 'geul', x, z, hoger(x, z), GEULVER, straks);
 export const waait = (R, straks) => { const vast = new Set(af(R, 'vast', straks).map(q => q.op)); return slaap(R).filter(p => p.soort === 'afdak' && !vast.has(p.id) && inWind(R, p.vorm.x, p.vorm.z, straks)); };

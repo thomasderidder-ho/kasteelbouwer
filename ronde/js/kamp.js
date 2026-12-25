@@ -21,7 +21,7 @@ export const SOORTEN = {
   geul: { naam: 'Geul', van: 3, max: 3, gebaar: 'lijn', uitleg: 'Een smalle geul aan de hoge kant van een zeil of een hut. Zo loopt het regenwater eromheen.' },
   palen: { naam: 'Palen voor het dorp', van: 4, max: 2, gebaar: 'gebouw', b: 2.4, l: 4.6, uitleg: 'Straks bouwen we een dorp. Daar hebben we lange palen voor nodig. In de winter kan je bomen het best omhakken. We nemen de palen mee naar het dorp.' },
   kring: { naam: 'Zitplaatsen', van: 5, max: 1, gebaar: 'direct', uitleg: 'Rond het vuur komen twaalf zitplaatsen. Daar beslissen jullie straks samen.' },
-  muur: { naam: 'Stenen muurtje', van: 1, max: 3, gebaar: 'lijn', uitleg: 'Een muurtje aan de kant van de wind. Erachter waait het minder en blijft het droger.' },
+  muur: { naam: 'Stenen muurtje', van: 1, max: 8, /* wie graag muren bouwt, mag dat (Klaus, 25 december) */ gebaar: 'lijn', uitleg: 'Een muurtje aan de kant van de wind. Erachter waait het minder en blijft het droger.' },
   bank: { naam: 'Zitbank', van: 1, max: 4, gebaar: 'punt', kent: 'uitzicht', uitleg: 'Een boomstam om op te zitten.' },
   ...BETER,
 };
@@ -107,6 +107,7 @@ export function plekFout(soort, vorm, R, stil) { // stil: enkel zoeken naar een 
     if (SOORTEN[q.soort].op && soort !== 'schaduw' && q.op !== p.op && q.delen.some(d => isLijn(p) ? pt.some(([x, z]) => Math.hypot(x - d.x, z - d.z) < .6) : erin(p, d.x, d.z, .2))) return 'Hier staat al iets.';
     if (q.soort === 'schaduw' && soort !== 'schaduw' && !SOORTEN[soort].op && !isLijn(p) && q.delen.some(d => d.mat !== 'zeil' && d.sy > 3 && erin(p, d.x, d.z, .1))) return 'Hier staat een paal van het schaduwzeil.';
     if (SOORTEN[q.soort].gebaar === 'direct' || (q.soort === 'schaduw') !== (soort === 'schaduw') && !HOOG.has(q.soort) && !HOOG.has(soort)) continue; // een slaapzeil past onder het schaduwzeil, een hut niet
+    if (isLijn(q) && isLijn(p)) { if (q.soort === soort) { const Z = langs(q.vorm.punten, .5); if (pt.filter(([x, z]) => Z.some(([a, b]) => Math.hypot(a - x, b - z) < 1.6)).length > 2) return soort === 'muur' ? 'Hier staat al een muurtje.' : 'Hier ligt al een geul.'; } continue; } // aansluiten of kruisen mag, erbovenop niet
     if (isLijn(q) || isLijn(p)) { const l = isLijn(p) ? p : q, v = l === p ? q : p; if (!isLijn(v) && langs(l.vorm.punten, 1).some(([x, z]) => erin(v, x, z, v.soort === 'hut' ? .5 : -.2))) return 'Hier staat al iets.'; continue; }
     if (overlap(p, q)) return 'Hier staat al iets.';
   }
