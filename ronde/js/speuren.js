@@ -8,7 +8,7 @@ import { loop } from './wegen.js';
 import { erin, isLijn } from './kamp.js';
 import { nieuweBuit, gevonden as vondBuit, thuis as brengBuit, LAST as draagt, PER_GROEP } from './buit.js';
 import { schat, nieuweSchat, legSchat } from './schatten.js';
-import { bij, regent, voorraadplek, ontdekPlek } from './jaar.js';
+import { SEIZOEN, buiTussen, bij, regent, voorraadplek, ontdekPlek } from './jaar.js';
 import { speel, spelUit, staOp, schuil, droog } from './samen.js';
 import { groepen, kindWeg, kindVertrekt, beginMee, meeStap, laatLos, trek } from './gezin.js';
 
@@ -33,6 +33,8 @@ const naarHuis = (g, wacht) => { g.fase = 'thuis'; g.doel = g.punt = g.buit = nu
 export const plekVan = (R, g) => g.doel ? R.actief.get(g.doel) : g.punt;
 const vrij = (R, ander) => [...R.actief.keys()].filter(id => R.gevonden[id] == null && !R.actief.get(id).zee && ander?.doel !== id);
 
+/* een tocht begint enkel als ze er voor de avond raken en onderweg niet in de regen komen: anders breekt hij halverwege af */
+const haalt = (R, p) => { const duur = Math.hypot(p.x - R.vuur.x, p.z - R.vuur.z) * 1.25 / 2.7 / SEIZOEN + .07, t = R.t + duur; return t < .97 && (R.sz === 4 || !buiTussen(R, R.t, t)); };
 export function stuurKinderen(R, x, z) { // geeft een reden als het niet kan
   if (hoogte(x, z) < .4) return 'We kunnen niet over zee.'; if (Math.hypot(x - R.kamp.x, z - R.kamp.z) > KINDVER) return 'Zo ver mogen we niet van het kamp.'; if (!R.gezien(x, z)) return 'Daar zijn de verkenners nog niet geweest.';
   const g = R.speur[0]; g.fase = 'heen'; g.doel = g.buit = null; g.zelf = false; g.klein = 0; g.punt = { x, z }; g.s = 0; return '';
@@ -62,8 +64,8 @@ function groepje(R, g, i, dt, buiten) {
     if (i === 1 && R.hulp && !R.hulp.klaar) { g.fase = 'hulp'; return; }
     if (gebruik(R).kluit && (R.t < .3 || R.t > .55 || g.winter === R.nu)) { g.wacht = 4; return; } g.winter = R.nu; /* in de winter: één tocht per groepje, midden op de dag; de rest van de tijd bij de warmte */
     if (i === 1 && !g.wasMee && R.t < .86 && beginMee(R, g, nrs)) { g.wasMee = true; return; } g.wasMee = false;
-    if ((R.buit || []).filter(b => b.nu === R.nu && b.groep === i).length < PER_GROEP && !R.speur[1 - i].buit && R.t < .85) { const b = nieuweBuit(R); if (b) { g.buit = b; g.zelf = true; g.klein = 0; g.punt = { x: b.x, z: b.z }; g.fase = 'heen'; g.s = 0; return; } }
-    let l = vrij(R, R.speur[1 - i]).filter(id => { const p = R.actief.get(id); return !p || Math.hypot(p.x - R.vuur.x, p.z - R.vuur.z) < gebruik(R).dwaal; }); if (l.length > 1) l = l.filter(id => id !== g.vorig); if (!l.length || R.t > .93) { g.wacht = 6; return; } g.doel = g.vorig = l[Math.floor(R.r() * l.length)]; g.fase = 'heen'; g.s = 0;
+    if ((R.buit || []).filter(b => b.nu === R.nu && b.groep === i).length < PER_GROEP && !R.speur[1 - i].buit && R.t < .85) { const b = nieuweBuit(R); if (b && haalt(R, b)) { g.buit = b; g.zelf = true; g.klein = 0; g.punt = { x: b.x, z: b.z }; g.fase = 'heen'; g.s = 0; return; } }
+    let l = vrij(R, R.speur[1 - i]).filter(id => { const p = R.actief.get(id); return !p || Math.hypot(p.x - R.vuur.x, p.z - R.vuur.z) < gebruik(R).dwaal; }).filter(id => { const p = R.actief.get(id); return !p || haalt(R, p); }); if (l.length > 1) l = l.filter(id => id !== g.vorig); if (!l.length || R.t > .93) { g.wacht = 6; return; } g.doel = g.vorig = l[Math.floor(R.r() * l.length)]; g.fase = 'heen'; g.s = 0;
   }
   if (g.fase === 'mee') { // onderweg met hun ouders zien ze ook wat er ligt; daarna gaan ze meteen zelf op zoek
     const zien = g.s > 6 && R.t < .9 ? vrij(R, R.speur[1 - i]).find(id => { const q = R.actief.get(id); return Math.hypot(q.x - kids[0].x, q.z - kids[0].z) < 26; }) : null; if (zien) { laatLos(kids); naarHuis(g, 0); g.doel = g.vorig = zien; g.fase = 'heen'; return; }
