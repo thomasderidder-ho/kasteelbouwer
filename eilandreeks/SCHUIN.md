@@ -38,7 +38,7 @@ kern/js/maat.js; plek.js: kaart { x0, z0, nx, nz } en domein [x van, z van, x to
 ## Stand 25-12, 05:00 (Brussel)
 - Spelen: `jaar1.html?eiland=schuin&aanleg=A` (west), `B` (oost), `C` (zuid). Elke aanlegplaats heeft eigen kampplaatsen en eigen planten.
 - Begroeiing per laag in `kern/js/zaaien.js` (functie `draagt`) en `kern/js/leefwereld.js` (ondergrond `schuin`): open garrigue op de kalkplaat, bos in de kommen, gras en struiken op de klei. Verhoudingen zijn een schatting.
-- Keuring per aanlegplaats: `node --import "data:text/javascript,globalThis.__aanleg='B'" ronde/hulp/keuring.mjs schuin 1`. Alle negen kampplaatsen gehaald met zaad 1; andere zaden niet geprobeerd. Van A en C is de keuring gedaan voor het water bij den en kurk dichterbij kwam.
+- Keuring per aanlegplaats: `node --import "data:text/javascript,globalThis.__aanleg='B'" ronde/hulp/keuring.mjs schuin 1`. Alle negen kampplaatsen gehaald, met zaad 1 en 2.
 - Aankomst bekeken in de testbrowser op A, B en C. B komt nu gewoon op het strandje aan; langszij aanleggen volgt van "Kust, schip en landing".
 - `kust/zee.js`: nat zand spiegelt de hemel enkel nog waar het vlak is (geen lichte vlekken op steile oevers).
 - Niet gemeten op echte toestellen.
