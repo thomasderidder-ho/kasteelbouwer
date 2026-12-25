@@ -1,0 +1,6 @@
+/* De zeven bewaarde proefdorpen nakijken zonder beeld: node dorp/hulp/zeven.mjs [naam,naam]. Per dorp: gezinnen, bouwlagen, plaats van de kapel, boten, en welke regels niet gehaald zijn */
+import { maatstaf } from './plekken.mjs';
+const { groei } = await import('../js/plan.js'), { proefland } = await import('../js/proefland.js'), { midden, afst } = await import('../js/meet.js'); console.log = (l => (...a) => /geen pad/.test(a[0]) || l(...a))(console.log);
+const wie = process.argv[2]?.split(',') ?? ['trapdorp', 'klif', 'kade', 'gehucht', 'ring', 'rug', 'terrassen'];
+for (const n of wie) for (const zaad of [3, 8]) { const land = proefland((await import(`../eiland/reeks/${n}.js`)).LAND), D = groei({ ...land, zaad }), M = maatstaf(D, land.hoog, 30), C = D.cellen.filter(c => !c.publiek && !c.aanbouw), lagen = [0, 0, 0], k = D.cellen.find(c => c.publiek === 'kapel'); for (const c of C) lagen[c.boven2 ? 2 : c.boven ? 1 : 0]++;
+  console.log(`${n} zaad ${zaad}: ${M.H.length}/${D.omg.gezinnen} gezinnen, bouwlagen 1/2/3 = ${lagen.join('/')}, kapel ${Math.round(afst(midden(k.hoek), D.net.pleinV.m))} m van het plein en ${(k.vloer - D.net.pleinV.h).toFixed(1)} m hoger; mis: ${M.R.filter(r => !r.goed).map(r => `${r.naam} ${r.waarde}`).join(', ') || 'niets'}`); }
