@@ -22,6 +22,7 @@
      daslook: zaad valt vlak bij de moeder en bollen splitsen, zo ontstaat een dicht tapijt van verschillende leeftijden (AGRIS, Oborny e.a. 2011); acanthus: uitlopers en zaad (The Ferns; Wikiwand)
      braam: scheuten wortelen aan de top en vormen struweel (Garden Organic) */
 import { h2, klem, glad } from './land.js';
+import { EILAND } from './eilanden/nu.js';
 export const GROEP = {
   varen1: ['wortelstok', 20, 1.1, 1.2, 1], rus1: ['wortelstok', 14, .6, 1.2, 1], zeegroen1: ['wortelstok', 14, .55, 1.1, 1], netel1: ['wortelstok', 14, .5, 1.1, 0], alant1: ['wortelstok', 5, .5, 1.3, 0], nepita1: ['wortelstok', 6, .5, 1.3, 0], esparto1: ['wortelstok', 14, .9, 1.4, 0],
   tijm1: ['uitloper', 12, .6, 1.5, 1], waterkers1: ['uitloper', 12, .5, 1.1, 0], bosaardbei1: ['uitloper', 12, .6, 1.3, 0], pkussen: ['uitloper', 10, 1.3, 1.6, 0], pkussenc: ['uitloper', 9, 1.2, 1.5, 0],
@@ -49,7 +50,11 @@ export const oudIn = (naam, e, t) => klem(OUD[groepVan(naam)[0]](klem(e, 0, 1), 
 
 /* zoekt in een kant-en-klare plantenlijst welke planten samen een groep vormen (dichter bij elkaar dan ongeveer de helft-afstand) en geeft elke plant een leeftijd (p.jong), zoals bij haar soort past.
    Binnen een groep vertrekken alle planten van dezelfde maat; de leeftijd maakt daarna het verschil. Planten uit één wortelstok of bol krijgen dezelfde tint en verkleuren samen (p.samen) */
-export function groepeer(P, S) { const per = new Map(); P.forEach((p, i) => { if (p.g > 1 && !p.vast /* leeftijd ligt al vast (plantenviewer) */ && p.sx > .01 && !p.weg /* weggeruimd bij kamp of pad */ && GROEP[S[p.s].naam] && S[p.s].h < 1.9) per.has(p.s) ? per.get(p.s).push(i) : per.set(p.s, [i]); });
+/* de lage kussens zijn een verzamelvorm zonder vaste soort. Thomas (25-12): enkel als het echt nodig is. Vier op de vijf worden daarom een herkenbare soort, per plek van een paar meter dezelfde; langs muren en richels blijven er enkele over */
+const KUSSENVOOR = { pkussen: ['cistus2', 'tijm1', 'nepita1', 'lavendel1'], pkussenb: ['tijm1', 'silene1', 'zeegroen1', 'nepita1'], pkussenc: ['immortelle1', 'lavendel1', 'tijm1', 'cistus2'] };
+export function kussensWeg(P, S) { if (EILAND?.alles) return; const nr = Object.fromEntries(S.map((s, i) => [s.naam, i]));
+  for (const [van, naar] of Object.entries(KUSSENVOOR)) { const L = naar.filter(n => n in nr), s = nr[van]; if (s === undefined || !L.length) continue; P.forEach((p, i) => { if (p.s !== s || p.vast || h2(i, 911) < .2) return; const a = Math.floor(p.x / 3.4 + .35 * Math.sin(p.z * .7)), b = Math.floor(p.z / 3.4 + .35 * Math.sin(p.x * .6)); p.s = nr[L[Math.floor(h2(a * 131 + b * 17, 912) ** 1.35 * L.length) % L.length]]; }); } }
+export function groepeer(P, S) { kussensWeg(P, S); const per = new Map(); P.forEach((p, i) => { if (p.g > 1 && !p.vast /* leeftijd ligt al vast (plantenviewer) */ && p.sx > .01 && !p.weg /* weggeruimd bij kamp of pad */ && GROEP[S[p.s].naam] && S[p.s].h < 1.9) per.has(p.s) ? per.get(p.s).push(i) : per.set(p.s, [i]); });
   for (const [nr, L] of per) { const naam = S[nr].naam, [vorm, , half] = GROEP[naam], D = Math.max(1.1, half * 1.4) + S[nr].r * .6, vak = new Map(), sl = (i, j) => i * 65536 + j, ouder = L.map((_, k) => k), wortel = k => { while (ouder[k] !== k) k = ouder[k] = ouder[ouder[k]]; return k; };
     L.forEach((i, k) => { const p = P[i], a = Math.floor(p.x / D) + 9999, b = Math.floor(p.z / D) + 9999; for (let u = -1; u < 2; u++) for (let v = -1; v < 2; v++) for (const q of vak.get(sl(a + u, b + v)) ?? []) if (Math.hypot(P[L[q]].x - p.x, P[L[q]].z - p.z) < D) ouder[wortel(k)] = wortel(q); const s = sl(a, b); vak.has(s) ? vak.get(s).push(k) : vak.set(s, [k]); });
     const groepen = new Map(); L.forEach((i, k) => { const w = wortel(k); groepen.has(w) ? groepen.get(w).push(i) : groepen.set(w, [i]); });

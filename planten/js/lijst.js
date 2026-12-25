@@ -70,9 +70,9 @@ export const LAGEN = [
 export const SOORTEN = LAGEN.flatMap(g => g.L.map(([id, naam, latijn, zone, buren, vormen]) => ({ id, naam, latijn, zone, buren: buren?.filter(b => b !== 'asphodel') ?? null, gast: vormen === 'gast', vormen: Array.isArray(vormen) ? vormen : null, laag: g.id, laagnaam: g.naam })));
 /* wat er van nature tussen staat, met gewicht; ook de buren van een soort zonder eigen rij */
 export const ZONES = {
-  kust: { naam: 'Kust', vul: [['cistus2', 2], ['mastiek2', 1], ['immortelle1', 2], ['pkussenc', 3], ['polgras1', 1], ['zeevenkel1', 1]] },
-  droog: { naam: 'Droge helling', vul: [['cistus1', 2], ['mastiek2', 1.5], ['lavendel1', 1.5], ['rozemarijn1', 1], ['pkussen', 3], ['pkussenc', 2], ['affodil1', 1]] },
-  wei: { naam: 'Weide', vul: [['pkussenb', 3], ['silene1', 1], ['affodil1', 1], ['distel1', .6], ['cichorei1', .8], ['roos1', .4], ['zeegroen1', .8]] },
-  struweel: { naam: 'Struweel', vul: [['mastiek1', 1], ['mirte1', 1], ['cistus1', 2], ['boomheide2', 1.2], ['filaria1', 1], ['varen1', .8], ['pkussen', 1.5]] },
+  kust: { naam: 'Kust', vul: [['cistus2', 2], ['mastiek2', 1], ['immortelle1', 2], ['tijm1', 1.5], ['polgras1', 1], ['zeevenkel1', 1]] },
+  droog: { naam: 'Droge helling', vul: [['cistus1', 2], ['mastiek2', 1.5], ['lavendel1', 1.5], ['rozemarijn1', 1], ['tijm1', 2.5], ['cistus2', 1.5], ['affodil1', 1]] },
+  wei: { naam: 'Weide', vul: [['tijm1', 1], ['nepita1', 1], ['silene1', 1], ['affodil1', 1], ['distel1', .6], ['cichorei1', .8], ['roos1', .4], ['zeegroen1', .8]] },
+  struweel: { naam: 'Struweel', vul: [['mastiek1', 1], ['mirte1', 1], ['cistus1', 2], ['boomheide2', 1.2], ['filaria1', 1], ['varen1', .8], ['cistus2', 1]] },
   bos: { naam: 'Bos', vul: [['varen1', 2], ['bosaardbei1', 1], ['sneeuwbal1', .8], ['nieskruid1', 1], ['daslook1', 1], ['braam1', .5]] },
   beek: { naam: 'Beek', vul: [['rus1', 2], ['hangzegge1', 1.5], ['varen1', 1], ['netel1', .6], ['braam1', .5], ['smeerwortel1', .8]] } };
