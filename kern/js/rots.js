@@ -9,11 +9,12 @@
 import { UV } from './maat.js';
 import * as THREE from 'three';
 import { EILAND } from './eilanden/nu.js';
+import { LAGEN } from './eilanden/lagen.js';
 import { h2, fbm, klem } from './land.js';
 import { U, WOLK } from './stof.js';
 
-/* het gesteente op een plaats. Nu één soort per eiland; eilanden met twee soorten vullen dit later per plaats in */
-export const gesteenteOp = (x, z) => EILAND?.gesteente ?? 'graniet';
+/* het gesteente van een losse steen op een plaats */
+export const gesteenteOp = (x, z) => LAGEN ? 'kalk' /* los op de klei liggen brokken uit de kap */ : EILAND?.gesteente ?? 'graniet';
 /* n = hoe rond het blok begint (2 = bol, 8 = kist); vl = aantal breukvlakken; scherp = hoe hoekig de ribben blijven; lagen = banken over de hoogte; wijk = hoe ver de zachte lagen terugwijken; h = hoogte t.o.v. breedte;
    rond = grove onregelmatigheid; diep = welk deel in de grond zit */
 const AARD = {

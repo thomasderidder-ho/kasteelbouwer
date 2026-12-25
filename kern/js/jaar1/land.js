@@ -4,12 +4,12 @@ import { KEIEN, pasAanleg } from '../kust/baai.js';
 import { maakLand, pakUit, langs, RIVIER, HALF, klem, bijVoorde } from '../land.js';
 import { PLEKKEN, BUREN as BU, BRONPLEK, BRON1, PUNTEN, STRAND as S0, DOMEIN, TEKST } from './plekken.js';
 import { pasMond } from '../mond.js';
-import { bestand } from '../eilanden/nu.js';
+import { EILAND, bestand } from '../eilanden/nu.js';
 import { pakPlanten } from '../plantdata.js';
 export { klem };
 const land = globalThis.K?.land ?? (l => { pasMond(l); return l; })(maakLand(pasAanleg(await pakUit((await bestand('land', () => import('./landdata.js'))).LAND))));
 export const STAP = 2, X0 = DOMEIN[0], Z0 = DOMEIN[1], NX = (DOMEIN[2] - X0) / STAP + 1, NZ = (DOMEIN[3] - Z0) / STAP + 1;
-export const DAGMARS = 172;   // zover als de verste plek ligt, plus een omweg
+export const DAGMARS = EILAND?.dagmars ?? 172;   // zover als de verste plek ligt, plus een omweg
 export const BOMEN = PLEKKEN.map(p => ({ id: p.id, naam: p.naam, x: p.x, z: p.z, m: 1.1, soort: p.soort })), BUREN = BU, STRAND = { ...S0 }, DORP = { x: 34, z: 4 };
 export function toeval(zaad) { let a = zaad >>> 0; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 export const zacht = (a, b, v) => { const t = klem((v - a) / (b - a)); return t * t * (3 - 2 * t); };

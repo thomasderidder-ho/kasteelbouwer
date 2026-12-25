@@ -1,9 +1,18 @@
 /* Het beeld van de rots per gesteente: zelfde functie rots(plek, normaal) als GRANIET in corsica.js, telkens met de barsten en lagen die bij het gesteente horen. Kleuren zijn schattingen uit algemene kennis.
    kalk: dikke, bijna vlakke banken, lichtgrijs met roestige strepen; lei: dunne, steil gekantelde platen, blauwgrijs; lava: donkere zuilen en slakken; zand: warme, dunne lagen met schuine gelaagdheid */
+import { LAAGGLSL } from './lagen.js';
 const KOP = `float gVoeg = 1.; vec2 kant(vec3 p) { vec3 vn = abs(cross(dFdx(p), dFdy(p))); return vn.y > max(vn.x, vn.z) * 1.4 ? p.xz : vn.x > vn.z ? p.zy : p.xy; }
 float naad(float u, float w) { return smoothstep(w, 0., .5 - abs(fract(u) - .5)); }`;
 const NAT = `c = mix(c, vec3(.25, .26, .17), smoothstep(.55, .7, b.g * .6 + g.r * .4) * .4);`;
 export const GESTEENTE = {
+  /* kalk op klei in schuine lagen: alles hangt aan de afstand tot het bovenvlak van het pakket (lagen.js), dus de banden lopen over het hele eiland door */
+  kalkklei: `${KOP} ${LAAGGLSL} vec3 rots(vec3 p, vec3 n) { vec2 q = kant(p); vec4 a = texture2D(uRuis, p.xz * .012 + p.y * .006), b = texture2D(uRuis, q * .05), g = texture2D(uRuis, q * .24 + .3), k = texture2D(uRuis, q * .95);
+    float s = p.y - laagvlak(p.xz), l = (s + (a.r - .5) * 1.1) / 2.9, nr = floor(l), t = fract(sin(nr * 12.9) * 437.5), u = (p.x + p.z * .7) * .13 + (a.g - .5) * 2. + t * 3.; vec3 d = laagdeel(s + (a.b - .5) * .8);
+    vec3 c = mix(vec3(.56, .52, .44), vec3(.7, .64, .53), t); c = mix(c, vec3(.62, .43, .25), smoothstep(.56, .72, texture2D(uRuis, vec2((p.x + p.z) * .06, p.y * .012)).b) * .5 * (1. - smoothstep(.5, .8, n.y))); ${NAT}
+    c *= 1. - .5 * max(naad(l, .07), max(naad(l * 3. + t, .08) * .35, naad(u, .012) * .7)) * gVoeg * smoothstep(.2, .45, g.g);
+    float r = fract(s * .23 + (a.r - .5) * 1.1 + (b.r - .5) * .25); vec3 kl = mix(vec3(.4, .405, .365), vec3(.475, .455, .38), smoothstep(.45, .6, r) * smoothstep(1., .8, r) * (.35 + .65 * b.b)); kl = mix(kl, vec3(.5, .4, .25), smoothstep(-3.5, -.5, s + 16.) * .7); kl *= .9 + .2 * b.g;   /* blauwgrijze klei met lichtere banden, bovenaan roestig waar het water eruit komt */
+    vec3 me = mix(vec3(.62, .56, .44), vec3(.7, .65, .54), step(.5, fract(s * .4 + (a.r - .5)))) * (1. - .25 * naad(s * .8, .08));
+    c = c * d.x + kl * d.y + me * d.z; return c * (.74 + .28 * g.b + .28 * k.g); }`,
   kalk: `${KOP} vec3 rots(vec3 p, vec3 n) { vec2 q = kant(p); vec4 a = texture2D(uRuis, p.xz * .012 + p.y * .006), b = texture2D(uRuis, q * .05), g = texture2D(uRuis, q * .24 + .3), k = texture2D(uRuis, q * .95);
     float l = (p.y + p.x * .03 - p.z * .02 + (a.r - .5) * 5.) * .42, nr = floor(l), t = fract(sin(nr * 12.9) * 437.5), u = (p.x + p.z * .7) * .13 + (a.g - .5) * 2. + t * 3.;
     vec3 c = mix(vec3(.55, .53, .47), vec3(.66, .62, .53), t); c = mix(c, vec3(.6, .43, .26), smoothstep(.56, .72, texture2D(uRuis, vec2((p.x + p.z) * .06, p.y * .012)).b) * .55 * (1. - smoothstep(.5, .8, n.y)));
@@ -21,8 +30,8 @@ export const GESTEENTE = {
     vec3 c = mix(vec3(.6, .45, .28), vec3(.72, .58, .38), t); c = mix(c, vec3(.55, .32, .17), smoothstep(.5, .7, a.b * .4 + t * .6) * .5);
     ${NAT} c *= 1. - .4 * naad(l, .06) * gVoeg * smoothstep(.2, .45, g.g) - .1 * naad(s, .2); return c * (.76 + .28 * g.b + .24 * k.g); }` };
 /* losse keien en grind (rotsen op het strand, blokken in de rivier): de tint van hun gesteente; null = het graniet van het eigen eiland */
-export const TINT = { kalk: [1.12, 1.06, .93], lei: [.62, .67, .72], lava: [.4, .37, .36], zand: [1.18, .93, .66] };
+export const TINT = { kalk: [1.12, 1.06, .93], kalkklei: [1.14, 1.05, .88], lei: [.62, .67, .72], lava: [.4, .37, .36], zand: [1.18, .93, .66] };
 export const TINTGLSL = g => TINT[g] ? `c = mix(c, vec3(${TINT[g].map(v => v.toFixed(3))}) * dot(c, vec3(.35, .45, .2)), .85);` : '';
 /* de kleur van zand en grind op het strand, als factor op het zand van het eigen eiland: kalk bijna wit (schelpgruis), lei grijs grind, lava zwart, zandsteen goudgeel. zand('.7, .6, .5') geeft de kleur voor de shader */
-export const ZAND = { kalk: [1.2, 1.3, 1.46], lei: [.55, .65, .8], lava: [.24, .255, .3], zand: [1.12, 1.03, .84] };
+export const ZAND = { kalk: [1.2, 1.3, 1.46], kalkklei: [1.18, 1.1, 1.0], lei: [.55, .65, .8], lava: [.24, .255, .3], zand: [1.12, 1.03, .84] };
 export const zandKleur = g => c => { const f = ZAND[g]; return f ? `vec3(${c.split(',').map((v, i) => Math.min(.92, v * f[i]).toFixed(3))})` : `vec3(${c})`; };
