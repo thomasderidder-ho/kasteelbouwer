@@ -1,4 +1,29 @@
-/* waar de eetbare planten groeien (vormen: eetplant.js) */
-import { EETBAAR } from './eetplant.js';
-import { EETHOUT } from './eethout.js';
-export const EETHIER = globalThis.__kruid && globalThis.__eet ? [...EETBAAR, ...EETHOUT] : [];
+/* Waar de eetbare planten staan. Het spel (ronde/js/planten.js) kiest per soort een paar groeiplaatsen rond het kamp; hier krijgt elke plaats de echte plant, in een groepje zoals ze in het wild zaait.
+   Ze staan enkel daar: wat je ziet, kan je ontdekken en plukken. Zo blijven ze ook zeldzaam en veranderen de vooraf berekende plantenlijsten niet.
+   Bij het laden staan er lege plaatsen klaar (reserve). Zodra het kamp gekozen is, zet planten.oogst([{ id, x, z }]) ze op hun plek; opnieuw oproepen verzet ze. */
+import { h2 } from './land.js';
+import { EILAND } from './eilanden/nu.js';
+import { EILANDSOORTEN } from './eilandflora.js';
+const HARD = /^(graniet|lei|lava|zandsteen)$/.test(EILAND?.gesteente ?? 'graniet');
+/* naam in het spel: [vorm, aantal per plaats, straal van het groepje in meter, waar: K enkel kalk, klei en zand, G enkel harde steen, nat: zo dicht mogelijk bij het water] */
+const SOORT = {
+  kardoen: ['kardoen1', 3, 2.4, 'K'], zwartmoeskervel: ['smyrnium1', 8, 2.2], strandbiet: ['strandbiet1', 6, 2.4], zeevenkel: ['zeevenkel1', 6, 1.8], venkel: ['venkel1', 4, 2.2], blaassilene: ['silene1', 7, 1.8],
+  look: ['look1', 11, 1.5, 'G', 1], netel: ['netel1', 8, 1.4], cichorei: ['cichorei1', 5, 2.4], postelein: ['postelein1', 7, 1.3], waterkers: ['waterkers1', 9, 1.2, '', 1], bosaardbei: ['bosaardbei1', 12, 1.4, 'G'],
+  johannesbrood: ['johannesbrood1', 1, 1, 'K'], druif: ['druif1', 1, 1.5, '', 1], vlier: ['vlier1', 2, 3.4, 'G', 1], sleedoorn: ['sleedoorn1', 3, 2.4, 'G'], peer: ['wildepeer1', 1, 1, 'G'], meidoorn: ['meidoorn1', 2, 4],
+  sorbus: ['peerlijsterbes1', 1, 1, 'G'], kweepeer: ['kweepeer1', 1, 1], roos: ['roos1', 2, 2.4], rozemarijn: ['rozemarijn1', 3, 2.2], tijm: ['tijm1', 8, 1.6], nepita: ['nepita1', 5, 1.5], laurier: ['laurier1', 2, 2.4, '', 1],
+  mastiek: ['mastiek1', 2, 2.4], kappertje: ['kappertje1', 3, 1.8, 'K'], olijfwilg: ['olijfwilg1', 1, 1] }, PER = 3;
+const hier = Object.entries(globalThis.__kruid && globalThis.__eet !== false && globalThis.__jaar1 ? SOORT : {}).filter(([, s]) => !s[3] || s[3] === (HARD ? 'G' : 'K')), GEKEND = new Set(['kardoen1', 'mastiek1', ...EILANDSOORTEN]);
+/* vormen die dit eiland nog niet had */
+export const EETHIER = hier.map(([, s]) => s[0]).filter(n => !GEKEND.has(n));
+
+/* lege plaatsen, achteraan in de plantenlijst, zodat de nummers van alle andere planten gelijk blijven */
+export function reserve(S) { const ix = Object.fromEntries(S.map(s => [s.naam, s.nr])), L = []; for (const [id, [vorm, n]] of hier) if (ix[vorm] !== undefined) for (let i = 0; i < n * PER; i++) L.push({ s: ix[vorm], id, x: 0, y: -999, z: 0, d: h2(L.length, 91) * 6.283, sx: 1, sy: 1, l: 1, g: 2, m: 1, leeg: true, weg: true }); return L; }
+
+/* zet elk groepje op zijn plaats: de eerste plant op de plek zelf, de andere eromheen, naar buiten toe kleiner; niet in een boom of struik, niet op een pad en niet op een rotswand */
+export function zetReserve({ L, plaatsen, S, P, land, voet }) { for (const p of L) p.leeg = p.weg = true; const vrij = {}, G = land.raster.grof, buren = [], groot = (x, z, r) => buren.some(p => Math.hypot(p.x - x, p.z - z) < r + S[p.s].r * p.sx * .75);
+  for (const p of L) (vrij[p.id] ??= []).push(p); const gebruikt = [];
+  for (const [nr, q] of plaatsen.entries()) { const s = SOORT[q.id], rij = vrij[q.id]; if (!s || !rij) continue; buren.length = 0; for (const p of P) if (!p.leeg && Math.abs(p.x - q.x) < 14 && Math.abs(p.z - q.z) < 14 && S[p.s].h * p.sy > .7) buren.push(p);
+    for (let i = 0; i < s[1] && rij.length; i++) { const p = rij.shift(), vorm = S[p.s], hout = vorm.h > 1.2, r = hout ? vorm.r * .7 : .2; let best = null, top = -1e9;
+      for (let k = 0; k < 14; k++) { const a = h2(nr * 31 + i, k + 3) * 6.283, d = (i ? .3 + s[2] * Math.sqrt(h2(nr * 17 + i, k + 41)) : .12 * k) * (hout && i ? 1.2 : 1), x = q.x + Math.cos(a) * d, z = q.z + Math.sin(a) * d, st = Math.hypot(G(x + 1, z) - G(x - 1, z), G(x, z + 1) - G(x, z - 1)) / 2;
+        if (G(x, z) < .5 || (land.padAf && land.padAf(x, z) < (hout ? 1.2 : .4))) continue; const w = (groot(x, z, r) ? -2 : 0) - st * 1.4 - d * .12 + (s[4] ? land.van(x, z, 0) * 2 : 0) - (gebruikt.some(g => Math.hypot(g[0] - x, g[1] - z) < g[2] + r * .8) ? 3 : 0); if (w > top) { top = w; best = [x, z, d]; } }
+      if (!best) continue; const m = (hout ? .9 : .82) + .28 * h2(nr, i + 61) - (i ? .16 * best[2] / s[2] : 0); gebruikt.push([best[0], best[1], r]); Object.assign(p, { x: best[0], z: best[1], y: G(best[0], best[1]) - voet(vorm) * m, sx: m, sy: m * (.94 + .12 * h2(nr, i + 71)), m, l: .92 + .16 * h2(nr, i + 81), leeg: false, weg: false }); p.R = vorm.R * Math.max(p.sx, p.sy); } } }

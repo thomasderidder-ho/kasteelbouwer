@@ -23,10 +23,12 @@ const F = EILAND && globalThis.__kruid ? FLORA[EILAND.gesteente] : null;
 export const EILANDSOORTEN = F ? F.nieuw : [];
 
 /* regels en kleurklassen, na verrijk() in kruidlaag.js */
-export function eilandregels({ BOOM, HEESTER, KRUID, BLOEI, KLASSE, TINT, SPREID, RUIL }) { if (!F) return; if (F.nieuw.includes('parasolden3')) RUIL.parasolden1 = [['parasolden3', 1]];   // de grote den op de kampplek
+/* kleur en bloei: ook nodig waar deze soorten enkel als oogstplant staan (eetplek.js) */
+function kleuren({ BLOEI, KLASSE, TINT }) {
   Object.assign(KLASSE, { rozemarijn: 'altijd', kermeseik: 'altijd', tijm: 'struik', kappertje: 'struik', esparto: 'struik', zeevenkel: 'altijd', lamsoor: 'struik', donzeik: 'loof' });
   Object.assign(BLOEI, { rozemarijn: { regen: .15, bloei: .55, groei: .15 }, tijm: { groei: .55, oogst: .15 } });
-  Object.assign(TINT, { rozemarijn: { zaai: [.94, .98, .94], regen: [.88, .94, .92], oogst: [1, .98, .92], droog: [1, .96, .88] }, tijm: { zaai: [.96, .96, .88], regen: [.88, .9, .88], droog: [1.12, .98, .82] } });
+  Object.assign(TINT, { rozemarijn: { zaai: [.94, .98, .94], regen: [.88, .94, .92], oogst: [1, .98, .92], droog: [1, .96, .88] }, tijm: { zaai: [.96, .96, .88], regen: [.88, .9, .88], droog: [1.12, .98, .82] } }); }
+export function eilandregels({ BOOM, HEESTER, KRUID, BLOEI, KLASSE, TINT, SPREID, RUIL }) { if (globalThis.__kruid) kleuren({ BLOEI, KLASSE, TINT }); if (!F) return; if (F.nieuw.includes('parasolden3')) RUIL.parasolden1 = [['parasolden3', 1]];   // de grote den op de kampplek
   Object.assign(SPREID, { tijm1: [12, 1, 1.5], kappertje1: [4, 2, 1.8], esparto1: [14, .9, 1.4], zeevenkel1: [7, .9, 1.8], lamsoor1: [10, .6, 1.5] });
   const nieuw = {
     kappertje1: [KRUID, S(2.2, .8, { laag: [1, 3], n: [-1, -1, .84, .97], v: [-1, 0, .5, .7], b: [-1, 0, .5, .9], l: OPEN, z: [.3, .46, 2, 2] })],
@@ -42,7 +44,8 @@ export function eilandregels({ BOOM, HEESTER, KRUID, BLOEI, KLASSE, TINT, SPREID
   if (EILAND.gesteente === 'zand') Object.assign(KRUID.polgras1, { zout: 1, v: [.06, .16, .74, .92] }); }
 
 /* vormen, met de bouwstenen van struikvorm.js; bomen lopen via kroon.js */
-export function eilandvormen({ maak, pluim, massa, tak, strooi, klaar, isKroon, maakKroon, af }) { const kruid = kruidplanten(af); for (const naam of EILANDSOORTEN) {
+export function eilandvormen({ maak, pluim, massa, tak, strooi, klaar, isKroon, maakKroon, af }) { for (const naam of EILANDSOORTEN) eilandvorm(naam, { maak, pluim, massa, tak, strooi, klaar, isKroon, maakKroon, af }); }
+export function eilandvorm(naam, { maak, pluim, massa, tak, strooi, klaar, isKroon, maakKroon, af }) { const kruid = kruidplanten(af);
   if (kruid[naam]) kruid[naam]();
   else if (isKroon(naam)) maakKroon(naam, klaar);
   /* rozemarijn: stijve, opgaande scheuten uit één voet, onderaan kaal hout; 1,5 tot 2 m hoog en zichtbaar in bloei (vraag Thomas, 25 december) */
@@ -50,7 +53,7 @@ export function eilandvormen({ maak, pluim, massa, tak, strooi, klaar, isKroon, 
   /* kermeseik: lage, dichte en stekelige kussens die tot één struweel aaneengroeien */
   else if (naam === 'kermeseik1') maak(naam, (P, T) => { for (const [x, z, y, r, h] of [[0, 0, .5, .5, .34], [.55, .2, .36, .42, .28], [-.5, .3, .34, .42, .26], [.1, -.58, .32, .42, .26], [-.55, -.42, .26, .36, .22], [.62, -.4, .24, .34, .2], [.1, .75, .22, .34, .2]]) massa(P, T, V(x, y, z), r, h, 420 + (x * 10 | 0)); }, [42, 56, 26], [92, 82, 70], [42, 56, 26]);
   /* tijm: een laag, grijs kussen van fijne takjes */
-  else if (naam === 'tijm1') maak(naam, (P, T) => { for (let k = 0; k < 6; k++) { const a = k * G, q = k ? .17 : 0; massa(P, T, V(Math.cos(a) * q, k ? .09 : .13, Math.sin(a) * q), .15, .11, 440 + k); } strooi(P, T, 12, .28, .25, .06, .03, 441); }, [84, 88, 66], [84, 68, 54], [176, 138, 164]); } }
+  else if (naam === 'tijm1') maak(naam, (P, T) => { for (let k = 0; k < 6; k++) { const a = k * G, q = k ? .17 : 0; massa(P, T, V(Math.cos(a) * q, k ? .09 : .13, Math.sin(a) * q), .15, .11, 440 + k); } strooi(P, T, 12, .28, .25, .06, .03, 441); }, [84, 88, 66], [84, 68, 54], [176, 138, 164]); }
 
 /* het gras: dezelfde kleuren als thuis, licht verschoven */
 if (F) { const { SFEREN } = await import('./sfeer.js'); const g = (h, a) => parseInt(h.slice(1 + a * 2, 3 + a * 2), 16), schuif = (h, m, d = h, q = 0) => '#' + m.map((f, a) => Math.min(255, Math.round((g(h, a) * (1 - q) + g(d, a) * q) * f)).toString(16).padStart(2, '0')).join('');
