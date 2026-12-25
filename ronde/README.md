@@ -145,3 +145,4 @@ Akkoord van Thomas: een slechte plek kost hoogstens twee mensen per seizoen. Het
 - **Voor het beeld**: `waait(R)`, `staatNat(R)` en `koel(R, x, z)` geven de zeilen en plekken; `w.el` op een post zegt waarom iemand werkt.
 - **Meten**: `node ronde/hulp/elementen.mjs schuin-A jaar blind,goed`. Mensen kwijt over een heel jaar, gemiddeld over 12 kampplaatsen: goede plek 0,6; enkel verhangen 2,0; leren uit klachten 3,3; niets oplossen 5,8.
 - `WIND` en `GROEN` komen uit `land.js` van het eiland. Boomnummers nakijken na een wijziging in de begroeiing: `node ronde/hulp/bomen.mjs`.
+- **Muurtjes** (Klaus, 25 december): hoogstens 8, en ook buiten de groene zone. Het spel zegt dan dat het muurtje geen wind tegenhoudt. Ze liggen nooit op elkaar; aansluiten mag. Wat op is, staat met de reden onder 'Al gekozen'.
