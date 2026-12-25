@@ -8,8 +8,8 @@
      schip   ankerplaats [x, z]; zonder: zelfde afstand en richting als thuis
      vorm    true = het land krijgt hier de boog van de thuisbaai; anders blijft het land zoals het is
    Kiezen: ?aanleg=B in het adres, of globalThis.__aanleg (node). Om te proberen mag ook ?aanleg=x,z,dx,dz (dan met vorm). */
-import { EILAND } from '../eilanden/nu.js';
-const vraag = globalThis.__aanleg ?? (typeof location === 'undefined' || !globalThis.__jaar1 ? null : new URLSearchParams(globalThis.__q ?? location.search).get('aanleg'));
+import { EILAND, KANT } from '../eilanden/nu.js';
+const vraag = KANT ?? globalThis.__aanleg ?? (typeof location === 'undefined' || !globalThis.__jaar1 ? null : new URLSearchParams(globalThis.__q ?? location.search).get('aanleg'));
 const proef = /^-?[\d.]+(,-?[\d.]+){3}$/.test(vraag || '') ? vraag.split(',').map(Number) : null, PLAATSEN = EILAND?.aanleg ?? null;
 export const AANLEGNAAM = proef ? 'proef' : PLAATSEN ? (PLAATSEN[vraag] ? vraag : Object.keys(PLAATSEN)[0]) : null;
 export const AANLEG = proef ? { x: proef[0], z: proef[1], naar: proef.slice(2), soort: 'zand', vorm: true } : AANLEGNAAM ? PLAATSEN[AANLEGNAAM] : null;
