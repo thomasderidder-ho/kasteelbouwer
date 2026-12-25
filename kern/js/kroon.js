@@ -9,7 +9,7 @@ import { NAMEN } from './bladeren.js';
 import { zetSchors } from './schors.js';
 import { tooiVan, hangTooi } from './struiktooi.js';
 export const eigenKroon = o => Object.assign(KROONSOORT, o);   // bomen uit eethout.js
-const TAK = { kurkeik: 'kurktak', steeneik: 'eiktak', kastanje: 'kasttak', hakhout: 'kasttak', eik: 'lobtak', ahorn: 'ahorntak', olijf: 'olijftak', johannes: 'broodtak', peer: 'peertak', doorn: 'meitak', amandel: 'amandeltak', vijg: 'vijgtak', vijgstruik: 'vijgtak', vijgmuur: 'vijgtak', taxus: 'taxustak', taxusbos: 'taxustak', parasolden: 'denbol', aleppoden: 'denbol', den: 'denbol', laricio: 'denbol' };
+const TAK = { kurkeik: 'kurktak', steeneik: 'eiktak', kastanje: 'kasttak', hakhout: 'kasttak', eik: 'lobtak', ahorn: 'ahorntak', olijf: 'olijftak', johannes: 'broodtak', peer: 'peertak', doorn: 'meitak', amandel: 'amandeltak', vijg: 'vijgtak', vijgstruik: 'vijgtak', vijgmuur: 'vijgtak', tamarisk: 'tamtak', cipres: 'ciprestak', cipresbreed: 'ciprestak', taxus: 'taxustak', taxusbos: 'taxustak', parasolden: 'denbol', aleppoden: 'denbol', den: 'denbol', laricio: 'denbol' };
 export const KROON = globalThis.__kruid && new URLSearchParams(globalThis.location?.search ?? '').get('kroon') !== 'oud' && KRONEN;
 /* soort, hoogte, straal, zaad, blad, stam (kleur volgens hoogte), halve kaartmaat in meter; schaal: de vorm wordt groter gebouwd en dan verkleind, zodat de takken bij de echte boomhoogte passen */
 const schors = (a, b, y0) => y => y < y0 ? a : b, KROONSOORT = {   /* eetbare bomen: zie eethout.js */
@@ -26,10 +26,12 @@ const schors = (a, b, y0) => y => y < y0 ? a : b, KROONSOORT = {   /* eetbare bo
   donzeik1: ['eik', 6.8, 3.3, 37, [72, 88, 48], () => [84, 78, 70], .3, 1, 'lobtak'], amandel2: ['amandel', 2.7, 1.65, 53, [82, 98, 54], () => [64, 56, 50], .3, 1.5, 'amandeltak'],
   /* eik, esdoorn, els en olijf: vroeger bollen op stokken. Els smal en opgaand met rond blad, olijf laag met grijs blad */
   eik1: ['eik', 5.6, 2.5, 47, [66, 86, 36], () => [70, 60, 50], .28, 1.45, 'lobtak'], eik2: ['eik', 5, 2.1, 52, [66, 86, 36], () => [70, 60, 50], .28, 1.45, 'lobtak'],
-  ahorn1: ['ahorn', 4.9, 2.4, 117, [62, 84, 34], () => [58, 48, 40], .3, 1.4, 'ahorntak'], els1: ['steeneik', 5.8, 1.7, 83, [56, 80, 36], () => [62, 58, 52], .26, 1, 'pruiktak'],
+  ahorn1: ['ahorn', 4.9, 2.4, 117, [48, 68, 29], () => [58, 48, 40], .3, 1.4, 'ahorntak'], els1: ['steeneik', 5.8, 1.7, 83, [56, 80, 36], () => [62, 58, 52], .26, 1, 'pruiktak'],
   olijf1: ['olijf', 2.6, 1.5, 71, [92, 104, 74], () => [84, 78, 68], .24, 1.9, 'olijftak'], olijf2: ['olijf', 3, 1.5, 77, [92, 104, 74], () => [84, 78, 68], .24, 1.8, 'olijftak'],
   /* vroeger bollen op stokken; amandel als open vaas, vijg met kronkelende stammen en groot blad */
   amandel1: ['amandel', 3.6, 1.8, 59, [82, 98, 54], () => [58, 50, 45], .28, 1.4, 'amandeltak'], vijg1: ['vijg', 4.8, 2.7, 67, [60, 80, 38], () => [112, 106, 98], .42, 1, 'vijgtak'],
+  tamarisk1: ['tamarisk', 3.1, 1.9, 91, [84, 104, 68], () => [84, 58, 46], .3, 1.35],
+  cipres1: ['cipres', 9.2, 1.1, 41, [34, 50, 30], () => [92, 78, 66], .36, 1.6], cipres2: ['cipresbreed', 7.2, 1.45, 57, [38, 55, 33], () => [92, 78, 66], .36, 1.6],
   vijg2: ['vijgstruik', 2.5, 1.7, 71, [58, 78, 37], () => [118, 112, 104], .4, 1.4, 'vijgtak'], vijg3: ['vijgmuur', 3.6, 2.4, 79, [60, 80, 38], () => [112, 106, 98], .42, 1.2, 'vijgtak'],
   taxus1: ['taxus', 6.4, 3.7, 611, [27, 42, 25], y => y < 2.2 ? [96, 60, 47] : [82, 54, 44], .32, 1.45], taxus2: ['taxus', 5.4, 3.1, 634, [28, 44, 26], y => y < 2 ? [96, 60, 47] : [82, 54, 44], .32, 1.4],
   taxus3: ['taxusbos', 1.7, 1.4, 652, [31, 48, 28], () => [88, 58, 46], .24, 1.8], taxus4: ['taxusbos', 1.1, .9, 671, [34, 52, 30], () => [88, 58, 46], .2, 2.2] };
