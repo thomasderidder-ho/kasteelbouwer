@@ -3,7 +3,7 @@
    om de zoveel tellen verschikt hij de last met een kleine opstoot, en na het neerzetten blaast hij uit en strekt hij de rug. Kost: een tiental getallen per mens. */
 const kl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), glad = (a, b, v) => { const t = kl((v - a) / (b - a)); return t * t * (3 - 2 * t); };
 /* kilogram per last (schatting: wat één mens in één keer opneemt) */
-const KG = { steen: 24, raapsteen: 14, zand: 26, kalk: 26, graan: 24, zaad: 16, water: 16, leem: 20, klei: 20, hout: 19, takken: 9, riet: 8, vis: 9, bagage: 17, kist: 20, baal: 18, stam: 32, eten: 8 };
+const KG = { steen: 24, raapsteen: 14, zand: 26, kalk: 26, graan: 24, zaad: 16, water: 16, leem: 20, klei: 20, hout: 19, takken: 9, riet: 8, vis: 9, bagage: 17, kist: 20, baal: 18, stam: 32, eten: 8, rugschors: 34 };
 const kracht = f => f.kind ? 9 + (f.leeftijd || 8) * .7 : (f.vrouw ? 27 : 34) * ((f.leeftijd || 30) > 55 ? .72 : 1);
 /* hoe zwaar deze last voor deze mens is, van 0 tot 1; een kind krijgt een kleiner deel mee */
 export const zwaarte = (f, last) => last ? kl((KG[last] ?? 15) * (f.kind ? .35 : 1) / kracht(f)) : 0;
