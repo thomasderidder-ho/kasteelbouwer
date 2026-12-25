@@ -12,7 +12,7 @@ export const lijsttekens = ({ penseel, blad, kl, rn, loof, ls }) => { const L = 
   const ster = (x, X, Y, r, n, w, draai, lc, o = {}) => { for (let i = 0; i < n; i++) blad(X, Y, draai + i * 6.2832 / n, r, r * w, { top: .45, spits: .9, licht: lc + rn(-16, 16), vouw: 26, nerf: 0, ...o }); };
 
   /* daslook: breed, gaaf, zacht blad op een steel, met nerven die van voet tot top meelopen */
-  maak('dasblad', x => { const br = t => .5 * (t < .45 ? .1 + .9 * S(t / .45 * W) : Math.max(0, C((t - .45) / .55 * W)) ** .82); gaaf(x, br, 172, 208); boognerf(x, br, [-.78, -.5, -.24, .24, .5, .78], 150, .014); lijn(x, [[0, .02], [0, 1.8]], .045, kl(238, .25)); });
+  maak('dasblad', x => { const br = t => .5 * (t < .07 ? .1 : t < .4 ? .1 + .9 * S((t - .07) / .33 * W) ** .8 : Math.max(0, 1 - ((t - .4) / .6) ** 1.75) ** 1.12); gaaf(x, br, 166, 204); boognerf(x, br, [-.78, -.5, -.24, .24, .5, .78], 150, .014); lijn(x, [[0, .02], [0, 1.8]], .045, kl(238, .25)); });
   /* daslook, scherm van voren: een halve bol van losse witte sterren met zes spitse bloemdekbladen en een groen hart */
   maak('dasbloem', x => { const K = [[0, 1]]; for (let i = 0; i < 5; i++) K.push([C(i * 1.257 + .3) * .36, 1 + S(i * 1.257 + .3) * .36]); for (let i = 0; i < 9; i++) K.push([C(i * .698) * .7, 1 + S(i * .698) * .7]); for (const [X, Y] of K.reverse()) { lijn(x, [[0, 1], [X, Y]], .025, kl(96)); const d = rn(0, 1), r = rn(.24, .29); ster(x, X, Y - .02, r * 1.08, 6, .26, d, 92, { vouw: 0 }); ster(x, X, Y, r, 6, .23, d, 232); stip(x, X, Y, .045, kl(118)); for (let j = 0; j < 6; j++) stip(x, X + C(d + .52 + j * 1.047) * .1, Y + S(d + .52 + j * 1.047) * .1, .014, kl(168)); } });
 
