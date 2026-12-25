@@ -18,9 +18,10 @@ export function maakVooraf(KERN) {
   /* wachten tot de grafische kaart klaar is; vooraan in beeld loopt alles intussen door */
   async function klaar() { for (let k = 0; k < 3000; k++) { if (ren.info.programs.every(p => p.isReady())) break; await new Promise(r => setTimeout(r, 10)); } }
   async function warm(...groepen) { const L = lijst(groepen, false); begin(L); if (L.length) await klaar(); return L.length; }
+  const isKlaar = () => ren.info.programs.every(p => p.isReady());
   /* enkel wat nu zichtbaar is: genoeg voor het eerste beeld */
   const zichtbaar = (...groepen) => { const L = lijst(groepen, true); begin(L); return L.length; };
   /* de rest in kleine porties, zodat de grafische kaart nooit een lange rij voor zich heeft en het beeld blijft lopen */
-  async function rustig(...groepen) { const L = lijst(groepen, false), n = L.length; while (L.length) { begin(L.splice(0, 3)); await klaar(); await new Promise(r => setTimeout(r, 16)); } return n; }
-  return { warm, zichtbaar, klaar, rustig };
+  async function rustig(...groepen) { const L = lijst(groepen, false), n = L.length; while (L.length) { begin(L.splice(0, 10)); await klaar(); await new Promise(r => setTimeout(r, 16)); } return n; }
+  return { warm, zichtbaar, klaar, isKlaar, rustig };
 }

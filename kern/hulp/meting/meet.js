@@ -36,9 +36,11 @@ async function speel() {
     if (performance.now() - T0 > EINDE - 9000) { (M.overgeslagen ??= []).push(naam); continue; }
     if (M.momenten[naam]) { n++; continue; } if ((M.gestopt || []).filter(g => g === naam).length > 1) { (M.overgeslagen ??= []).includes(naam) || M.overgeslagen.push(naam); n++; continue; }
     await begint(naam); zeg(`${naam}. Laat dit venster vooraan staan${M.tikken.length ? '' : ' en tik één keer op het scherm'}.`); balk(.15 + .8 * n++ / RIJEN.length); const p0 = info.programs.length, t = performance.now();
-    if (stand !== nu) { P.begin({ R: structuredClone(standen[stand]), S: {}, T: undefined }); nu = stand; } for (const s of ['voor', 'brief', 'blad', 'schets']) if (el(s)) el(s).hidden = true; K.lod?.zetDruk(0); kijk(window.PROEF.R, afst);
-    window.__vast = 1; for (let i = 0; i < 3; i++) { P.stap(.016); await raf(); } const wissel = Math.round(performance.now() - t); for (const e = performance.now() + (KORT ? 0 : 900); performance.now() < e;) { P.stap(.016); await raf(); }
-    const m = M.momenten[naam] = { wissel, kost: await kost(1100), rit: await rit(3200), nieuweShaders: info.programs.length - p0 };
+    const nieuw = stand !== nu; if (nieuw) { P.begin({ R: structuredClone(standen[stand]), S: {}, T: undefined }); nu = stand; } for (const s of ['voor', 'brief', 'blad', 'schets']) if (el(s)) el(s).hidden = true; K.lod?.zetDruk(0); kijk(window.PROEF.R, afst);
+    /* zoals in het spel: een nieuwe scène wordt eerst klaargezet en dan pas getoond. Daarna telt hoe rustig de eerste seconden zijn */
+    let begin; if (nieuw && B.zetKlaar) { const u = performance.now(); let af = false; if (B.bouwtijd) B.bouwtijd.sprint = 0; B.zetKlaar().then(() => { af = true; }); while (!af && performance.now() - u < 45000) { P.stap(0); await raf(); } const klaargezet = Math.round(performance.now() - u); begin = { klaargezet, ...await rit(2500) }; K.lod?.zetDruk(0); }
+    window.__vast = 1; for (let i = 0; i < 3; i++) { P.stap(.016); await raf(); } const wissel = Math.round(performance.now() - t); for (const e = performance.now() + (KORT || begin ? 0 : 900); performance.now() < e;) { P.stap(.016); await raf(); }
+    const m = M.momenten[naam] = { wissel, ...(begin && { begin }), kost: await kost(1100), rit: await rit(2800), nieuweShaders: info.programs.length - p0 };
     if (stand === 'werk4' && afst === 26 && K.schaduwlaag) { K.schaduwlaag.aan = false; m.zonderSchaduwlaag = await kost(900); K.schaduwlaag.aan = true; K.lod.zetDruk(1); for (const e = performance.now() + (KORT ? 0 : 2600); performance.now() < e;) { P.stap(.05); await raf(); } m.volleDruk = await kost(900); K.lod.zetDruk(0); }
     if (ren.getPixelRatio() !== pr0) M.scherpteGezakt = true;
   }
