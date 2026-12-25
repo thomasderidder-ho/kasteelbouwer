@@ -20,7 +20,7 @@ const inSchol = (v, x, z) => { const [nx, nz] = v.naar, dx = x - v.x, dz = z - v
 /* waar het water staat bij hoog grondwater: vanaf het diepste punt vullen tot het peil. Loopt het over de rand weg, dan klopt de vorm niet: maat 0 */
 export function zoekMeren(H, NX, NZ, X0, Z0) { const uit = []; for (const v of VONDSTEN) if (v.soort === 'meertjes') for (const k of v.schol) for (const [x, z] of k.water) { const s = (z - Z0) * NX + x - X0, heeft = new Set([s]), Q = [s]; for (let q = 0; q < Q.length && Q.length < 4000; q++) for (const n of [Q[q] - 1, Q[q] + 1, Q[q] - NX, Q[q] + NX]) if (!heeft.has(n) && H[n] < k.peil) { heeft.add(n); Q.push(n); } uit.push({ x, z, peil: k.peil, cel: H[s] < k.peil && Q.length < 4000 ? Q : [], diep: k.peil - Q.reduce((a, c) => Math.min(a, H[c]), 1e9) }); } return uit; }
 /* zoveel zakt een meertje als het grondwater van hoog (1) naar laag (0) gaat: 1,65 m; in de Droge tijd is dat ruim een meter */
-export const MEERZAK = 5.5;
+export const MEERZAK = 3;
 /* afstand tot een lijn, met hoe ver langs de lijn (0 tot 1) en aan welke kant */
 const naarLijn = (L, x, z) => { let b = 1e9, bt = 0, kant = 1, w = 0, T = 0; for (let i = 0; i + 1 < L.length; i++) T += Math.hypot(L[i + 1][0] - L[i][0], L[i + 1][1] - L[i][1]); for (let i = 0; i + 1 < L.length; i++) { const [a, c] = L[i], dx = L[i + 1][0] - a, dz = L[i + 1][1] - c, l = Math.hypot(dx, dz), t = klem(((x - a) * dx + (z - c) * dz) / l / l), d = Math.hypot(x - a - t * dx, z - c - t * dz); if (d < b) { b = d; bt = (w + t * l) / T; kant = dx * (z - c) - dz * (x - a) > 0 ? 1 : -1; } w += l; } return { d: b, t: bt, kant, T }; };
 const op1 = (L, t) => { const i = Math.min(L.length - 2, Math.floor(t * (L.length - 1))), f = t * (L.length - 1) - i; return mix(L[i], L[i + 1], f); };
