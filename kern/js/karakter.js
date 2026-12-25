@@ -19,8 +19,8 @@ const SPREIDING = { kermeseik: [.45, 1.22], filaria: [.15, 1.15], sneeuwbal: [.3
 /* n = vast getal per plant; jong = 0 tot 1 als de leeftijd al vastligt (groepjes in eetplek.js), anders loot de plant ze zelf */
 export function karakter(p, s, n, wind, jong) { const r = k => h2(n, 400 + k), boom = p.g === 0, w = wind(p.x, p.z), v0 = Math.max(.62 * p.sy / p.sx, Math.min(p.sy / p.sx, .66)), hoog = s.h * p.sy > .25;
   if (!boom) { const a = jong ?? r(1); p.oud = leeftijd(a); const f = a < .24 ? .46 + 1.2 * a : a > .84 ? 1.2 + 1.4 * (a - .84) : .82 + .62 * (a - .24), smal = 1 + .34 * (r(2) - .5); p.sx *= f * smal * (a < .24 ? .9 : 1); p.sy *= f / Math.sqrt(smal) * (a < .24 ? 1.12 : 1) * (.9 + .2 * r(3)); }
-  if (!boom && s.naam) { const q = SPREIDING[s.naam.replace(/\d+k?$/, '')]; if (q) { const laag = r(7) < q[0]; p.sx *= laag ? 1.14 : 1 / Math.sqrt(q[1]); p.sy *= laag ? .72 : q[1]; } }
-  /* op een goede plek staat kardoen als een groepje reuzen */ if (s.naam === 'kardoen1' && p.id === undefined && h2(Math.floor(p.x / 9), Math.floor(p.z / 9) + 7) < .3) { p.sy *= 1.9; p.sx *= 1.4; }
+  if (!boom && s.naam && !p.vast /* plantenviewer: enkel het verschil in leeftijd */) { const q = SPREIDING[s.naam.replace(/\d+k?$/, '')]; if (q) { const laag = r(7) < q[0]; p.sx *= laag ? 1.14 : 1 / Math.sqrt(q[1]); p.sy *= laag ? .72 : q[1]; } }
+  /* op een goede plek staat kardoen als een groepje reuzen */ if (s.naam === 'kardoen1' && p.id === undefined && !p.vast && h2(Math.floor(p.x / 9), Math.floor(p.z / 9) + 7) < .3) { p.sy *= 1.9; p.sx *= 1.4; }
   /* kuiflavendel wordt hoogstens ongeveer 85 cm hoog */ if (s.naam === 'lavendel1' && s.h * p.sy > .72) { const f = (.72 + .13 * r(8)) / (s.h * p.sy); p.sy *= f; p.sx *= Math.sqrt(f); }
   /* de kampbomen en hun buren, vooraan in de lijst, houden hun maat: het spel rekent ermee */ if (boom && n < 12) return;
   p.sy *= 1 - (boom ? .28 : .46) * w; if (!boom) p.sx *= 1 + .1 * w; /* een struik mag een kussen worden, geen schijf */ if (!boom && p.sy < v0 * p.sx) { const g = Math.sqrt(p.sy * p.sx); p.sy = g * Math.sqrt(v0); p.sx = g / Math.sqrt(v0); }

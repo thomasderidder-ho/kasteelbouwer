@@ -107,13 +107,13 @@ const REGEL = {
 const VER = { foetidus1: 70, alant1: 90, characias1: 34, hangzegge1: 20, zeegroen1: 26, kustzegge1: 26, ...LIJSTVER };
 const steen = ONDERGROND[EILAND?.steen] || ONDERGROND[EILAND?.gesteente] || ONDERGROND.graniet, zuur = /^(graniet|lei|lava)$/.test(EILAND?.steen ?? 'graniet');
 /* kalkplanten krijgen op zure grond niet eens een vorm: dat spaart geheugen */
-export const EXTRAHIER = KARAKTER ? [...Object.keys(REGEL).filter(n => !(zuur && /foetidus|zeegroen|salie/.test(n)) && !(/foetidus|salie/.test(n) && EILAND?.gesteente === 'zand')), ...Object.keys(KLIMMERS)] : [];
+export const EXTRAHIER = KARAKTER ? [...Object.keys(REGEL).filter(n => EILAND?.alles || !(zuur && /foetidus|zeegroen|salie/.test(n)) && !(/foetidus|salie/.test(n) && EILAND?.gesteente === 'zand')), ...Object.keys(KLIMMERS)] : [];
 /* waar het gras plaats maakt voor de lage soorten: [x, z] per plant */
 export const GRASVRIJ = [];
 export const zetGrasvrij = W => { if (W) for (const [x, z] of GRASVRIJ) for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { const i = Math.floor(x - X0) + a, j = Math.floor(z - Z0) + b; if (i >= 0 && j >= 0 && i < NX && j < NZ) W[(j * NX + i) * 4 + 3] = 255; } };
 
 /* zoekt de groepjes en zet ze achteraan in de plantenlijst P. K = kaart van de boomkronen (kanaal r). Elke keer hetzelfde resultaat */
-export function zaaiExtra({ land, P, S, K, voet }) { if (!EXTRAHIER.length || !land.leef) return; GRASVRIJ.length = 0; const Gr = land.raster.grof, W = land.leef, ix = Object.fromEntries(S.map(s => [s.naam, s.nr])), VAK = 4, vak = new Map(), sl = (x, z) => Math.floor(x / VAK) * 4096 + Math.floor(z / VAK), nul = P.length;
+export function zaaiExtra({ land, P, S, K, voet }) { if (!EXTRAHIER.length || !land.leef || EILAND?.alles) return; GRASVRIJ.length = 0; const Gr = land.raster.grof, W = land.leef, ix = Object.fromEntries(S.map(s => [s.naam, s.nr])), VAK = 4, vak = new Map(), sl = (x, z) => Math.floor(x / VAK) * 4096 + Math.floor(z / VAK), nul = P.length;
   for (const p of P) { const k = sl(p.x, p.z); vak.has(k) ? vak.get(k).push(p) : vak.set(k, [p]); }
   const buren = (x, z, f) => { for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (const p of vak.get(sl(x + i * VAK, z + j * VAK)) ?? []) f(p, Math.hypot(p.x - x, p.z - z)); }, steil = (x, z) => Math.hypot(Gr(x + 1, z) - Gr(x - 1, z), Gr(x, z + 1) - Gr(x, z - 1)) / 2, kamp = (x, z) => Math.min(...PLEKKEN.map(p => Math.hypot(p.x - x, p.z - z)));
   const plek = (x, z) => { const h = Gr(x, z); return { h, v: W.lees(W.vocht, x, z), st: steil(x, z), dek: Math.abs(land.op(x, z) - h), k: K[(Math.round(klem(z - Z0, 0, NZ - 1)) * NX + Math.round(klem(x - X0, 0, NX - 1))) * 4] / 255, w: h < 60 ? water(x, z)[0] : 99, kalk: STEEN[steen(x, h, z)].kalk }; };

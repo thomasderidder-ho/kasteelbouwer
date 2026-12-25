@@ -20,6 +20,7 @@ const FLORA = {
    Vormen vergeleken met veldfoto's (iNaturalist Open Data, enkel om te vergelijken); van Lygeum en Limonium waren er weinig, 13 en 13 uit deze streek. Aantallen en grenzen zijn schattingen */
 FLORA.kalkklei = { ...FLORA.kalk, regels: { ...FLORA.kalk.regels, kardoen1: 2.6 }, nieuw: [...FLORA.kalk.nieuw, 'kappertje1', 'esparto1', 'zeevenkel1', 'lamsoor1'] };
 const F = EILAND && globalThis.__kruid ? FLORA[EILAND.gesteente] : null;
+/* alles: de plantentuin van planten.html toont elke soort */ if (F && EILAND.alles) F.nieuw = [...new Set(Object.values(FLORA).flatMap(f => f.nieuw))];
 export const EILANDSOORTEN = F ? F.nieuw : [];
 
 /* regels en kleurklassen, na verrijk() in kruidlaag.js */

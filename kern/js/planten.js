@@ -98,7 +98,7 @@ function groei(land, dorp, S, dicht, voor) { if (CORSICA) muren(land); const ix 
   const kies = lijst => { if (CORSICA) lijst = lijst.flatMap(([n, w]) => (RUIL[n] || [[n, 1]]).map(([m, f]) => [m, w * f])); let t = 0; for (const [, w] of lijst) t += Math.max(0, w); if (t <= 0) return null; let r = R() * t; for (const [n, w] of lijst) { r -= Math.max(0, w); if (r < 0) return n; } return null; };
   /* op een steile wand leken struiken los te zweven: daar vallen ze weg, en op een steile helling zitten ze dieper in de grond (de lijst houdt dezelfde nummers) */
   const inRots = p => { const G = land.raster.grof, e = 1, st = Math.hypot(G(p.x + e, p.z) - G(p.x - e, p.z), G(p.x, p.z + e) - G(p.x, p.z - e)) / (2 * e); if (st < .55 || p.g === 3) return; const s = S[p.s]; if (st > .82) { p.sx = p.sy = .001; return; } p.y -= Math.min(.45 * s.h * p.sy, .5 * s.r * p.sx * Math.min(st, 1.6)); };
-  if (voor) { teller = voor.teller; for (const p of voor.P) { p.y = land.raster.grof(p.x, p.z) - voet(S[p.s]) * p.m; if (JAAR1 && p.g > 0) inRots(p); P.push(p); if (p.g < 2) schaduw(p.x, p.z, S[p.s].r * p.m); } } else {   // vooraf berekend (hulp/plant-bak.mjs), anders hier uitzoeken
+  if (voor?.maak) voor = voor.maak({ land, S }); if (voor) { teller = voor.teller; for (const p of voor.P) { p.y = land.raster.grof(p.x, p.z) - voet(S[p.s]) * p.m; if (JAAR1 && p.g > 0) inRots(p); P.push(p); if (p.g < 2) schaduw(p.x, p.z, S[p.s].r * p.m); } } else {   // vooraf berekend (hulp/plant-bak.mjs), anders hier uitzoeken
   // 1 bomen die iemand geplant heeft: plein, wegkant, boomgaard, erf
   if (!WILD) {
   zet('plataan1', DORP.plein[0] + 1.5, DORP.plein[1] - 1, 1.05, { vrij: 0 });
