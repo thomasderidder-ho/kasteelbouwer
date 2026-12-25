@@ -1,6 +1,7 @@
 /* Kijkpagina voor de modellen van jaar 1: het echte landschap en de echte tekencode van het spel (kern/js/jaar1/beeld.js),
    met een speelstand waarin telkens maar één bouwwerk staat. Aan de modellen zelf wordt hier niets veranderd. */
 import { Vector3, Mesh } from 'three';
+import { maakGebaren } from '../../kern/js/gebaren.js';
 import { K as KERN } from '../../kern/js/kern.js';
 import { maakBeeld } from '../../ronde/js/beeld.js';
 import { PLANTEN, BOMEN, BRONNEN, zetPlek, hoogte, STRAND, BUREN, klem, strandpunt } from '../../ronde/js/land.js';
@@ -121,13 +122,9 @@ KERN.naMaat = () => { const b = innerWidth, h = innerHeight; cam.fov = 40; cam.a
 export function zetVak(v) { vak = v; KERN.naMaat(); if (huidig && T.q) O.r = ruim(T.q); }
 const kijkOp = cam.updateMatrixWorld.bind(cam);
 cam.updateMatrixWorld = f => { const n = O.nu; if (n) { const vlak = klem(n.r * .3, .2, 1); if (Math.abs(vlak - cam.near) > .02) { cam.near = vlak; cam.updateProjectionMatrix(); } const ce = Math.cos(n.el), x = n.x + Math.sin(n.az) * ce * n.r, z = n.z + Math.cos(n.az) * ce * n.r, y = Math.max(n.y + Math.sin(n.el) * n.r, hoogte(x, z) + .35); cam.position.set(x, y, z); cam.lookAt(n.x, n.y, n.z); } kijkOp(f); };
-const vinger = new Map(); let knijp = null;
-canvas.addEventListener('pointerdown', e => { canvas.setPointerCapture(e.pointerId); vinger.set(e.pointerId, [e.clientX, e.clientY, e.button]); knijp = null; });
-for (const n of ['pointerup', 'pointercancel']) canvas.addEventListener(n, e => { vinger.delete(e.pointerId); knijp = null; });
-canvas.addEventListener('contextmenu', e => e.preventDefault());
-const schuif = (dx, dy) => { const k = O.r * .0013, c = Math.cos(O.az), s = Math.sin(O.az), m = (T.q?.r || 2) + 3; O.x = klem(O.x - c * dx * k, T.q.x - m, T.q.x + m); O.z = klem(O.z + s * dx * k, T.q.z - m, T.q.z + m); O.y = klem(O.y + dy * k, hoogte(O.x, O.z), hoogte(O.x, O.z) + 7); };
-canvas.addEventListener('pointermove', e => { const v = vinger.get(e.pointerId); if (!v) return; const dx = e.clientX - v[0], dy = e.clientY - v[1]; v[0] = e.clientX; v[1] = e.clientY; if (vinger.size === 1) { if (v[2] === 2 || e.shiftKey) schuif(dx, dy); else draai(-dx * .008, dy * .006); } else if (vinger.size === 2) { const [a, b] = [...vinger.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]), m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; if (knijp) { zoom(knijp[0] / d); schuif(m[0] - knijp[1], m[1] - knijp[2]); } knijp = [d, ...m]; } });
-canvas.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(klem(e.deltaY, -120, 120) * .0016)); }, { passive: false });
+/* de gebaren van het spel (kern/js/gebaren.js): één vinger draait rond het model, twee vingers zoomen, draaien en verschuiven */
+const zetOog = s => { const m = (T.q?.r || 2) + 3; if ('az' in s) O.az = s.az; if ('el' in s) O.el = klem(s.el, T.q?.op ? -1.2 : -.05, 1.45); if ('r' in s) O.r = klem(s.r, .6, 80); if ('x' in s) O.x = klem(s.x, T.q.x - m, T.q.x + m); if ('z' in s) O.z = klem(s.z, T.q.z - m, T.q.z + m); if ('y' in s) O.y = klem(s.y, hoogte(O.x, O.z), hoogte(O.x, O.z) + 7); };
+maakGebaren(canvas, { cam, wijze: 'ding', stand: () => O, zet: zetOog, min: .6, max: 80, elMin: -1.2, elMax: 1.45 });
 export const draai = (a, e) => { O.az += a; O.el = klem(O.el + e, T.q?.op ? -1.2 : -.05, 1.45); }, zoom = f => { O.r = klem(O.r * f, .6, 80); };
 
 
