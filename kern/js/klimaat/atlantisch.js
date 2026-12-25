@@ -8,7 +8,7 @@
      natteheide  gewone dopheide en pijpenstrootje, op vlakke zure grond die nat blijft
      struweel    gaspeldoorn, sleedoorn, braam en adelaarsvaren op diepere grond, half in de luwte
      eikenbos    wintereik en zomereik, berk, hulst, hazelaar en lijsterbes, met bosbes, boshyacint en varens; enkel waar geen zout komt
-     natbos      zwarte els en grauwe wilg langs het water, met koningsvaren, pluimzegge en pitrus
+     natbos      zwarte els (zwarteels1; els1 is de Corsicaanse els) en grauwe wilg langs het water, met koningsvaren, pluimzegge en pitrus
      houtwal     geen natuurlijke plek maar een lijn: een aarden wal met stenen wanden langs velden en paden (zie HOUTWAL). Volgt pas als er velden zijn
 
    Bronnen (geraadpleegd 25 december 2026): volgorde klif, gras, heide, struweel, en de door wind geschoren eiken bij Tintagel en Clovelly (JNCC, H1230, H91A0); zwerfheide met gaspeldoorn op vrij kalkrijke, goed afwaterende grond (JNCC, H4040);
@@ -24,7 +24,7 @@ export const BOOM = {
   zomereik1: S(1.1, .25, 'eikenbos', { wind: .42, r: 3.8, ho: 10, v: [.32, .46, .86, 1], b: [.3, .48, 9, 9], jaar: { kaal: KAAL } }),
   berk1: S(.7, .1, 'eikenbos', { wind: .45, r: 2.2, ho: 9, v: [.3, .44, .95, 1.1], b: [.14, .28, 9, 9], k: ZUUR, jaar: { kaal: KAAL } }),
   hulst1: S(.35, .2, 'eikenbos', { wind: .5, r: 1.8, ho: 6, bes: 1, v: [.3, .42, .8, .95], b: [.2, .35, 9, 9], jaar: { bes: { regen: 1, zaai: .6 } } }),
-  els1: S(5, .2, 'natbos', { wind: .5, r: 2.6, ho: 9, v: [.62, .78, 3, 3], b: [-1, .1, 9, 9], jaar: { kaal: KAAL } }),
+  zwarteels1: S(5, .2, 'natbos', { wind: .5, r: 2.6, ho: 9, v: [.62, .78, 3, 3], b: [-1, .1, 9, 9], jaar: { kaal: KAAL } }),
   grauwewilg1: S(5, .35, 'natbos', { wind: .7, r: 2.4, ho: 5, v: [.6, .75, 3, 3], b: [-1, .1, 9, 9], jaar: { bloei: { bloei: .8 }, kaal: KAAL } }) };
 export const HEESTER = {
   gaspeldoorn1: S(1.8, .55, 'struweel', { wind: .8, r: .9, ho: 1.8, v: [.18, .3, .62, .78], b: [.14, .28, 9, 9], l: OPEN, jaar: { bloei: { bloei: .9, groei: .7, regen: .25, zaai: .1 } } }),
