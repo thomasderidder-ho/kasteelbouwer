@@ -30,8 +30,8 @@ export const GESTEENTE = {
     vec3 c = mix(vec3(.6, .45, .28), vec3(.72, .58, .38), t); c = mix(c, vec3(.55, .32, .17), smoothstep(.5, .7, a.b * .4 + t * .6) * .5);
     ${NAT} c *= 1. - .4 * naad(l, .06) * gVoeg * smoothstep(.2, .45, g.g) - .1 * naad(s, .2); return c * (.76 + .28 * g.b + .24 * k.g); }` };
 /* losse keien en grind (rotsen op het strand, blokken in de rivier): de tint van hun gesteente; null = het graniet van het eigen eiland */
-export const TINT = { kalk: [1.12, 1.06, .93], kalkklei: [1.14, 1.05, .88], lei: [.62, .67, .72], lava: [.4, .37, .36], zand: [1.18, .93, .66] };
+export const TINT = { kalk: [1.12, 1.06, .93], kalkklei: [1.14, 1.05, .88], klei: [.98, .84, .66], lei: [.62, .67, .72], lava: [.4, .37, .36], zand: [1.18, .93, .66] };
 export const TINTGLSL = g => TINT[g] ? `c = mix(c, vec3(${TINT[g].map(v => v.toFixed(3))}) * dot(c, vec3(.35, .45, .2)), .85);` : '';
 /* de kleur van zand en grind op het strand, als factor op het zand van het eigen eiland: kalk bijna wit (schelpgruis), lei grijs grind, lava zwart, zandsteen goudgeel. zand('.7, .6, .5') geeft de kleur voor de shader */
-export const ZAND = { kalk: [1.2, 1.3, 1.46], kalkklei: [1.18, 1.1, 1.0], lei: [.55, .65, .8], lava: [.24, .255, .3], zand: [1.12, 1.03, .84] };
+export const ZAND = { kalk: [1.2, 1.3, 1.46], kalkklei: [1.18, 1.1, 1.0], klei: [.92, .86, .78], lei: [.55, .65, .8], lava: [.24, .255, .3], zand: [1.12, 1.03, .84] };
 export const zandKleur = g => c => { const f = ZAND[g]; return f ? `vec3(${c.split(',').map((v, i) => Math.min(.92, v * f[i]).toFixed(3))})` : `vec3(${c})`; };

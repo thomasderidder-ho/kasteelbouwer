@@ -26,20 +26,24 @@ const AARD = {
   tuf: { n: 2.8, vl: 5, scherp: 9, lagen: 2.2, wijk: .05, h: .75, rond: .22, diep: .34 } };
 /* rondgerold in de rivier: zachter en ronder, uit welk gesteente ook */
 export const ROL = { n: 2.2, vl: 4, scherp: 8, lagen: 0, wijk: 0, h: .72, rond: .24 };
-AARD.kalkklei = AARD.kalk; AARD.klei = AARD.kalk;
+/* mergel: zachte klei met dunne hardere kalkbankjes die uitsteken; regen snijdt er geultjes in, onderaan een voet van kruimels.
+   klei: geen echte rots maar een taaie bult, rond afgespoeld, met krimpbarsten. Naar foto's van gelaagde kleihellingen; de maten zijn een schatting */
+AARD.kalkklei = { n: 3.4, vl: 4, scherp: 12, lagen: 6.5, wijk: .15, h: .64, rond: .24, diep: .34, geul: .13, voet: .3 };
+AARD.klei = { n: 2.2, vl: 2, scherp: 6, lagen: 0, wijk: 0, h: .46, rond: .34, diep: .34, geul: .26, voet: .5, barst: 0 };
 export const aard = s => AARD[s] ?? AARD.graniet;
-const beeld = s => s === 'kalkklei' || s === 'klei' ? 'kalk' : AARD[s] ? s : 'graniet';
+const beeld = s => AARD[s] ? s : 'graniet';
 /* de banken golven een beetje. Dezelfde formule staat in de stof hieronder, zodat de getekende voeg precies in de groef ligt */
 const golf = (x, y, z) => y + .045 * Math.sin(x * 2.3 + 1) * Math.cos(z * 1.9) + .02 * Math.sin(x * 6 + z * 5);
 
 /* het oppervlak van steen nr: geeft bij een richting het punt. Zo kan ook een schelp of kristal precies op de steen gezet worden */
 export function oppervlak(soort, nr, o = {}) { const A = { ...aard(soort), ...o }, R = k => h2(nr * 13 + 5, k + 300), e = A.n + 1.2 * R(1), recht = A.lagen > 0, sx = 1 + .35 * R(2), sz = .82 + .25 * R(3);
-  const vl = Array.from({ length: A.vl }, (_, k) => { const op = recht ? .16 : .8, w = new THREE.Vector3(R(k + 10) - .5, (R(k + 20) - (recht ? .5 : .25)) * op, R(k + 30) - .5).normalize(); return [w, .64 + .28 * R(k + 40)]; }), bn = new THREE.Vector3(R(50) - .5, (R(51) - .5) * .25, R(52) - .5).normalize(), bd = (R(53) - .5) * .5, barst = !recht && soort !== 'lava' && R(54) > .35;
+  const vl = Array.from({ length: A.vl }, (_, k) => { const op = recht ? .16 : .8, w = new THREE.Vector3(R(k + 10) - .5, (R(k + 20) - (recht ? .5 : .25)) * op, R(k + 30) - .5).normalize(); return [w, .64 + .28 * R(k + 40)]; }), bn = new THREE.Vector3(R(50) - .5, (R(51) - .5) * .25, R(52) - .5).normalize(), bd = (R(53) - .5) * .5, barst = !recht && soort !== 'lava' && A.barst !== 0 && R(54) > .35;
   return (v, uit = new THREE.Vector3()) => { let t = Math.pow(Math.abs(v.x) ** e + Math.abs(v.y) ** e + Math.abs(v.z) ** e, -1 / e) * .86; for (const [w, d] of vl) { const c = v.x * w.x + v.y * w.y + v.z * w.z; if (c > 0) t = -Math.log(Math.exp(-t * A.scherp) + Math.exp(-d / c * A.scherp)) / A.scherp; } uit.copy(v).multiplyScalar(t);
-    uit.multiplyScalar(1 + A.rond * (fbm(uit.x * 1.5 + nr * 9 + uit.y, uit.z * 1.5 + uit.y * 1.3, 2) - .5) + .04 * (fbm(uit.x * 6 + nr * 5, uit.z * 6 + uit.y * 5, 2) - .5));
+    uit.multiplyScalar(1 + A.rond * (fbm(uit.x * 1.5 + nr * 9 + uit.y, uit.z * 1.5 + uit.y * 1.3, 2) - .5) + .04 * (fbm(uit.x * 6 + nr * 5, uit.z * 6 + uit.y * 5, 2) - .5) - (A.ruig ? A.ruig * Math.abs(fbm(uit.x * 3.4 + nr * 3 + uit.y * 2.1, uit.z * 3.4 - uit.y * 2.7, 3) - .5) * 2 : 0));
     if (barst) { const d = uit.dot(bn) - bd + .05 * Math.sin(uit.y * 5 + nr) + .03 * Math.sin(uit.x * 9); uit.multiplyScalar(1 - .15 * Math.exp(-((d / .045) ** 2)) - (d > 0 ? .025 : 0)); }
     if (recht) { const l = (golf(uit.x, uit.y, uit.z) + 1) * A.lagen, i = Math.floor(l), f = l - i, zijw = Math.hypot(uit.x, uit.z), mengel = (a, b, q) => a + (b - a) * q * q * (3 - 2 * q), H = k => h2(k + 40, nr + 7), k = 1 - A.wijk * mengel(H(i), H(i + 1), klem((f - .78) / .22)) - .055 * Math.exp(-((Math.min(f, 1 - f) / .09) ** 2)); if (zijw > .15) { uit.x *= k; uit.z *= k; }
       if (uit.y > .3 && !A.vlak) uit.y -= .07 * klem((fbm(uit.x * 4 + nr, uit.z * 4 + 3, 3) - .5) * 5) * klem((uit.y - .3) * 4); /* uitgeloogde putten bovenaan */ }
+    if (A.geul) { /* geultjes: enkel op de flanken, naar onderen toe dieper; de voet loopt breed uit */ const l = Math.hypot(uit.x, uit.z) || 1, c = uit.x / l, d = uit.z / l, z = klem((.75 - uit.y) * 1.2) * klem(l * 2), g = Math.abs(fbm(c * 4.2 + nr * 3 + uit.y * .25, d * 4.2 + nr, 2) - .5) * 2, k = (1 - A.geul * z * klem(1 - g * 3.4)) * (1 + A.voet * klem(-uit.y * 1.3 + .1) ** 2); uit.x *= k; uit.z *= k; }
     uit.x *= sx; uit.y *= A.h; uit.z *= sz; return uit; }; }
 
 /* gedeelde hoeken, zodat het licht vloeiend over de steen loopt */
@@ -53,10 +57,12 @@ const KLEUR = {
   zand: `c = mix(vec3(.5, .365, .225), vec3(.62, .48, .31), h1(laag + vR.x * 9.)); c *= .74 + .5 * g0.r; c *= .76 + .46 * g1.g; float s = fract((vQ.y + vQ.x * (h1(laag) - .5) * .7) * 26. + (g1.r - .5) * .8); c *= 1. - .16 * smoothstep(.35, .5, abs(s - .5)); c = mix(c, vec3(.4, .2, .11), smoothstep(.55, .75, g0.g) * .45); c *= .82 + .36 * mix(.5, g2.g, dk);`,
   lei: `c = mix(vec3(.19, .21, .235), vec3(.31, .325, .335), h1(laag + vR.x * 9.)); c *= .74 + .5 * g0.r; c *= .72 + .56 * g1.g; float s = fract(vQ.y * 41. + (g1.r - .5) * 1.2); c *= 1. - .3 * smoothstep(.3, .5, abs(s - .5)) * (1. - smoothstep(.75, .95, abs(vL.y))); c = mix(c, vec3(.36, .25, .16), smoothstep(.56, .74, g0.b * .6 + g1.b * .4) * .55); c += .05 * dk * smoothstep(.6, .7, g2.g);`,
   lava: `c = mix(vec3(.125, .115, .112), vec3(.205, .185, .175), vR.x); c = mix(c, vec3(.25, .12, .08), smoothstep(.6, .75, g0.g) * .4); c *= .7 + .6 * g1.g; c *= 1. - .75 * dk * smoothstep(.56, .64, g2.g) - .4 * smoothstep(.58, .68, g1.b);`,
-  tuf: `c = mix(vec3(.55, .45, .27), vec3(.64, .55, .36), vR.x); c *= .76 + .48 * g0.r; c *= .82 + .36 * g1.g; c = mix(c, vec3(.17, .145, .13), smoothstep(.635, .66, g1.b * .55 + g3.b * .45)); c = mix(c, vec3(.75, .69, .55), smoothstep(.66, .7, g3.a) * .7); c *= .86 + .28 * mix(.5, g2.g, dk);` };
+  tuf: `c = mix(vec3(.55, .45, .27), vec3(.64, .55, .36), vR.x); c *= .76 + .48 * g0.r; c *= .82 + .36 * g1.g; c = mix(c, vec3(.17, .145, .13), smoothstep(.635, .66, g1.b * .55 + g3.b * .45)); c = mix(c, vec3(.75, .69, .55), smoothstep(.66, .7, g3.a) * .7); c *= .86 + .28 * mix(.5, g2.g, dk);`,
+  kalkklei: `c = mix(vec3(.37, .33, .255), vec3(.5, .42, .29), h1(laag + vR.x * 9.)); c = mix(c, vec3(.6, .565, .47), step(.62, h1(laag * 3.1 + vR.y * 5.)) * .8); c *= .76 + .48 * g0.r; c *= .74 + .5 * g1.g; c = mix(c, c * vec3(1.12, .86, .62), smoothstep(.55, .72, g0.b) * .5); c *= .84 + .32 * mix(.5, g2.g, dk); c *= 1. - .35 * dk * smoothstep(.6, .7, g2.r) * (1. - smoothstep(.5, .9, n.y));`,
+  klei: `c = mix(vec3(.36, .27, .17), vec3(.46, .345, .21), vR.x); c = mix(c, vec3(.35, .325, .27), smoothstep(.5, .7, g0.g) * .6); c *= .78 + .44 * g0.r; c *= .82 + .36 * g1.g; { /* krimpbarsten: een net van fijne naden, waar het oppervlak naar de zon ligt */ float b1 = abs(g1.a - .5 + (g3.r - .5) * .3), b2 = abs(g3.g - .5 + (g2.b - .5) * .2); c *= 1. - .5 * dk * max(smoothstep(.035, .005, b1), .7 * smoothstep(.03, .0, b2)) * smoothstep(-.2, .5, n.y); } c *= .88 + .24 * mix(.5, g2.g, dk);` };
 /* korstmos: [grijs of geelgroen, oranje of zwart, hoeveel] */
-const MOS = { graniet: ['.43, .45, .38', '.52, .38, .12', 1], kalk: ['.62, .62, .56', '.55, .36, .1', .8], zand: ['.45, .46, .36', '.5, .36, .14', .6], lei: ['.42, .47, .33', '.55, .52, .2', .9], lava: ['.36, .37, .33', '.4, .29, .12', .75], tuf: ['.5, .5, .38', '.32, .29, .2', .5] };
-const BULT = { graniet: .012, kalk: .016, zand: .01, lei: .008, lava: .022, tuf: .012 };
+const MOS = { graniet: ['.43, .45, .38', '.52, .38, .12', 1], kalk: ['.62, .62, .56', '.55, .36, .1', .8], zand: ['.45, .46, .36', '.5, .36, .14', .6], lei: ['.42, .47, .33', '.55, .52, .2', .9], lava: ['.36, .37, .33', '.4, .29, .12', .75], tuf: ['.5, .5, .38', '.32, .29, .2', .5], kalkklei: ['.5, .5, .42', '.5, .36, .14', .25], klei: ['.4, .42, .26', '.3, .33, .16', .3] };
+const BULT = { graniet: .012, kalk: .016, zand: .01, lei: .008, lava: .022, tuf: .012, kalkklei: .009, klei: .0035 };
 const STOF = {};
 /* extra kleur per punt (aK = kleur, w = hoe sterk): voor schelpen, een kwartsader of kristallen in de steen */
 export function rotsStof(soort, { extra = false } = {}) { const s = beeld(soort), naam = s + extra; if (STOF[naam]) return STOF[naam]; const A = aard(s), M = MOS[s], m = STOF[naam] = new THREE.MeshLambertMaterial();
