@@ -23,6 +23,7 @@ import { JAAR, G as SG } from '../seizoen.js';
 import { h2 } from '../land.js';
 import { X0 as KX, Z0 as KZ, NX as KNX } from '../maat.js';
 import { PEIL } from '../kust/baai.js';
+import { DRAAI } from '../kust/aanleg.js';
 import { BRON1 } from './plekken.js';
 import { visdammen, landing } from './land.js';
 import { UK } from '../kruidlaag.js';
@@ -142,7 +143,7 @@ else if (vI.y < 1.5) { float n = texture2D(uRuis, vU * .13 + vec2(vI.z * 7., -uT
   const kleinVuur = (R, t) => { const L = winterVuren(R), avond = ['avond', 'raad', 'einde'].includes(R.fase); klein.forEach(({ m, u }, i) => { const q = L[i], aan = !!q?.brandt; m.visible = aan; if (!aan) return void ML.kleinVuur(i, 0, -50, 0, 0); const y = g(q.x, q.z); u.uV.value.set(q.x, y + .06, q.z, KLEIN * (avond ? 1.15 : .9)); ML.kleinVuur(i, q.x, y, q.z, KLEIN * (1 + .1 * Math.sin(t * 8 + i * 2) + .06 * Math.sin(t * 13.3 + i))); }); };
   const vuurIs = (x, y, z, brandt) => { vu.uV.value.set(x, y + .12, z, brandt); GLOED.value = Math.max(0, brandt); };
 
-  const K = { x: STRAND.x, z: STRAND.z, yaw: .35, afst: 62, kantel: 0, dx: STRAND.x, dz: STRAND.z, dyaw: .35, dafst: 62, dkantel: 0, hoog: 0, dhoog: 0, volg: null };
+  const K = { x: STRAND.x, z: STRAND.z, yaw: .35 - DRAAI, afst: 62, kantel: 0, dx: STRAND.x, dz: STRAND.z, dyaw: .35 - DRAAI, dafst: 62, dkantel: 0, hoog: 0, dhoog: 0, volg: null };
   let Nd = null; const natuurdier = () => Nd ??= maakNatuurdier(groep, { fijn: KERN.lod?.toestel === 'licht' ? .5 : 1 }); let Vlieg = null; const HAND = new THREE.Vector3();
   let Hef = null; const Dg = maakDingen({ KERN, blok, rond, T, K, mens: vreemd, geit, natuurdier, vuurIs, hef: (...a) => { if (!a.length || !NIEUW.aan) return Hef?.uit(); (Hef ??= maakHefboom(groep)).zet(...a); }, vlieg: (k, t) => { Vlieg ??= maakVlieger(groep); Vlieg.zet(k.x, k.z, k.hoek, 6.2, 7.6); const s = Math.sin(k.hoek), c = Math.cos(k.hoek); Vlieg.beeld(t, HAND.set(k.x + s * .2, g(k.x, k.z) + .78, k.z + c * .2), cam); } });
   const Vg = VOGELS ? maakAanwezig(KERN, g) : null; if (Vg) groep.add(Vg.groep);

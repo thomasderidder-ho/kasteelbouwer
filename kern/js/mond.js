@@ -6,7 +6,7 @@
    geul 0,6 tot 0,8 m diep, dicht van eind juli tot eind oktober) en doi 10.3390/w14162463 (Têt: wal 20 m breed en 1 tot 2 m hoog, breekt door bij hoog water na storm). */
 import { langs, zacht, klem, mix, glad, fbm, ruis, h2, RIVIER, VOORDEN } from './land.js';
 import { X0, Z0, NX, NZ } from './maat.js';
-import { strand, profiel, BAAI, PEIL, talud } from './kust/baai.js';
+import { strandThuis as strand, profiel, BAAI, PEIL, talud } from './kust/baai.js';
 /* x, z, bodem, halve breedte */
 export const GEUL = zacht([[62.5, 59, .92, 3.4], [68, 61.6, .34, 4.4], [74, 63.6, -.12, 5.4], [80, 63, -.3, 5.5], [85.6, 59.6, -.3, 4.1], [90, 56, -.12, 2.7], [94.6, 54.2, .02, 2.1], [99.5, 54, -.18, 2.7], [105, 55.6, -.75, 4.6], [112, 58, -1.5, 7]], 5);
 export const VAKMOND = { x0: 63, x1: 112, z0: 44, z1: 77 };

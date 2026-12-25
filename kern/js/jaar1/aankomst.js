@@ -6,6 +6,7 @@ import { maakLicht } from '../kust/licht.js';
 import { maakFilm } from '../kust/film.js';
 import { maakRondkijk } from '../kust/rondkijk.js';
 import { KEIEN, STRAND } from '../kust/baai.js';
+import { DRAAI, richt } from '../kust/aanleg.js';
 const glad = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 /* welke bewoner uit de speelregels speelt welke rol in de landing: 0-9 en 11 volwassenen, 8 en 9 zijn daar de kinderen (hier 12 en hoger). De eerste twee zoeken aan het einde een pad: dat zijn de verkenners (11 en 10), zodat het spel verdergaat waar de film stopt */
 export const ROLLEN = [11, 10, 1, 9, 3, 7, 4, 0, 12, 13, 5, 2];
@@ -28,7 +29,7 @@ export function maakAankomst(o) {
     /* iedereen staat waar de film eindigt */
     stop(sla) { if (!A.loopt) return; A.loopt = false; RK.los(); A.sloeg = !!sla; if (K.sim) K.sim.altijd = false; el.hidden = true; dip.style.opacity = 0; document.body.classList.remove('film'); L.groep.visible = false; /* iedereen op droog zand, vrij van rotsen, bagage en elkaar; wie niet in de film meespeelde (landing.js kent minder mensen dan het spel) komt bij de groep staan */
       const g = K.land.raster.grof, bezet = L.goed.map(q => [...q.strand, .75]), vrij = (x, z) => g(x, z) > .6 && KEIEN.every(k => Math.hypot(k[0] - x, k[1] - z) > k[2] * 1.15 + .5) && bezet.every(q => Math.hypot(q[0] - x, q[1] - z) > q[2]);
-      const zet = (w, x, z, ang, ruim = .9) => { if (!w) return; let X = x, Z = z; for (let n = 1; n < 260 && !vrij(X, Z); n++) { const a = n * 2.4, r = .35 * Math.sqrt(n); X = x + Math.cos(a) * r; Z = z + Math.sin(a) * r; } bezet.push([X, Z, ruim]); Object.assign(w, { x: X, z: Z, hoek: Math.PI / 2 - ang, stil: true, nx: null, nz: null }); }, uitFilm = (w, b) => { if (w && b) { const p = b.L.at(-1).l.op(T); zet(w, p.x, p.z, p.ang ?? 0, b.gang ? 1.1 : .9); } };
+      const bij = (w, x, z, ang) => { const [a, b] = richt(x, z); zet(w, STRAND[0] + a, STRAND[1] + b, ang + DRAAI); }, zet = (w, x, z, ang, ruim = .9) => { if (!w) return; let X = x, Z = z; for (let n = 1; n < 260 && !vrij(X, Z); n++) { const a = n * 2.4, r = .35 * Math.sqrt(n); X = x + Math.cos(a) * r; Z = z + Math.sin(a) * r; } bezet.push([X, Z, ruim]); Object.assign(w, { x: X, z: Z, hoek: Math.PI / 2 - ang, stil: true, nx: null, nz: null }); }, uitFilm = (w, b) => { if (w && b) { const p = b.L.at(-1).l.op(T); zet(w, p.x, p.z, p.ang ?? 0, b.gang ? 1.1 : .9); } };
       ROLLEN.forEach((q, i) => uitFilm(q < 12 ? spel.wie[q] : spel.kinderen[q - 12], L.bewoner[i])); for (const b of L.beesten) uitFilm(b.d === L.hond ? spel.honden[0] : b.d === L.ezel ? spel.ezel : spel.geiten[L.G.indexOf(b.d)], b);
-      spel.wie.forEach((w, i) => ROLLEN.includes(i) || zet(w, STRAND[0] + .4 + .3 * (i % 3), STRAND[1] + 2.2 + .4 * (i % 4), -.6)); spel.kinderen.forEach((w, i) => ROLLEN.includes(12 + i) || zet(w, STRAND[0] - .6, STRAND[1] - 7 - i * .8, i)); spel.honden.slice(1).forEach((w, i) => zet(w, STRAND[0] - 1.5, STRAND[1] - 5 - i, 1)); K.vuil = true; K.ren.shadowMap.needsUpdate = true; klaar?.(); },
+      spel.wie.forEach((w, i) => ROLLEN.includes(i) || bij(w, .4 + .3 * (i % 3), 2.2 + .4 * (i % 4), -.6)); spel.kinderen.forEach((w, i) => ROLLEN.includes(12 + i) || bij(w, -.6, -7 - i * .8, i)); spel.honden.slice(1).forEach((w, i) => bij(w, -1.5, -5 - i, 1)); K.vuil = true; K.ren.shadowMap.needsUpdate = true; klaar?.(); },
   }; return A; }
