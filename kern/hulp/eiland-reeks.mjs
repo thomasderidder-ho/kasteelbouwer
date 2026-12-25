@@ -27,6 +27,8 @@ export const MEER_VONDST = {
     { soort: 'koppen', naam: 'De koppen boven de baai', x: -128, z: -245, r: 46, aantal: 4, groot: 2.7 },
     { soort: 'blokken', naam: 'Blokken onder de steile kust', x: 160, z: -235, r: 62, rand: [[96, -226], [140, -212], [185, -204], [236, -210]], naar: [-.1, -1], ver: 40, aantal: 80, groot: 3.8 }],
   vulkaan: [
+    { soort: 'richel', naam: 'De rand van een oude stroom', lijn: [[-379, 24], [-375, 19], [-374, 13], [-369, 10], [-366, 6]], kant: -1, hoog: 3, terug: 22 },
+    { soort: 'richel', naam: 'De lavadrempel', lijn: [[-358, -66], [-355, -70], [-354, -75], [-349, -77], [-347, -80]], kant: -1, hoog: 2.4, terug: 16, zak: .8, uit: 15 },
     { soort: 'stuwmeer', naam: 'Het meer achter de lava', x: -90, z: 64, r: 30, breed: 34, hoek: .3, diep: .8, water: [[-82, 88]], doos: [-150, 6, -24, 156] },
     { soort: 'stroom', naam: 'De jonge lavastroom', lijn: [[238, 78], [275, 74], [315, 84], [352, 70], [384, 58], [412, 50]], breed: [13, 36] },
     { soort: 'stroom', naam: 'De lavadam', lijn: [[16, 26], [-14, 62], [-42, 92], [-60, 112], [-40, 158]], breed: [13, 22] },
@@ -43,6 +45,8 @@ export const MEER_VONDST = {
     { soort: 'barst', naam: 'De spleet in de lei', lijn: [[-96, 58], [-74, 76], [-58, 100], [-30, 118]], breed: 2.4, diep: 9 },
     { soort: 'blokken', naam: 'De puinhelling', x: -215, z: -72, r: 74, rand: [[-232, -130], [-226, -90], [-214, -52], [-206, -20]], naar: [.98, .1], ver: 38, aantal: 95, groot: 2.4 }],
   kommen: [
+    { soort: 'richel', naam: 'De bank boven de baai', lijn: [[-64, -166], [-60, -172], [-58, -180], [-52, -183], [-49, -187]], kant: -1, hoog: 2.8, terug: 15 },
+    { soort: 'richel', naam: 'De losse plaat', lijn: [[59, -229], [66, -234], [69, -242], [75, -247], [77, -253]], kant: -1, hoog: 2.2, terug: 20, zak: .7, uit: 16 },
     { soort: 'kom', naam: 'De diepe kom', x: 144, z: -140, r: 20, diep: 11, trap: 1.9, bij: [[.6, 14, 12]] },
     { soort: 'kom', naam: 'De kleine kom', x: -330, z: 54, r: 13, diep: 7, trap: -.8 },
     { soort: 'ven', naam: 'De winterpoel', x: -188, z: 46, r: 30, breed: 19, hoek: -.4, diep: 1.7, water: [[-188, 46]], doos: [-246, -10, -130, 100] },
@@ -54,6 +58,7 @@ export const MEER_VONDST = {
     { soort: 'ven', naam: 'Het duinmeer', x: -412, z: 6, r: 27, breed: 15, hoek: .9, diep: 2.6, water: [[-412, 6]], doos: [-466, -48, -358, 60] },
     { soort: 'ven', naam: 'De rietplas', x: 48, z: -70, r: 34, breed: 20, hoek: -.3, diep: 1.8, water: [[48, -70]], doos: [-14, -126, 110, -14] }],
   krater: [
+    { soort: 'richel', naam: 'De harde aslaag', lijn: [[-35, -326], [-30, -332], [-28, -340], [-22, -344], [-18, -348]], kant: -1, hoog: 2.7, terug: 18 },
     { soort: 'ven', naam: 'Het ronde meer', x: -358, z: -14, r: 27, breed: 25, hoek: 0, diep: 5.5, water: [[-358, -14]], doos: [-412, -68, -304, 40] },
     { soort: 'barst', naam: 'De holle weg', lijn: [[-206, 16], [-232, 44], [-250, 78], [-262, 116]], breed: 2.6, diep: 7 },
     { soort: 'blokken', naam: 'Blokken onder de kraterwand', x: 0, z: -185, r: 66, rand: [[-62, -168], [-36, -196], [2, -214], [44, -206]], naar: [.35, .93], ver: 38, aantal: 70, groot: 3 }] };
