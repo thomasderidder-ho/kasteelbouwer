@@ -72,7 +72,7 @@ const vrijeHand = w => !w.last && !w.draagt;
 /* nu en dan blijven twee die samen lopen even staan, naar elkaar gekeerd, terwijl de een iets uitlegt */
 function halt(R, w, m, e) {
   w.haltT = (w.haltT ?? 9 + samen(R).r() * 12) - e; if (w.haltT > 0 || !vrijeHand(w) || !vrijeHand(m) || ver(w, m) > 2.2 || w.schuld > 0 || m.schuld > 0) return;
-  w.haltT = 20 + samen(R).r() * 18; const s = 2.6 + samen(R).r() * 1.4; w.halt = m.halt = s; if (w.praatje?.met === m) w.praatje.s = m.praatje.s = Math.max(w.praatje.s, s + .4); else praatje(R, w, m, s + 1.2);
+  w.haltT = 20 + samen(R).r() * 18; const s = 2.6 + samen(R).r() * 1.4; w.halt = m.halt = s; if (w.praatje?.met === m && m.praatje) w.praatje.s = m.praatje.s = Math.max(w.praatje.s, s + .4); else praatje(R, w, m, s + 1.2);
 }
 const onderweg = w => !w.stil && !w.kring && !w.zit && !w.uit && !(w.op > 0);
 function maten(R, e, dt) { // wie toevallig dezelfde kant uit gaat, loopt samen verder
