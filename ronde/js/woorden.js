@@ -3,7 +3,7 @@
 import { BRONNEN } from './land.js';
 import { groepVan, HULP } from './speuren.js';
 import { KINDVAN, STAM } from './gezin.js';
-import { GEZINNEN, heeft, open, waterBron, kuilPeil, beekPeil, slaapplaats, kanSoort, SEIZOENEN, kiesTocht, regent, ligt, houtNodig, ezelLeider, brandt, doelen, belofte, droog, vraagtBalk, komtVanzelf, doetVrij } from './jaar.js';
+import { GEZINNEN, heeft, open, waterBron, kuilPeil, beekPeil, slaapplaats, kanSoort, SEIZOENEN, kiesTocht, regent, ligt, houtNodig, ezelLeider, brandt, doelen, belofte, droog, vraagtBalk, komtVanzelf, doetVrij, beekDicht, HOOG } from './jaar.js';
 import { SOORTEN, HET, waterdiepte, stukkeZeilen } from './kamp.js';
 import { VERZAMEL, verzamelNu } from './eten.js';
 import { VINDEN, vindplaats } from './vinden.js';
@@ -63,6 +63,7 @@ export function waarschuwing(R) {
   if (R.sz === 4 && heeft(R, 'kuil') && kuilPeil(R) > .75) l.push(['kuilvol', 'Een zoeker', 'De waterkuil loopt vol. Het water komt uit de grond.', 0]);
   if (R.hout <= 0) l.push(['hout', 'Een bouwer', 'We hebben geen brandhout meer. Nu zoekt er elke dag iemand hout.', 1]); else if (R.t > .6 && R.hout < brandt(R, R.sz) + brandt(R, R.sz + 1) && R.sz > 1) l.push(['hout1', 'Een bouwer', 'Er is niet genoeg brandhout voor het volgende seizoen.', 0]);
   if (R.t > .3 && open(R).some(p => p.belofte === R.nu && vraagtBalk(p) > 0) && !ligt(R, 'balk') && !R.haal.balk) l.push(['balk', 'Een bouwer', 'We kunnen niet verder bouwen. Er zijn geen balken.', 1]);
+  if (beekDicht(R) && R.wie.some(w => w.oever)) l.push(['over', 'Een zoeker', 'Het heeft hard geregend. De beek staat te hoog om over te steken. We wachten tot het water zakt.', 0]);
   const n = l.filter(q => !R.gezegd['s' + R.nu + q[0]]).sort((a, c) => c[3] - a[3])[0]; return n ? { id: 's' + R.nu + n[0], wie: n[1], zin: n[2], dringend: !!n[3] } : null;
 }
 // "Wat stel je voor?": wat, waar en waarom. gezin = wie je het vraagt, dus elk gezin kan iets anders aanraden.
@@ -90,12 +91,13 @@ export function tips(R) {
   if (R.nu >= 3) { doe('voorbereiding', 1, 'Zet een stal in de geitenweide.', 'stal', ['Geiten houden niet van regen.', 'Als ze droog staan, geven ze meer melk.']); if (hutten(R)) { doe('voorbereiding', 3, 'Maak een afdak voor het brandhout.', 'luifel', ['Nat hout brandt slecht.', 'Droog hout brandt langer.']); } }
   if (R.nu >= 4) doe('kans', 2, 'Hak palen voor het dorp.', 'palen', ['In de winter groeit een boom niet. Dan is het hout het sterkst.', 'We nemen de palen straks mee. Dan kunnen we meteen bouwen.']);
   if (R.nu === 5) doe('voorbereiding', 1, 'Maak zitplaatsen rond het vuur.', 'kring', ['Op het einde van dit seizoen beslissen we samen waar het dorp komt.', 'Dan moet iedereen kunnen zitten.']);
-  if (R.nu < 5 || VINDEN.some(v => v.dorp && !R.bekend(v.id))) { const q = VINDEN.filter(v => !v.geit && !R.bekend(v.id)); if (q.length) { const k = kiesTocht(R); l.push({ soort: 'kans', gezin: 3, zin: `Stuur de verkenners naar ${windstreek(R, k.x, k.z)}.`, wat: 'verkenners', stappen: ['Daar zijn we nog niet geweest.', 'Kies Verkenners en tik op die kant van de kaart.'] }); } }
+  if (R.nu < 5 || VINDEN.some(v => v.dorp && !R.bekend(v.id))) { const q = VINDEN.filter(v => !v.geit && !R.bekend(v.id)); if (q.length) { const k = kiesTocht(R); l.push({ soort: 'kans', gezin: 3, zin: `Stuur de verkenners naar ${windstreek(R, k.x, k.z)}.`, wat: 'verkenners', stappen: ['Daar zijn we nog niet geweest.', 'Kies Verkenners en tik op die kant van de kaart.', ...(HOOG.aan && R.nu > 2 ? ['Na een harde bui staat de beek hoog. Dan wachten ze op de oever tot het water zakt.'] : [])] }); } }
   l.push({ soort: 'rust', gezin: -1, zin: 'We hebben alles wat we nu nodig hebben.', wat: null, stappen: ['Je kan het seizoen beginnen.'] }); return l;
 }
 export function tipVan(R, gezin) { const l = tips(R); return l.find(t => t.soort === 'nood') || l.find(t => t.gezin === gezin) || l[0]; }
 
 export function bezigheid(R, w) {
+  if (w.oever && beekDicht(R)) return 'Het water staat te hoog. Ik wacht tot het zakt.';
   if (w.kind) { if (R.fase !== 'uitvoeren' || !R.speur) return 'Wij spelen.'; if (w.metWie != null) { const a = R.wie[w.metWie], i = R.kinderen.indexOf(w), wie = a.gezin === KINDVAN[i] ? `mijn ${STAM[w.metWie]}` : 'de buren'; return a.rol === 'geit' ? `Ik let met ${wie} op de geiten.` : a.rol === 'eten' ? `Ik ga met ${wie} eten zoeken.` : `Ik ga mee met ${wie}.`; } const n = groepVan(R, w), g = R.speur[n]; return regent(R) > .4 && g.fase === 'thuis' ? (R.sneeuwt ? 'Het sneeuwt! We schuilen even.' : 'Het regent! We schuilen even.') : g.fase === 'hulp' ? HULP[R.nu].vraag : g.fase === 'kijk' && g.doel && R.gevonden[g.doel] != null ? 'Mooi, hè? Straks gaan we verder.' : w.bij || (g.fase === 'kijk' && g.doel) ? 'Kijk eens wat we gevonden hebben! Tik op de ring.' : R.zoek ? 'We blijven in het kamp tot de geiten terug zijn.' : n === 0 ? 'Waar gaan we kijken? Tik op het land.' : g.doel ? 'We gaan iets bekijken. Kom je mee?' : 'Wij spelen.'; } const T = w.taak;
   if (R.fase === 'storm') return R.st < 22 ? 'Ga weg van de bomen!' : 'De boom is omgevallen. Niemand is gewond.'; if (['avond', 'raad', 'einde'].includes(R.fase)) return 'We rusten uit bij het vuur.';
   if (R.fase === 'plannen' && w.rol !== 'geit') return ['Wat gaan we dit seizoen doen?', 'Wat moet er eerst gebeuren?', 'Zeg maar wat ik kan doen.'][(w.gezin + R.nu) % 3];

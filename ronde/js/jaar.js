@@ -96,10 +96,14 @@ export function kiesKamp(R, id) {
 // ---- regen: vaste buien per seizoen, zodat je ze ziet komen en gaan ----
 const BUIEN = [[[.54, .63]], [], [], [[.58, .72], [.85, .95]], [[.06, .2], [.33, .49], [.62, .77], [.88, .97]], [[.28, .42]]];
 export const regent = R => R.fase !== 'uitvoeren' ? 0 : BUIEN[R.sz].reduce((m, [a, b]) => Math.max(m, zacht(a, a + .025, R.t) * (1 - zacht(b - .03, b, R.t))), 0); // 0 = droog, 1 = een flinke bui
+/* Hoog water: na een flinke bui in de Zaaitijd, de Wintertijd en de Bloeitijd staat de beek een tijdje te hoog om over te steken. Wie erover moet, wacht op de oever; niemand raakt gewond.
+   In het eerste seizoen en in de zomer kan het altijd. Uit te zetten met HOOG.aan = false of ?hoogwater=0 */
+export const HOOG = { aan: !(globalThis.location && new URLSearchParams(globalThis.__q ?? location.search).get('hoogwater') === '0'), na: .05 };
+export const beekDicht = R => HOOG.aan && R.fase === 'uitvoeren' && R.sz > 2 && BUIEN[R.sz].some(([a, b]) => R.t > a + .03 && R.t < Math.min(.97, b + HOOG.na));
 export const natWerk = R => R.sz < 3 || R.fase !== 'uitvoeren' ? 0 : BUIEN[R.sz].length ? zacht(BUIEN[R.sz][0][0] + .01, BUIEN[R.sz][0][0] + .05, R.t) : 0; // vanaf de eerste bui staat er een klein afdak naast het werk
 
 // ---- water, eten, vuur: wat je in de wereld kan aflezen ----
-export function beekPeil(R) { const t = R.fase === 'plannen' ? 0 : R.t; return [.75, .75 - .25 * t, R.stormGeweest ? .6 : .5 - .8 * Math.min(.55, t), .6 + .1 * t, .85 + .15 * t, .9 - .1 * t][R.sz]; }
+export function beekPeil(R) { const t = R.fase === 'plannen' ? 0 : R.t; return [.75, .75 - .25 * t, R.stormGeweest ? .6 : .5 - .8 * Math.min(.55, t), .6 + .1 * t, .85 + .15 * t, .9 - .1 * t][R.sz] + (beekDicht(R) ? .2 : 0); }
 export function kuilPeil(R) { // 0 = modder, 1 = vol tot de rand
   const p = af(R, 'kuil'); if (!p) return 0; const d = waterdiepte(p.vorm.x, p.vorm.z), laag = klem(1.02 - d * 1.55, 0, .7), diep = heeft(R, 'trap') ? .45 : 0, t = R.fase === 'plannen' ? 0 : Math.min(1, R.t), droog = klem(laag + diep, 0, .9);
   if (R.sz === 2) return R.stormGeweest ? klem(droog + .12, .2, .9) : klem(.62 + diep + (laag - .62) * Math.min(1, t * 2.4), 0, .9);
@@ -527,7 +531,7 @@ function vastVoorStorm(R) { for (const p of R.plannen) if (['vast', 'net'].inclu
 /* Het eerste seizoen begint pas te lopen als het meeste volk in het kamp is, ook als dat ver van de boot ligt. Zo maakt een verre kampplaats het eerste seizoen niet korter */
 export const opWeg = R => R.fase === 'uitvoeren' && !R.nu && R.t === 0 && R.wie.filter(w => w.rol !== 'verken' && Math.hypot(w.x - R.kamp.x, w.z - R.kamp.z) > 45).length > 5;
 export function stap(R, dt) {
-  R.klok += dt; R.tik = (R.tik || 0) - dt; if (R.boom) ruimteBij(R);
+  R.klok += dt; R.net.hoog = beekDicht(R); R.tik = (R.tik || 0) - dt; if (R.boom) ruimteBij(R);
   if (R.wacht && R.fase === 'uitvoeren') { for (const w of [...R.wie, ...R.kinderen]) w.stil = true; dieren(R, dt); return; } // er staat een vraag open (ritme.js): de tijd staat stil, de dieren niet
   if (nachtStap(R, dt)) { stemmen(R, dt); return; }
   if (R.fase === 'uitvoeren') {
