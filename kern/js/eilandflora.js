@@ -29,7 +29,7 @@ export const EILANDSOORTEN = F ? F.nieuw : [];
 function kleuren({ BLOEI, KLASSE, TINT }) {
   Object.assign(KLASSE, { rozemarijn: 'altijd', kermeseik: 'altijd', tijm: 'struik', kappertje: 'struik', esparto: 'struik', zeevenkel: 'altijd', lamsoor: 'struik', donzeik: 'loof' });
   Object.assign(BLOEI, { rozemarijn: { regen: .15, bloei: .55, groei: .15 }, tijm: { groei: .55, oogst: .15 } });
-  Object.assign(TINT, { rozemarijn: { zaai: [.94, .98, .94], regen: [.88, .94, .92], oogst: [1, .98, .92], droog: [1, .96, .88] }, tijm: { zaai: [.96, .96, .88], regen: [.88, .9, .88], droog: [1.12, .98, .82] } }); }
+  Object.assign(TINT, { rozemarijn: { zaai: [.94, .98, .94], regen: [.88, .94, .92], groei: [1.12, 1.22, .92], oogst: [1, .98, .92], droog: [1, .96, .88] }, tijm: { zaai: [.96, .96, .88], regen: [.88, .9, .88], droog: [1.12, .98, .82] } }); }
 export function eilandregels({ BOOM, HEESTER, KRUID, BLOEI, KLASSE, TINT, SPREID, RUIL }) { if (globalThis.__kruid) kleuren({ BLOEI, KLASSE, TINT }); if (!F) return; if (F.nieuw.includes('parasolden3')) RUIL.parasolden1 = [['parasolden3', 1]];   // de grote den op de kampplek
   Object.assign(SPREID, { tijm1: [12, 1, 1.5], kappertje1: [4, 2, 1.8], esparto1: [14, .9, 1.4], zeevenkel1: [7, .9, 1.8], lamsoor1: [10, .6, 1.5] });
   const nieuw = {

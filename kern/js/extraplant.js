@@ -16,6 +16,7 @@ import { STEEN, ONDERGROND } from './leefwereld.js';
 import { PLEKKEN } from './jaar1/plekken.js';
 import { water } from './leefdata.js';
 import { inKuil } from './kuilen.js';
+import { afstand } from './groep.js';
 const mix = (a, b, t) => a.clone().lerp(b, t), op = (c, s, y = .8) => V(c * .5, y, s * .5).normalize();
 
 /* welke onderdelen een jonge plant nog niet heeft: bloemstengel, bloem en zaad (versies, zie karakter.js) */
@@ -95,9 +96,9 @@ export function extraplanten(af) { const L = {}, maak = (naam, delen, bouw) => {
 const vlak = (a, b, c, d, x) => glad(a, b, x) * (1 - glad(c, d, x));
 /* laatste veld kl: in welk klimaat de soort in het wild groeit, zelfde letters als in leefwereld.js: m = Middellandse Zee noord en west, a = zachte Atlantische kust (algemene kennis) */
 const REGEL = {
-  foetidus1: [6, 7, 1.9, q => q.kalk < .9 ? 0 : vlak(4, 8, 200, 300, q.h) * vlak(.02, .22, .8, 1.05, q.k) * vlak(.06, .18, .66, .85, q.v) * vlak(-1, 0, .42, .68, q.st) * glad(3, 7, q.w), 'ma'],
+  foetidus1: [6, 12, 1.9, q => q.kalk < .9 ? 0 : vlak(4, 8, 200, 300, q.h) * vlak(.02, .22, .8, 1.05, q.k) * vlak(.06, .18, .66, .85, q.v) * vlak(-1, 0, .42, .68, q.st) * glad(3, 7, q.w), 'ma'],
   alant1: [2, 7, 2, q => vlak(1.8, 3, 40, 70, q.h) * (1 - glad(.15, .5, q.k)) * glad(.42, .66, q.v) * vlak(-1, 0, .1, .22, q.st) * vlak(1.5, 3, 12, 30, q.w), 'm'],
-  characias1: [7, 5, 2.6, q => vlak(4, 9, 200, 300, q.h) * (1 - glad(.1, .4, q.k)) * vlak(-1, 0, .34, .55, q.v) * vlak(.05, .16, .5, .7, q.st), 'm'],
+  characias1: [7, 7, 2.6, q => vlak(4, 9, 200, 300, q.h) * (1 - glad(.1, .4, q.k)) * vlak(-1, 0, .34, .55, q.v) * vlak(.05, .16, .5, .7, q.st), 'm'],
   hangzegge1: [11, 4, 1.6, q => vlak(3.2, 4.4, 200, 300, q.h) * (.25 + .75 * glad(.02, .4, q.k)) * vlak(1, 1.7, 3, 5, q.w) * vlak(-1, 0, .4, .7, q.st), 'ma'],
   zeegroen1: [9, 7, 1.8, q => (q.kalk < .6 ? 0 : 1) * vlak(4, 8, 200, 300, q.h) * (1 - glad(.3, .7, q.k)) * vlak(.04, .14, .34, .5, q.v) * vlak(-1, 0, .16, .3, q.st), 'ma'],
   kustzegge1: [7, 6, 1.6, q => vlak(.7, 1.1, 2.2, 3.4, q.h) * (1 - glad(.1, .4, q.k)) * vlak(-1, 0, .16, .3, q.st) * vlak(.6, 1.6, 400, 900, q.w), 'ma'] };
@@ -117,10 +118,10 @@ export function zaaiExtra({ land, P, S, K, voet }) { if (!EXTRAHIER.length || !l
   const punten = []; for (let i = 0; i < 9000; i++) { let x, z; if (i % 3) { const c = PLEKKEN[i % PLEKKEN.length], a = h2(i, 1201) * 6.283, d = 26 + 130 * h2(i, 1202); x = c.x + Math.cos(a) * d; z = c.z + Math.sin(a) * d; } else { x = X0 + 6 + (X1 - X0 - 12) * h2(i, 1203); z = Z0 + 6 + (Z1 - Z0 - 12) * h2(i, 1204); } if (x < X0 + 6 || z < Z0 + 6 || x > X1 - 6 || z > Z1 - 6 || Gr(x, z) < .6 || kamp(x, z) < 26) continue; punten.push([x, z, plek(x, z), i]); }
   const midden = []; EXTRAHIER.forEach((naam, nr) => { const [groepen, aantal, straal, past] = REGEL[naam], s = S[ix[naam]]; if (!s) return; const kan = punten.map(([x, z, q, i]) => [past(q) * (.55 + .45 * h2(i, 1210 + nr)) * (1 - .4 * glad(70, 220, kamp(x, z))), x, z, i]).filter(q => q[0] > .16).sort((a, b) => b[0] - a[0]), ver = [70, 90, 34, 20, 26, 26][Object.keys(REGEL).indexOf(naam)]; let g = 0;
     for (const [w, x, z, i] of kan) { if (g >= groepen) break; if (midden.some(m => Math.hypot(m[0] - x, m[1] - z) < (m[2] === nr ? ver * (.5 + h2(i, 1220)) : 7))) continue; let n = 0; const wil = Math.max(1, Math.round(aantal * (.45 + 1.1 * h2(i, 1221)))), rek = 1 + 1.2 * h2(i, 1222), draai = h2(i, 1223) * 3.14, eigen = [];
-      for (let k = 0; k < wil * 4 && n < wil; k++) { const a = h2(i, 1230 + k) * 6.283, d = k ? straal * h2(i, 1330 + k) ** .8 * (h2(i, 1430 + k) < .2 ? 2.4 : 1) : 0, u = Math.cos(a) * d * rek, v = Math.sin(a) * d / Math.sqrt(rek), X = x + u * Math.cos(draai) - v * Math.sin(draai), Z = z + u * Math.sin(draai) + v * Math.cos(draai), q = plek(X, Z); if (past(q) < .06 || q.dek > .1 || (land.padAf && land.padAf(X, Z) < .35 + s.r * .6) || inKuil(X, Z, .3)) continue;
+      for (let k = 0; k < wil * 4 && n < wil; k++) { const a = h2(i, 1230 + k) * 6.283, d = k ? .15 + Math.min(straal * 2.6, afstand(naam, h2(i, 1330 + k))) : 0, u = Math.cos(a) * d * rek, v = Math.sin(a) * d / Math.sqrt(rek), X = x + u * Math.cos(draai) - v * Math.sin(draai), Z = z + u * Math.sin(draai) + v * Math.cos(draai), q = plek(X, Z); if (past(q) < .06 || q.dek > .1 || (land.padAf && land.padAf(X, Z) < .35 + s.r * .6) || inKuil(X, Z, .3)) continue;
         if (eigen.some(e => Math.hypot(e[0] - X, e[1] - Z) < s.r * (.7 + .6 * h2(k, 1240)))) continue; let vol = false; buren(X, Z, (p, af) => { const t = S[p.s], h = t.h * p.sy; if (h > 3 ? af < .7 : h > .4 && af < (s.h < .6 ? t.r * p.sx * 1.05 + s.r + (k ? 0 : .7) : t.r * p.sx * .7 + s.r * .45)) vol = true; }); if (vol) { if (!k && s.h < .6) break; /* een laag groepje begint op een open plekje, anders zie je het niet */ continue; }
         /* gras en lage kussens die op dezelfde plek staan, wijken */ buren(X, Z, (p, af) => { const t = S[p.s]; if (p.g > 1 && t.h * p.sy <= .55 && af < s.r * .8 + .15) p.sx = p.sy = p.m = .001; });
-        const m = .9 + .2 * h2(i, 1530 + k); P.push({ s: s.nr, x: X, y: Gr(X, Z) - voet(s) * m, z: Z, d: h2(i, 1630 + k) * 6.283, sx: m, sy: m, l: .9 + .2 * h2(i, 1730 + k), g: 2, m, extra: true }); eigen.push([X, Z]); if (s.h < .6) GRASVRIJ.push([X, Z]); n++; }
+        const m = (.9 + .2 * h2(i, 1530 + k)) * (naam === 'foetidus1' ? .78 : 1); /* nieskruid: volgroeid 50 tot 80 cm */ P.push({ s: s.nr, x: X, y: Gr(X, Z) - voet(s) * m, z: Z, d: h2(i, 1630 + k) * 6.283, sx: m, sy: m, l: .9 + .2 * h2(i, 1730 + k), g: 2, m, extra: true }); eigen.push([X, Z]); if (s.h < .6) GRASVRIJ.push([X, Z]); n++; }
       if (n) { midden.push([x, z, nr]); g++; } } }); zetGrasvrij(land.wei); return P.length - nul; }
 
 /* Naast een steile oever ligt een los getekende rotswand over de grond (wand.js): een plant die daaronder terechtkomt, valt weg */

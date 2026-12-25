@@ -41,6 +41,13 @@ export const BLOEI_RIJK = {
   pkussen: { groei: .12 }, pkussenb: { groei: .12 }, kussen: {}, jeneverbes: {} };
 /* eigen kleurverloop, boven op de klasse: in de herfst grijs en groen in plaats van geel, zodat roest en rood van enkele soorten eruit springen */
 export const TINT = {
+  /* wintergroene struiken en bomen: ze houden hun blad, maar lopen in de Bloeitijd en Grastijd licht uit en worden in de winter dof. Zonder dat zijn ze het hele jaar gelijk (nagekeken op 25 december 2026, alle soorten in zes seizoenen).
+     Kermeseik, mastiek, johannesbrood en aardbeiboom lopen brons tot rossig uit; het blad van sneeuwbal en mirte kleurt in de kou wat rood. Algemene plantenkennis, de getallen zijn op het oog */
+  kermeseik: { zaai: [.98, 1, .86], regen: [.88, .94, .84], bloei: [1.2, 1.02, .74], groei: [1.36, 1.36, .84], oogst: [1.06, 1.08, .84], droog: [1.04, .98, .8] }, filaria: { regen: [.86, .92, .86], bloei: [1, 1.08, .82], groei: [1.2, 1.3, .82], oogst: [1.02, 1.06, .84], droog: [1.02, .98, .8] },
+  sneeuwbal: { zaai: [1, .98, .84], regen: [1.04, .9, .8], bloei: [.94, .98, .82], groei: [1.18, 1.28, .82], oogst: [1.02, 1.06, .84] }, jeneverbes: { regen: [.86, .92, .96], bloei: [.92, .98, .9], groei: [1.14, 1.22, .88], droog: [1.02, .98, .84] },
+  mastiek: { zaai: [1.06, .96, .78], regen: [.98, .86, .78], bloei: [1.14, .96, .74], groei: [1.22, 1.26, .8], oogst: [1.02, 1.06, .82] }, mirte: { zaai: [.98, .98, .82], regen: [1, .88, .78], bloei: [.98, .98, .8], groei: [1.18, 1.26, .8], oogst: [1.02, 1.06, .84] },
+  steeneik: { regen: [.88, .92, .88], bloei: [.98, .98, .84], groei: [1.28, 1.26, .94], oogst: [1, 1.02, .88], droog: [1.02, .98, .86] }, johannesbrood: { bloei: [.96, .98, .82], groei: [1.12, 1.18, .8], oogst: [1.02, 1.04, .82], zaai: [1.16, .96, .72] }, laurier: { regen: [.88, .92, .84], groei: [1.2, 1.32, .78], oogst: [1.02, 1.08, .82] },
+  arbousier: { bloei: [1.02, 1, .8], groei: [1.3, 1.16, .78], oogst: [1.04, 1.06, .82] }, aleppoden: { regen: [.9, .96, .9], groei: [1.16, 1.24, .8], oogst: [1.02, 1.06, .82], droog: [1.06, 1, .8] },
   taxus: { zaai: [.92, 1, .88], regen: [.86, .94, .86], bloei: [.94, 1.02, .86], groei: [1.05, 1.14, .9], oogst: [.98, 1.04, .88], droog: [.94, 1, .86] },   // blijft het hele jaar groen; in de winter het donkerst
 
   cistus: { zaai: [.98, .96, .86], regen: [.84, .84, .8], droog: [1.08, .94, .78] }, cistusr: { zaai: [1, .93, .84], regen: [.86, .82, .78], droog: [1.12, .92, .76] },
@@ -72,9 +79,8 @@ export const LEVEN = {
 const LOS = /affodil|zeeajuin|vingerhoed|toorts|distel|kardoen|nieskruid/, DOR = [98, 80, 54], DOOD = [36, 29, 24], STEEL = [78, 92, 54];   // LOS: stengel en blad gaan elk hun eigen weg
 /* past de levensloop toe op één hoekpunt. k = soort hoekpunt (0 hout of steel, 50 halm, 100 bloem, 255 blad); geeft de hoogte terug en past de kleur aan */
 export const leef = (naam, s) => { const L = LEVEN[naam]?.[s.sleutel]; if (!L) return null; if (L.length === 1) return { hoogte: k => k ? L[0] : 1, kleur() {} };   /* struik of boom die zijn blad verliest: het hout blijft */ const los = LOS.test(naam), [b, st, dor, dood] = L; return { hoogte: k => los && (k === 0 || k === 100) ? st : b, kleur: (kl, o, k) => { const w = k === 0 || k === 100 ? dood * (los || k ? .95 : 0) : dor * .75, D = k === 0 || k === 100 ? DOOD : DOR; if (los && k === 0) for (let a = 0; a < 3; a++) kl[o + a] = STEEL[a]; for (let a = 0; a < 3; a++) kl[o + a] += (D[a] - kl[o + a]) * w; } }; };
-/* uitzaaien: [aantal nakomelingen, afstand in meter waarbinnen de helft valt, hoe lang de staart is (1 = kort, 3 = enkele zeer ver)] */
-export const SPREID = { varen1: [20, 1.5, 1.2], pkussen: [10, 1.3, 1.6], pkussenc: [9, 1.2, 1.5], lavendel1: [15, .75, 1.3], immortelle1: [12, 1.3, 1.8], cistus2: [11, 1.2, 1.4], affodil1: [9, .9, 1.6], nieskruid1: [9, .8, 1.8], zeeajuin1: [3, .7, 2.2], vingerhoed1: [4, 1.2, 2], toorts1: [2, 1.3, 2.2], distel1: [3, 2, 2.4], kardoen1: [5, 2.2, 2], rus1: [14, .6, 1.2], polgras1: [9, 1.6, 1.3], kussen1: [8, 1.2, 1.5] };
-export const afstand = (n, u) => { const [, half, staart] = SPREID[n] || [0, 1.2, 1.5]; return Math.min(14, half * (-Math.log(1 - u * .999) / .693) ** (.5 + .5 * staart)); };
+/* uitzaaien en groepsvorm: zie groep.js */
+export { SPREID, afstand } from './groep.js';
 
 /* ---------- 2. waar groeit wat: v vocht, b bodem, h hoogte, z zon, l licht, k kalk, g begrazing en kap (zie leefwereld.js) ---------- */
 const S = (w, zout, o) => ({ w, zout, ...o }), ZUUR = [-1, -1, .15, .45], OPEN = [.55, .82, 2, 2];
