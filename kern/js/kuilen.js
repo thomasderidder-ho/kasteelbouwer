@@ -3,7 +3,8 @@
 import * as THREE from 'three';
 import { BRON1 } from './jaar1/plekken.js';
 import { EILAND } from './eilanden/nu.js';
-import { klem, mix, glad, h2, N, HALF, RIVIER, JAAR1, langs } from './land.js';
+import { klem, mix, glad, h2, RIVIER, JAAR1, langs } from './land.js';
+import { X0, Z0, NX } from './maat.js';
 import { grondwater, vulling } from './waterloop.js';
 /* de kuil ligt op de vlakke oever: laag boven het water, buiten het pad en de akkers. diep = tot net onder het grondwater van de droge tijd */
 export const KUIL = { x: 4, z: 36, r: 1.75, diep: 1.6 };
@@ -13,7 +14,7 @@ export function graafKuilen(land) { const L = land.kuilen = [...JAAR1 ? [] : [{ 
   const oud = land.fijn, na = land.nabij, vorm = (k, h, x, z) => { const q = Math.hypot(x - k.x, z - k.z) / k.r * (1 + .12 * Math.sin(Math.atan2(z - k.z, x - k.x) * 3 + k.x)); return q > 2.4 ? h : mix(k.y, h, glad(1.5, 2.4, q)) - k.diep * glad(1.02, .45, q) + (k.soort === 'kuil' ? .1 : .04) * glad(1, 1.2, q) * glad(1.8, 1.4, q); };
   land.fijn = (x, z) => { let h = oud(x, z); for (const k of L) if (Math.abs(x - k.x) < 4 && Math.abs(z - k.z) < 4) h = vorm(k, h, x, z); return h; };
   land.nabij = (x, z, m) => na(x, z, m) || L.some(k => Math.hypot(x - k.x, z - k.z) < k.r * 2.4 + m);
-  let n = 0; const R = () => h2(n++, 911); for (const k of L) { for (let j = Math.floor(k.z) - 4; j <= k.z + 4; j++) for (let i = Math.floor(k.x) - 4; i <= k.x + 4; i++) { const q = Math.hypot(i - k.x, j - k.z) / k.r, o = (j + HALF) * N + i + HALF; if (q > 2.5) continue; land.H[o] = land.fijn(i, j); if (q < .8) land.vak[o * 4] = 225; else if (k.soort === 'kuil') land.vak[o * 4 + 2] = Math.max(land.vak[o * 4 + 2], 245 * glad(1.7, 1.15, q)); }
+  let n = 0; const R = () => h2(n++, 911); for (const k of L) { for (let j = Math.floor(k.z) - 4; j <= k.z + 4; j++) for (let i = Math.floor(k.x) - 4; i <= k.x + 4; i++) { const q = Math.hypot(i - k.x, j - k.z) / k.r, o = (j - Z0) * NX + i - X0; if (q > 2.5) continue; land.H[o] = land.fijn(i, j); if (q < (k.soort === 'bron' ? 1.3 : .8)) land.vak[o * 4] = k.soort === 'bron' ? 255 : 225; else if (k.soort === 'kuil') land.vak[o * 4 + 2] = Math.max(land.vak[o * 4 + 2], 245 * glad(1.7, 1.15, q)); }
     const m = k.soort === 'kuil' ? 19 : 9, gat = R() * 6.28; for (let i = 0; i < m; i++) { const a = i / m * 6.283 + R() * .25; if (Math.cos(a - gat) > (k.soort === 'kuil' ? .8 : .6)) continue; const q = k.r * (1.1 + .12 * R()), x = k.x + Math.cos(a) * q, z = k.z + Math.sin(a) * q, b = .4 + .22 * R(); land.muren?.push([x, land.fijn(x, z) + .03, z, b, .2 + .12 * R(), .3 + .14 * R(), -a + 1.57 + (R() - .5) * .5, (R() - .5) * .3]); } } }
 /* het water zelf; stof = dezelfde als zee en rivier, met stroom.z = -1 voor stil water */
 export function kuilWater(land, stof) { const L = land.kuilen ?? [], M = JAAR1 ? 44 : 18, rand = t => JAAR1 ? 1.02 + .07 * Math.sin(t * 3 + 1) + .035 * Math.sin(t * 7) : 1.1 /* grillige oever */, p = new Float32Array(L.length * (M + 1) * 3), s = new Float32Array(p.length), ix = []; L.forEach((k, a) => { for (let i = 0; i <= M; i++) { const o = a * (M + 1) + i, t = i / M * 6.283; p.set([k.x + (i < M ? Math.cos(t) * k.r * rand(t) : 0), -50, k.z + (i < M ? Math.sin(t) * k.r * rand(t) : 0)], o * 3); s.set([0, 0, -1], o * 3); if (i < M) ix.push(o, a * (M + 1) + M, a * (M + 1) + (i + 1) % M); } });

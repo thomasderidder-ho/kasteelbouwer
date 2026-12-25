@@ -72,6 +72,11 @@ Lokale server op deze map, dan `/` openen. Met `?nieuw` begin je zonder bewaard 
 ## Balans, groepen en noodzaak (23 december, avond)
 
 - **Groepen** (`jaar.js`): 6 werkers, 4 verzamelaars (eten, brandhout, water, geiten), 2 verkenners. `groepen(R)`, `verschuif(R, van, naar)`, `zetMeehelp(R, aan)`. `stelVoor(R)` vult bij het begin van elk seizoen het voorstel van de verzamelaars in.
+- **Wie klaar is, helpt vanzelf mee** (`meehelp.js`): wie vrij en fris is, helpt een ander bouwwerk of haalt dunne palen en twijgen (halve last, tot er genoeg ligt). Wie moe is, rust bij het vuur. Ze tellen als vrij, en een opdracht gaat voor. `doetVrij(R, w)` zegt wat het teken boven het hoofd toont, `laatRusten(R, w)` is de keuze van de speler.
+- **Tempo** (`meehelp.js`, `TEMPO`): beloofde bouwwerken raken om beurten af, het laatste kort voor de avond. Is er tijd over, dan doen ze langer over elk stuk; zit het krap, dan werken ze op volle snelheid. In het eerste seizoen halen ze tijdens het plannen hoogstens de helft van het materiaal. Meten: tijd van het laatste bouwwerk per seizoen, met en zonder 90 seconden plannen.
+- **Klimmen** (`wegen.js` `bereik`, `KLIM.klimmer`): is er geen gewone weg naar het doel van een tocht, dan klimmen de verkenners. Dat gaat traag en telt dubbel, dus keren ze vroeger terug. Enkel verkenners; een kampplaats moet altijd te voet te bereiken zijn.
+- **Aanlegplaats** (`aanleg.js`): `vanOpZee(a)` geeft wat de speler ziet voor hij kiest, `aanlegFout(a)` waarom een aanlegplaats geen eerlijk eerste jaar geeft. Het eerste seizoen begint pas te lopen als het meeste volk in het kamp is (`opWeg`).
+- **Keuring**: `node ronde/hulp/aanlegkeuring.mjs <plekken.json>` (ruw, alle grove eilanden) en `node ronde/hulp/keuring.mjs <eiland of -> [zaden]` (vlaktes, wegen en hele speeljaren per kampplaats).
 - **Wat moet en wat mag** (`noodzaak.js`): `nodigNu(R)` geeft hoogstens vier punten met gevolg en een ander antwoord, `grootsteZorg(R)` één, `vrijeKeuze(R)` de rest.
 - **Tocht** (`jaar.js`): `R.tochtPlan = { wijze: 'route', punten }` of `{ wijze: 'zone', x, z, r }`; `tochtSchatting(R, plan)` geeft hoeveel ze halen.
 - **Kinderen** (`buit.js`): zoeken eerst wat er tekort is, brengen een mandje mee, de vindplaats telt daarna mee als tweede plek (`R.rijk`).

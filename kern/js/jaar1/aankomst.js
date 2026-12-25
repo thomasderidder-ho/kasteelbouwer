@@ -5,10 +5,11 @@ import { maakLanding } from '../kust/landing.js';
 import { maakLicht } from '../kust/licht.js';
 import { maakFilm } from '../kust/film.js';
 import { maakRondkijk } from '../kust/rondkijk.js';
-import { KEIEN } from '../kust/baai.js';
+import { KEIEN, STRAND } from '../kust/baai.js';
+import { DRAAI, richt } from '../kust/aanleg.js';
 const glad = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
-/* welke bewoner uit de speelregels speelt welke rol in de landing: 0-9 en 11 volwassenen, 8 en 9 zijn daar de kinderen (hier 12 en hoger) */
-export const ROLLEN = [6, 8, 1, 9, 3, 7, 4, 0, 12, 13, 5, 2];
+/* welke bewoner uit de speelregels speelt welke rol in de landing: 0-9 en 11 volwassenen, 8 en 9 zijn daar de kinderen (hier 12 en hoger). De eerste twee zoeken aan het einde een pad: dat zijn de verkenners (11 en 10), zodat het spel verdergaat waar de film stopt */
+export const ROLLEN = [11, 10, 1, 9, 3, 7, 4, 0, 12, 13, 5, 2];
 export function maakAankomst(o) {
   const { K } = o, L = maakLanding(o), LI = maakLicht(K), FM = maakFilm(L), { T, TIJD } = L; K.sc.add(L.groep); L.groep.visible = false;
   const el = document.createElement('div'); el.id = 'film'; el.hidden = true; const tekst = document.createElement('p'), knop = document.createElement('button'); knop.textContent = 'Overslaan'; knop.id = 'filmweg'; tekst.setAttribute('aria-live', 'polite'); const verder = document.createElement('button'), rij = document.createElement('div'); verder.textContent = 'Volgende'; verder.id = 'filmverder'; rij.append(verder, knop); el.append(tekst, rij); document.body.append(el);
@@ -26,5 +27,9 @@ export function maakAankomst(o) {
     /* na weer(): zonsopgang over het seizoen heen, camera, boten en mensen */
     teken() { const { nr: i, op: [x, z, r, az, h] } = FM.camera(t), hard = stand < 0 || i !== stand && FM.knip(i), smal = innerWidth < innerHeight ? 1.35 : 1; stand = i; /* de spelcamera glijdt zelf niet, dus gebeurt dat hier */ if (!tip.hidden && (RK.gebruikt || FM.fase(t) > 1)) tip.hidden = true; const doel = RK.op([x, z, r * smal, az, h], tik, hard, t), w = 1 - Math.exp(-tik * 7); if (hard) oog = doel; else oog = oog.map((v, k) => v + (k === 3 ? (doel[3] - v + 540) % 360 - 180 : doel[k] - v) * w); for (const c of [K.C, K.D]) Object.assign(c, { x: oog[0], z: oog[1], r: oog[2], az: oog[3], el: oog[4], hoog: 0 }); dip.style.opacity = FM.dip(t).toFixed(2); LI.zet(glad(6, TIJD.VAREN + 34, t)); L.toon(t, { beroer: true }); K.vuil = true; },
     /* iedereen staat waar de film eindigt */
-    stop(sla) { if (!A.loopt) return; A.loopt = false; RK.los(); A.sloeg = !!sla; if (K.sim) K.sim.altijd = false; el.hidden = true; dip.style.opacity = 0; document.body.classList.remove('film'); L.groep.visible = false; const zet = (w, b) => { if (!w || !b) return; const p = b.L.at(-1).l.op(T); w.x = p.x; w.z = p.z; w.stil = true; }; ROLLEN.forEach((q, i) => zet(q < 12 ? spel.wie[q] : spel.kinderen[q - 12], L.bewoner[i])); K.vuil = true; K.ren.shadowMap.needsUpdate = true; klaar?.(); },
+    stop(sla) { if (!A.loopt) return; A.loopt = false; RK.los(); A.sloeg = !!sla; if (K.sim) K.sim.altijd = false; el.hidden = true; dip.style.opacity = 0; document.body.classList.remove('film'); L.groep.visible = false; /* iedereen op droog zand, vrij van rotsen, bagage en elkaar; wie niet in de film meespeelde (landing.js kent minder mensen dan het spel) komt bij de groep staan */
+      const g = K.land.raster.grof, bezet = L.goed.map(q => [...q.strand, .75]), vrij = (x, z) => g(x, z) > .6 && KEIEN.every(k => Math.hypot(k[0] - x, k[1] - z) > k[2] * 1.15 + .5) && bezet.every(q => Math.hypot(q[0] - x, q[1] - z) > q[2]);
+      const bij = (w, x, z, ang) => { const [a, b] = richt(x, z); zet(w, STRAND[0] + a, STRAND[1] + b, ang + DRAAI); }, zet = (w, x, z, ang, ruim = .9) => { if (!w) return; let X = x, Z = z; for (let n = 1; n < 260 && !vrij(X, Z); n++) { const a = n * 2.4, r = .35 * Math.sqrt(n); X = x + Math.cos(a) * r; Z = z + Math.sin(a) * r; } bezet.push([X, Z, ruim]); Object.assign(w, { x: X, z: Z, hoek: Math.PI / 2 - ang, stil: true, nx: null, nz: null }); }, uitFilm = (w, b) => { if (w && b) { const p = b.L.at(-1).l.op(T); zet(w, p.x, p.z, p.ang ?? 0, b.gang ? 1.1 : .9); } };
+      ROLLEN.forEach((q, i) => uitFilm(q < 12 ? spel.wie[q] : spel.kinderen[q - 12], L.bewoner[i])); for (const b of L.beesten) uitFilm(b.d === L.hond ? spel.honden[0] : b.d === L.ezel ? spel.ezel : spel.geiten[L.G.indexOf(b.d)], b);
+      spel.wie.forEach((w, i) => ROLLEN.includes(i) || bij(w, .4 + .3 * (i % 3), 2.2 + .4 * (i % 4), -.6)); spel.kinderen.forEach((w, i) => ROLLEN.includes(12 + i) || bij(w, -.6, -7 - i * .8, i)); spel.honden.slice(1).forEach((w, i) => bij(w, -1.5, -5 - i, 1)); K.vuil = true; K.ren.shadowMap.needsUpdate = true; klaar?.(); },
   }; return A; }

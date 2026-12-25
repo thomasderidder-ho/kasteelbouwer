@@ -1,13 +1,14 @@
 /* Paden en terrasmuurtjes in het land. paddata.js zegt waar het pad loopt (gerekend met padregels.js); hier krijgt het zijn plaats in de helling:
    het pad is een smalle bank, half ingegraven en half opgevuld. Waar dat meer dan een kleine trede hoogteverschil geeft, houdt een laag stapelmuurtje de grond vast.
    Daarnaast volgen losse terrasmuurtjes de hoogtelijn op de helling naast het pad. Een muurtje staat dus nooit vrij: erachter ligt altijd grond tot aan de kruin. */
-import { h2, klem, glad, mix, langs, ruis, N, HALF, RIVIER, KLOOF, DORP, BRUG } from './land.js';
+import { h2, klem, glad, mix, langs, ruis, RIVIER, KLOOF, DORP, BRUG } from './land.js';
 import { PADEN } from './paddata.js';
+import { X0, Z0, NX, NZ } from './maat.js';
 import { KLASSE } from './padregels.js';
 const STAP = .5, HALFB = KLASSE.voetpad.half, VAK = 4, sl = (x, z) => Math.floor(x / VAK) + 1000 * Math.floor(z / VAK);
 /* breedte: smaller tussen rotsen, wat ruimer in de bochten; nooit een strakke strook */
 const breed = (r, i) => HALFB * (.78 + .5 * ruis(i * .11 + r * 40, 7));
-export function legPaden(land, maak) { const H0 = land.H.slice(), op0 = (x, z) => { const X = klem(x + HALF, 0, N - 1.001), Z = klem(z + HALF, 0, N - 1.001), i = X | 0, j = Z | 0, f = X - i, g = Z - j, k = j * N + i; return mix(mix(H0[k], H0[k + 1], f), mix(H0[k + N], H0[k + N + 1], f), g); };
+export function legPaden(land, maak) { const H0 = land.H.slice(), op0 = (x, z) => { const X = klem(x - X0, 0, NX - 1.001), Z = klem(z - Z0, 0, NZ - 1.001), i = X | 0, j = Z | 0, f = X - i, g = Z - j, k = j * NX + i; return mix(mix(H0[k], H0[k + 1], f), mix(H0[k + NX], H0[k + NX + 1], f), g); };
   const bak = new Map(), P = [], stop = (k, v) => { if (!bak.has(k)) bak.set(k, []); bak.get(k).push(v); };
   PADEN.forEach((w, r) => w.p.forEach((p, i) => { const a = w.p[Math.max(0, i - 1)], b = w.p[Math.min(w.p.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; P.push({ x: p[0], z: p[1], y: p[2], dx: (b[0] - a[0]) / l, dz: (b[1] - a[1]) / l, half: breed(r, i), r, i, n: w.p.length, muur: [0, 0], trap: w.trap.some(q => i >= q[0] - 1 && i <= q[0] + q[1] + 1) }); }));
   P.forEach((p, k) => stop(sl(p.x, p.z), k));
@@ -27,8 +28,8 @@ export function legPaden(land, maak) { const H0 = land.H.slice(), op0 = (x, z) =
     const q = dicht(x, z); if (q && q.d < 4) { const p = q.p, s = q.o > 0 ? 1 : 0, m = p.muur[s], rand = p.half + .12, eind = glad(0, 5, Math.min(p.i, p.r ? 99 : p.n - p.i)), vlak = q.y - .05 * (1 - Math.min(1, q.d / rand) ** 2) - (p.trap ? .05 : 0), v = h - q.y; let e; if (m > 0) e = v > m ? mix(vlak, q.y + m + (v - m) * glad(rand + .2, rand + 2.4, q.d), glad(rand, rand + .16, q.d)) : mix(vlak, h, glad(rand, rand + .3, q.d)); else e = mix(vlak, h, m < 0 ? glad(rand + .1, rand + .3, q.d) : glad(rand, rand + 1.1 + Math.min(1.2, Math.abs(v)), q.d)); h = mix(h, e, eind); } return h; };
   /* het fijnere netwerk en het raster van één meter volgen dezelfde regel */
   const nabij = land.nabij = (x, z, m) => { const q = dicht(x, z); if (q && q.d < 2.1 + m) return true; const t = terras(x, z); return !!t && t.d < 1.7 + m; };
-  for (let j = 1; j < N - 1; j++) for (let i = 1; i < N - 1; i++) { const x = i - HALF, z = j - HALF; if (nabij(x, z, 2)) land.H[j * N + i] = fijn(x, z); }
-  land.nor.set(maak({ H: land.H, vak: land.vak }).nor); for (let j = 1; j < N - 1; j++) for (let i = 1; i < N - 1; i++) { const x = i - HALF, z = j - HALF, k = (j * N + i) * 4 + 2; if (!nabij(x, z, 2)) continue; land.nor[k] = Math.max(land.nor[k], 236); const q = dicht(x, z); if (q) land.vak[k] = Math.max(land.vak[k], 255 * klem(.5 + (q.p.half - q.d) / 1.5)); }   // achter een muurtje zit aarde, geen rots
+  for (let j = 1; j < NZ - 1; j++) for (let i = 1; i < NX - 1; i++) { const x = i + X0, z = j + Z0; if (nabij(x, z, 2)) land.H[j * NX + i] = fijn(x, z); }
+  land.nor.set(maak({ H: land.H, vak: land.vak }).nor); for (let j = 1; j < NZ - 1; j++) for (let i = 1; i < NX - 1; i++) { const x = i + X0, z = j + Z0, k = (j * NX + i) * 4 + 2; if (!nabij(x, z, 2)) continue; land.nor[k] = Math.max(land.nor[k], 236); const q = dicht(x, z); if (q) land.vak[k] = Math.max(land.vak[k], 255 * klem(.5 + (q.p.half - q.d) / 1.5)); }   // achter een muurtje zit aarde, geen rots
   land.padAf = (x, z) => { const q = dicht(x, z); return q ? q.d - q.p.half : 9; }; land.nabijPad = q => dicht(q[0], q[1]);
   land.padrots = PADEN.flatMap(w => w.hinder.filter(q => q[3] === 'rots')); land.padboom = PADEN.flatMap(w => w.hinder.filter(q => q[3] === 'boom'));
   stenen(land, P, T, fijn); return land; }

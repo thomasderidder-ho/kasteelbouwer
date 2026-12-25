@@ -9,8 +9,9 @@ export const celX = c => X0 + (c % NX) * STAP, celZ = c => Z0 + ((c / NX) | 0) *
 const BUUR = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, 1.414], [1, -1, 1.414], [-1, 1, 1.414], [-1, -1, 1.414]];
 
 // Hoe steil het mag zijn (1 = 45 graden). Mensen lopen om een rotswand heen; een hond en een geit kunnen meer, elk tot een grens.
-export const KLIM = { mens: .85, hond: 1, geit: 1.7 };
+export const KLIM = { mens: .85, hond: 1, klimmer: 1.5, geit: 1.7 }; // klimmer = een verkenner die met handen en voeten naar boven gaat, enkel als er geen gewone weg is
 const KLAUTER = .78; // vanaf dit deel van de grens gaat het traag
+const traagVanaf = klim => klim === KLIM.klimmer ? KLIM.mens : KLAUTER * klim, traagheid = klim => klim === KLIM.klimmer ? .3 : .6;
 let dicht = null, nat = null, steil = null; // één keer opzoeken: waar niemand loopt, waar je door de beek stapt en hoe steil het is
 let ruig = null; // waar een struik staat: daar loopt niemand door als het anders kan
 export function herzien() { ruig = new Uint8Array(N); for (const p of LAND.STRUIKEN || []) { const c = celVan(p.x, p.z); if (Math.hypot(celX(c) - p.x, celZ(c) - p.z) < 1.15) ruig[c] = 1; } dicht = Uint8Array.from({ length: N }, (_, k) => zeeCel(k)); nat = Float32Array.from({ length: N }, (_, k) => beekCel(k)); steil = Float32Array.from({ length: N }, (_, k) => { const x = celX(k), z = celZ(k); let m = 0; for (const [a, b] of [[0, 0], [.7, .7], [-.7, .7], [.7, -.7], [-.7, -.7]]) m = Math.max(m, Math.hypot(hoogte(x + a + .5, z + b) - hoogte(x + a - .5, z + b), hoogte(x + a, z + b + .5) - hoogte(x + a, z + b - .5))); return m; }); }
@@ -18,6 +19,7 @@ herzien();
 export function nieuwNet() {
   return { pad: new Uint8Array(N), blok: new Uint8Array(N), vol: new Uint8Array(N), muren: [], slijt: new Float32Array(N), velden: new Map() };
 }
+export const steilOp = w => steil[celVan(w.x, w.z)];
 export const vergeet = net => net.velden.clear();
 
 function maakVeld(net, doel, klim) { // vanuit het doel naar buiten rekenen: elke cel weet dan haar volgende stap
@@ -34,7 +36,7 @@ function maakVeld(net, doel, klim) { // vanuit het doel naar buiten rekenen: elk
       const s = Math.abs(h - H[c]) / (d * STAP);
       let w = d * STAP * (1 + s * 3.5 + (s > .55 ? 14 : 0));
       if (s > klim || steil[n] > klim) w += d * STAP * (30 + 60 * (Math.max(s, steil[n]) - klim)); // enkel als er echt geen andere weg is
-      else if (steil[n] > KLAUTER * klim) w += d * STAP * 1.6; // klauteren: traag, dus enkel als het een flinke omweg spaart
+      else if (steil[n] > traagVanaf(klim)) w += d * STAP * (klim === KLIM.klimmer ? 4 : 1.6); // klauteren: traag, dus enkel als het een flinke omweg spaart
       w *= net.pad[n] ? .62 : net.slijt[n] > .5 ? .85 : 1;
       if (net.blok[n]) w *= 9; // binnen de omheining: enkel wie er moet zijn
       if (ruig[n] && !net.pad[n]) w *= 2.6;
@@ -54,6 +56,27 @@ export function route(net, ax, az, bx, bz) { // punten van a naar b
   const v = veldNaar(net, bx, bz), uit = [[ax, az]]; let c = celVan(ax, az), n = 0;
   while (v[c] >= 0 && n++ < 400) { c = v[c]; uit.push([celX(c), celZ(c)]); }
   if (n) uit.pop(); uit.push([bx, bz]); return uit;
+}
+/* hoe raak je van a naar b? hoe: 'route' (gewoon te voet), 'klim' (een stuk met handen en voeten) of 'niet'. meter = de lengte van de weg, steil = hoeveel meter daarvan geklommen wordt */
+export function bereik(net, ax, az, bx, bz) {
+  for (const [hoe, klim] of [['route', KLIM.mens], ['klim', KLIM.klimmer]]) {
+    const [x, z] = staplek(bx, bz, klim); if (Math.hypot(x - bx, z - bz) > 8) continue; // op die manier kan je er niet staan
+    const v = veldNaar(net, x, z, klim), doel = celVan(x, z); let c = celVan(ax, az), m = 0, st = 0, goed = true, n = 0;
+    while (c !== doel && n++ < N) { const q = v[c]; if (q < 0) { goed = false; break; } const d = Math.hypot(celX(q) - celX(c), celZ(q) - celZ(c)), s = Math.abs(H[q] - H[c]) / d; if (n > 2 && Math.max(s, steil[q]) > klim) { goed = false; break; } m += d; if (steil[q] > KLIM.mens) st += d; c = q; }
+    if (goed && c === doel) return { hoe, meter: Math.round(m), steil: Math.round(st) };
+  }
+  return { hoe: 'niet', meter: 0, steil: 0 };
+}
+/* vlakke stukken land, van groot naar klein: [{ x, z, y, m2 }]. Voor de keuring: elk ervan moet te verkennen zijn */
+export function vlakten(m2 = 400, vlak = .3) {
+  const gezien = new Uint8Array(N), uit = [];
+  for (let k = 0; k < N; k++) {
+    if (gezien[k] || dicht[k] || nat[k] || steil[k] > vlak) continue; const rij = [k]; gezien[k] = 1;
+    for (let r = 0; r < rij.length; r++) for (const [di, dj, d] of BUUR) { const c = rij[r], i = c % NX + di, j = ((c / NX) | 0) + dj; if (d > 1 || i < 1 || j < 1 || i >= NX - 1 || j >= NZ - 1) continue; const n = j * NX + i; if (gezien[n] || dicht[n] || nat[n] || steil[n] > vlak) continue; gezien[n] = 1; rij.push(n); }
+    if (rij.length * STAP * STAP < m2) continue; let mx = 0, mz = 0; for (const c of rij) { mx += celX(c); mz += celZ(c); } mx /= rij.length; mz /= rij.length;
+    const m = rij.reduce((b, c) => { const d = Math.hypot(celX(c) - mx, celZ(c) - mz); return d < b[0] ? [d, c] : b; }, [1e9, k])[1]; uit.push({ x: celX(m), z: celZ(m), y: +H[m].toFixed(1), m2: rij.length * STAP * STAP });
+  }
+  return uit.sort((a, b) => b.m2 - a.m2);
 }
 export const lengte = p => p.reduce((s, q, i) => i ? s + Math.hypot(q[0] - p[i - 1][0], q[1] - p[i - 1][1]) : 0, 0);
 
@@ -76,7 +99,7 @@ function droog(v, x, z) {
 // één stap naar het doel; geeft true bij aankomst
 export function loop(net, w, x, z, dt, modder, traag = 1) {
   const klim = w.klim || KLIM.mens; [x, z] = staplek(x, z, klim); [x, z] = ernaast(net.muren, w, x, z);
-  const dx = x - w.x, dz = z - w.z, d = Math.hypot(dx, dz);
+  const dx = x - w.x, dz = z - w.z, d = Math.hypot(dx, dz); w.heen = w.heen?.[0] === x && w.heen[1] === z ? w.heen : [x, z]; // waar hij heen gaat: het beeld kijkt daarmee vooruit
   if (d < .25) { if (d > .01) w.hoek = Math.atan2(dx, dz); w.x = x; w.z = z; return true; } // wie een ander volgt, komt elke stap aan: ook dan kijkt hij waar hij heen gaat
   let tx = x, tz = z; const c = celVan(w.x, w.z);
   if (d > 4) {
@@ -85,7 +108,7 @@ export function loop(net, w, x, z, dt, modder, traag = 1) {
     if (n >= 0) { if (Math.hypot(celX(n) - w.x, celZ(n) - w.z) < 1.3 && v[n] >= 0) n = v[n]; if (v[n] >= 0) n = v[n]; for (let i = 0; i < 4 && net.vol[n] && v[n] >= 0; i++) n = v[n]; tx = celX(n) + (w.dx || 0); tz = celZ(n) + (w.dz || 0); }
   }
   const ex = tx - w.x, ez = tz - w.z, e = Math.hypot(ex, ez) || 1, m = celVan(w.x + ex / e * 2, w.z + ez / e * 2);
-  const st = Math.min(e, snelheid(net, c, Math.abs(H[m] - H[c]) / STAP, w.last, modder) * (steil[c] > KLAUTER * klim ? .6 : 1) * traag * dt);
+  const st = Math.min(e, snelheid(net, c, Math.abs(H[m] - H[c]) / STAP, w.last, modder) * (steil[c] > traagVanaf(klim) ? traagheid(klim) : 1) * traag * dt);
   const [px, pz] = schuif(net.muren, w, w.x + ex / e * st, w.z + ez / e * st, tx, tz), qx = px - w.x, qz = pz - w.z; w.x = px; w.z = pz; if (Math.hypot(qx, qz) > .003) w.hoek = Math.atan2(qx, qz);
   if (w.cel !== c) { w.cel = c; if (!w.kind) net.slijt[c] = Math.min(1.6, net.slijt[c] + .022); }
   return d < .5;

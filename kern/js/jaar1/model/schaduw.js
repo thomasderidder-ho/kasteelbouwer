@@ -56,5 +56,5 @@ export function maakSchaduw({ grond, zaad, fijn = 1, palen, boom = [], onder = (
     als(van(e2, e1, 1.2), .5, (x, z) => { const a = r() * 3, c = Math.cos(a) * .62, s = Math.sin(a) * .62; b.kleur(1, .95, .88); b.paal(G(x - c, z - s, .14), G(x + c, z + s, .15), .17, .15, { m: 10, krom: .015 }); });
   }
   else { const e = i => (i + draai) % 4; als(van(e(0), e(1), 1.35), .8, (x, z) => { b.kleur(1.1, 1.02, .9); b.net(2, 2, (u, v) => G(x + (u - .5) * 1.4, z + (v - .5) * 1.2, .03), 'mat', { uv: (u, v) => [u * 1.4, v], om: true }); b.kleur(.7, .58, .42); b.mand(G(x, z, .02), .2, .22); }); als(van(e(3), e(2), .9), .6, (x, z) => { b.kleur(.96, .9, .78); b.zak(G(x, z, -.02), .62, .3, .4, { ry: 1 }); b.zak(G(x + .1, z - .42, -.02), .54, .28, .38, { ry: 2.1 }); }); als(van(e(2), e(1), 1.2), .5, (x, z) => { b.kleur(1, .95, .88); b.paal(G(x - .4, z - .4, .14), G(x + .4, z + .4, .15), .17, .15, { m: 6, n: 2 }); }); }
-  return b.maak();
+  return b.droog(6, ['doek']).maak();
 }

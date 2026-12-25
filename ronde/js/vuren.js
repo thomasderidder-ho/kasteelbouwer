@@ -15,4 +15,4 @@ export function winterVuren(R) { // [{ x, z, bij, gezin, brandt }] ; bij = numme
   }
   return W.l.map(q => ({ ...q, brandt: R.hout > 0 }));
 }
-export const grootVuur = R => winterVuren(R).some(q => q.brandt) ? .75 : 1; // zoveel zachter brandt het grote vuur als er kleine vuren zijn
+export const grootVuur = R => (winterVuren(R).some(q => q.brandt) ? .75 : 1) * (R.feest === R.nu ? 1.35 : 1); // zoveel zachter brandt het grote vuur als er kleine vuren zijn

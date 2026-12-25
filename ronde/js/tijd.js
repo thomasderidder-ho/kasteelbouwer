@@ -16,5 +16,5 @@ export function maakTijd(oud) {
 export function maakKluis() {
   let db = null; const bezig = {}, wacht = {}; const klaar = (async () => { try { db = await window.claude?.use?.('db') || null; } catch { db = null; } return db; })();
   async function schrijf(pad, data) { if (!db) return; if (bezig[pad]) { wacht[pad] = data; return; } bezig[pad] = true; try { await db.doc(pad).set(data); } catch (e) { console.info('niet in de databank bewaard', e?.message); } bezig[pad] = false; if (wacht[pad]) { const d = wacht[pad]; delete wacht[pad]; schrijf(pad, d); } }
-  return { klaar, schrijf, async laatste() { await klaar; if (!db) return null; try { const s = await db.collection('spel').get(); return s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => b.laatst - a.laatst)[0] || null; } catch { return null; } } };
+  return { klaar, schrijf, async laatste(past = () => true) { await klaar; if (!db) return null; try { const s = await db.collection('spel').get(); return s.docs.map(d => ({ id: d.id, ...d.data() })).filter(past).sort((a, b) => b.laatst - a.laatst)[0] || null; } catch { return null; } } };
 }

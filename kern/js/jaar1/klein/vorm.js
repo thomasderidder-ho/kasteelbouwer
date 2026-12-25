@@ -3,7 +3,7 @@
    deel: 0 romp, 1 poot, 2 vleugel, 3 oog, 4 keel. position2 = dezelfde punten in de sprong (kikker).
    Maten uit algemene kennis: muurhagedis ±20 cm met staart, boomkikker 4 cm, vlinder 5 cm breed, hommel 2 cm, jonge vis 6 cm. Tekening van hagedis en boomkikker vergeleken met foto's. */
 import * as THREE from 'three';
-function net() {
+export function net() {
   const P = [], K = [], D = [], I = [], C = new THREE.Color();
   const punt = (p, k, d) => { P.push(...p); C.set(k); K.push(C.r, C.g, C.b); D.push(...d); return P.length / 3 - 1; };
   return {

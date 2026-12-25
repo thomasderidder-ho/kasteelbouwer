@@ -36,6 +36,6 @@ export function beoordeel(R) { // 's avonds, op het einde van een seizoen
   Z.dreigt = hier(R).filter(g => Z.leed[g] >= 2 && zwaar.includes(g));
   Z.ziek = hier(R).flatMap(g => ZIEKEN[g].slice(0, Math.min(2, Math.floor(Z.leed[g]))));
   if (Z.ziek.length) Z.kroniek.push({ nu: R.nu, wat: 'ziek', n: Z.ziek.length, reden: Z.reden[hier(R).filter(g => Z.leed[g]).at(-1)] });
-  if (R.nu === 5 && honger === 2 && R.begin.eten < OP && R.eten < OP) { Z.honger = true; Z.kroniek.push({ nu: R.nu, wat: 'leeg' }); }
+  if (R.nu === 5 && honger && R.begin.eten < ZWAARTE.voorjaar && R.eten < OP) { Z.honger = true; Z.kroniek.push({ nu: R.nu, wat: 'leeg' }); }
   Z.mislukt = !!Z.honger || hier(R).length < ZWAARTE.gezinnen;
 }
