@@ -12,6 +12,7 @@ export const FUT = { werk: 85, rust: 35, weer: .7 }; // seconden tot iemand moe 
 const DEEL = .5, VOL = { knot: 26, twijg: 32 }, TOT = .8; // een halve last per keer; ligt er al zoveel, dan is het genoeg; later in het seizoen beginnen ze er niet meer aan
 
 export function futBij(R, w, dt) {
+  if (R.buikpijn === R.nu && w === R.wie[10]) { w.fut = 0; w.moe = true; return; } // proefde van de verkeerde plant
   const bezig = w.taak || w.klein || !['bouw', 'ziek', 'weg'].includes(w.rol); w.fut = klem((w.fut ?? 1) + (bezig ? -dt / FUT.werk * (R.moe ? 1.3 : 1) : dt / FUT.rust), 0, 1); // een seizoen met extra werk maakt sneller moe
   if (w.fut <= 0) w.moe = true; else if (w.fut > FUT.weer) w.moe = false;
 }

@@ -51,7 +51,7 @@ export const BRONPLEK = E ? E.bronplek : {
   kurk: { steen: [66, 22], hout: [93, -12], beek: [81.6, -5], riet: [40, 42], leem: [79, 52], balk: [97, -15], kastanjes: [-9, -48], wilgen: [[66, 45], [63, 45]] },
 };
 /* andere woorden waar het land anders ligt dan in de grijze proef */
-export const TEKST = E ? { ...E.tekst, ...E.noot && { noot: NOOT[E.noot], kastanjes: NOOT[E.noot].vind } } : {
+export const TEKST = E ? { grond: E.gesteente, ...E.tekst, ...E.noot && { noot: NOOT[E.noot], kastanjes: NOOT[E.noot].vind } } : {
   riet: { zin: 'Aan de beek groeit veel riet. Daar maken we daken van.', waar: 'aan de beek' }, steen: { waar: 'onder de rotsen' }, inham: { waar: 'aan de noordkant van de baai, onder de klif' },
   dal: { waar: 'in het westen, over de beek' }, rug: { waar: 'in het noordoosten, boven op de kaap' }, grot: { zin: 'Een holte in de rotswand. Het dak is zwart van oude rook. Hier hebben al eens mensen geslapen.', waar: 'in het westen, in de rotswand boven de rivier' }, kastanjes: { waar: 'in het koele bos' },
 };
