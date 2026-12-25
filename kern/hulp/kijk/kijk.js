@@ -1,10 +1,12 @@
-/* Kijkpagina: het eiland van het spel, zonder spel. De gebaren (draaien, knijpen, verschuiven) zitten in de kern; hier enkel de knoppen en de standpunten. */
+/* Kijkpagina: het eiland van het spel, zonder spel. De gebaren zitten in de kern (kern/js/gebaren.js, dezelfde als in het spel); hier enkel de knoppen en de standpunten. */
 import { K } from '../../js/kern.js';
 import { NAAM, JAAR } from '../../js/seizoen.js';
+import { uitleg } from '../../js/gebaren.js';
 const $ = id => document.getElementById(id), staand = () => innerWidth < innerHeight;
 /* x, z, afstand, richting, hoogte boven de horizon; daarna eventueel afstand, richting en hoogte op een scherm rechtop */
 const PLEKKEN = [['Hele eiland', -60, 40, 980, 200, 33, 1360, 285, 44], ['De klif', -300, 250, 200, 215, 12, 270],
   ['Landing west: keienstrand', -470, 60, 130, 285, 11], ['Landing oost: smalle kreek', 340, -4, 150, 105, 17], ['Landing zuid: zandbaai', 66, 190, 140, 190, 13], ['De beek', -60, 60, 170, 170, 16],
+  ['Te ontdekken'], ['De meertjes', -266, 158, 125, 190, 31], ['Aan het water', -268, 163, 26, 240, 16], ['Het droge dal', -190, -88, 120, 250, 20], ['De ingestorte kom', 104, -36, 62, 215, 34], ['De gescheurde rand', 50, -184, 75, 215, 30], ['De gevallen blokken', 24, -172, 42, 235, 14], ['Kaal plaveisel', 226, -186, 60, 200, 24],
   ['Kampen west'], ['Johannesbroodboom', -432, -8, 45, 220, 12], ['Scheve den', -326, 58, 45, 220, 12], ['Oude olijf', -226, 38, 45, 220, 12],
   ['Kampen oost'], ['Den op de rots', 316, -74, 45, 200, 13], ['Steeneik', 254, 138, 45, 200, 13], ['Oude olijf', 120, -198, 45, 200, 13],
   ['Kampen zuid'], ['Eik aan de beek', 26, 116, 40, 200, 14], ['Oude olijf', 30, 10, 40, 200, 14], ['Oude den', -6, -72, 40, 200, 14]];
@@ -13,7 +15,7 @@ const druk = b => { for (const q of $('plekken').querySelectorAll('button')) q.s
 for (const p of PLEKKEN) { if (p.length === 1) { const i = document.createElement('i'); i.textContent = p[0]; $('plekken').append(i); continue; } const b = document.createElement('button'); b.textContent = p[0]; b.setAttribute('aria-pressed', 'false'); b.onclick = () => { naar(p); druk(b); dicht(); b.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' }); }; $('plekken').append(b); }
 for (const s of JAAR) { const b = document.createElement('button'); b.textContent = NAAM[s]; b.setAttribute('aria-pressed', s === (window.__begin ?? 'zaai')); b.onclick = () => { K.zetSfeer(s); for (const q of $('seizoenen').children) q.setAttribute('aria-pressed', q === b); }; $('seizoenen').append(b); }
 $('weg').onclick = () => { const leeg = document.body.classList.toggle('leeg'); $('weg').textContent = leeg ? 'Knoppen' : 'Knoppen weg'; };
-$('uitleg').textContent = matchMedia('(pointer: coarse)').matches ? 'Draaien en kantelen met één vinger. Zoomen en verschuiven met twee vingers.' : 'Slepen om te draaien en te kantelen. Scrollen om te zoomen. Slepen met de rechterknop om te verschuiven.';
+$('uitleg').textContent = uitleg('land');
 const dicht = () => $('uitleg').classList.add('uit');
 $('cv').addEventListener('pointerdown', () => { druk(null); setTimeout(dicht, 2500); }); $('cv').addEventListener('wheel', () => { druk(null); dicht(); }, { passive: true });
 $('cv').addEventListener('webglcontextlost', e => { e.preventDefault(); mis('Het toestel heeft het beeld gestopt, wellicht door te weinig geheugen. Herlaad de pagina.'); });

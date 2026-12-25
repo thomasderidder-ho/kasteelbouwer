@@ -1,6 +1,7 @@
 /* Kijkpagina voor de dieren van jaar 1: het echte landschap, de echte modellen en de echte beweging uit het spel. Hier wordt enkel gekozen wie er staat en wat hij doet. */
 import * as THREE from 'three';
 import { K as KERN } from '../kern/js/kern.js';
+import { maakGebaren } from '../kern/js/gebaren.js';
 import { maakLod } from '../kern/js/lod.js';
 import { maakBeeld } from '../ronde/js/beeld.js';
 import { hoogte } from '../ronde/js/land.js';
@@ -71,10 +72,8 @@ function doe(k) {
 /* ---- camera: volgt het dier, de kijker draait en komt dichterbij ---- */
 const eigen = cam.updateMatrixWorld.bind(cam); cam.updateMatrixWorld = f => { const c = Math.cos(oogO.el), l = oogO.r * oogO.wijd * (innerWidth < innerHeight ? 1.25 : 1), x = oogO.x + Math.sin(oogO.az) * c * l, z = oogO.z + Math.cos(oogO.az) * c * l; cam.near = .08; cam.fov = innerWidth < innerHeight ? 44 : 30; cam.aspect = innerWidth / innerHeight; cam.position.set(x, Math.max(oogO.y + Math.sin(oogO.el) * l, hoogte(x, z) + .12), z); cam.lookAt(oogO.x, oogO.y, oogO.z); cam.updateProjectionMatrix(); eigen(f); };
 function volg(k) { const [, h] = MAAT[st.wie], q = st.wie === 'hond' ? hond.gang.u : st.oud ? OUD[st.wie].position : b; if (st.wie === 'hond' && !q.x && !q.z) return; const m = [q.x, (q.y ?? 0) + (st.oud && !OUD[st.wie]?.staat && st.wie !== 'hond' ? 0 : h), q.z]; oogO.x += (m[0] - oogO.x) * k; oogO.y += (m[1] - oogO.y) * k; oogO.z += (m[2] - oogO.z) * k; Object.assign(B.K, { x: oogO.x, z: oogO.z, dx: oogO.x, dz: oogO.z, afst: 12, dafst: 12 }); }
-const vinger = new Map(); let knijp = 0; const zoom = f => { oogO.r = klem(oogO.r * f, MAAT[st.wie][0] * .45, MAAT[st.wie][0] * 14); };
-canvas.addEventListener('pointerdown', e => { canvas.setPointerCapture(e.pointerId); vinger.set(e.pointerId, [e.clientX, e.clientY]); knijp = 0; }); for (const n of ['pointerup', 'pointercancel']) canvas.addEventListener(n, e => { vinger.delete(e.pointerId); knijp = 0; });
-canvas.addEventListener('pointermove', e => { const v = vinger.get(e.pointerId); if (!v) return; const dx = e.clientX - v[0], dy = e.clientY - v[1]; v[0] = e.clientX; v[1] = e.clientY; if (vinger.size === 1) { oogO.az -= dx * .008; oogO.el = klem(oogO.el + dy * .006, -.25, 1.4); } else if (vinger.size === 2) { const [p, q] = [...vinger.values()], d = Math.hypot(p[0] - q[0], p[1] - q[1]); if (knijp) zoom(knijp / d); knijp = d; } });
-canvas.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(klem(e.deltaY, -120, 120) * .0016)); }, { passive: false });
+/* de gebaren van het spel (kern/js/gebaren.js). oogO.wijd en de vorm van het scherm maken de afstand groter; de gebaren rekenen met de echte afstand */
+const ver = () => oogO.wijd * (innerWidth < innerHeight ? 1.25 : 1); maakGebaren(canvas, { cam, wijze: 'ding', elMin: -.25, elMax: 1.4, stand: () => ({ ...oogO, r: oogO.r * ver() }), zet: s => { for (const k of ['x', 'y', 'z', 'az', 'el']) if (k in s) oogO[k] = s[k]; if ('r' in s) oogO.r = klem(s.r / ver(), MAAT[st.wie][0] * .45, MAAT[st.wie][0] * 14); } });
 
 /* ---- elk beeld ---- */
 function stapHond(dt) {
