@@ -10,6 +10,7 @@
    grond, garrigue met open plekken op kalk (Wikipedia, Garrigue); kurkeik en olijf tot ca. 600 m, dennen hoger (Lonely Planet, Corse). De getallen per soort zijn schattingen. */
 import { klem, mix, glad, fbm } from './land.js';
 import { laagOp } from './eilanden/lagen.js';
+import { HOOFDWIND, windveld, windpast } from './wind.js';
 
 /* bodem: dikte op vlak land (m); door: deel van de regen dat wegzakt; kalk: 0 zuur, 1 kalkrijk */
 export const STEEN = {
@@ -75,7 +76,7 @@ const trap = (r, v) => { if (!r) return 1; const a = r[1] > r[0] ? klem((v - r[0
 /* hoe goed past een soort op een plek (0 tot 1): de slechtste voorwaarde beslist, de rest weegt licht mee */
 export const past = (s, p, licht = 1) => { if (s.laag && !s.laag.includes(p.laag)) return 0; const f = [trap(s.n, p.ny), trap(s.v, p.vocht), trap(s.b, p.bodem), trap(s.h, p.h), trap(s.z, p.zon), trap(s.l, licht), trap(s.k, p.kalk), trap(s.g, p.druk), 1 - p.zout * (1 - s.zout)]; let m = 1, q = 1; for (const x of f) { m = Math.min(m, x); q *= x; } return m * .6 + q * .4 * (m > 0); };
 /* alle soorten van een laag met hun kans op deze plek; 'best' zegt hoe goed de beste past */
-export const keuze = (laag, p, licht, heeft) => { const L = []; let best = 0; for (const n in laag) { if (heeft && !heeft(n)) continue; const f = past(laag[n], p, licht); if (f > .02) { L.push([n, laag[n].w * f * f * (laag[n].geplant ? 1 + 2.5 * p.druk : 1)]); if (f > best) best = f; } } return { L, best }; };
+export const keuze = (laag, p, licht, heeft) => { const L = []; let best = 0; for (const n in laag) { if (heeft && !heeft(n)) continue; const f = past(laag[n], p, licht) * (p.wind === undefined ? 1 : windpast(n, p.wind)); if (f > .02) { L.push([n, laag[n].w * f * f * (laag[n].geplant ? 1 + 2.5 * p.druk : 1)]); if (f > best) best = f; } } return { L, best }; };
 
 /* rekent de velden uit op een raster van 2 m */
 export function leefwereld(land, { x0, z0, bx, bz, steen = 'graniet', wind = [1, .1], water, mens, stap = 2 }) {
@@ -96,8 +97,9 @@ export function leefwereld(land, { x0, z0, bx, bz, steen = 'graniet', wind = [1,
     for (let k = 0; k < NN; k++) { const x = X(k % n), z = Z(k / n | 0); druk[k] = klem((glad(mens.ver, mens.nabij, d[k]) * (.62 + .76 * fbm(x * .022 + 40, z * .022 + 7, 3)) + (mens.pad ? .4 * glad(8, .5, mens.pad(x, z)) : 0)) * glad(1.5, .7, hel[k])) * (mens.kracht ?? 1); } }
   // vocht: wat toestroomt en in de bodem blijft, min zon en wind; hoog valt meer regen
   for (let k = 0; k < NN; k++) { if (H[k] <= 0) { vocht[k] = 1; continue; } const x = X(k % n), z = Z(k / n | 0), kom = klem((Math.log(A[k] / (hel[k] + .06)) - 2.6) / 6.5), [d, y] = water ? water(x, z) : [1e9, 0], w = glad(17, .5, d) * glad(6, 1, H[k] - (y ?? H[k])); oever[k] = d; vocht[k] = klem(.04 + .5 * kom + .34 * bodem[k] * (1 - .55 * door[k]) + .1 * glad(35, 90, H[k]) - .42 * (zon[k] - .5) - .08 * (1 - luw[k]) * zout[k] + .06 * luw[k]); vocht[k] = Math.max(vocht[k], w) + .12 * w; }
+  /* met een hoofdwind: hoe open ligt de plek, en zout dat van de kant van de wind komt */ const W = HOOFDWIND[steen] ? windveld({ H, n, nz, stap, wind }) : null; if (W) zout.set(W.zout);
   const lees = (F, x, z) => { const u = klem((x - x0) / stap, 0, n - 1.001), v = klem((z - z0) / stap, 0, nz - 1.001), i = u | 0, j = v | 0, f = u - i, g = v - j, k = j * n + i; return mix(mix(F[k], F[k + 1], f), mix(F[k + n], F[k + n + 1], f), g); };
-  return { n, nz, stap, x0, z0, H, bodem, vocht, zon, zout, luw, druk, kalk, hel, oever, lees, op: (x, z) => ({ h: lees(H, x, z), bodem: lees(bodem, x, z), vocht: lees(vocht, x, z), zon: lees(zon, x, z), zout: lees(zout, x, z), luw: lees(luw, x, z), druk: lees(druk, x, z), kalk: lees(kalk, x, z), hel: lees(hel, x, z) }) }; }
+  return { n, nz, stap, x0, z0, H, bodem, vocht, zon, zout, luw, druk, kalk, hel, oever, wind: W?.open, lees, op: (x, z) => ({ h: lees(H, x, z), bodem: lees(bodem, x, z), vocht: lees(vocht, x, z), zon: lees(zon, x, z), zout: lees(zout, x, z), luw: lees(luw, x, z), druk: lees(druk, x, z), kalk: lees(kalk, x, z), hel: lees(hel, x, z), wind: W ? lees(W.open, x, z) : undefined }) }; }
 
 /* Het verloop na een verandering, voor het spel: gebruik verdwijnt traag uit de begroeiing. Jaren sinds de kudde weg is -> welk deel van de druk nog zichtbaar is.
    Halverwege de overgang van open grasland naar bos (20 tot 55 jaar) is nog ongeveer de helft over. */
