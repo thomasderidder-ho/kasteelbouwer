@@ -17,6 +17,7 @@ let vorige = 0, klok = 0, eerste = true;
 const canvas = document.getElementById('doek'), B = maakBeeld(canvas), cam = KERN.cam;
 export const MENS = figuur({ rol: 'visser', leeftijd: 34, vrouw: 0 }, 3).lengte;
 const R = Q.nieuw(1), kinderen = R.kinderen; Q.kiesKamp(R, 'eik'); R.zicht.fill(1); R.zichtV++;
+const PLUKPLEK = { ...R.oogst };
 Object.assign(R, { fase: 'uitvoeren', t: 0, kinderen: [], geiten: [], honden: [], eten: 0, hout: 0, extra: [], actief: new Map() });
 R.ezel = { ...STRAND, hoek: 0, stil: true, kant: 1 };          // de ezel blijft uit beeld
 R.valboom = null; R.stapel = null; R.boom = 'eik';
@@ -28,7 +29,7 @@ B.kern.sc.traverse(o => { if (o.isLineSegments) o.material.visible = false; });
 
 KERN.mist = .25;                                               // weinig nevel: hier wil je het model zien, niet de sfeer
 /* struiken vlak bij het model gaan uit beeld, zodat je er rond kan draaien; hoge bomen blijven staan */
-let wijk = () => {}; { const P = KERN.planten, v = P.verberg.bind(P); let laatst = () => false; wijk = () => { P.verberg(laatst); KERN.vuil = true; }; P.verberg = f => { laatst = f; return v(p => f(p) || (() => { const q = T.q; if (!q) return false; const d = Math.hypot(p.x - q.x, p.z - q.z), h = P.S[p.s].h * p.sy; return d < (h > 4 ? q.r + 1.2 : q.r + 4.5); })()); }; }
+let wijk = () => {}; { const P = KERN.planten, v = P.verberg.bind(P); let laatst = () => false; wijk = () => { P.verberg(laatst); KERN.vuil = true; }; P.verberg = f => { laatst = f; return v(p => f(p) || (() => { const q = T.q; if (!q || q.boom && Math.hypot(p.x - q.boom.x, p.z - q.boom.z) < .1) return false; const d = Math.hypot(p.x - q.x, p.z - q.z), h = P.S[p.s].h * p.sy; return d < (h > 4 ? q.r + 1.2 : q.r + 4.5); })()); }; }
 
 /* ---- een plek zoeken: zo vlak mogelijk, of juist zo schuin als het spel nog toelaat ---- */
 const VORM = { weide: { b: 9, d: 8 }, akker: { b: 7.6, d: 5.7 }, moes: { b: 10.5, d: 8 } }, bewaard = new Map();
@@ -68,6 +69,7 @@ const DING = {                                                 // voorwerpen die
   hutvond: ({ id, h, dx, dz, r = 1 }) => { const p = zetPlan('hut', zoekPlek('hut', false).vorm); p.gezet.fill(true); p.klaar = 0; const [x, z] = wereld(p.vorm, dx, SOORTEN.hut.b / 2 + dz), hoek = p.vorm.hoek; R.actief.set(id, { x, z, y: hoogte(x, z) + h, h, hoek, yaw: hoek }); return { x, z, r, h: 1, op: h, ex: .02, vanaf: hoek + .35 }; },
   vondst: ({ id, r = 1.2, h = 1, op = 0, variant, wat }) => { id = wat ?? id; const { vorm } = id === 'meerpaal' ? { vorm: strandpunt(16, 3.6) } : id === 'zeil' ? { vorm: strandpunt(10, 4) } : zoekPlek('hut', false); R.actief.set(id, { variant, x: vorm.x, z: vorm.z, y: hoogte(vorm.x, vorm.z) + op, h: op, hoek: .3, yaw: .3 }); return { x: vorm.x, z: vorm.z, r, h, ...(op ? { op: op - .5, ex: -.12, vanaf: .9 } : {}) }; },
   schatten: ({ ids, r = .62, h = .35 }) => { const { vorm } = zoekPlek('hut', false); R.schatten = ids.map(id => ({ id, nu: 0 })); R.schatplek = { x: vorm.x, z: vorm.z, hoek: .3 }; return { x: vorm.x, z: vorm.z, r, h }; },
+  pluk: ({ wat, r = .9, h = .1 }) => { const { vorm } = zoekPlek('hut', false), s = wat === 'schelpen'; R.oogst = { [wat]: s ? { ...PLUKPLEK.schelpen } : wat === 'honing' ? { ...PLUKPLEK.honing, } : { x: vorm.x, z: vorm.z } }; if (s || wat === 'honing') { B.modellen?.bij?.(R); const q = R.oogst[wat]; if (s) { let z = 40; while (z < 110 && !(hoogte(q.x, z) < .3 && hoogte(q.x, z + 4) < .3)) z += .5; return { x: q.x, z, r: r * 2.4, h }; } const b = NIEUW.bijennest; if (!b) throw Error('geen stam'); return { boom: q, vanaf: b[3] + .25, x: b?.[0] ?? q.x, z: b?.[2] ?? q.z, r: .5, h: 1, op: b[1] - hoogte(b[0], b[2]), ex: -.05 }; } return { x: vorm.x, z: vorm.z, r, h }; },
   zeevond: ({ id, r = 7, h = 1, x = 128, z = 84 }) => { R.actief.set(id, { x, z, y: 0 }); return { x, z, r, h }; },
   vlieger: (m, v = m.nabij ? 2 : 1) => { if (!NIEUW.aan) return DING.vondst({ id: 'vlieger', op: 5, r: 2.6, h: 2 }); const { vorm } = zoekPlek('hut', false), k = { x: vorm.x, z: vorm.z }, h = 2.2, ver = 3.1, op = 3.9; Object.assign(KIND, { ...k, hoek: h, stil: true, bij: null, weg: null }); R.kinderen = [KIND]; VLIEG.zet(k.x, k.z, h, ver, op);
     return v > 1 ? { x: k.x + Math.sin(h) * ver, z: k.z + Math.cos(h) * ver, r: .5, h: 1, op: op - .1, vanaf: h + 2.6, ex: -.25 } : { x: k.x + Math.sin(h) * 2, z: k.z + Math.cos(h) * 2, r: 1.5, h: 4.3, op: 2.15, vanaf: h + 2, ex: -.02 }; },

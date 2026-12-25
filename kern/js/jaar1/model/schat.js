@@ -6,7 +6,7 @@ import { net } from '../klein/vorm.js';
 import { Bouw, ruis3, zacht, meng } from './bouw.js';
 import { TEKST } from '../../../../ronde/js/land.js';
 import { RIJ, TUSSEN, DIEP, HOOG, TREDE } from '../../../../ronde/js/schatten.js';
-const TAU = 6.28319, rest = (a, b = 0) => { const q = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return q - Math.floor(q); }, C = new THREE.Color(), D = new THREE.Color(), kl = (a, b = a, t = 0, k = 1) => C.set(a).lerp(D.set(b), Math.max(0, Math.min(1, t))).multiplyScalar(k), r3 = (x, y, z, s) => ruis3(x * s, y * s, z * s);
+export const TAU = 6.28319, rest = (a, b = 0) => { const q = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return q - Math.floor(q); }, C = new THREE.Color(), D = new THREE.Color(); export const kl = (a, b = a, t = 0, k = 1) => C.set(a).lerp(D.set(b), Math.max(0, Math.min(1, t))).multiplyScalar(k); const r3 = (x, y, z, s) => ruis3(x * s, y * s, z * s);
 const STUK = {
   gaatje(M) { /* kei waar een boormossel een gat in maakte */ M.vlak(40, 22, (u, v) => { const a = u * TAU, b = v * TAU, R = .0265 * (1 + .12 * Math.sin(a * 2 + 1) + .08 * Math.sin(a * 3)), r = .0125 * (1 + .22 * Math.sin(a + .6)), y = Math.sin(b) * r * .8, d = R + Math.cos(b) * r, n = .0022 * r3(Math.cos(a), Math.sin(a), b, 2.2); return [Math.cos(a) * (d + n) * 1.12, y + .0125 + n, Math.sin(a) * (d + n)]; }, (u, v, p) => kl('#a39a88', '#c9c1b0', .5 + r3(...p, 90), .92 + .3 * r3(...p, 420)), .12); M.zet(.0, .3, .25); },
   veer(M) { const L = .23, as = t => [t * L - L / 2, .003 + .016 * t * t + .006 * Math.sin(t * 3), .022 * Math.sin(t * 2.2) - .01], br = (t, k) => t < .17 ? .0005 : (k > 0 ? .021 : .011) * Math.min(1, (t - .17) * 9) * Math.sqrt(Math.max(0, 1 - ((t - .17) / .83) ** 5));
@@ -37,7 +37,7 @@ const STUK = {
 function eikels(M) { const { kleur, hoed } = TEKST.noot.schat; for (const [x, z, h, kant] of [[-.028, .006, .4, 1.45], [.024, .010, 2.2, 1.45], [.0, -.022, 4.0, 1.45]]) { const v0 = M.nu(); M.vlak(20, 16, (u, v) => { const a = u * TAU, r = .0082 * Math.sin(Math.min(1, v * 1.02) * 2.75 + .25) ** .6; return [Math.cos(a) * r, v * .032 + (v > .95 ? .0015 : 0), Math.sin(a) * r]; }, (u, v) => kl(kleur, '#c79a5a', .3 * (.5 + .5 * Math.sin(u * 60)) + .3 * (1 - v)), .7); M.vlak(30, 12, (u, v) => { const a = u * TAU, b = v * 1.75, sch = .0007 * Math.abs(Math.sin(u * 33 + (Math.round(v * 9) % 2) * 1.57)) * (v > .1 ? 1 : 0), r = Math.sin(b) * .0102 + sch; return [Math.cos(a) * r, .0075 - Math.cos(b) * .0105, Math.sin(a) * r]; }, (u, v) => kl(hoed, '#4a3823', .5 + .5 * Math.sin(v * 56)), .05); M.buis([[0, -.003, 0, .0012, .0012], [.002, -.012, 0, .001, .001]], 5, () => kl('#6a5438'), 0); M.zet(0, h, kant, .0098, 1, v0, x, z); } }
 
 /* hulpjes rond het net van klein/vorm.js: een kromme huid, een buis, en een stuk draaien en neerzetten. aD.x = glans */
-function maker(fijn) { const N = net(); let van = 0; const M = {
+export function maker(fijn) { const N = net(); let van = 0; const M = {
   nu: () => N.P.length / 3,
   vlak(nu, nv, f, k, gl) { if (fijn < 1) { nu = Math.max(1, Math.ceil(nu * fijn)); nv = Math.max(1, Math.ceil(nv * fijn)); } const b = M.nu(); for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const u = i / nu, v = j / nv, p = f(u, v); N.punt(p, k(u, v, p), [gl, 0, 0, 0]); } for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = b + j * (nu + 1) + i, c = a + nu + 1; N.vlak(a, c, a + 1, a + 1, c, c + 1); } },
   buis(L, n, k, gl) { N.buis(L, fijn < 1 ? Math.max(3, Math.ceil(n * fijn)) : n, k, () => [gl, 0, 0, 0]); },

@@ -49,7 +49,7 @@ zetPlek(PLEKKEN[0].id);
 export const KIJK = PUNTEN.kijk;
 /* struiken waar je liever omheen loopt */
 export const STRUIKEN = lijst.filter(p => p.g === 1 && p.m > .4);
-export const PLANTEN = lijst.map((p, nr) => ({ x: p.x, z: p.z, soort: 0, m: p.m, hoek: p.d, nr, s: p.s, g: p.g })).filter(p => p.g === 0 && SOORT[p.s] && p.nr > 11 && binnen(p.x, p.z));
+export const PLANTEN = lijst.map((p, nr) => ({ x: p.x, z: p.z, soort: 0, m: p.m, hoek: p.d, nr, s: p.s, g: p.g, dik: [22, 23, 28, 29, 31, 32, 33].includes(p.s) && p.m > .8 /* één dikke stam: daar kan een bijennest in */ })).filter(p => p.g === 0 && SOORT[p.s] && p.nr > 11 && binnen(p.x, p.z));
 
 /* visdammen: hoogstens drie plaatsen in de rivier, stroomafwaarts van de plek waar water gehaald wordt, met een oever waar je in kan stappen. Enkel als de rivier dichter ligt dan het strand.
    f = stroomrichting, kant = waar de visser op de oever staat, sta = waar hij in het water staat, fuik = waar de korf ligt (o) en waar de mond naar wijst (r) */
