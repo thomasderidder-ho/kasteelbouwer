@@ -13,7 +13,10 @@ export const VUURGL = `uniform vec4 vlV, vlW[${TAL}]; uniform vec3 vlK; uniform 
 /* hoeveel van het vuur dit punt nog ziet. eigen = 1: het punt ligt zelf op een lijf, dan telt dat lijf niet mee. Het vuur is geen punt maar een halve meter breed: hoe verder achter een lijf, hoe zachter de rand */
 float vuurzicht(vec3 p, float eigen) { vec2 a = p.xz - vlV.xz; float l2 = max(dot(a, a), 1e-3), z = 1.; for (int i = 0; i < ${TAL}; i++) { if (i >= vlN) break; vec4 w = vlW[i]; vec2 b = w.xz - vlV.xz; float t = dot(b, a) / l2; if (t < .04 || t > 1.) continue; float r = vlR[i], pen = .05 + .26 * (1. - t) / t, d = length(b - a * t), k = smoothstep(r + pen, max(r - pen, 0.) * .8, d) * min(1., 1.5 * r / pen); if (k <= 0.) continue; k *= smoothstep(w.w + pen, w.w - pen * .6 - .08, mix(vlV.y, p.y, t)) * mix(1., smoothstep(r + .2, r + .5, distance(w.xz, p.xz)), eigen); z *= 1. - .86 * k; } return z; }`;
 /* huid = 1 waar het licht onder de huid doorloopt: de overgang naar de schaduw wordt er zachter en roder */
-const STOF = `vec3 vuurOp(vec3 c, vec3 kl, vec3 n, vec3 p, float huid, float holte) { if (vlV.w < .001) return c; vec3 d = vlV.xyz - p; float a = dot(d, d); if (a > 900.) return c; d /= sqrt(a); float nl = dot(n, d), l0 = dot(c, vec3(.3, .55, .15));
+const STOF = `vec3 vuurOp(vec3 c, vec3 kl, vec3 n, vec3 p, float huid, float holte) {
+  /* op een naad van het vel (ezel) heeft één beeldpunt soms geen stand en dus een onmogelijke waarde: dan enkel het licht van de hemel */
+  if (!(dot(n, n) > .5 && dot(n, n) < 2.)) n = vec3(0., 1., 0.); if (!(min(c.r, min(c.g, c.b)) >= 0. && max(c.r, max(c.g, c.b)) < 64.)) c = kl * vlH;
+  if (vlV.w < .001) return c; vec3 d = vlV.xyz - p; float a = dot(d, d); if (a > 900.) return c; d /= sqrt(a); float nl = dot(n, d), l0 = dot(c, vec3(.3, .55, .15));
   c *= 1. - .72 * min(1., vlV.w * .6) * smoothstep(.08, .32, l0) * (1. - smoothstep(.95, 1.5, l0)) * smoothstep(900., 300., a); /* zoals in lucht.js: wit doek wint het in de schemer niet van het vuur */
   vec3 w = mix(vec3(.10), vec3(.34, .16, .10), huid), f = max(vec3(0.), (nl + w) / (1. + w)); float zicht = vuurzicht(p, 1.);
   /* de verlichte grond kaatst een beetje warm licht terug, vooral op wat naar onder en naar het vuur kijkt */

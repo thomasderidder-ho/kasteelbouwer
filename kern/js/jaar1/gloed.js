@@ -9,6 +9,7 @@
 import { GLOED } from '../lucht.js';
 import { hoogte, BOMEN } from '../../../ronde/js/land.js';
 import { SOORTEN, isLijn, erin, langs, maat, midden } from '../../../ronde/js/kamp.js';
+import { verzamelNu } from '../../../ronde/js/eten.js';
 import { plekVan } from '../../../ronde/js/speuren.js';
 const N = GLOED.uGl.value.length, muis = matchMedia('(hover:hover) and (pointer:fine)').matches;
 export function maakGloed({ beeld, doek }) {
@@ -22,6 +23,7 @@ export function maakGloed({ beeld, doek }) {
     if (R.fase === 'dagmars') return null;
     for (const [id, v] of R.actief) { const s = op(v.x, v.y + .6, v.z); kies('v' + id, vonds(v), s.d, Math.min(90, Math.max(26, 1000 / s.ver))); } if (b) return b;
     [...R.wie, ...R.kinderen].forEach((w, i) => { const s = op(w.x, hoogte(w.x, w.z) + 1, w.z); kies('m' + i, mens(w), s.d, Math.min(46, Math.max(16, 600 / s.ver))); }); if (b) return b;
+    if (R.oogst && R.fase !== 'kiezen') { for (const k of verzamelNu(R)) { const q = R.oogst[k]; if (!q || !R.gezien(q.x, q.z)) continue; const n = k === 'honing' ? .5 : 0, X = q.x + n, Z = q.z + n, y = hoogte(q.x, q.z), s = op(X, y + (n ? 2.1 : .8), Z); kies('e' + k, () => n ? { x: X, y, z: Z, l: .42, b: .42, h: [1.6, 2.65] } : { x: X, y, z: Z, ring: 1.4 }, s.d, Math.min(60, Math.max(20, 700 / s.ver))); } if (b) return b; }
     const g = beeld.raak(x, y); if (!g) return null; const p = R.plannen.find(p => !p.vernield && p.soort !== 'schaduw' && (p.klaar != null ? !SOORTEN[p.soort].op : R.fase === 'plannen') && (isLijn(p) ? langs(p.vorm.punten, 1).some(q => Math.hypot(q[0] - g.x, q[1] - g.z) < 1.4) : erin(p, g.x, g.z, .8))); return p ? { id: 'p' + p.id, q: bouw(p), d: 0 } : null; }
   const zeil = (x, z) => R_?.plannen.some(p => ['afdak', 'schaduw', 'rek', 'stal', 'luifel'].includes(p.soort) && !p.vernield && erin(p, x, z, .6)), mens = w => () => ({ x: w.x, y: hoogte(w.x, w.z), z: w.z, l: .62, b: .62, h: [.1, zeil(w.x, w.z) ? 1.25 : w.kind ? 1.45 : 1.95] }) /* onder een zeil telt het zeil anders mee */, vonds = v => () => ({ x: v.x, y: v.y, z: v.z, ring: v.lijn || v.l ? 2.2 : 1.3 }), boom = b => () => ({ x: b.x, y: hoogte(b.x, b.z), z: b.z, l: 6.5, b: 6.5, h: [1.4, 16] });
   /* laag gras hoort niet bij de vorm: daarom begint de omtrek van een bouwwerk een stuk boven de grond */

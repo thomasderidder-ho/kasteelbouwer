@@ -7,7 +7,8 @@
      (Trees and Shrubs Online, Taxus baccata)
    De hoogtes zijn omgerekend naar de schaal van dit eiland (de laricio begint hier op 45 m). Maten, aantallen en het lage bosje als vorm zijn eigen keuzes. */
 import * as THREE from 'three';
-import { h2, klem, glad, langs, KLOOF, RIVIER, HALF } from './land.js';
+import { h2, klem, glad, langs, KLOOF, RIVIER } from './land.js';
+import { HALF, X0, Z0, X1, Z1, buiten } from './maat.js';
 import { zicht, BOSZICHT, BOSJE, inPuin } from './corsica.js';
 
 const BLADKL = [31, 47, 28], BES = [178, 42, 32], SCHORS = y => y < 1 ? [78, 48, 38] : y < 2.4 ? [88, 52, 40] : [76, 48, 38];
@@ -31,11 +32,11 @@ export function taxusvormen({ buis, af, massa }) { const V = (...a) => new THREE
 
 /* Zet de taxussen nadat al de rest gezaaid is, met eigen toevalsgetallen: zo blijft de overige begroeiing precies staan waar ze stond, behalve waar een taxus haar plaats inneemt. */
 export function zetTaxus({ land, P, S, schaduw }) { const W = land.leef, ix = Object.fromEntries(S.map(s => [s.naam, s.nr])); let n = 0; const R = () => h2(n++, 977);
-  const past = (x, z) => { if (Math.max(Math.abs(x), Math.abs(z)) > HALF - 38) return 0; const p = W.op(x, z), kl = langs(KLOOF, x, z), rv = langs(RIVIER, x, z), ny = land.helling(x, z), h = land.op(x, z), ravijn = glad(26, 7, kl.d); if (h < 10 || ny < .7 || kl.d < 4 || rv.d < rv.v[1] + 4 || land.van(x, z, 1) > .1 || land.van(x, z, 3) > .05 || BOSJE(x, z) > -.1 || BOSZICHT(x, z) || zicht(x, z) || inPuin(land, x, z) > .1 || land.padAf?.(x, z) < 2.6) return 0;
+  const past = (x, z) => { if (buiten(x, z) > HALF - 38) return 0; const p = W.op(x, z), kl = langs(KLOOF, x, z), rv = langs(RIVIER, x, z), ny = land.helling(x, z), h = land.op(x, z), ravijn = glad(26, 7, kl.d); if (h < 10 || ny < .7 || kl.d < 4 || rv.d < rv.v[1] + 4 || land.van(x, z, 1) > .1 || land.van(x, z, 3) > .05 || BOSJE(x, z) > -.1 || BOSZICHT(x, z) || zicht(x, z) || inPuin(land, x, z) > .1 || land.padAf?.(x, z) < 2.6) return 0;
     const koel = glad(.62, .34, p.zon), hoog = Math.max(glad(16, 40, h) * glad(112, 92, h), ravijn); return hoog * (.35 * koel + .4 * glad(.3, .6, p.vocht) + .25 * ravijn) * glad(.05, .3, p.bodem) * (1 - .7 * klem(p.druk)) * (1 - p.zout); };
   const zet = (naam, x, z, m, g) => { const s = S[ix[naam]], r = s.r * m; for (const q of P) if (q.g === 0) { const d = Math.hypot(q.x - x, q.z - z), eigen = /taxus|kast/.test(S[q.s].naam); if (d < (g ? 1.1 : eigen ? (r + S[q.s].r * q.sx) * .6 : 0)) return false; } for (let k = P.length; k--;) { const q = P[k]; if (S[q.s].naam.startsWith('taxus') || (g && q.g === 0)) continue; if (Math.hypot(q.x - x, q.z - z) < (g ? (r + S[q.s].r * q.sx) * .6 : q.g ? r * .6 : (r + S[q.s].r * q.sx) * .8)) P.splice(k, 1); }   // een oude taxus verdringt wat in zijn schaduw staat
     P.push({ s: s.nr, x, y: land.raster.grof(x, z) - .12 * m, z, d: R() * 6.283, sx: m * (.93 + .14 * R()), sy: m * (.86 + .28 * R()), l: .93 + .14 * R(), g, m }); if (g < 2) schaduw(x, z, r); return true; };
-  const K = []; for (let z = -HALF + 12; z < HALF - 12; z += 3) for (let x = -HALF + 12; x < HALF - 12; x += 3) { const X = x + 2 * R(), Z = z + 2 * R(), w = past(X, Z); if (w > .3) K.push([w + .12 * R(), X, Z]); } K.sort((a, b) => b[0] - a[0]);
+  const K = []; for (let z = Z0 + 12; z < Z1 - 12; z += 3) for (let x = X0 + 12; x < X1 - 12; x += 3) { const X = x + 2 * R(), Z = z + 2 * R(), w = past(X, Z); if (w > .3) K.push([w + .12 * R(), X, Z]); } K.sort((a, b) => b[0] - a[0]);
   zet('taxus2', -95.8, 87.5, 1.2, 0);   // één oude taxus op een vaste plek, naast de trap in het pad: een herkenningspunt
   const groep = []; for (const k of K) if (groep.length < 17 && groep.every(g => Math.hypot(g[1] - k[1], g[2] - k[2]) > 25)) groep.push(k);
   groep.forEach(([, gx, gz], i) => { const bomen = i < 7 ? 1 + (i % 3 === 0) : 0; let b = 0; for (let k = 0; k < 60 && b < bomen; k++) { const d = k < 1 ? 0 : 3 + 9 * R(), a = R() * 6.283, x = gx + Math.cos(a) * d, z = gz + Math.sin(a) * d; if (past(x, z) > .2 && zet((i + b) % 2 ? 'taxus2' : 'taxus1', x, z, .85 + .4 * R(), 0)) b++; }

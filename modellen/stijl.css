@@ -22,16 +22,18 @@ label[for=nota]{font-size:15px;color:var(--zacht)}textarea{display:block;width:1
 #kort{margin-top:4px}#gemeld,#open{color:var(--zacht);margin-top:8px}#gemeld:empty,#open:empty{display:none}
 dt{font-weight:600;margin-top:12px}#bronnen{margin-top:18px;font-size:15px}#bronnen a{display:block;color:var(--stel);padding:5px 0;overflow-wrap:anywhere}#bronnen b{font-weight:600}
 #alles h2{margin:18px 0 4px}#alles h2:first-child{margin-top:0}#alles p{color:var(--zacht);margin-bottom:12px}
-#alles button{display:grid;grid-template-columns:1fr auto;gap:0 10px;align-items:center;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--lijn);border-radius:0;padding:8px 4px}#alles button:hover{background:var(--veld)}#alles button[aria-current=true]{background:var(--veld);font-weight:600}
+#alles .rij{display:grid;grid-template-columns:1fr auto;gap:0 10px;align-items:center;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--lijn);border-radius:0;padding:8px 4px}#alles .rij:hover{background:var(--veld)}#alles .rij[aria-current=true]{background:var(--veld);font-weight:600}
 #alles small{font-size:15px}#alles small.leeg{color:var(--zacht);font-weight:400}
 #boven,#onder{position:fixed;left:calc(12px + env(safe-area-inset-left,0px));right:calc(var(--breed) + 12px + var(--r));display:flex;gap:8px;justify-content:center;pointer-events:none}#boven>*,#onder>*{pointer-events:auto}
 #boven{top:calc(12px + env(safe-area-inset-top,0px))}#onder{bottom:calc(14px + var(--b));align-items:stretch}
 #versie{display:flex}#versie button{border-radius:0;margin-left:-1px;background:var(--papier)}#versie button[aria-pressed=true]{background:var(--merk)}#versie button:first-child{border-radius:4px 0 0 4px}#versie button:last-child{border-radius:0 4px 4px 0}
 #bouw{display:flex;gap:12px;align-items:center;background:var(--papier);border-radius:4px;padding:6px 14px 6px 6px;flex:0 1 400px}#speel{width:48px;padding:0;display:grid;place-items:center;flex:none}#speel svg{width:22px;height:22px;fill:currentColor}
-#bouw label{flex:1;font-size:15px}#stap{display:block;width:100%;height:26px;margin:0;accent-color:var(--merk);touch-action:none}#helling{background:var(--papier)}#helling[aria-pressed=true]{background:var(--merk)}
+#bouw label{flex:1;font-size:15px}#stap{display:block;width:100%;height:26px;margin:0;accent-color:var(--merk);touch-action:none}#helling,#regen,#sneeuw{background:var(--papier)}#helling[aria-pressed=true],#regen[aria-pressed=true],#sneeuw[aria-pressed=true]{background:var(--merk)}
 @media (max-width:760px) and (orientation:portrait){#paneel{top:auto;left:0;width:auto;height:46%;padding-right:0}#boven,#onder{right:12px}#onder{bottom:calc(46% + 10px)}nav{padding:6px 12px}#fiche,#alles{padding:12px 12px calc(20px + var(--b))}h1{font-size:24px}#versie button{padding:6px 9px;font-size:15px;line-height:1.15}#paneel.groot{height:86%}}
-@media (orientation:landscape) and (max-width:960px){:root{--breed:300px}#helling{font-size:15px;padding:4px 8px}}
+@media (orientation:landscape) and (max-width:960px){:root{--breed:300px}#helling,#regen,#sneeuw{font-size:15px;padding:4px 8px}}
 @media (prefers-reduced-motion:reduce){#laden{transition:none}}
 .dank{margin-top:24px;font-size:14px}
 #staat{font-weight:600;margin-top:4px}.weg:not(#laden){color:var(--zacht);font-weight:400!important}.vers{color:var(--stel);--k:var(--stel)}#alles small.weg{text-decoration:line-through}
 #afstand{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;align-items:center;margin-top:20px;padding-top:14px;border-top:1px solid var(--lijn);font-size:15px}#ver{font:inherit;font-size:16px;color:inherit;background:var(--veld);border:1px solid var(--lijn);border-radius:4px;min-height:44px;padding:6px 8px}#verT{grid-column:1/-1;color:var(--zacht)}
+
+.filter{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:16px}.filter button{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:6px 10px;text-align:left}.filter b{font-weight:600;font-variant-numeric:tabular-nums}#alles .filter+h2{margin-top:0}nav button:disabled{opacity:.4;cursor:default}nav span{line-height:1.2;font-size:15px}#lijst{white-space:nowrap}

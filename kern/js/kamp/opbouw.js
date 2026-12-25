@@ -4,11 +4,12 @@
 import * as THREE from 'three';
 import { STAPEL, HAKBLOK, HAKKER, HART, VUUR, BOOM, ROTS } from './plan.js';
 import { h2 } from '../land.js';
+import { UV } from '../maat.js';
 import { STAP, maakPloeg, afst, plat, hier, zet } from './ploeg.js';
 const BR = 256, VAKJES = 4, mix = (a, b, t) => a + (b - a) * t;
 /* elke groep stukken heeft een eigen klok en een eigen beeldje; BOUW hoort bij het zomerkamp */
 export const maakBouw = () => ({ uBouw: { value: 1e6 }, uStuk: { value: null } }), BOUW = maakBouw();
-export const BOUWGL = `attribute float aB; uniform float uBouw; uniform highp sampler2D uStuk; vec4 vakje(int i) { return texelFetch(uStuk, ivec2(i % ${BR}, i / ${BR}), 0); } float gr0(vec2 p) { return texture2D(uHoogte, (p + 210.5) / 421.).r; }
+export const BOUWGL = `attribute float aB; uniform float uBouw; uniform highp sampler2D uStuk; vec4 vakje(int i) { return texelFetch(uStuk, ivec2(i % ${BR}, i / ${BR}), 0); } float gr0(vec2 p) { return texture2D(uHoogte, (p${UV}).r; }
 vec3 opbouw(vec3 p, vec2 w) { if (aB < .5 || uBouw > 9e4) return p; int i = int(aB - .5) * 4; vec4 a = vakje(i), d4 = vakje(i + 3); float t = (uBouw - a.x) / a.y; if (d4.y > 0. && uBouw > d4.x) t = 1. - (uBouw - d4.x) / d4.y; else if (t >= 1. && a.z < 7.5) return p; if (a.z > 7.5 && uBouw <= d4.x + d4.y) t = max(t, .001); vec4 b = vakje(i + 1), c = vakje(i + 2); if (uBouw < a.x - b.w || (d4.y > 0. && uBouw > d4.x + d4.y)) return vec3(b.x, -900., b.z); t = max(t, 0.); float e = t * t * (3. - 2. * t);
   if (a.z < 1.5) { p.y += (1. - t * t) * .85; }
   else if (a.z < 2.5) { float h = (1. - e) * (c.w > 0. ? c.w : 1.5), s = sin(h), k = cos(h); vec2 d = vec2(cos(a.w), sin(a.w)); vec3 r = p - b.xyz; float u = dot(r.xz, d), y = r.y; r.xz += d * (u * k + y * s - u); r.y = y * k - u * s; p = b.xyz + r + c.xyz; p.y = max(p.y, gr0(p.xz) + .04); }

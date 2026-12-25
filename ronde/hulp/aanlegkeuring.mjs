@@ -1,0 +1,5 @@
+// node ronde/hulp/aanlegkeuring.mjs <plekken.json>: eerste, ruwe controle van alle aanleg- en kampplaatsen, voor er een eiland in het spel zit. Daarna keurt keuring.mjs met echte speeljaren.
+import { readFileSync } from 'node:fs'; import { aanlegFout, kampFout } from '../js/aanleg.js';
+const E = JSON.parse(readFileSync(process.argv[2])); let goed = 0, slecht = 0, kamp = 0, fout = 0; const reden = {};
+for (const [id, e] of Object.entries(E)) { const l = e.aanleg.map((a, i) => { const f = aanlegFout(a); f.length ? slecht++ : goed++; for (const k of a.kamp) { kamp++; const q = kampFout(k); if (q.length) fout++; for (const r of q) { const n = r.startsWith('water') ? 'water te ver' : r.startsWith('enkel') ? 'klimmen' : 'te ver van de boot'; reden[n] = (reden[n] || 0) + 1; } } return f.length ? `${'ABC'[i]}: ${f.join('; ')}` : null; }).filter(Boolean); console.log(id, l.length ? l.join(' | ') : 'goed'); }
+console.log(`aanlegplaatsen goed ${goed}, na te kijken ${slecht}; kampplaatsen ${kamp}, na te kijken ${fout}`, reden);

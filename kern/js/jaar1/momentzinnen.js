@@ -1,3 +1,4 @@
+import { vondst } from '../../../ronde/js/vondsten.js'; import { gesteenteOp } from '../rots.js'; import { inhoud } from './model/rotsvond.js';
 /* Jaar 1: wat er gezegd wordt op een sleutelmoment. Elke zin klinkt enkel daar, uit de mond van wie het meemaakt; de Nederlandse tekst op het scherm blijft zoals hij is.
    Thomas, 24-12-2026: "Sleutelmomenten, bijvoorbeeld verkenners ontdekken iets, hebben hun eigen Corsicaanse tekst."
    MOMENT[naam] = { nl: wat er gebeurt, zin: [[wie, Corsicaans], ...] }. wie = 0 tot 11 bewoner, 12 tot 16 kind (12, 13, 14 en 15, 16 zijn de twee groepjes).
@@ -93,3 +94,10 @@ export const MOMENT = {
   schat: m('Een schat voor op de plank', [12, 'Quessa, a tengu.'], [13, 'Metti la cù l\'altre.'], [14, 'Hè u più bellu di tutti.'], [15, 'Hè u mo tisoru.'], [16, 'Ùn la rompe micca, eh!']),
   buit: m('De kinderen brengen iets nuttigs mee', [12, 'Mamma! Guarda ciò chì avemu!'], [13, 'Ci n\'hè ancu, culà.'], [14, 'U sacchettu hè pienu!'], [15, 'Aghju aiutatu ancu eiu!'], [16, 'Pesa! Piglia, piglia!']),
 };
+
+/* wat er in de rots zit, hangt af van het gesteente: schelpen enkel waar de bodem ooit zeebodem was (kalk en zandsteen). Zie model/rotsvond.js */
+const KRISTAL = m('Kristallen in een rots', [12, 'Una petra chì luce!'], [15, 'Da induve vene?']), ROTSWOORD = {
+  ader: { titel: 'Kristallen in de rots', zin: 'Door deze rots loopt een witte streep. In een holte zitten kristallen met zes kanten.', weet: 'Heet water vulde een barst in de rots. Toen het heel traag afkoelde, groeide er kwarts.' },
+  lens: { titel: 'Een witte laag in de rots', zin: 'Tussen de grijze platen zit een dikke, witte laag met kleine kristallen.', weet: 'De witte steen is kwarts. Hij is veel harder dan de lei eromheen.' },
+  holte: { titel: 'Kristallen in de lava', zin: 'Deze rots was ooit vloeibaar. In de gaten zitten kleine, witte kristallen.', weet: 'De gaten waren bellen gas. Toen de lava hard werd, bleven ze leeg achter.' } }[inhoud(gesteenteOp(0, 0))];
+if (ROTSWOORD) { Object.assign(vondst('schelp'), ROTSWOORD); MOMENT.schelp = KRISTAL; }

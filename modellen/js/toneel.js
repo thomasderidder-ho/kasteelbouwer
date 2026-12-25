@@ -3,7 +3,7 @@
 import { Vector3, Mesh } from 'three';
 import { K as KERN } from '../../kern/js/kern.js';
 import { maakBeeld } from '../../ronde/js/beeld.js';
-import { BRONNEN, hoogte, STRAND, BUREN, klem, strandpunt } from '../../ronde/js/land.js';
+import { PLANTEN, BOMEN, BRONNEN, zetPlek, hoogte, STRAND, BUREN, klem, strandpunt } from '../../ronde/js/land.js';
 import { SOORTEN, plekFout, wereld, maat, isLijn, langs } from '../../ronde/js/kamp.js';
 import * as Q from '../../ronde/js/jaar.js';
 import { figuur } from '../../kern/js/kamp/figuur.js';
@@ -11,12 +11,13 @@ import { VOORSTEL } from './voorstel.js';
 import { maakVlieger } from './vlieger.js';
 import { maakGevelstuk } from '../../dorp/js/proefstuk.js';
 import { maakModelstof } from '../../kern/js/jaar1/model/bouw.js';
-import { NIEUW } from '../../kern/js/jaar1/model/index.js';
+import { NIEUW } from '../../kern/js/jaar1/model/index.js'; import { randen } from '../../kern/js/jaar1/model/druip.js';
 
 let vorige = 0, klok = 0, eerste = true;
 const canvas = document.getElementById('doek'), B = maakBeeld(canvas), cam = KERN.cam;
 export const MENS = figuur({ rol: 'visser', leeftijd: 34, vrouw: 0 }, 3).lengte;
 const R = Q.nieuw(1), kinderen = R.kinderen; Q.kiesKamp(R, 'eik'); R.zicht.fill(1); R.zichtV++;
+const PLUKPLEK = { ...R.oogst };
 Object.assign(R, { fase: 'uitvoeren', t: 0, kinderen: [], geiten: [], honden: [], eten: 0, hout: 0, extra: [], actief: new Map() });
 R.ezel = { ...STRAND, hoek: 0, stil: true, kant: 1 };          // de ezel blijft uit beeld
 R.valboom = null; R.stapel = null; R.boom = 'eik';
@@ -28,7 +29,7 @@ B.kern.sc.traverse(o => { if (o.isLineSegments) o.material.visible = false; });
 
 KERN.mist = .25;                                               // weinig nevel: hier wil je het model zien, niet de sfeer
 /* struiken vlak bij het model gaan uit beeld, zodat je er rond kan draaien; hoge bomen blijven staan */
-let wijk = () => {}; { const P = KERN.planten, v = P.verberg.bind(P); let laatst = () => false; wijk = () => { P.verberg(laatst); KERN.vuil = true; }; P.verberg = f => { laatst = f; return v(p => f(p) || (() => { const q = T.q; if (!q) return false; const d = Math.hypot(p.x - q.x, p.z - q.z), h = P.S[p.s].h * p.sy; return d < (h > 4 ? q.r + 1.2 : q.r + 4.5); })()); }; }
+let wijk = () => {}; { const P = KERN.planten, v = P.verberg.bind(P); let laatst = () => false; wijk = () => { P.verberg(laatst); KERN.vuil = true; }; P.verberg = f => { laatst = f; return v(p => f(p) || (() => { const q = T.q; if (!q || q.boom && Math.hypot(p.x - q.boom.x, p.z - q.boom.z) < .1) return false; const d = Math.hypot(p.x - q.x, p.z - q.z), h = P.S[p.s].h * p.sy; return d < (h > 4 ? q.r + 1.2 : q.r + 4.5); })()); }; }
 
 /* ---- een plek zoeken: zo vlak mogelijk, of juist zo schuin als het spel nog toelaat ---- */
 const VORM = { weide: { b: 9, d: 8 }, akker: { b: 7.6, d: 5.7 }, moes: { b: 10.5, d: 8 } }, bewaard = new Map();
@@ -54,8 +55,8 @@ function vorigRek(p) { const v = p.vorm, h0 = hoogte(v.x, v.z), D = []; const ze
 const bak = p => { p.gezet.fill(true); p.klaar = p.begonnen = 0; };
 function zetPlan(soort, vorm, op) { const p = Q.maakPlan(R, soort, op ? { op: op.id } : vorm, { akker: 'gerst', moes: 'mix' }[soort]); R.volgnr++; R.plannen.push(p); return p; }
 /* bouwmaterialen van het dorp: een stuk gevel op een vlakke plek, met de voorkant half in de zon */
-let gevelnet = null; const gevelWeg = () => { if (gevelnet) { gevelnet.removeFromParent(); gevelnet.geometry.dispose(); gevelnet = null; } };
-function zetGevel({ stuk, lod = 1 }) { B.teken(R, 0, klok); /* dan staat de zon juist */ const { x, z } = zoekPlek('hut', false).vorm, y = hoogte(x, z), zon = B.kern.zon ?? KERN.zon, zr = Math.atan2(zon.position.x - (zon.target?.position.x ?? 0), zon.position.z - (zon.target?.position.z ?? 0)), h = zr - .75, c = Math.cos(h), s = Math.sin(h), m = maakGevelstuk({ soort: stuk, fijn: lod, zaad: 5, grond: (a, b) => hoogte(x + a * c + b * s, z - a * s + b * c) - y }); m.toon([], true, {}); T.driehoeken = m.driehoeken; gevelnet = new Mesh(m.geo, maakModelstof()); gevelnet.position.set(x, y, z); gevelnet.rotation.y = h; gevelnet.castShadow = gevelnet.receiveShadow = true; B.kern.sc.add(gevelnet); return { x: x + s * .2, z: z + c * .2, r: 2.9, h: 3, op: 1.65, vanaf: h + .35, ex: .06 }; }
+let vuur0 = null; let gevelnet = null; const gevelWeg = () => { if (gevelnet) { gevelnet.removeFromParent(); gevelnet.geometry.dispose(); gevelnet = null; if (B.modellen) B.modellen.druipExtra = null; delete R.slijt; } };
+function zetGevel({ stuk, lod = 1 }) { B.teken(R, 0, klok); /* dan staat de zon juist */ const { x, z } = zoekPlek('hut', false).vorm, y = hoogte(x, z), zon = B.kern.zon ?? KERN.zon, zr = Math.atan2(zon.position.x - (zon.target?.position.x ?? 0), zon.position.z - (zon.target?.position.z ?? 0)), h = zr - .75, c = Math.cos(h), s = Math.sin(h), m = maakGevelstuk({ soort: stuk, fijn: lod, zaad: 5, grond: (a, b) => hoogte(x + a * c + b * s, z - a * s + b * c) - y }); m.toon([], true, {}); T.driehoeken = m.driehoeken; gevelnet = new Mesh(m.geo, maakModelstof()); gevelnet.position.set(x, y, z); gevelnet.rotation.y = h; gevelnet.castShadow = gevelnet.receiveShadow = true; B.kern.sc.add(gevelnet); if (B.modellen) B.modellen.druipExtra = randen(m.geo.attributes.position.array, m.geo.index.array, m.aantal ?? m.geo.index.count, (a, b) => hoogte(x + a * c + b * s, z - a * s + b * c) - y, 4.6).map(([a, d, b, e, k]) => [x + a * c + b * s, y + d, z - a * s + b * c, y + e, k]); /* rond een huis is het gras weggelopen */ R.slijt = Array.from({ length: 13 }, (_, i) => { const a = (i / 12 - .5) * 6, b = .45 + .25 * Math.sin(i * 2.3); return [x + a * c + b * s, z - a * s + b * c, .55, .75, .8 + .25 * Math.sin(i * 1.7)]; }); return { x: x + s * .2, z: z + c * .2, r: 2.9, h: 3, op: 1.65, vanaf: h + .35, ex: .38 }; }
 const DING = {                                                 // voorwerpen die geen bouwplan zijn: [vullen, straal, hoogte]
   gevel: zetGevel,
   vuur: () => ({ x: R.vuur.x, z: R.vuur.z, r: 1.1, h: .9 }),
@@ -64,18 +65,25 @@ const DING = {                                                 // voorwerpen die
   werf: ({ v }) => { const { vorm } = zoekPlek('hut', false), p = zetPlan('hut', vorm); p.begonnen = 0; p.voorraad = v ?? { balk: 9, riet: 20, leem: 14 }; const q = NIEUW.aan ? NIEUW.werfplek(p, R)[0] : { x: p.werf[0] + 1, z: p.werf[1], hoek: 0 }, [x, z] = wereld(q, 1, 0); return { x, z, r: 2.6, h: 1.3 }; },
   leemput: m => { R.vind.leem = 0; if (m.groot) R.plannen.push(...[0, 1].map(i => ({ soort: 'hut', id: 900 + i, klaar: 0, vernield: true, gezet: [], delen: [], voorraad: {}, vorm: { x: R.kamp.x, z: R.kamp.z, hoek: 0 } }))); const { x, z } = BRONNEN[4]; return { x, z, r: m.groot ? 3.4 : 1.9, h: .7 }; },
   natafdak: () => { const { vorm } = zoekPlek('hut', false), p = zetPlan('hut', vorm); p.begonnen = 0; const [wx, wz] = p.werf, l = Math.hypot(wx - vorm.x, wz - vorm.z); const q = NIEUW.aan ? NIEUW.werfplek(p, R)[1] : { x: wx + (wx - vorm.x) / l * 1.2, z: wz + (wz - vorm.z) / l * 1.2 }; return { x: q.x, z: q.z, r: 1.6, h: 1.9, sz: 3, t: .8 }; },
-  vondst: ({ id, r = 1.2, h = 1, op = 0, variant }) => { const { vorm } = id === 'meerpaal' ? { vorm: strandpunt(16, 3.6) } : id === 'zeil' ? { vorm: strandpunt(10, 4) } : zoekPlek('hut', false); R.actief.set(id, { variant, x: vorm.x, z: vorm.z, y: hoogte(vorm.x, vorm.z) + op, h: op, hoek: .3, yaw: .3 }); return { x: vorm.x, z: vorm.z, r, h, ...(op ? { op: op - .5, ex: -.12, vanaf: .9 } : {}) }; },
+  /* hand, nest: aan de wand van een echte hut */
+  hutvond: ({ id, h, dx, dz, r = 1 }) => { const p = zetPlan('hut', zoekPlek('hut', false).vorm); p.gezet.fill(true); p.klaar = 0; const [x, z] = wereld(p.vorm, dx, SOORTEN.hut.b / 2 + dz), hoek = p.vorm.hoek; R.actief.set(id, { x, z, y: hoogte(x, z) + h, h, hoek, yaw: hoek }); return { x, z, r, h: 1, op: h, ex: .02, vanaf: hoek + .35 }; },
+  vondst: ({ id, r = 1.2, h = 1, op = 0, variant, wat }) => { id = wat ?? id; const { vorm } = id === 'meerpaal' ? { vorm: strandpunt(16, 3.6) } : id === 'zeil' ? { vorm: strandpunt(10, 4) } : zoekPlek('hut', false); R.actief.set(id, { variant, x: vorm.x, z: vorm.z, y: hoogte(vorm.x, vorm.z) + op, h: op, hoek: .3, yaw: .3 }); return { x: vorm.x, z: vorm.z, r, h, ...(op ? { op: op - .5, ex: -.12, vanaf: .9 } : {}) }; },
+  schatten: ({ ids, r = .62, h = .35 }) => { const { vorm } = zoekPlek('hut', false); R.schatten = ids.map(id => ({ id, nu: 0 })); R.schatplek = { x: vorm.x, z: vorm.z, hoek: .3 }; return { x: vorm.x, z: vorm.z, r, h }; },
+  pluk: ({ wat, r = .9, h = .1 }) => { const { vorm } = zoekPlek('hut', false), s = wat === 'schelpen'; R.oogst = { [wat]: s ? { ...PLUKPLEK.schelpen } : wat === 'honing' ? { ...PLUKPLEK.honing, } : { x: vorm.x, z: vorm.z } }; if (s || wat === 'honing') { B.modellen?.bij?.(R); const q = R.oogst[wat]; if (s) { const k = NIEUW.mosselplek; return { x: k.x, z: k.z, r: r * 2.4, h, vanaf: k.hoek + .5 }; } const b = NIEUW.bijennest; if (!b) throw Error('geen stam'); return { boom: q, vanaf: b[3] + .25, x: b?.[0] ?? q.x, z: b?.[2] ?? q.z, r: .5, h: 1, op: b[1] - hoogte(b[0], b[2]), ex: -.05 }; } return { x: vorm.x, z: vorm.z, r, h }; },
+  kampding: ({ hulp, gras, gemeld, stronk, raad, draag, r = .5, h = .1 }) => { const { vorm } = zoekPlek('hut', false), { x, z } = vorm; if (hulp != null) { R.nu = hulp; R.hulp = { x: x + .9, z: z + .2, klaar: null, stuk: [[x, z, 0], [x - .8, z + .4, 0], [x + .3, z - .8, 0], [x + 1.4, z - .5, 1], [x + 2, z, 1]] }; r *= 2; } if (raad) { R.raadSteen = [0, 1, 2, 3].map(i => ({ x: x - .75 + i * .5, z: z + .12 * (i % 2), op: 'in', hand: false })); return { x, z, r: 1, h: .2, fase: 'raad' }; } if (draag) { MENS1.last = { mat: 'stam', n: 1 }; return { x, z, r: .6, h: 1.5 }; } if (stronk) { let b = 0, d = 1e9; PLANTEN.forEach((q, i) => { const e = Math.hypot(q.x - x, q.z - z); if (!q.soort && q.m > .7 && e < d) { d = e; b = i; } }); R.gekapt = [b]; return { x: PLANTEN[b].x, z: PLANTEN[b].z, r, h }; } if (gras) { R.extra.push({ id: 'gras', mat: 'gras', x, z, rest: gras }); r = 3; h = .8; } if (gemeld) { R.fase = 'plannen'; R.gemeld = gemeld; return { x: R.vuur.x + 1.7 + (gemeld.length - 1) * .55, z: R.vuur.z + 1.6, r: .55 * gemeld.length, h }; } return { x, z, r, h }; },
+  zeevond: ({ id, r = 7, h = 1, x = 128, z = 84 }) => { R.actief.set(id, { x, z, y: 0 }); return { x, z, r, h }; },
   vlieger: (m, v = m.nabij ? 2 : 1) => { if (!NIEUW.aan) return DING.vondst({ id: 'vlieger', op: 5, r: 2.6, h: 2 }); const { vorm } = zoekPlek('hut', false), k = { x: vorm.x, z: vorm.z }, h = 2.2, ver = 3.1, op = 3.9; Object.assign(KIND, { ...k, hoek: h, stil: true, bij: null, weg: null }); R.kinderen = [KIND]; VLIEG.zet(k.x, k.z, h, ver, op);
     return v > 1 ? { x: k.x + Math.sin(h) * ver, z: k.z + Math.cos(h) * ver, r: .5, h: 1, op: op - .1, vanaf: h + 2.6, ex: -.25 } : { x: k.x + Math.sin(h) * 2, z: k.z + Math.cos(h) * 2, r: 1.5, h: 4.3, op: 2.15, vanaf: h + 2, ex: -.02 }; },
   kringen: () => { R.plekken = ['kamp', 'dal', 'rug']; R.stenen = ['kamp', 'dal', 'kamp', 'rug']; const q = B.kringPlek(R, 1, 3); return { x: q[0], z: q[1], r: 4, h: .4, fase: 'raad' }; },
 };
 export const T = { model: null, n: 0, N: 0, plan: null, maten: null, delen: [] }; let huidig = null;
 const doos = L => { let a = [1e9, 1e9, 1e9], b = [-1e9, -1e9, -1e9]; for (const d of L) { const c = Math.abs(Math.cos(d.ry)), s = Math.abs(Math.sin(d.ry)), kx = Math.abs(Math.cos(d.rx)), sx = Math.abs(Math.sin(d.rx)), ey = d.sy * kx + d.sz * sx, ez = d.sz * kx + d.sy * sx, ex = d.sx, w = (ex * c + ez * s) / 2, v = (ex * s + ez * c) / 2; a = [Math.min(a[0], d.x - w), Math.min(a[1], d.y - ey / 2), Math.min(a[2], d.z - v)]; b = [Math.max(b[0], d.x + w), Math.max(b[1], d.y + ey / 2), Math.max(b[2], d.z + v)]; } return [a, b]; };
-export function zet(m, { schuin = false, sz = 1, voorstel = 0, houd = false } = {}) {
-  gevelWeg(); const vorigeN = houd ? T.n / (T.N || 1) : 1, start = m.start ?? {};
-  Object.assign(R, { plannen: [], extra: [], eten: 0, hout: 0, mand: {}, fase: 'uitvoeren', t: m.t ?? 0, sz: m.sz ?? sz, stenen: null, plekken: null }); R.nu = R.sz; delete R.vind.leem; R.actief.clear(); R.kinderen = []; VLIEG.uit();
+export function zet(m, { schuin = false, sz = 1, voorstel = 0, houd = false, weer = null } = {}) {
+  R.zicht.fill(1); R.zichtV++; /* geen nevel boven onbekend land */ gevelWeg(); const vorigeN = houd ? T.n / (T.N || 1) : 1, start = m.start ?? {};
+  Object.assign(R, { plannen: [], extra: [], eten: 0, hout: 0, mand: {}, fase: 'uitvoeren', t: weer?.t ?? m.t ?? 0, sz: weer?.sz ?? m.sz ?? sz, stenen: null, plekken: null }); R.nu = R.sz; delete R.vind.leem; R.hulp = null; R.gekapt = []; R.raadSteen = null; MENS1.last = null; R.gemeld = []; R.oogst = {}; R.schatten = []; R.schatplek = null; R.actief.clear(); R.kinderen = []; VLIEG.uit();
   if (m.sz == null && m.id === 'kisten') R.nu = 0;
   let p = null, q = null;
+  /* de waterplaats hoort bij een kampplek: dan verhuist het kamp even mee */ if (R.boom !== (m.plek ?? 'eik')) { R.boom = m.plek ?? 'eik'; const b = BOMEN.find(q => q.id === R.boom); vuur0 ??= { kamp: R.kamp, vuur: R.vuur }; if (R.boom === 'eik') Object.assign(R, vuur0); else { R.kamp = b; R.vuur = { ...R.vuur, x: b.x + vuur0.vuur.x - vuur0.kamp.x, z: b.z + vuur0.vuur.z - vuur0.kamp.z }; } zetPlek(R.boom); }
   if (m.soort) {
     if (m.id === 'klieven') { const { vorm } = zoekPlek('hut', false); R.stapel = { x: vorm.x, z: vorm.z }; R.val = vorm.hoek; R.hout = 3; }
     if (m.soort === 'oogst') { const h = zetPlan('moes', zoekPlek('moes', schuin).vorm); bak(h); p = Q.maakPlan(R, 'oogst', { ...h.vorm }, h.gewas); R.volgnr++; R.plannen.unshift(p); }
@@ -86,11 +94,12 @@ export function zet(m, { schuin = false, sz = 1, voorstel = 0, houd = false } = 
     if (m.variant != null) p.variant = m.variant;
     const [a, b] = doos(p.delen), gr = R.plannen.length > 1 ? doos(R.plannen.flatMap(o => o.delen)) : [a, b]; q = { x: (gr[0][0] + gr[1][0]) / 2, z: (gr[0][2] + gr[1][2]) / 2, h: gr[1][1] - hoogte((gr[0][0] + gr[1][0]) / 2, (gr[0][2] + gr[1][2]) / 2), r: Math.hypot(gr[1][0] - gr[0][0], gr[1][2] - gr[0][2]) / 2 };
   } else q = voorstel && m.id === 'vlieger' ? DING.vlieger(m, voorstel) : DING[m.ding](m);
-  if (q.sz != null) R.sz = R.nu = q.sz; if (q.t != null) R.t = q.t; if (q.fase) R.fase = q.fase;
+  if (m.midden) { q.x += m.midden[0]; q.z += m.midden[1]; } /* het midden van het beeld verschoven, in meter */
+  if (!weer && q.sz != null) R.sz = R.nu = q.sz; if (!weer && q.t != null) R.t = q.t; if (q.fase) R.fase = q.fase;
   T.model = m; T.plan = p; T.N = p ? p.delen.length : 0; T.q = q; B.vuil.planten = B.vuil.delen = B.vuil.plannen = B.vuil.grond = 1;
   stadium(p ? Math.max(1, Math.round(vorigeN * T.N)) : 0);
   if (m.id === 'kuil' || m.op === 'kuil') R.bron = { id: 'niets' };
-  wijk(); if (huidig !== m || !houd || m.id === 'vlieger') { huidig = m; const yaw = B.vrijeHoek(R, q.x, q.z, Math.max(6, q.r * 3), m.yaw ?? .6); Object.assign(O, { x: q.x, z: q.z, y: hoogte(q.x, q.z) + (q.op ?? Math.max(.3, q.h * .45)), az: q.vanaf ?? yaw, el: q.ex ?? m.el ?? .3, r: ruim(q) * (m.dichter ?? 1) }); O.nu = null; }
+  wijk(); if (huidig !== m || !houd || m.id === 'vlieger') { huidig = m; const yaw = B.vrijeHoek(R, q.x, q.z, Math.max(6, q.r * 3), m.yaw ?? .6); Object.assign(O, { x: q.x, z: q.z, y: hoogte(q.x, q.z) + (q.op ?? Math.max(.3, q.h * .45)), az: m.az ?? q.vanaf ?? yaw, el: q.ex ?? m.el ?? .3, r: ruim(q) * (m.dichter ?? 1) }); O.nu = null; }
   /* de mens staat naast het model, aan de kant van de camera, en kijkt ernaar */
   const af = plekMens(q, O.az + 1.15); /* eerst ver weg: dan staat hij meteen stil in plaats van erheen te rennen */ Object.assign(MENS1, { x: STRAND.x, z: STRAND.z }); B.teken(R, 0, klok); MENS1.x = af[0]; MENS1.z = af[1]; MENS1.hoek = Math.atan2(q.x - af[0], q.z - af[1]);
   T.plekval = p && !isLijn(p) && !m.op ? zoekPlek(m.soort, schuin)?.val : null;
@@ -119,7 +128,7 @@ canvas.addEventListener('contextmenu', e => e.preventDefault());
 const schuif = (dx, dy) => { const k = O.r * .0013, c = Math.cos(O.az), s = Math.sin(O.az), m = (T.q?.r || 2) + 3; O.x = klem(O.x - c * dx * k, T.q.x - m, T.q.x + m); O.z = klem(O.z + s * dx * k, T.q.z - m, T.q.z + m); O.y = klem(O.y + dy * k, hoogte(O.x, O.z), hoogte(O.x, O.z) + 7); };
 canvas.addEventListener('pointermove', e => { const v = vinger.get(e.pointerId); if (!v) return; const dx = e.clientX - v[0], dy = e.clientY - v[1]; v[0] = e.clientX; v[1] = e.clientY; if (vinger.size === 1) { if (v[2] === 2 || e.shiftKey) schuif(dx, dy); else draai(-dx * .008, dy * .006); } else if (vinger.size === 2) { const [a, b] = [...vinger.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]), m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; if (knijp) { zoom(knijp[0] / d); schuif(m[0] - knijp[1], m[1] - knijp[2]); } knijp = [d, ...m]; } });
 canvas.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(klem(e.deltaY, -120, 120) * .0016)); }, { passive: false });
-export const draai = (a, e) => { O.az += a; O.el = klem(O.el + e, T.q?.op ? -1.2 : -.05, 1.45); }, zoom = f => { O.r = klem(O.r * f, 1.3, 80); };
+export const draai = (a, e) => { O.az += a; O.el = klem(O.el + e, T.q?.op ? -1.2 : -.05, 1.45); }, zoom = f => { O.r = klem(O.r * f, .6, 80); };
 
 
 export function beeld(nu) {

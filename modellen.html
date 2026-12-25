@@ -12,7 +12,7 @@
 <div id="boven" hidden><div id="versie" role="group" aria-label="Welk model"></div></div>
 <div id="onder" hidden>
   <div id="bouw"><button id="speel" aria-label="Toon hoe het gebouwd wordt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.500v15l12-7.500z"/></svg></button><label><span id="bouwT">Bouwstadium</span><input id="stap" type="range" min="1" max="10" value="10"></label></div>
-  <button id="helling" aria-pressed="false">Op een helling</button>
+  <button id="helling" aria-pressed="false">Op een helling</button><button id="regen" aria-pressed="false">Regen</button><button id="sneeuw" aria-pressed="false">Sneeuw</button>
 </div>
 <aside id="paneel" hidden>
   <nav><button id="lijst" aria-expanded="false">Lijst</button><span id="telling"></span><button id="terug" aria-label="Vorig model">‹</button><button id="verder" aria-label="Volgend model">›</button></nav>
@@ -27,6 +27,6 @@
   </div>
   <div id="alles" hidden></div>
 </aside>
-<script>window.__corsica = window.__kust = window.__jaar1 = window.__spel = window.__hand = window.__kruid = true</script>
+<script>window.__corsica = window.__kust = window.__jaar1 = window.__spel = window.__hand = window.__kruid = window.__gevel = true</script>
 <script type="module">try { await import('./kern/js/kern.js'); await import('./modellen/js/pagina.js'); } catch (e) { console.error(e); document.getElementById('ladenT').textContent = 'Het eiland kan niet geladen worden. Herlaad de pagina. Lukt het dan nog niet, open ze dan op de game-pc.'; }</script>
 </body></html>

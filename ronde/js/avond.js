@@ -108,3 +108,9 @@ export function avondpraat(R, dt) {
 }
 export const avondstoelen = R => zitplan(R).stoel.filter(q => q.wie != null); // voor de camera: waar straks iedereen zit
 export const hondAvond = (R, i) => zitplan(R).honden[i];
+
+/* in één keer op zijn plaats: als het donker is, of net na het laden van een bewaard spel */
+export function avondNeer(R, er) {
+  const S = samen(R), P = zitplan(R), r = S.r, V = R.vuur; for (const [i, q] of P.van) { const w = i > 11 ? R.kinderen[i - 12] : R.wie[i]; if (!w || !er(w)) continue;
+    w.av = { P, t: 5 + r() * 20, buiten: true, hs: 6 + r() * 26 }; Object.assign(w, { x: q.x, z: q.z, avond: true, zit: true, stil: true, doet: null, draagt: false, last: null, af: 0, bz: { soort: null, s: 3 + r() * 14 } }); w.hoek = naar(w, V); w.houding = kiesHouding(R, w, i, P, q, S); }
+}

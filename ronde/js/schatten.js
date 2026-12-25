@@ -39,9 +39,10 @@ export function schatplek(R) {
   for (let r = 5.6; r < 12; r += .7) for (let i = 0; i < 24; i++) { const a = i * .262, x = R.vuur.x + Math.sin(a) * r, z = R.vuur.z + Math.cos(a) * r, k = r + helling(x, z).s * 8; if (k < w && vrij(R, x, z)) { w = k; best = { x: +x.toFixed(2), z: +z.toFixed(2), hoek: +Math.atan2(x - R.vuur.x, z - R.vuur.z).toFixed(2) }; } }
   return R.schatplek = best;
 }
-const RIJ = 5, TUSSEN = .5, DIEP = .46;
+/* in het echte landschap (jaar 1) liggen de stukken op ware grootte dicht bij elkaar; in het grijs zijn ze vergroot */ const ECHT = !!globalThis.__jaar1;
+export const RIJ = 5, TUSSEN = ECHT ? .2 : .5, DIEP = ECHT ? .18 : .46, HOOG = ECHT ? .2 : .34, TREDE = ECHT ? .09 : .2;
 export function stukPlek(R, i) { // waar stuk i ligt; elke volgende rij ligt hoger, zoals op een trapje
-  const q = R.schatplek, l = Math.floor(i / RIJ), u = (i % RIJ - (RIJ - 1) / 2) * TUSSEN, v = -l * DIEP, c = Math.cos(q.hoek), s = Math.sin(q.hoek); return { x: q.x + u * c + v * s, y: hoogte(q.x, q.z) + .34 + l * .2, z: q.z - u * s + v * c, c, s };
+  const q = R.schatplek, l = Math.floor(i / RIJ), u = (i % RIJ - (RIJ - 1) / 2) * TUSSEN, v = -l * DIEP, c = Math.cos(q.hoek), s = Math.sin(q.hoek); return { x: q.x + u * c + v * s, y: hoogte(q.x, q.z) + HOOG + l * TREDE, z: q.z - u * s + v * c, c, s };
 }
 export function tekenSchatten(R, { blok, rond, T = () => {} }) {
   const n = R.schatten?.length; if (!n || !R.schatplek) return; const q = R.schatplek, y = hoogte(q.x, q.z), c = Math.cos(q.hoek), s = Math.sin(q.hoek);

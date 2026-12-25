@@ -1,6 +1,7 @@
 /* Kamp: uitgelopen sporen. Iemand loopt telkens de weg die het minst moeite kost (kort, niet te steil, niet door de afdaken). Waar al gelopen is, loopt het makkelijker, dus komen
    sporen vanzelf samen en splitsen ze pas laat. Elke gang slijt de grond wat verder: gras, platgetrapt gras, kale aarde. */
 import { h2, fbm, glad, klem, langs, RIVIER } from '../land.js';
+import { X0 as KX, Z0 as KZ, NX as KNX } from '../maat.js';
 import { HART, VUUR, BRON, BOOM, VALB, WEI, HOOP, HAKBLOK, HAKKER, weirand } from './plan.js';
 export const VAK = { x: 60, z: 108, m: 120 }; const M = 1024, G = 121, X0 = VAK.x - 60, Z0 = VAK.z - 60;
 export function sporen(land, K) {
@@ -21,7 +22,7 @@ export function sporen(land, K) {
   for (const [naam, r, k] of [['water', 1.9, .5], ['steen', 2.6, .42], ['hout', 3.2, .36], ['strand', 1.5, .2]]) { const [x, z] = BRON[naam]; for (let i = 0; i < 46; i++) { const a = h2(i, 51 + r * 9) * 6.283, d = r * Math.sqrt(h2(i, 52 + r * 9)); dep(B, x + Math.cos(a) * d, z + Math.sin(a) * d, .7, k * .7); if (naam === 'hout') dep(sp, x + Math.cos(a) * d * 1.5, z + Math.sin(a) * d * 1.5, .8, .35); } } for (let i = 0; i < 40; i++) dep(B, HAKBLOK[0] + (h2(i, 63) - .5) * 3.6, HAKBLOK[1] + (h2(i, 64) - .5) * 2.6, .6, .28); for (let i = 0; i < 30; i++) dep(sp, HAKBLOK[0] + (h2(i, 61) - .5) * 3.4, HAKBLOK[1] + (h2(i, 62) - .5) * 2.4, .5, .3);
   const beeld = new Uint8Array(M * M * 4); for (let k = 0; k < M * M; k++) { beeld[k * 4] = B[k] * 255; beeld[k * 4 + 1] = as[k] * 255; beeld[k * 4 + 2] = st[k] * 255; beeld[k * 4 + 3] = sp[k] * 255; }
   // ook in de grove kaart van het land: daar groeit dan geen gras of struik
-  const N = 421, o = 210; for (let j = 0; j < G - 1; j++) for (let i = 0; i < G - 1; i++) { const a = Math.min(M - 1, i / px | 0), b = Math.min(M - 1, j / px | 0), v = Math.max(B[b * M + a], st[b * M + a]); land.vak[((Z0 + j + o) * N + X0 + i + o) * 4 + 2] = klem(v * 1.1 - .12, 0, .9) * 255; }
-  for (const L of alle) for (const [x, z] of L) for (let q = -2; q <= 2; q++) for (let p = -2; p <= 2; p++) if (Math.hypot(p, q) < 1.7) { const k = ((Math.round(z) + q + o) * N + Math.round(x) + p + o) * 4 + 2; land.vak[k] = Math.max(land.vak[k], 25); }   // langs een spoor groeit geen struik
+  for (let j = 0; j < G - 1; j++) for (let i = 0; i < G - 1; i++) { const a = Math.min(M - 1, i / px | 0), b = Math.min(M - 1, j / px | 0), v = Math.max(B[b * M + a], st[b * M + a]); land.vak[((Z0 + j - KZ) * KNX + X0 + i - KX) * 4 + 2] = klem(v * 1.1 - .12, 0, .9) * 255; }
+  for (const L of alle) for (const [x, z] of L) for (let q = -2; q <= 2; q++) for (let p = -2; p <= 2; p++) if (Math.hypot(p, q) < 1.7) { const k = ((Math.round(z) + q - KZ) * KNX + Math.round(x) + p - KX) * 4 + 2; land.vak[k] = Math.max(land.vak[k], 25); }   // langs een spoor groeit geen struik
   return { beeld, M, wegen: uit };
 }
