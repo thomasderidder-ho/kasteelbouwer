@@ -37,7 +37,7 @@ export const BLOEI_RIJK = {
   taxus: { zaai: .8, regen: .3 },
   arbousier: { zaai: .3, regen: .5 }, boomheide: { bloei: .95, groei: .12 }, brem: { bloei: .2, groei: 1 }, cytisus: { bloei: .12, groei: .55 }, cistus: { groei: .24, oogst: .04 }, cistusr: { groei: .5, oogst: .06 },
   lavendel: { bloei: .15, groei: .6, oogst: .1 }, immortelle: { groei: .06, oogst: .85, droog: .22 }, genista: { groei: .35, oogst: .15 }, sneeuwbal: { regen: .12, bloei: .3 }, wolfsmelk: { bloei: .75, groei: .4 },
-  mirte: { oogst: .2 }, braam: { oogst: .22 }, affodil: { bloei: .75, groei: .3 }, nieskruid: { regen: .25, bloei: .8, groei: .3 }, vingerhoed: { groei: .2, oogst: .9 }, zeeajuin: { droog: 1 }, rus: {}, polgras: {}, filaria: {}, toorts: { groei: .15, oogst: .8, droog: .1 }, distel: { groei: .1, oogst: .75 },
+  mirte: { oogst: .2 }, braam: { oogst: .22 }, affodil: { bloei: .75, groei: .3 }, nieskruid: { regen: .25, bloei: .8, groei: .3 }, vingerhoed: { groei: .2, oogst: .9 }, zeeajuin: { droog: 1 }, rus: {}, polgras: {}, filaria: {}, toorts: { groei: .15, oogst: .8, droog: .1 }, distel: { groei: .1, oogst: .75 }, kardoen: { groei: .3, oogst: .9 },
   pkussen: { groei: .12 }, pkussenb: { groei: .12 }, kussen: {}, jeneverbes: {} };
 /* eigen kleurverloop, boven op de klasse: in de herfst grijs en groen in plaats van geel, zodat roest en rood van enkele soorten eruit springen */
 export const TINT = {
@@ -49,11 +49,11 @@ export const TINT = {
   polgras: { zaai: [1.16, 1, .8], regen: [1.02, .92, .76], bloei: [.92, .94, .7], groei: [.86, 1.06, .66], oogst: [1.28, 1.12, .8], droog: [1.5, 1.2, .82] }, rus: { zaai: [1.02, .94, .8], regen: [.95, .88, .78], groei: [.95, 1.1, .8], droog: [1.2, 1.04, .78] },
   affodil: { zaai: [.75, .9, .7], regen: [.8, 1, .8], bloei: [.9, 1.08, .85], groei: [1.05, 1.02, .75], oogst: [1.5, 1.15, .8], droog: [1.45, 1.05, .8] } };
 /* rust in de kruidlaag: lage planten schuiven op naar de kleur van gras en grond in dat seizoen, zodat enkel de blikvangers afsteken. Waarde = hoe ver (0 niet, 1 geheel) */
-const RUST = { pkussen: .78, pkussenb: .78, pkussenc: .75, kussen: .6, lavendel: .62, immortelle: .7, varen: .5, affodil: .6, nieskruid: .55, zeeajuin: .6, vingerhoed: .6, rus: .5, polgras: .6, toorts: .5, distel: .5, genista: .55, cistus: .4, cistusr: .4, braam: .6, mastiek: .15 }, DROOGSTAAND = /pkussen|lavendel|immortelle|zeeajuin|genista|cistus/;
+const RUST = { pkussen: .78, pkussenb: .78, pkussenc: .75, kussen: .6, lavendel: .62, immortelle: .7, varen: .5, affodil: .6, nieskruid: .55, zeeajuin: .6, vingerhoed: .6, rus: .5, polgras: .6, toorts: .5, distel: .5, kardoen: .6, genista: .55, cistus: .4, cistusr: .4, braam: .6, mastiek: .15 }, DROOGSTAAND = /pkussen|lavendel|immortelle|zeeajuin|genista|cistus/;
 const gem = L => { const c = new THREE.Color(), r = [0, 0, 0]; for (const h of L) { c.set(h); r[0] += c.r / L.length; r[1] += c.g / L.length; r[2] += c.b / L.length; } return r; };
 /* geeft [doelkleur, aandeel blad, aandeel bloem]; 285 = iets meer dan 255, want een plant heeft ook eigen schaduw */
 export function rust(naam, s) { const w = RUST[naam]; if (!w) return null; const top = BLIKVANGER[s.sleutel]?.includes(naam), g = gem(s.gras), d = gem(s.droog), q = DROOGSTAAND.test(naam) ? .4 : .1; return [g.map((v, a) => 285 * mix(v, d[a], q)), w * (top ? .6 : 1), top ? 0 : w * .8]; }
-export const KLASSE_K = { taxus: 'altijd', filaria: 'altijd', sneeuwbal: 'altijd', cytisus: 'struik', genista: 'struik', cistusr: 'struik', braam: 'struik', wolfsmelk: 'struik', affodil: 'struik', nieskruid: 'altijd', zeeajuin: 'struik', vingerhoed: 'struik', rus: 'struik', polgras: 'struik', toorts: 'struik', distel: 'struik' };
+export const KLASSE_K = { taxus: 'altijd', filaria: 'altijd', sneeuwbal: 'altijd', cytisus: 'struik', genista: 'struik', cistusr: 'struik', braam: 'struik', wolfsmelk: 'struik', affodil: 'struik', nieskruid: 'altijd', zeeajuin: 'struik', vingerhoed: 'struik', rus: 'struik', polgras: 'struik', toorts: 'struik', distel: 'struik', kardoen: 'struik' };
 /* levensloop per seizoen: [hoogte van het blad, hoogte van stengel en bloemhoofd, hoe dor het blad is, hoe donker het silhouet is], alles van 0 tot 1.
    Stevige stengels (toorts, distel, vingerhoed, affodil) blijven staan nadat het blad weg is; slappe kruiden zakken in tot er niets overblijft */
 export const LEVEN = {
@@ -69,11 +69,11 @@ export const LEVEN = {
   cistus: { zaai: [1, 1, .2, .3], regen: [1, 1, .2, .5], droog: [1, 1, .3, .5] }, rus: { zaai: [.95, 1, .5, 1], regen: [.85, 1, .7, 1], bloei: [.9, 1, .35, 1], droog: [1, 1, .4, 1] },
   polgras: { zaai: [1, 1, .4, .6], regen: [.92, 1, .55, .9], bloei: [.92, 1, .3, .9] }, pkussen: { zaai: [.55, 1, .6, .6], regen: [.5, 1, .55, .8], bloei: [.8, 1, .1, .5], droog: [.65, 1, .55, .5] },
   pkussenc: { zaai: [.8, 1, .4, .5], regen: [.75, 1, .4, .8], bloei: [.9, 1, .1, .4], droog: [.85, 1, .4, .4] } };
-const LOS = /affodil|zeeajuin|vingerhoed|toorts|distel|nieskruid/, DOR = [98, 80, 54], DOOD = [36, 29, 24], STEEL = [78, 92, 54];   // LOS: stengel en blad gaan elk hun eigen weg
+const LOS = /affodil|zeeajuin|vingerhoed|toorts|distel|kardoen|nieskruid/, DOR = [98, 80, 54], DOOD = [36, 29, 24], STEEL = [78, 92, 54];   // LOS: stengel en blad gaan elk hun eigen weg
 /* past de levensloop toe op één hoekpunt. k = soort hoekpunt (0 hout of steel, 50 halm, 100 bloem, 255 blad); geeft de hoogte terug en past de kleur aan */
 export const leef = (naam, s) => { const L = LEVEN[naam]?.[s.sleutel]; if (!L) return null; const los = LOS.test(naam), [b, st, dor, dood] = L; return { hoogte: k => los && (k === 0 || k === 100) ? st : b, kleur: (kl, o, k) => { const w = k === 0 || k === 100 ? dood * (los || k ? .95 : 0) : dor * .75, D = k === 0 || k === 100 ? DOOD : DOR; if (los && k === 0) for (let a = 0; a < 3; a++) kl[o + a] = STEEL[a]; for (let a = 0; a < 3; a++) kl[o + a] += (D[a] - kl[o + a]) * w; } }; };
 /* uitzaaien: [aantal nakomelingen, afstand in meter waarbinnen de helft valt, hoe lang de staart is (1 = kort, 3 = enkele zeer ver)] */
-export const SPREID = { varen1: [20, 1.5, 1.2], pkussen: [10, 1.3, 1.6], pkussenc: [9, 1.2, 1.5], lavendel1: [15, .75, 1.3], immortelle1: [12, 1.3, 1.8], cistus2: [11, 1.2, 1.4], affodil1: [9, .9, 1.6], nieskruid1: [9, .8, 1.8], zeeajuin1: [3, .7, 2.2], vingerhoed1: [4, 1.2, 2], toorts1: [2, 1.3, 2.2], distel1: [3, 2, 2.4], rus1: [14, .6, 1.2], polgras1: [9, 1.6, 1.3], kussen1: [8, 1.2, 1.5] };
+export const SPREID = { varen1: [20, 1.5, 1.2], pkussen: [10, 1.3, 1.6], pkussenc: [9, 1.2, 1.5], lavendel1: [15, .75, 1.3], immortelle1: [12, 1.3, 1.8], cistus2: [11, 1.2, 1.4], affodil1: [9, .9, 1.6], nieskruid1: [9, .8, 1.8], zeeajuin1: [3, .7, 2.2], vingerhoed1: [4, 1.2, 2], toorts1: [2, 1.3, 2.2], distel1: [3, 2, 2.4], kardoen1: [5, 2.2, 2], rus1: [14, .6, 1.2], polgras1: [9, 1.6, 1.3], kussen1: [8, 1.2, 1.5] };
 export const afstand = (n, u) => { const [, half, staart] = SPREID[n] || [0, 1.2, 1.5]; return Math.min(14, half * (-Math.log(1 - u * .999) / .693) ** (.5 + .5 * staart)); };
 
 /* ---------- 2. waar groeit wat: v vocht, b bodem, h hoogte, z zon, l licht, k kalk, g begrazing en kap (zie leefwereld.js) ---------- */
@@ -93,11 +93,11 @@ export function verrijk({ HEESTER, KRUID, BLOEI, KLASSE }) { if (!KRUIDRIJK) ret
     nieskruid1: S(1.1, 0, { v: [.36, .48, .9, 1.1], b: [.15, .3, 9, 9], h: [7, 15, 95, 120], l: [-1, -1, .7, 1.05], g: [-1, -1, .9, 1.5] }),
     zeeajuin1: S(.09, 1, { v: [-1, 0, .36, .5], b: [-1, .05, .7, 1.1], h: [-9, 0, 30, 45], l: OPEN, g: [-1, 0, 2, 2] }),
     vingerhoed1: S(1.8, 0, { v: [.32, .44, .85, 1], b: [.12, .25, 9, 9], h: [38, 54, 112, 128], l: [.25, .5, 2, 2], k: ZUUR, g: [-1, -1, 1, 1.6] }),
-    toorts1: S(.6, .3, { v: [.08, .2, .52, .68], b: [.08, .2, 9, 9], h: [-9, 0, 90, 115], l: OPEN, g: [.2, .4, 2, 2] }), distel1: S(.6, .6, { v: [.04, .14, .46, .62], b: [.1, .22, 9, 9], h: [-9, 0, 70, 95], l: OPEN, g: [.36, .6, 2, 2] }),   // op omgewoelde of begraasde grond; geiten laten ze staan
+    toorts1: S(.6, .3, { v: [.08, .2, .52, .68], b: [.08, .2, 9, 9], h: [-9, 0, 90, 115], l: OPEN, g: [.2, .4, 2, 2] }), distel1: S(.6, .6, { v: [.04, .14, .46, .62], b: [.1, .22, 9, 9], h: [-9, 0, 70, 95], l: OPEN, g: [.36, .6, 2, 2] }), kardoen1: S(.5, .6, { v: [.08, .2, .55, .7], b: [.24, .4, 9, 9], h: [-9, 0, 45, 70], l: OPEN, g: [.3, .55, 2, 2] }),   // op omgewoelde of begraasde grond; geiten laten ze staan
     rus1: S(7, .5, { v: [.7, .84, 3, 3], h: [-1, 0, 70, 100], l: [.3, .55, 2, 2], g: [-1, -1, 1, 1.8] }),
     polgras1: S(1, .5, { v: [.2, .32, .74, .92], b: [.14, .3, 9, 9], h: [-9, 0, 72, 95], l: [.3, .55, 2, 2], g: [-1, -1, .4, .75] }) });
   /* in jaar 1 lopen er nog amper geiten: enkele affodillen op open grond, een zeldzame toorts of distel */
-  if (JAAR1) { Object.assign(KRUID.affodil1, { w: .3, g: null }); Object.assign(KRUID.toorts1, { w: .05, g: null }); Object.assign(KRUID.distel1, { w: .09, g: null }); }
+  if (JAAR1) { Object.assign(KRUID.affodil1, { w: .3, g: null }); Object.assign(KRUID.toorts1, { w: .05, g: null }); Object.assign(KRUID.distel1, { w: .09, g: null }); Object.assign(KRUID.kardoen1, { w: .07, g: null }); }
   KRUID.cistus2.w = .8; KRUID.lavendel1.w = 1.3; KRUID.immortelle1.w = 1.1; KRUID.pkussen.w = .8; Object.assign(BLOEI, BLOEI_RIJK); Object.assign(KLASSE, KLASSE_K); }
 
 /* plantvormen. t: 0 hout, 50 halm of smal blad (kleurt mee met het seizoen, valt niet uiteen), 100 bloem, 255 blad */
