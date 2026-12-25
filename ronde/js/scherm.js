@@ -131,7 +131,7 @@ function tik(x, y) {
   if (best && (R.gevonden[best.id] == null || !wie)) { if (best.ver > 75) { kijkNaar(best.v.x, best.v.z, 18); return; } return R.gevonden[best.id] == null ? ontdek(best.id) : toonSchets(best.id); }
   if (R.schatten?.length && R.schatplek) { // de verzameling van de kinderen: eerst erheen, dan elk stuk apart
     const l = R.schatten.map(({ id }, i) => { const q = stukPlek(R, i), s = beeld.scherm(q.x, q.y + .1, q.z); return { id, q, d: s.voor ? Math.hypot(s.x - x, s.y - y) : 999 }; }).sort((a, b) => a.d - b.d)[0], dicht = beeld.K.afst < 11 && Math.hypot(R.schatplek.x - beeld.K.x, R.schatplek.z - beeld.K.z) < 4;
-    if (dicht && l.d < 44) { const v = schat(l.id); tijd.tel('schat bekeken'); return zeg({ x: l.q.x, z: l.q.z, h: .9 }, `${v.naam}. ${v.zin}`); } if (!dicht && l.d < 30 && (!wie || l.d < wie.d)) { losVolgen(); tijd.tel('verzameling'); const S_ = R.schatplek; return beeld.naar(S_.x, S_.z, 5.5, S_.hoek); }
+    if (dicht && l.d < 44) { const v = schat(l.id); tijd.tel('schat bekeken'); return zeg({ x: l.q.x, z: l.q.z, h: .9 }, `${v.naam}. ${v.zin}`); } if (!dicht && l.d < 30 && (!wie || l.d < wie.d)) { losVolgen(); tijd.tel('verzameling'); const S_ = R.schatplek; return beeld.naar(S_.x, S_.z, globalThis.__jaar1 ? 1.9 : 5.5, S_.hoek, globalThis.__jaar1 ? -.9 : 0); }
   }
   if (wie && volgt && wie.w !== volgt && R.fase !== 'dagmars') { tijd.tel('aangesproken'); return zegVrij(wie.w) || zeg(wie.w, W.bezigheid(R, wie.w)); } /* wie iemand volgt, blijft die volgen */
   if (wie) { if (!volgt && wie.w.kind && wie.w.doel && wie.w.bij && beeld.K.afst > 40) return beeld.naar(wie.w.x, wie.w.z, 16); volgen(wie.w); return; }

@@ -35,19 +35,21 @@ export const langsKust = (x, z) => LIJN.reduce((b, p) => { const d = Math.hypot(
 /* bronnen: elke kampplek heeft haar eigen steen, hout, water, riet en leem in de buurt; vóór de keuze gelden die van de eerste plek */
 export const BRONNEN = ['steen', 'hout', 'beek', 'riet', 'leem'].map(id => ({ id, mat: id === 'beek' ? 'water' : id, x: 0, z: 0, naam: { steen: 'de rotsen', hout: 'het bos', beek: 'de beek', riet: 'het riet aan de beek', leem: 'de leem aan de beek' }[id] }));
 export const DIEP = {}, KASTANJES = {}, OEVER = [], PUNT = { ...PUNTEN }; export const RUINE = { x: PUNTEN.ruine[0], z: PUNTEN.ruine[1] }, WEIDE = { x: PUNTEN.weide[0], z: PUNTEN.weide[1] };
+/* bomen die de regels kennen (kappen, honing, paddenstoelen); struiken verbergt het beeld zelf. nr = plaats in de plantenlijst van planten.js */
+const SOORT = { 23: 1, 24: 1, 25: 1, 26: 1, 27: 1, 28: 1, 29: 1, 30: 1, 31: 1, 32: 1, 33: 1, 34: 1, 14: 1, 15: 1 }, lijst = globalThis.K?.planten?.P ?? (await pakPlanten(true))?.P ?? [];
 /* de kleine vondsten liggen rond het gekozen kamp, elk op een plek die erbij past; twee mogelijkheden per vondst */
 const VOND = { schelp: q => q.s > .3 && q.s < .7, wilgeit: q => q.s > .2 && q.s < .5, raapsteen: q => q.s < .3, kraanvogels: q => q.s < .15 && q.d > 30, bron: q => q.s > .08 && q.s < .3, sporen: q => q.s < .3, olijf: q => q.s < .35, schildpad: q => q.s < .15, vuurvlieg: q => q.rd > 1 && q.rd < 14 };
 function strooi(id, zaad) { const P = PLEKKEN.find(p => p.id === id) || PLEKKEN[0], r = toeval(zaad * 131 + id.charCodeAt(0)), al = []; for (const k in VOND) { PUNT[k] = []; for (let n = 0; n < 900 && PUNT[k].length < 2; n++) { const d = 20 + r() * (n > 400 ? 70 : 38), a = r() * 6.283, x = P.x + Math.sin(a) * d, z = P.z + Math.cos(a) * d; if (!binnen(x, z) || hoogte(x, z) < 1 || inBeek(x, z)) continue; const q = { d, s: helling(x, z).s, rd: totBeek(x, z) }; if ((n < 800 ? !VOND[k](q) : q.s > .6) || al.some(([X, Z]) => Math.hypot(X - x, Z - z) < 9)) continue; const p = [+x.toFixed(1), +z.toFixed(1)]; PUNT[k].push(p); al.push(p); } if (!PUNT[k].length) PUNT[k].push([P.x + 20, P.z]); }
+    /* de wilde olijf is een echte boom uit de begroeiing (plantensoort 0 en 1): de twee dichtste die ver genoeg van het kamp staan; je staat er net naast */
+    const O = lijst.filter(p => (p.s === 0 || p.s === 1) && binnen(p.x, p.z) && Math.hypot(p.x - P.x, p.z - P.z) > 14).sort((a, b) => Math.hypot(a.x - P.x, a.z - P.z) - Math.hypot(b.x - P.x, b.z - P.z)).slice(0, 2); if (O.length && Math.hypot(O[0].x - P.x, O[0].z - P.z) < 95) PUNT.olijf = O.map(p => [+(p.x + .9).toFixed(1), +(p.z + 1.3).toFixed(1)]);
   }
 export const vanKamp = (x, z) => klem(langsKust(x, z), -14, 60); export { TEKST };
 export function zetPlek(id, zaad = 1) { const B = BRONPLEK[id] || BRONPLEK[PLEKKEN[0].id]; for (const b of BRONNEN) [b.x, b.z] = B[b.id]; BRONNEN[2].naam = BRON1.some(([x, z]) => Math.hypot(x - BRONNEN[2].x, z - BRONNEN[2].z) < 4) ? 'de bron' : 'de beek'; [DIEP.x, DIEP.z] = B.balk; [KASTANJES.x, KASTANJES.z] = B.kastanjes; OEVER.length = 0; for (const [x, z] of B.wilgen) OEVER.push({ x, z }); strooi(id, zaad); return true; }
 zetPlek(PLEKKEN[0].id);
 export const KIJK = PUNTEN.kijk;
-/* bomen die de regels kennen (kappen, honing, paddenstoelen); struiken verbergt het beeld zelf. nr = plaats in de plantenlijst van planten.js */
-const SOORT = { 23: 1, 24: 1, 25: 1, 26: 1, 27: 1, 28: 1, 29: 1, 30: 1, 31: 1, 32: 1, 33: 1, 34: 1, 14: 1, 15: 1 }, lijst = globalThis.K?.planten?.P ?? (await pakPlanten(true))?.P ?? [];
 /* struiken waar je liever omheen loopt */
 export const STRUIKEN = lijst.filter(p => p.g === 1 && p.m > .4);
-export const PLANTEN = lijst.map((p, nr) => ({ x: p.x, z: p.z, soort: 0, m: p.m, hoek: p.d, nr, s: p.s, g: p.g })).filter(p => p.g === 0 && SOORT[p.s] && p.nr > 11 && binnen(p.x, p.z));
+export const PLANTEN = lijst.map((p, nr) => ({ x: p.x, z: p.z, soort: 0, m: p.m, hoek: p.d, nr, s: p.s, g: p.g, dik: [22, 23, 28, 29, 31, 32, 33].includes(p.s) && p.m > .8 /* één dikke stam: daar kan een bijennest in */ })).filter(p => p.g === 0 && SOORT[p.s] && p.nr > 11 && binnen(p.x, p.z));
 
 /* visdammen: hoogstens drie plaatsen in de rivier, stroomafwaarts van de plek waar water gehaald wordt, met een oever waar je in kan stappen. Enkel als de rivier dichter ligt dan het strand.
    f = stroomrichting, kant = waar de visser op de oever staat, sta = waar hij in het water staat, fuik = waar de korf ligt (o) en waar de mond naar wijst (r) */

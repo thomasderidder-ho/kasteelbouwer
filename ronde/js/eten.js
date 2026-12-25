@@ -39,6 +39,6 @@ export const STRUIK = { vijgen: 'een vijgenboom', bramen: 'een braamstruik', aar
 export function groeiplaatsen(R) {
   const uit = {}, K = R.kamp, vrij = (x, z) => binnen(x, z) && hoogte(x, z) > 1.3 && helling(x, z).s < .32 && !inBeek(x, z) && Math.hypot(x - R.vuur.x, z - R.vuur.z) > 12 && [...BOMEN, ...BUREN].every(b => Math.hypot(b.x - x, b.z - z) > 6) && BRONNEN.every(b => Math.hypot(b.x - x, b.z - z) > 7) && PLANTEN.every(p => Math.hypot(p.x - x, p.z - z) > 2) && Object.values(uit).every(q => Math.hypot(q.x - x, q.z - z) > 9);
   VRIJ.forEach((k, i) => { for (let n = 0; n < 260 && !uit[k]; n++) { const a = i * 1.05 + .4 + n * 2.4, d = 21 + (n % 13) * 1.5 + (n > 120 ? 12 : 0), x = K.x + Math.sin(a) * d, z = K.z + Math.cos(a) * d; if (vrij(x, z)) uit[k] = { x: +x.toFixed(1), z: +z.toFixed(1) }; } });
-  const b = PLANTEN.filter(p => !p.soort && p.m > .9).sort((a, b) => Math.hypot(a.x - K.x, a.z - K.z) - Math.hypot(b.x - K.x, b.z - K.z)).find(p => Math.hypot(p.x - K.x, p.z - K.z) > 18); uit.honing = { x: b.x, z: b.z };
+  const dik = PLANTEN.filter(p => p.dik && Math.hypot(p.x - K.x, p.z - K.z) < 75), b = (dik.length ? dik : PLANTEN.filter(p => !p.soort && p.m > .9)).sort((a, b) => Math.hypot(a.x - K.x, a.z - K.z) - Math.hypot(b.x - K.x, b.z - K.z)).find(p => Math.hypot(p.x - K.x, p.z - K.z) > 18); uit.honing = { x: b.x, z: b.z };
   uit.schelpen = strandVrij(Math.max(-46, Math.min(28, langsKust(K.x, K.z) / 3)), 2); uit.kastanjes = { ...KASTANJES }; return uit;
 }
