@@ -10,7 +10,7 @@ const zacht = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a)
 const VLAK = KUIL.put + .5, WAL = .34, INLOOP = 1.45, RIJ = 46, STRAAL = 128, BIN = 28;   // rond de put ligt een vlakke strook van een halve meter om op te staan
 
 /* hoe ver de plek op afstand e (0 = midden, 1 = rand) gegraven is als het geheel op f staat: het gat begint klein in het midden en wordt breder én dieper. De wal erbuiten groeit hoop na hoop, niet overal tegelijk */
-const diepte = (e, f, a = 0) => Math.min(1, Math.max(0, e > 1.03 ? f * 1.8 - .8 * (.5 + .3 * Math.sin(a * 2 + 1) + .2 * Math.sin(a * 5)) : f * 3 - 2 * e));
+const diepte = (e, f, a = 0) => e > 1.03 ? Math.min(1, Math.max(0, f * 1.8 - .8 * (.5 + .3 * Math.sin(a * 2 + 1) + .2 * Math.sin(a * 5)))) : zacht(0, 1, f * 3.1 - 2.1 * e * (1 + .05 * Math.sin(a * 3) * (1 - f)));   // zachte lip bovenaan, geen knik
 export const kuilBreed = f => Math.min(1, f * 1.45);
 
 export function maakKuil({ KERN, hoogte }) {
