@@ -19,3 +19,13 @@ export function windveld({ H, n, nz, stap, wind }) { const l = Math.hypot(...win
 export const WINDVAST = { aleppoden1: .72, aleppoden2: 1, tamarisk1: 1, olijf2: .72, johannesbrood1: .5, amandel2: .45, parasolden2: .4, steeneik2: .48, steeneik1: .34, eik1: .2, donzeik1: .22, els1: .2, ahorn1: .1, kastanje1: .1, kastanje2: .1,
   arbousier1: .3, sneeuwbal1: .3, vuur1: .3, vlam1: .4, braam1: .5, mirte1: .6, riet1: .7, filaria1: .75 };
 export const windpast = (naam, wind) => { const v = WINDVAST[naam] ?? 1; return wind <= v ? 1 : klem(1 - (wind - v) / .25); };
+
+/* Scheefgroei: wie jong in de wind staat, groeit van de wind weg. Per boom hoeveel meter opzij per meter hoogte [oost, zuid]; [0, 0] = recht.
+   Sterker naarmate de plek opener ligt, minder achter de kroon van een buur aan de windkant, en per boom anders in hoek en richting, zodat ze niet als soldaten staan. Aleppoden en tamarisk geven het meest mee, olijf minder:
+   die wordt vooral laag en breed. De maten zijn schattingen: op de kam gemiddeld een 16 tot 20 graden, hoogstens 28; in het dal recht.
+   hoogte(x, z) = het land in meter, luw(x, z) = kroon van de buren (0 tot 1), toeval(n) = 0 tot 1, vast per boom */
+const GEEFTMEE = { aleppoden1: 1.1, aleppoden2: 1.15, tamarisk1: 1.05, olijf1: .75, olijf2: .75, johannesbrood1: .75, cipres1: .5 }, MAXSCHEEF = .53;
+export function openop(hoogte, x, z, wind) { const l = Math.hypot(...wind), h = hoogte(x, z); let o = 0, som = 0;
+  for (const [a, g] of DRAAI) { const u = (wind[0] * Math.cos(a) - wind[1] * Math.sin(a)) / l, w = (wind[1] * Math.cos(a) + wind[0] * Math.sin(a)) / l; let t = 0; for (let s = 6; s < VER; s *= 1.28) t = Math.max(t, (hoogte(x + u * s, z + w * s) - h - 1.2) / s); o += g * (1 - glad(.03, .2, t)); som += g; } return o / som; }
+export function scheefstand({ naam, x, z, wind, hoogte, luw, r: kr = 3, toeval }) { const l = Math.hypot(...wind), u = -wind[0] / l, w = -wind[1] / l, buur = Math.max(luw(x - u * (kr + 1.5), z - w * (kr + 1.5)), luw(x - u * (kr + 5), z - w * (kr + 5)) * .8), o = glad(.4, .95, openop(hoogte, x, z, wind)) * (1 - .6 * buur);
+  if (o <= 0) return [0, 0]; const r = toeval(1), k = Math.min(MAXSCHEEF, .31 * o * (GEEFTMEE[naam] ?? .85) * (r < .16 ? .3 + r : .7 + .75 * toeval(2))), a = (toeval(3) + toeval(4) - 1) * .75; return [(u * Math.cos(a) - w * Math.sin(a)) * k, (w * Math.cos(a) + u * Math.sin(a)) * k]; }
