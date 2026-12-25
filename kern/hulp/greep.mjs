@@ -1,0 +1,6 @@
+/* BRON=.../kern/ node greep.mjs uit : handen rond gereedschap van dichtbij; per mens een heel beeld en een detail. NR = welke, T = tijdstip in de slag */
+import { open } from './open.mjs'; const E = process.env, uit = process.argv[2], NR = (E.NR || '0,1,2,3,4,5,6,7,8').split(',').map(Number), TT = +(E.T || 2);
+const { p, stop, fout } = await open(420, 420, 's=rust&greep=1', 'stap.html'); await p.addStyleTag({ content: '#balk,#kop{display:none!important}' }); await p.waitForFunction(() => ST.Fi.nabij.klaar, null, { timeout: 90000 });
+await p.evaluate(T => { window.requestAnimationFrame = () => 0; const rd = window.__rd = ST.ren.render; ST.ren.render = () => {}; for (let i = 0; i < T * 20; i++) ST.beeld(.05); ST.ren.render = rd; }, TT);
+for (const i of NR) for (const [j, C] of [{ r: 3.1, az: .9, el: .12 }, { h: 1, r: .8, az: .75, el: .15 }, { h: 0, r: .8, az: -.6, el: .3 }].entries()) { await p.evaluate(([i, C]) => { const w = window.__greep[i], q = w && C.h != null ? w.hand[C.h] : null; Object.assign(ST.C, q ? { x: q[0], y: q[1], z: q[2] } : { x: .2, y: .95, z: (i - 4) * 1.6 }, C); ST.beeld(.0001); ST.beeld(.0001); }, [i, C]); await p.screenshot({ path: `/tmp/${uit}-${i}-${j}.jpg`, type: 'jpeg', quality: 90 }); }
+console.log('fouten', fout.length); await stop();
