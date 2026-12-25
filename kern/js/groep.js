@@ -19,12 +19,14 @@
      zeeajuin: meerdere bollen in een klont (Wikipedia, Drimia maritima); tijm: kruipend, tot 30 cm breed (Wikipedia, Thymus herba-barona)
      nieskruid, characias: zaad met een mierenbroodje, door mieren versleept; characias schiet het eerst zelf weg (core.ac.uk 36088312 over Helleborus foetidus; Universitat Autònoma de Barcelona over Euphorbia characias)
      zeegroene zegge: ver kruipende wortelstok, grote vlekken (New Zealand Plant Conservation Network); hangende zegge: zaad kiemt rond de voet, zo wordt één plant een groep (RHS)
+     daslook: zaad valt vlak bij de moeder en bollen splitsen, zo ontstaat een dicht tapijt van verschillende leeftijden (AGRIS, Oborny e.a. 2011); acanthus: uitlopers en zaad (The Ferns; Wikiwand)
      braam: scheuten wortelen aan de top en vormen struweel (Garden Organic) */
 import { h2, klem, glad } from './land.js';
 export const GROEP = {
   varen1: ['wortelstok', 20, 1.5, 1.2, 1], rus1: ['wortelstok', 14, .6, 1.2, 1], zeegroen1: ['wortelstok', 14, .55, 1.1, 1], netel1: ['wortelstok', 14, .5, 1.1, 0], alant1: ['wortelstok', 5, .7, 1.3, 0], nepita1: ['wortelstok', 6, .5, 1.3, 0], esparto1: ['wortelstok', 14, .9, 1.4, 0],
   tijm1: ['uitloper', 12, 1, 1.5, 1], waterkers1: ['uitloper', 12, .5, 1.1, 0], bosaardbei1: ['uitloper', 12, .6, 1.3, 0], pkussen: ['uitloper', 10, 1.3, 1.6, 0], pkussenc: ['uitloper', 9, 1.2, 1.5, 0],
-  affodil1: ['bol', 9, .9, 1.6, 0], zeeajuin1: ['bol', 3, .7, 2.2, 1], look1: ['bol', 14, .45, 1.4, 0],
+  affodil1: ['bol', 9, .9, 1.6, 0], zeeajuin1: ['bol', 3, .7, 2.2, 1], look1: ['bol', 14, .45, 1.4, 0], daslook1: ['bol', 40, 1.1, 1.1, 1],
+  acanthus1: ['uitloper', 5, .9, 1.4, 1], smeerwortel1: ['wortelstok', 16, .7, 1.2, 0], engelwortel1: ['zaad', 4, .9, 1.7, 0], salie1: ['zaad', 7, .9, 1.7, 0], lupine1: ['eenjarig', 20, 1, 1.4, 0],
   lavendel1: ['zaad', 15, .75, 1.3, 0], immortelle1: ['zaad', 12, 1.3, 1.8, 0], cistus2: ['zaad', 11, 1.2, 1.4, 0], nieskruid1: ['zaad', 9, .8, 1.8, 0], foetidus1: ['zaad', 7, .8, 1.8, 1], characias1: ['zaad', 6, 1.3, 2.2, 1], kardoen1: ['zaad', 5, 2.2, 2, 1], kappertje1: ['zaad', 4, 2, 1.8, 0],
   zeevenkel1: ['zaad', 7, .9, 1.8, 0], lamsoor1: ['zaad', 10, .6, 1.5, 0], venkel1: ['zaad', 6, .9, 1.9, 0], silene1: ['zaad', 7, .7, 1.7, 0], strandbiet1: ['zaad', 6, .9, 2, 0], cichorei1: ['zaad', 5, .9, 1.8, 0],
   vingerhoed1: ['tweejarig', 4, 1.2, 2, 1], toorts1: ['tweejarig', 2, 1.3, 2.2, 1], smyrnium1: ['tweejarig', 12, .8, 1.5, 0], distel1: ['tweejarig', 3, 2, 2.4, 0], postelein1: ['eenjarig', 8, .5, 1.4, 0],
