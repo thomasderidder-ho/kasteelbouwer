@@ -24,7 +24,6 @@ import { pasMond, mondKaal } from './mond.js';
 import { plaats } from './kust/aanleg.js'; const BAAIOOG = plaats(100, 84);
 import { HALF, X0, Z0, X1, Z1, NX, NZ, BX, BZ, buiten } from './maat.js';
 import { G, HOOGWATER, JAAR, NAAM, maakMenger, zetGang, lijn, maakAkkers } from './seizoen.js';
-import { maakGebaren } from './gebaren.js';
 const Q = new URLSearchParams(window.__q ?? location.search), $ = i => document.getElementById(i), T = window.__tijden = {}, klok = n => { T[n] = Math.round(performance.now()); }, klem = (v, a, b) => Math.max(a, Math.min(b, v));
 /* drie kwaliteiten, naar de rollen van de toestellen */
 export const KWAL = { licht: { pr: 1, aa: 2, mist: 4, stappen: 12, bak: 1024, bakMaat: .08, raster: 3.5, gras: 4500, grasM: 26, wandB: 2.8, wandR: [0, .8, .93], schaduw: 1536, dicht: 13, schil: 6, blad: 1, dichtePlanten: false, vlug: CORSICA && !PROEF }, midden: { pr: 1.75, aa: 4, mist: 4, stappen: 16, bak: 1536, bakMaat: .07, raster: 1.5, gras: 13000, grasM: 36, wandB: 1.5, wandR: [0, .45, .8, .92], schaduw: 2048, dicht: 20, schil: 17, blad: 1.4 }, vol: { pr: 2, aa: 4, mist: 3, stappen: 24, bak: 2048, bakMaat: .06, raster: 1, gras: 52000, grasM: 78, wandB: 1, wandR: [0, .3, .6, .8, .92], schaduw: 4096, dicht: 32, schil: 28, blad: 2.3 } };

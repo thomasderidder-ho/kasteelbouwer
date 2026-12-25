@@ -1,6 +1,5 @@
 /* Kijkpagina voor de dieren van jaar 1: het echte landschap, de echte modellen en de echte beweging uit het spel. Hier wordt enkel gekozen wie er staat en wat hij doet. */
 import * as THREE from 'three';
-import { maakGebaren } from '../kern/js/gebaren.js';
 import { K as KERN } from '../kern/js/kern.js';
 import { maakGebaren } from '../kern/js/gebaren.js';
 import { maakLod } from '../kern/js/lod.js';

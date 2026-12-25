@@ -1,7 +1,6 @@
 /* Kijkpagina voor de modellen van jaar 1: het echte landschap en de echte tekencode van het spel (kern/js/jaar1/beeld.js),
    met een speelstand waarin telkens maar één bouwwerk staat. Aan de modellen zelf wordt hier niets veranderd. */
 import { Vector3, Mesh } from 'three';
-import { maakGebaren } from '../../kern/js/gebaren.js';
 import { K as KERN } from '../../kern/js/kern.js';
 import { maakGebaren } from '../../kern/js/gebaren.js';
 import { maakBeeld } from '../../ronde/js/beeld.js';
