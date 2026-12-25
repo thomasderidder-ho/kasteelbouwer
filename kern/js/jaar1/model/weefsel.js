@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 const N = 512, NN = N * N, W = N - 1;
 /* naam: [nummer, hoeveel meter één beeld breed is] */
-export const LAAG = { riet: [0, .55], kop: [1, .3], bast: [2, .5], hout: [3, .5], doek: [4, .5], leem: [5, 1.1], steen: [6, .9], touw: [7, .06], mat: [8, .5], wol: [9, .4], vlecht: [10, .5], pot: [11, .5], glad: [12, .4], water: [11.7, .4], zand: [12.3, .5], aarde: [13, .7], schors: [14, .6], kops: [15, 1], kloof: [16, .4], klei: [17, .6], as: [18, .5], kool: [19, .26], hooi: [20, .5], metsel: [21, 2.6], balk: [22, .5], deel: [23, .5], smeer: [24, .8], graniet: [25, .6], lei: [26, .8], kopshout: [27, .5] };
+export const LAAG = { riet: [0, .55], kop: [1, .3], bast: [2, .5], hout: [3, .5], doek: [4, .5], leem: [5, 1.1], steen: [6, .9], touw: [7, .06], mat: [8, .5], wol: [9, .4], vlecht: [10, .5], pot: [11, .5], glad: [12, .4], water: [11.7, .4], beek: [11.6, .4], zand: [12.3, .5], aarde: [13, .7], schors: [14, .6], kops: [15, 1], kloof: [16, .4], klei: [17, .6], as: [18, .5], kool: [19, .26], hooi: [20, .5], metsel: [21, 2.6], balk: [22, .5], deel: [23, .5], smeer: [24, .8], graniet: [25, .6], lei: [26, .8], kopshout: [27, .5] };
 /* vanaf 21 is het bouwmateriaal van het dorp: jaar 1 laadt dat niet. Het dorp en de kijkpagina zetten daarvoor __dorp of __gevel aan */
 export const AANTAL = globalThis.__dorp || globalThis.__gevel ? 28 : 21;
 const klem = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x, zacht = (a, b, x) => { const t = klem((x - a) / (b - a)); return t * t * (3 - 2 * t); };
