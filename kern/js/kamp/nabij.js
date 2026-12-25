@@ -228,7 +228,7 @@ function maakStof(uni, haar, kop, eigen) { const volgt = kop || haar && haar !==
 const BEWAARD = []; let NUL = null;
 function bezet(q) { let ja = false; for (const v of q.vakken) if (v.p === q.p && v.sleutel && performance.now() - v.t < 2000) ja = true; return ja; }
 function weg(q) { const { f, p } = q; BEWAARD.splice(BEWAARD.indexOf(q), 1); const l = q.kast.get(f.id), i = l ? l.indexOf(q) : -1; if (i >= 0) { l.splice(i, 1); if (!l.length) q.kast.delete(f.id); } if (q.per.get(f) === p) q.per.delete(f);
-  for (const v of q.vakken) if (v.p === p) { v.p = v.f = null; v.g.visible = false; for (const m of v.m) m.geometry = LEEG; v.kok.geometry = LEEG; v.kok.visible = false; hangStukken(v, null); }
+  for (const v of q.vakken) if (v.p === p) { v.p = v.f = null; v.g.visible = false; for (const m of v.m) m.geometry = LEEG; v.kok.geometry = LEEG; v.kok.visible = false; v.stkP = null; for (const z of v.stk || []) { z.m.geometry = LEEG; z.m.visible = false; } }
   p.lijf.los(); for (const g of [...(p.lokG || [p.haar]), p.browG, p.wimp, p.baard, p.baard?.midden, p.baard?.licht, ...(p.gelG || []), p.gelM, ...Object.values(p.kokers || {}), ...(p.stukken || []).flatMap(q => [q.g, q.g.licht]), ...Object.values(p.hoeden).flatMap(h => [h, h.midden, h.licht])]) g?.dispose?.(); }
 /* een plaats zonder mens krijgt een net dat niets tekent, maar wel plaats en normaal heeft: zonder normaal vertaalt three.js een andere, vlakke shader, en die van het haar loopt dan vast */
 const LEEG = new THREE.BufferGeometry(); for (const n of ['position', 'normal']) LEEG.setAttribute(n, new THREE.BufferAttribute(new Float32Array(9), 3));
