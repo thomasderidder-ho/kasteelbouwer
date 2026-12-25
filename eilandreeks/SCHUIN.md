@@ -28,3 +28,9 @@ Per punt, zelfde raster als leef in leefwereld.js: laag (geheel getal 1 tot 4), 
 In eilanden/<naam>/plek.js: aanleg: { A: { x, z, naar: [dx, dz], soort, vaart: [[x, z], ...], schip: [x, z], keien: [...] }, B, C }. x, z = waar de boeg het zand raakt, ongeveer 0,4 m water onder de achterkant van de sloep. vaart, schip en keien zijn niet verplicht.
 Ook: "lijn" = waterlijn [x, z] om de 4 tot 6 m, 40 m naar elke kant, van links naar rechts gezien van zee naar land. DOMEIN ruim genoeg voor de drie stranden (mensen lopen er niet buiten). Geen planten op de droge strook en in de vaarweg.
 C eerst als baai zonder werkende lagune (beekmonding zit nog vast aan de oude rivier). A en C eerst, dan maken zij B (langszij).
+
+## Rotsen (van "Modellen jaar 1", tak 9t683w, e81aea8)
+kern/js/rots.js met gesteenteOp(x, z); model/rotsvond.js voor vondsten in de rots (schelpen op kalk). Kalkklei heeft nog geen eigen vorm: geef daarom kalk terug op laag 1 en 3.
+
+## Kern klaar voor grotere kaarten (van "Spel gelaagd", tak 4noli4, 52bb721)
+kern/js/maat.js; plek.js: kaart { x0, z0, nx, nz } en domein [x van, z van, x tot, z tot] (land waar regels en looproutes mee rekenen). Losse landing zit erin. Zelf nog aanpassen: kern/hulp/eiland-land.mjs en land-bak.mjs (HALF = 210, N = 421). Commit melden zodra er ruw land is; zij spelen er dan jaren op uit. Eerste stap om 3 uur: 4noli4 in deze tak samenvoegen en de controle van het eigen eiland opnieuw draaien.
