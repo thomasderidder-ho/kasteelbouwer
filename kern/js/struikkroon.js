@@ -35,7 +35,7 @@ const SOORT = {
   kermeseik: { twijg: 'kermestak', kaart: .13, dicht: 44, op: .4, dik: .003 },
   tijm: { twijg: 'mirtetak', kaart: .06, dicht: 150, op: .7, dik: .0014 },
   jeneverbes: { twijg: 'jenevertak', vrij: .1, kaart: .16, stap: .36, op: .7, dik: .0022 },
-  genista: { twijg: 'stekeltak', kaart: .085, dicht: 170, op: .5, bloei: .6, bm: 1.05, bt: 'vlindertak', dik: .0008 },
+  genista: { twijg: 'stekeltak', kaart: .085, dicht: 215, op: .5, bloei: .62, bm: .9, bt: 'vlindertak', dik: .0008 },
   vlam: { twijg: 'terptak', kaart: .2, dicht: 14, op: .3, dik: .0036 } };
 const GROOT = SOBER ? 1.2 : 1, van = naam => SOORT[naam] || SOORT[naam.replace(/\d$/, '')];
 export const isStruik = naam => STRUIKKROON && !!van(naam);
