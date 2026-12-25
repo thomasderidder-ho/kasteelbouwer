@@ -22,13 +22,15 @@ export function nieuwNet() {
 export const steilOp = w => steil[celVan(w.x, w.z)];
 export const vergeet = net => net.velden.clear();
 
-function maakVeld(net, doel, klim) { // vanuit het doel naar buiten rekenen: elke cel weet dan haar volgende stap
-  const kost = new Float64Array(N).fill(1e9), volg = new Int32Array(N).fill(-1), hoop = [[0, doel]];
+/* Vanuit het doel naar buiten rekenen: elke cel weet dan haar volgende stap. Het rekent maar zover als nodig is: tot de plaats waar iemand staat.
+   Komt er later iemand van verder, dan gaat het verder waar het gestopt was. Op een groot eiland scheelt dat een haper van meer dan 100 ms per nieuw doel. */
+function maakVeld(net, doel, klim) {
+  const kost = new Float32Array(N).fill(1e9), volg = new Int32Array(N).fill(-1), klaar = new Uint8Array(N), hoop = [[0, doel]];
   kost[doel] = 0;
   const op = e => { let i = hoop.push(e) - 1; while (i) { const p = (i - 1) >> 1; if (hoop[p][0] <= e[0]) break; hoop[i] = hoop[p]; i = p; } hoop[i] = e; };
   const af = () => { const top = hoop[0], e = hoop.pop(); if (hoop.length) { let i = 0; for (;;) { let k = 2 * i + 1; if (k >= hoop.length) break; if (k + 1 < hoop.length && hoop[k + 1][0] < hoop[k][0]) k++; if (hoop[k][0] >= e[0]) break; hoop[i] = hoop[k]; i = k; } hoop[i] = e; } return top; };
-  while (hoop.length) {
-    const [k, c] = af(); if (k > kost[c]) continue;
+  const tot = (van, extra = 0) => { let grens = klaar[van] ? kost[van] + extra : 1e9; if (klaar[van] && !extra) return; while (hoop.length && hoop[0][0] <= grens) {
+    const [k, c] = af(); if (k > kost[c]) continue; klaar[c] = 1; if (c === van) grens = k + extra;
     const i = c % NX, j = (c / NX) | 0;
     for (const [di, dj, d] of BUUR) {
       const a = i + di, b = j + dj; if (a < 1 || b < 1 || a >= NX - 1 || b >= NZ - 1) continue;
@@ -42,18 +44,20 @@ function maakVeld(net, doel, klim) { // vanuit het doel naar buiten rekenen: elk
       if (ruig[n] && !net.pad[n]) w *= 2.6;
       if (net.vol[n]) w *= 12; // hier staat iets: eromheen
       w += nat[n];
-      if (k + w < kost[n]) { kost[n] = k + w; volg[n] = c; op([k + w, n]); }
+      { const som = Math.fround(k + w); if (som < kost[n]) { kost[n] = som; volg[n] = c; op([som, n]); } }
     }
-  }
-  return volg;
+  } };
+  return { volg, tot };
 }
-export function veldNaar(net, x, z, klim = KLIM.mens) {
-  const c = celVan(x, z), sl = c + klim * 1e6; let v = net.velden.get(sl);
-  if (!v) { if (net.velden.size > 70) net.velden.delete(net.velden.keys().next().value); net.velden.set(sl, v = maakVeld(net, c, klim)); }
-  return v;
+const BEWAAR = Math.round(klem(3.6e6 / N, 24, 70)); // zoveel doelen blijven onthouden; op een groot eiland minder, want elk doel kost geheugen
+function vasteGrond(c) { if (!dicht[c]) return c; const i = c % NX, j = (c / NX) | 0; for (let r = 1; r < 9; r++) for (let dj = -r; dj <= r; dj++) for (let di = -r; di <= r; di++) { if (Math.max(Math.abs(di), Math.abs(dj)) !== r) continue; const a = i + di, b = j + dj; if (a < 1 || b < 1 || a >= NX - 1 || b >= NZ - 1) continue; const n = b * NX + a; if (!dicht[n]) return n; } return c; }
+export function veldNaar(net, x, z, klim = KLIM.mens, van = -1) { // van = de cel van wie op weg gaat
+  const c = celVan(x, z), sl = c + klim * 1e7; let v = net.velden.get(sl);
+  if (!v) { if (net.velden.size >= BEWAAR) net.velden.delete(net.velden.keys().next().value); v = maakVeld(net, c, klim); } else net.velden.delete(sl); net.velden.set(sl, v); // wat het langst niet gebruikt is, valt eerst weg
+  if (van < 0) v.tot(-1); else if (dicht[van]) v.tot(vasteGrond(van), 40); else v.tot(van); return v.volg;
 }
 export function route(net, ax, az, bx, bz) { // punten van a naar b
-  const v = veldNaar(net, bx, bz), uit = [[ax, az]]; let c = celVan(ax, az), n = 0;
+  const v = veldNaar(net, bx, bz, KLIM.mens, celVan(ax, az)), uit = [[ax, az]]; let c = celVan(ax, az), n = 0;
   while (v[c] >= 0 && n++ < 400) { c = v[c]; uit.push([celX(c), celZ(c)]); }
   if (n) uit.pop(); uit.push([bx, bz]); return uit;
 }
@@ -61,7 +65,7 @@ export function route(net, ax, az, bx, bz) { // punten van a naar b
 export function bereik(net, ax, az, bx, bz) {
   for (const [hoe, klim] of [['route', KLIM.mens], ['klim', KLIM.klimmer]]) {
     const [x, z] = staplek(bx, bz, klim); if (Math.hypot(x - bx, z - bz) > 8) continue; // op die manier kan je er niet staan
-    const v = veldNaar(net, x, z, klim), doel = celVan(x, z); let c = celVan(ax, az), m = 0, st = 0, goed = true, n = 0;
+    const v = veldNaar(net, x, z, klim, celVan(ax, az)), doel = celVan(x, z); let c = celVan(ax, az), m = 0, st = 0, goed = true, n = 0;
     while (c !== doel && n++ < N) { const q = v[c]; if (q < 0) { goed = false; break; } const d = Math.hypot(celX(q) - celX(c), celZ(q) - celZ(c)), s = Math.abs(H[q] - H[c]) / d; if (n > 2 && Math.max(s, steil[q]) > klim) { goed = false; break; } m += d; if (steil[q] > KLIM.mens) st += d; c = q; }
     if (goed && c === doel) return { hoe, meter: Math.round(m), steil: Math.round(st) };
   }
@@ -96,14 +100,16 @@ function droog(v, x, z) {
   for (let dj = -8; dj <= 8; dj++) for (let di = -8; di <= 8; di++) { const a = i + di, k = j + dj; if (a < 1 || k < 1 || a >= NX - 1 || k >= NZ - 1) continue; const n = k * NX + a; if (dicht[n] || v[n] < 0) continue; let d = Math.hypot(celX(n) - x, celZ(n) - z) * 1.5; if (d >= bd) continue; for (let q = n, r = 0; v[q] >= 0 && r++ < 400 && d < bd; q = v[q]) d += STAP; if (d < bd) { bd = d; b = n; } }
   return b;
 }
+// loopt de weg hier meteen door het water naar de overkant? Wie enkel aan de oever moet zijn, zoals een waterhaler, telt niet
+function steektOver(v, c) { if (nat[c]) return false; let q = c, in_ = false; for (let i = 0; i < 14; i++) { q = v[q]; if (q < 0) return false; if (nat[q]) in_ = true; else if (in_) return true; else if (i > 1) return false; } return false; }
 // één stap naar het doel; geeft true bij aankomst
 export function loop(net, w, x, z, dt, modder, traag = 1) {
   const klim = w.klim || KLIM.mens; [x, z] = staplek(x, z, klim); [x, z] = ernaast(net.muren, w, x, z);
   const dx = x - w.x, dz = z - w.z, d = Math.hypot(dx, dz); w.heen = w.heen?.[0] === x && w.heen[1] === z ? w.heen : [x, z]; // waar hij heen gaat: het beeld kijkt daarmee vooruit
   if (d < .25) { if (d > .01) w.hoek = Math.atan2(dx, dz); w.x = x; w.z = z; return true; } // wie een ander volgt, komt elke stap aan: ook dan kijkt hij waar hij heen gaat
-  let tx = x, tz = z; const c = celVan(w.x, w.z);
+  let tx = x, tz = z; const c = celVan(w.x, w.z); w.oever = false;
   if (d > 4) {
-    const v = veldNaar(net, x, z, klim); let n = v[c];
+    const v = veldNaar(net, x, z, klim, c); let n = v[c]; if (net.hoog && steektOver(v, c)) { w.oever = true; w.stil = true; return false; } // hoog water: wachten op de oever tot het zakt
     if (n < 0 && dicht[c]) { const t = droog(v, w.x, w.z); if (t >= 0) { tx = celX(t); tz = celZ(t); } } // met de voeten in het water: eerst terug naar het droge, niet recht door de baai
     if (n >= 0) { if (Math.hypot(celX(n) - w.x, celZ(n) - w.z) < 1.3 && v[n] >= 0) n = v[n]; if (v[n] >= 0) n = v[n]; for (let i = 0; i < 4 && net.vol[n] && v[n] >= 0; i++) n = v[n]; tx = celX(n) + (w.dx || 0); tz = celZ(n) + (w.dz || 0); }
   }

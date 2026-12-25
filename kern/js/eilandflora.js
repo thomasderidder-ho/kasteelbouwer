@@ -15,6 +15,7 @@ const FLORA = {
   lei: { nieuw: [], regels: { boomheide1: 1.8, boomheide2: 1.7, cistus1: 1.7, varen1: 1.6, brem2: 1.2, mastiek1: .5, mastiek2: .5, kastanje1: 2, kastanje2: 2, laricio1: 1.5, laricio2: 1.5, pkussenc: .6 }, tint: { dor: 0, gras: [.93, .99, 1], droog: [.95, .95, 1] } },
   lava: { nieuw: ['johannesbrood1'], regels: { brem2: 1.8, wolfsmelk1: 1.7, mastiek1: .55, mastiek2: .6, filaria1: .6, cistusr1: 1.5, jeneverbes1: .5, immortelle1: 1.3, polgras1: 1.3 }, tint: { dor: .16, gras: [.96, .97, .84], droog: [.98, .9, .86] } },
   zand: { nieuw: ['parasolden3', 'johannesbrood1', 'amandel2'], regels: { parasolden2: 0, steeneik1: .8, polgras1: 1.6, brem2: 1.5, jeneverbes1: 3.5, mirte1: .6, filaria1: .6, nieskruid1: .4, sneeuwbal1: .5, tamarisk1: 2.2, cistus2: 1.4, kussen1: .5 }, tint: { dor: .28, gras: [1.06, 1.02, .94], droog: [1.05, 1.02, .94] } } };
+FLORA.kalkklei = FLORA.kalk;   // de kap en de klei verschillen vanzelf door bodem, kalk en vocht (leefwereld.js)
 const F = EILAND && globalThis.__kruid ? FLORA[EILAND.gesteente] : null;
 export const EILANDSOORTEN = F ? F.nieuw : [];
 
