@@ -53,3 +53,8 @@ kern/js/maat.js; plek.js: kaart { x0, z0, nx, nz } en domein [x van, z van, x to
 
 ## Kijkpagina (25-12, vraag van Thomas: "Kan ik het nieuwe eiland eens gewoon bekijken in een viewer")
 Het eiland zonder spel: `kern/hulp/kijk/`. Bouwen: `node kern/hulp/kijk/planten.mjs <uit>` (oude bomen van alle negen kampplaatsen in één plantenlijst), dan `node kern/hulp/kijk/bouw.mjs <map met esbuild> <uit>`. De kern kreeg één instelling erbij: `window.__verste` (hoe ver je mag uitzoomen, standaard 460).
+
+## Plekken om te ontdekken (25-12, vraag van Thomas)
+- Regel per gesteente, vormen en begroeiing: `kern/js/eilanden/vondsten.js` (REGEL). Waar ze op dit eiland liggen: `VONDST` in `kern/hulp/eiland-groot.mjs`. Na een wijziging: stap `land`, dan planten A, B, C, dan `bij`, dan keuring.
+- Meertjes: elke schol heeft voet, boog, scheef, golf, breed (water), lang, van/tot, peil, diep, kantel. `zoekMeren` vult vanaf een punt tot het peil; loopt het water weg, dan is het meertje 0 m2 groot. `lagen.js` laat de aardlagen mee zakken en kantelen. Water: soort 8 in de kaart van `zoet.js`, zakt met het grondwater (MEERZAK). Mensen lopen er niet door (`jaar1/land.js`).
+- Het gebied van de schollen (x -300 tot -232, z 100 tot 232) is slechte bouwgrond: de klei schuift er.
