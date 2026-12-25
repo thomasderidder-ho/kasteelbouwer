@@ -20,8 +20,8 @@ import { ochtend, kinderenWekken, nachtStap, valtNacht, talm } from './ochtend.j
 import { wachtOp, tred, gebeurt, klink } from './gezin.js';
 import { nieuwWelzijn, beoordeel, mensen, isWeg, isZiek, hier } from './welzijn.js';
 import { nodigNu } from './noodzaak.js';
-import { futBij, fris, kleinWerk, nieuwSeizoen, doelTijden, futIn, futUit, kalm, krap, TEMPO } from './meehelp.js';
-export { laatRusten, doetVrij } from './meehelp.js';
+import { futBij, fris, kleinWerk, nieuwSeizoen, doelTijden, futIn, futUit, kalm, echtNodig, TEMPO } from './meehelp.js';
+export { doetVrij } from './meehelp.js';
 import { VERZAMEL, GEWASSEN, verzamelNu, groeiplaatsen, armeGrond } from './eten.js';
 
 export const SEIZOEN = 120; // seconden bij tempo 1
@@ -357,8 +357,9 @@ const naDeel = (R, p, i) => { p.gezet[i] = true; if (p.winst) bij(R, p.gewas, p.
 function kap(R, bron) { let b = -1, d = 1e9; PLANTEN.forEach((q, i) => { if (q.soort || R.gekapt.includes(i)) return; const e = Math.hypot(q.x - bron.x, q.z - bron.z); if (e < d) { d = e; b = i; } }); if (b >= 0 && d < 40) { R.gekapt.push(b); R.nieuws.push({ soort: 'kap', i: b }); } }
 
 function kiesTaak(R, w) { // tijdens het plannen brengen ze alvast materiaal aan; bouwen begint pas als het seizoen begint
-  for (const eigen of [true, false]) for (const p of R.plannen) { // eerst de afgesproken ploegen, daarna helpt wie nog vrij is
-    if (p.klaar != null || p.later || p.vernield || !eigen && R.fase === 'uitvoeren' && !fris(w) && (w.uitrust || !krap(R, p))) continue; let op = 0; /* wie moe is, helpt niet nog eens elders mee */ for (const q of R.wie) if (q.taak?.p === p) op++; if (op >= (eigen ? p.ploeg || 0 : meest(p))) continue;
+  const uit = R.fase === 'uitvoeren', nood = uit ? R.plannen.filter(p => p.klaar == null && !p.later && !p.vernield && echtNodig(R, p)) : [];
+  for (const eigen of [true, false]) for (const p of eigen || !nood.length ? R.plannen : [...nood, ...R.plannen.filter(p => !nood.includes(p))]) { // eerst de afgesproken ploegen, daarna helpt wie nog vrij is
+    if (p.klaar != null || p.later || p.vernield || !eigen && uit && !fris(w) && !nood.includes(p)) continue; let op = 0; /* wie moe is, helpt niet nog eens elders mee */ for (const q of R.wie) if (q.taak?.p === p) op++; if (op >= (eigen ? p.ploeg || 0 : meest(p))) continue;
     let laag = 99; for (let i = 0; i < p.delen.length; i++) if (!p.gezet[i] && p.delen[i].laag < laag) laag = p.delen[i].laag;
     const nodig = {}; let zet = -1; p.delen.forEach((d, i) => { if (p.gezet[i] || p.wacht.has(i)) return; if (d.mat) nodig[d.mat] = (nodig[d.mat] || 0) + 1; if (zet < 0 && d.laag === laag && (!d.mat || p.voorraad[d.mat] > 0)) zet = i; });
     if (zet >= 0 && R.fase !== 'plannen') { const m = p.delen[zet].mat; p.wacht.add(zet); if (m) p.voorraad[m]--; if (p.begonnen == null) p.begonnen = R.nu; w.mee = !eigen; return w.taak = { p, wat: 'zet', i: zet, s: 0 }; }
