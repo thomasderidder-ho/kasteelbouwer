@@ -18,5 +18,5 @@ export function maakLijven(geo, lijven) {
   const zet = (i, p, q, kleur = 1, licht = 0) => { D.set(p, i * 12); D[i * 12 + 3] = kleur; D.set(q, i * 12 + 4); D[i * 12 + 11] = licht; T.needsUpdate = true; };
   /* hoeveel licht elk punt krijgt als alles gevallen is: één keer uitrekenen voor de eindstand */
   function eindlicht(stand, grond, st) { const P = geo.attributes.position.array.slice(), N = geo.attributes.normal.array.slice(), L = geo.attributes.aL.array.slice(), dr = (A, o, q, c, p) => { const x = A[o] - c[0], y = A[o + 1] - c[1], z = A[o + 2] - c[2], tx = 2 * (q[1] * z - q[2] * y), ty = 2 * (q[2] * x - q[0] * z), tz = 2 * (q[0] * y - q[1] * x); A[o] = p[0] + x + q[3] * tx + q[1] * tz - q[2] * ty; A[o + 1] = p[1] + y + q[3] * ty + q[2] * tx - q[0] * tz; A[o + 2] = p[2] + z + q[3] * tz + q[0] * ty - q[1] * tx; }, O = [0, 0, 0]; lijven.forEach((l, i) => { const [p, q] = stand(i); for (let v = l.van; v < l.tot; v++) { dr(P, v * 3, q, l.c, p); dr(N, v * 3, q, O, O); } }); ineens(schaduw(P, N, L, geo.index.array, st, grond)); const E = geo.attributes.aEind; for (let v = 0; v < np; v++) E.array[v] = L[v * 3 + 1]; E.needsUpdate = true; }
-  return { stof, diep, zet, eindlicht, D };
+  return { stof, basis, diep, zet, eindlicht, D };
 }

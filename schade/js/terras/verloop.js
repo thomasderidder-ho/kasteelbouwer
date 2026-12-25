@@ -1,0 +1,11 @@
+/* Terrassen: de tijdlijn. In het echt weken werk (zie dagen in regel.js); hier telkens zestien seconden per terras. */
+import { klem, zacht } from './plek.js';
+export function maakVerloop(P) {
+  const { N, W, RAND } = P, DUUR = 17, T = { lijn: 0, werk: 9 }; T.af = T.werk + 1 + N * DUUR; T.later = T.af + 4; T.einde = T.later + 10; const m = P.GAT.r / 7;
+  const DELEN = [
+    { k: 'lijn', cam: [.55, .3, 13 * m, 0, .4], t: 0, naam: 'De lijn', tekst: 'Op deze helling spoelt de regen losse aarde weg. Bewoners zetten met stokjes en touw lijnen uit die overal even hoog liggen.' },
+    ...Array.from({ length: N }, (_, i) => ({ k: 'terras' + i, cam: [i ? -.5 : .5, .34, 10.5 * m, 0, RAND[i] - .4], t: T.werk + (i ? 1 + i * DUUR : 0), naam: i ? 'Het volgende' : 'Het eerste terras', tekst: i ? 'Zo gaat het verder naar boven. Het volgende muurtje staat op de rand van het vorige terras.' : 'Ze beginnen onderaan. Boven graven ze aarde weg, onder vullen ze die aan achter een muurtje. Er moet geen aarde bij of weg.' })),
+    { k: 'later', cam: [.45, .33, 13 * m, 0, 0], t: T.later + 1, van: T.later, naam: 'De zomer erna', tekst: 'De grond blijft liggen en houdt het water vast. Lange stenen in de muur dienen als trap.' }];
+  const SPRONG = [[T.werk, 'In de wintertijd'], [T.later, 'De zomer erna']], sluier = t => { const s = SPRONG.find(([u]) => Math.abs(t - u) < 1); return s ? { dicht: 1 - zacht(.35, 1, Math.abs(t - s[0])), tekst: s[1] } : null; };
+  const deel = (i, t) => klem((t - T.werk - 1 - i * DUUR) / (DUUR - 2.2)), grondStand = t => ({ ...Object.fromEntries(Array.from({ length: N }, (_, i) => ['b' + i, deel(i, t)])), bed: t >= T.later ? 1 : 0, oud: t >= T.later ? 1 : 0 });
+  return { T, DELEN, DUUR, sluier, deel, grondStand }; }
