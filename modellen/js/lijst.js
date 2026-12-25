@@ -36,10 +36,10 @@ const g = (stuk, naam, kort, punten, bron) => ({ m: d('gevel-' + stuk, 'gevel', 
 export const LIJST = [
   { groep: 'Proef: dichter bij de regenbeelden', L: [
     { m: b('hut', { sz: 0, t: .4 }), naam: 'Hut', nieuw: 1, ronde: 3, kort: 'Proef met de regenbeelden als streefdoel: zelfde plattegrond en regels, nieuwe oppervlakken. Druk op "Regen" en zoom in op het riet.', punten: [
-      ['Riet', 'Plukken losse halmen liggen over elkaar en hangen rafelig over de dakrand. Liggers van rondhout houden het riet tegen de wind; boven de deur zijn ze onderbroken.'],
-      ['Leem', 'Grijzer, met krimpbarsten, afgeschilferde plekken en stro. In de regen wordt de voet van de wand nat van opspattend water.'],
-      ['Hout en steen', 'Dikkere, vergrijsde palen met lange droogscheuren. Keien half in de grond tegen de voet, een deel met mos.'],
-      ['Nog zwak', 'De barsten hebben weinig diepte, de halmranden zijn korrelig, de topgevel is nog het oude riet en de keien zijn hoekig.']], bron: ['eamta', 'cabane'], maat: 'Plattegrond 4,4 × 3,8 m, wand 1,55 m, nok ongeveer 3,9 m hoog. ' }] },
+      ['Riet', 'Plukken losse halmen liggen over elkaar en hangen rafelig over de dakrand. Onder de dakrand steken bundels uit en ook de topgevel is met plukken gedekt. Liggers van rondhout houden het riet tegen de wind; boven de deur zijn ze onderbroken.'],
+      ['Leem', 'Losse brokken met echte dikte: waar de wand gekrompen is, wijken ze uiteen. Een barst loopt ergens dood en hier en daar is een schilfer weg. In de regen wordt de voet van de wand nat van opspattend water.'],
+      ['Hout en steen', 'Dikkere, vergrijsde palen met lange droogscheuren. Afgesleten keien half in de grond, met aangestampte aarde ertussen, een deel met mos.'],
+      ['Nog zwak', 'Nat riet glanst te weinig en er hangen geen druppels aan. De halmen zijn grover dan op het streefbeeld en de brokkelige randen van de barsten ontbreken.']], bron: ['eamta', 'cabane'], maat: 'Plattegrond 4,4 × 3,8 m, wand 1,55 m, nok ongeveer 3,9 m hoog. ' }] },
   { groep: 'Nieuw: waterkuil en gezinstenten', L: [
     { m: b('kuil', { el: .5, sz: 2, t: .4, ouder: 2 }), naam: 'Waterkuil in de zomer', nieuw: 1, ronde: 3, kort: 'De omgeving speelt in op het water: de grond errond blijft groen terwijl het gras elders verdort. Zoom uit tot 40 m of meer om te zien of je de plek herkent.', punten: [
       ['Planten', 'Munt en zegge op de vochtige wand, russen en gele lis op de rand, daarachter riet, leverkruid en kattenstaart, buitenaan jonge wilgen.'],
