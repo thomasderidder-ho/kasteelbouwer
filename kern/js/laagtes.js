@@ -17,12 +17,12 @@ export const uv = (k, x, z) => { const dx = x - k.x, dz = z - k.z; return [dx * 
 export const omtrek = (k, u, v) => { const a = Math.atan2(v / k.B, u / k.L); return Math.hypot(u / k.L, v / k.B) * (1 + .09 * Math.sin(a * 2 + k.f) + .08 * Math.sin(a * 3 + k.f * 2) + .04 * Math.sin(a * 5 + k.f)); };
 export const straal = (k, a) => { const c = Math.cos(a), s = Math.sin(a); return 1 / omtrek(k, c, s); };   // afstand tot de rand in de richting a (u, v)
 export function maakLaagte(h, soort, x, z) { const g = helling(h, x, z, 2.5), f = x * 1.7 + z * 2.3, draai = soort === 'berm' ? 0 : .3 * Math.sin(f), a = g.a + draai, k = { soort, x, z, a, sin: Math.sin(a), cos: Math.cos(a), f, s: g.s };
-  if (soort === 'berm') return Object.assign(k, { L: 3.6, B: 4.4, H: .8 }); const bron = soort === 'bron';
+  if (soort === 'berm') return Object.assign(k, { L: 3.6, B: 4.4, H: .95 }); const bron = soort === 'bron';
   Object.assign(k, { L: bron ? 3 : 2.5, B: bron ? klem(1.75 - .7 * g.s, 1.15, 1.6) : 1.05, diep: bron ? .42 : .3, kom: bron ? .4 : .06, r: 1.25 }); k.kopU = .55 * Math.sin(f * 3); k.kopV = k.B * .3;
   const dal = [-.5, 0, .5].reduce((q, u) => Math.min(q, h(...xz(k, u * k.L, -k.B * 1.05))), 1e9); k.y = Math.min(h(x, z) - .1, dal + (bron ? .2 : .12)); k.bodem = k.y - k.diep - k.kom; return k; }
 /* de nieuwe hoogte van het land; h = de oude */
 export function vormLaagte(k, h, x, z) { const [u, v] = uv(k, x, z);
-  if (k.soort === 'berm') { if (Math.abs(u) > k.L + 1.2 || v > k.B + .5 || v < -2.6) return h; const w = glad(k.L + .9, k.L * .35, Math.abs(u) + .3 * Math.sin(v + k.f)), t = v + .28 * Math.sin(u * 1.1 + k.f); return h + k.H * w * (t > 0 ? glad(k.B, .3, t) : glad(-1.5, .1, t)); }
+  if (k.soort === 'berm') { if (Math.abs(u) > k.L + 1.2 || v > k.B + .5 || v < -2.6) return h; const w = glad(k.L + .9, k.L * .35, Math.abs(u) + .3 * Math.sin(v + k.f)), t = v + .28 * Math.sin(u * 1.1 + k.f); return h + k.H * w * (t > 0 ? glad(k.B, .15, t) : glad(-1.25, .05, t)); }
   const e = omtrek(k, u, v); if (e > 2.8) return h; const uit = 1 + (v > 0 ? .85 : 1.3), rand = k.y + .07 - .05 * glad(-.2, -.9, v / k.B); return mix(rand, h, glad(1.02, uit, e)) - (k.diep + .07) * glad(1.04, .5, e) - k.kom * glad(1.15, .25, Math.hypot(u - k.kopU, v - k.kopV) / (k.B * .62)); }
 /* plaatsen voor de winterlaagtes en de vossenberm: rond elk kamp, vlak genoeg, weg van rivier, bomen en andere laagtes. planten = lijst uit plantdata.js */
 export function zoekLaagtes(h, plekken, bronnen, planten, weg) { const L = [], al = bronnen.map(b => [...b, 14]); let zaad = 77; const r = () => { zaad = (zaad * 16807) % 2147483647; return zaad / 2147483647; }, hoog = (planten ?? []).filter(p => p.g < 2 && p.m > .3);
