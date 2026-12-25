@@ -6,6 +6,8 @@ import { PLEKKEN, BUREN as BU, BRONPLEK, BRON1, PUNTEN, STRAND as S0, DOMEIN, TE
 import { pasMond } from '../mond.js';
 import { EILAND, bestand } from '../eilanden/nu.js';
 import { pakPlanten } from '../plantdata.js';
+import { zoekMeren } from '../eilanden/vondsten.js';
+import * as MAAT from '../maat.js';
 export { klem };
 const land = globalThis.K?.land ?? (l => { pasMond(l); return l; })(maakLand(pasAanleg(await pakUit((await bestand('land', () => import('./landdata.js'))).LAND))));
 export const STAP = 2, X0 = DOMEIN[0], Z0 = DOMEIN[1], NX = (DOMEIN[2] - X0) / STAP + 1, NZ = (DOMEIN[3] - Z0) / STAP + 1;
@@ -20,7 +22,9 @@ export const rasterHoogte = Float32Array.from({ length: NX * NZ }, (_, k) => hoo
 const oever = (x, z) => { const q = langs(RIVIER, x, z); let u = [q.d - q.v[1], q.v[0]]; for (const [a, b] of BRON1) { const d = Math.max(-.7, Math.hypot(x - a, z - b) - 1.3); if (d < 32 && d < u[0]) u = [d, hoogte(a, b) - .2]; } return u; }, RD = new Float32Array(NX * NZ), RY = new Float32Array(NX * NZ); for (let k = 0; k < NX * NZ; k++) [RD[k], RY[k]] = oever(X0 + (k % NX) * STAP, Z0 + ((k / NX) | 0) * STAP);
 const lees = (F, x, z) => { const a = klem((x - X0) / STAP, 0, NX - 1.001), b = klem((z - Z0) / STAP, 0, NZ - 1.001), i = a | 0, j = b | 0, u = a - i, v = b - j, k = j * NX + i; return (F[k] * (1 - u) + F[k + 1] * u) * (1 - v) + (F[k + NX] * (1 - u) + F[k + NX + 1] * u) * v; };
 export const totBeek = (x, z) => Math.max(0, lees(RD, x, z)), bovenWater = (x, z) => Math.max(0, hoogte(x, z) - lees(RY, x, z) + .3), beekvlak = (x, z) => lees(RY, x, z);
-export const zeeCel = k => rasterHoogte[k] < .3 && !(RD[k] < 0 && rasterHoogte[k] > -.25), beekCel = k => RD[k] < 0 ? bijVoorde(X0 + (k % NX) * STAP, Z0 + ((k / NX) | 0) * STAP, .6) ? .6 : 14 : 0;   // iedereen gaat bij een voorde over, ook als dat wat verder is
+/* door een meertje loopt niemand: dat telt als dicht, net als de zee */
+const MEER = new Set(zoekMeren(land.H, MAAT.NX, MAAT.NZ, MAAT.X0, MAAT.Z0).flatMap(m => m.cel.filter(c => land.H[c] < m.peil - .25).map(c => { const x = c % MAAT.NX + MAAT.X0, z = (c / MAAT.NX | 0) + MAAT.Z0; return Math.round((z - Z0) / STAP) * NX + Math.round((x - X0) / STAP); })));
+export const zeeCel = k => MEER.has(k) || rasterHoogte[k] < .3 && !(RD[k] < 0 && rasterHoogte[k] > -.25), beekCel = k => RD[k] < 0 ? bijVoorde(X0 + (k % NX) * STAP, Z0 + ((k / NX) | 0) * STAP, .6) ? .6 : 14 : 0;   // iedereen gaat bij een voorde over, ook als dat wat verder is
 
 export const inZee = (x, z) => hoogte(x, z) < .35, inBeek = (x, z) => lees(RD, x, z) < .5;
 export const binnen = (x, z) => x > X0 + 8 && x < X0 + (NX - 5) * STAP && z > Z0 + 8 && z < Z0 + (NZ - 5) * STAP;

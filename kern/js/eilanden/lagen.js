@@ -3,8 +3,12 @@
 import { EILAND } from './nu.js';
 const L = EILAND?.lagen, c = L ? Math.cos(L.richt) * L.dip : 0, s = L ? Math.sin(L.richt) * L.dip : 0, f = v => { const t = String(+v.toFixed(6)); return /[.e]/.test(t) ? t : t + '.'; };
 export const LAGEN = L ?? null;
-export const vlak = (x, z) => L.top - (x - L.west) * c - (z - L.zuid) * s + 1.6 * Math.sin(x / 170 + z / 240 + .6);
+/* afschuivingen (vondsten van de soort meertjes): elke schol nam haar stuk van de kap mee naar beneden. Daar ligt het bovenvlak dus veel lager, en is de wand onder een schol weer kalk */
+const SCHOL = (L ? EILAND.vondsten ?? [] : []).filter(v => v.soort === 'meertjes').map(v => ({ ...v, eind: v.schol.at(-1).voet + v.schol.at(-1).lang + 9 })), zachtjes = (a, b, q) => { const t = Math.min(1, Math.max(0, (q - a) / (b - a))); return t * t * (3 - 2 * t); };
+const zakking = (h, x, z) => { for (const v of SCHOL) { const [nx, nz] = v.naar, dx = x - v.x, dz = z - v.z, u = dx * nz - dz * nx, w = dx * nx + dz * nz - v.boog * u * u; if (w < v.schol[0].voet || w > v.eind) continue; const k = v.schol.findLast(q => w >= q.voet), m = zachtjes(k.van - 3, k.van + 3, u) * zachtjes(k.tot + 3, k.tot - 3, u) * zachtjes(v.eind, v.eind - 5, w); h += (Math.min(h, k.peil + 2.6) - h) * m; } return h; };
+export const vlak = (x, z) => zakking(L.top - (x - L.west) * c - (z - L.zuid) * s + 1.6 * Math.sin(x / 170 + z / 240 + .6), x, z);
 export const laagOp = (x, y, z) => { const q = y - vlak(x, z); return q > L.grens[0] ? 1 : q > L.grens[1] ? 2 : q > L.grens[2] ? 3 : 4; };
-export const LAAGGLSL = L ? `float laagvlak(vec2 p) { return ${f(L.top)} - (p.x - (${f(L.west)})) * (${f(c)}) - (p.y - (${f(L.zuid)})) * (${f(s)}) + 1.6 * sin(p.x / 170. + p.y / 240. + .6); }
+export const LAAGGLSL = L ? `float laagvlak(vec2 p) { float h = ${f(L.top)} - (p.x - (${f(L.west)})) * (${f(c)}) - (p.y - (${f(L.zuid)})) * (${f(s)}) + 1.6 * sin(p.x / 170. + p.y / 240. + .6);
+  ${SCHOL.map(v => `{ vec2 d = p - vec2(${f(v.x)}, ${f(v.z)}); float u = d.x * (${f(v.naar[1])}) - d.y * (${f(v.naar[0])}), w = d.x * (${f(v.naar[0])}) + d.y * (${f(v.naar[1])}) - ${f(v.boog)} * u * u; ${v.schol.map((k, i) => `if (w >= ${f(k.voet)} && w < ${f(v.schol[i + 1]?.voet ?? v.eind)}) h = mix(h, min(h, ${f(k.peil + 2.6)}), smoothstep(${f(k.van - 3)}, ${f(k.van + 3)}, u) * smoothstep(${f(k.tot + 3)}, ${f(k.tot - 3)}, u) * smoothstep(${f(v.eind)}, ${f(v.eind - 5)}, w));`).join(' ')} }`).join(' ')} return h; }
 /* x = kalk (kap en onderste bank), y = klei, z = mergel; samen 1 */
 vec3 laagdeel(float s) { float a = smoothstep(${f(L.grens[0] - .5)}, ${f(L.grens[0] + .5)}, s), b = smoothstep(${f(L.grens[1] - .5)}, ${f(L.grens[1] + .5)}, s), d = smoothstep(${f(L.grens[2] - .5)}, ${f(L.grens[2] + .5)}, s); return vec3(a + d - b, b - a, 1. - d); }` : '';
