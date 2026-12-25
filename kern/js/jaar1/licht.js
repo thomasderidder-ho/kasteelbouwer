@@ -12,6 +12,7 @@
 import * as THREE from 'three';
 import { U } from '../stof.js';
 import { L, MOMENT as M } from '../lucht.js';
+import { regent } from '../../../ronde/js/jaar.js';
 import { uurVan, zonnestand, ochtend, avondval, dagVan } from '../../../ronde/js/dag.js';
 export const BASIS = {   // verz = maal het seizoen
   groei: { verz: .78, toon: [.28, .16, .05], bank: [.010, 3, .56] }, oogst: { verz: .82, toon: [.3, .14, .05], bank: [0, 3, .6] }, droog: { verz: .84, toon: [.3, .14, .06], bank: [0, 3, .6] },
@@ -44,6 +45,15 @@ export const MOMENTEN = {
   avond4: { zon: [4.5, 14], zonK: '#9dbbea', zonS: .75, hemel: '#5488c6', hemelS: .92, onder: '#4d5560', top: '#16305c', kim: '#526c94', wolkA: '#3b4850', wolkB: '#5c749c', dek: [.55, .55], nevel: '#486591', mist: [.0014, .012, 6, 30], straal: .35, bank: [.07, 4.5, .44], vrij: [1, 2.4], toon: [.8, .2, .34], verz: .95, licht: .82, wolk: [.2, .3], vuur: 4.4, schijf: ['#cfdcf0', 1], kijk: ['dicht'] },
   /* Bloeitijd, laatste avond voor de raad: gebroken wolken, vochtig, een streep licht van opzij */
   avond5: { zon: [10, 82], zonK: '#f7d592', zonS: 4, hemel: '#8496a0', hemelS: 1.8, onder: '#625f4e', top: '#44545f', kim: '#e6d6a2', wolkA: '#46545d', wolkB: '#c6c0ac', dek: [.78, .95], nevel: '#9aa7a9', mist: [.0012, .02, 6, 32], straal: 1.3, bank: [.09, 5, .42], vrij: [1.2, 2.4], toon: [.48, .24, .16], verz: 0.78, licht: 1.34, wolk: [.5, .7], vuur: 1.7, kijk: ['ver'] },
+  /* ---- regen, naar de beelden die Thomas op 25 december als streefdoel koos: egaal grijs licht zonder harde schaduw, een lichte lucht boven donkere natte grond, verre heuvels die oplossen. Elk seizoen zijn eigen grijs ---- */
+  /* Grastijd: een voorjaarsbui, zilver en licht */
+  bui0: { zon: [24, 60], zonK: '#e8ebe2', zonS: .8, hemel: '#b4b7b4', hemelS: 2.15, onder: '#57583f', top: '#8595a0', kim: '#d8dfdd', wolkA: '#8f9ca4', wolkB: '#eef1ee', dek: [.86, .9], nevel: '#b3bbc2', mist: [.0028, .012, 7, 34], straal: .35, bank: [.04, 5, .47], vrij: [1.2, 3.2], toon: [.6, .14, .18], verz: 0.75, licht: 1.7, wolk: [.3, .3], vuur: 0.6 },
+  /* Zaaitijd: omber en lood, de bossen dampen */
+  bui3: { zon: [20, 60], zonK: '#e2dccb', zonS: .5, hemel: '#b0aeaa', hemelS: 2.05, onder: '#574a38', top: '#717c83', kim: '#cdcec8', wolkA: '#7b858b', wolkB: '#e4e4de', dek: [.95, .92], nevel: '#a9adb0', mist: [.0036, .016, 8, 38], straal: .3, bank: [.08, 5.5, .43], vrij: [1.1, 2.9], toon: [.68, .14, .2], verz: 0.68, licht: 1.86, wolk: [.3, .3], vuur: 0.9 },
+  /* Wintertijd: kil blauwgrijs, het donkerst */
+  bui4: { zon: [16, 60], zonK: '#dbe3e6', zonS: .4, hemel: '#a1a8af', hemelS: 1.95, onder: '#4b4c46', top: '#62717b', kim: '#bcc6ca', wolkA: '#6d7a83', wolkB: '#d6dcde', dek: [.98, .94], nevel: '#9aa5af', mist: [.0040, .014, 7, 34], straal: .25, bank: [.08, 5.5, .43], vrij: [1.05, 2.7], toon: [.7, .16, .22], verz: 0.6, licht: 1.62, wolk: [.3, .3], vuur: 1.1 },
+  /* Bloeitijd: gebroken grijs, het jonge groen blijft leesbaar */
+  bui5: { zon: [22, 60], zonK: '#e4e6e0', zonS: .55, hemel: '#b2b3b1', hemelS: 2.05, onder: '#544c3c', top: '#7b8890', kim: '#d2dadb', wolkA: '#87939b', wolkB: '#ebeeed', dek: [.92, .92], nevel: '#aab1b9', mist: [.0034, .013, 7, 36], straal: .3, bank: [.06, 5, .45], vrij: [1.1, 3], toon: [.68, .14, .2], verz: 0.7, licht: 1.78, wolk: [.3, .3], vuur: 0.7 },
   /* zomerstorm: loodgroen, bleke kim, vlak licht; de bliksem doet de rest */
   storm: { zon: [15, 58], zonK: '#dcd9b8', zonS: 3.2, hemel: '#7f9093', hemelS: 1.9, onder: '#5c5e50', top: '#1f2b32', kim: '#e0dcb4', wolkA: '#182126', wolkB: '#7f867a', dek: [.98, .95], nevel: '#87948f', mist: [.0014, .012, 8, 36], straal: .6, bank: [.06, 5, .46], vrij: [.8, 1.8], toon: [.55, .22, .24], verz: .6, licht: 1.08, wolk: [.5, .6], vuur: .6, kijk: [null, 0] },
   /* het hart van de winter: koud, grauw en bar */
@@ -59,9 +69,9 @@ export const proefLicht = (n, q) => RIJ[n].set(rij(Object.assign(MOMENTEN[n], q)
 /* welk moment hoort bij de stand van het spel, en hoe sterk (0 tot 1) */
 export function welk(R, storm = 0) {
   if (!R.boom) return [null, 0]; const uit = R.fase === 'uitvoeren', { sz, dag } = dagVan(R); if (R.fase === 'plannen') return ['ochtend' + sz, 1]; if (R.fase === 'storm') return ['storm', storm]; if (R.fase === 'avond') return ['avond' + R.sz, 1]; if (R.fase === 'raad' || R.fase === 'einde') return ['raad', R.fase === 'raad' ? 1 : .7];
-  if (uit && R.sz === 4 && R.t > .2 && R.t < .8) return ['winterpiek', glad((R.t - .2) / .16) * (1 - glad((R.t - .64) / .16))]; if (uit) { const o = ochtend(sz, dag), a = avondval(sz, dag); if (o > .001) return ['ochtend' + sz, Math.min(.99, o)]; if (a > .001) return ['avond' + sz, Math.min(.99, a)]; } return [null, 0]; }
+  if (uit && R.sz === 4 && R.t > .2 && R.t < .8) return ['winterpiek', glad((R.t - .2) / .16) * (1 - glad((R.t - .64) / .16))]; if (uit) { const o = ochtend(sz, dag), a = avondval(sz, dag); if (o > .001) return ['ochtend' + sz, Math.min(.99, o)]; if (a > .001) return ['avond' + sz, Math.min(.99, a)]; const b = R.sneeuwt ? 0 : regent(R); if (b > .001 && RIJ['bui' + sz]) return ['bui' + sz, Math.min(.99, b)]; } return [null, 0]; }
 
-const DAGS = /^(ochtend|avond|winterpiek)/, SCHIJF = new THREE.Color(), WIT = new THREE.Color('#fff6e8'), LAAG = new THREE.Color('#ffc48e');
+const DAGS = /^(ochtend|avond|winterpiek|bui)/, SCHIJF = new THREE.Color(), WIT = new THREE.Color('#fff6e8'), LAAG = new THREE.Color('#ffc48e');
 export function maakMomentlicht(K) {
   let nacht = 0, dagAz = 0; const dagR = new THREE.Vector3();
   /* de zon draait elk beeld een beetje, en met elk beetje moet de hele schaduwkaart opnieuw, ook van alles wat stilstaat. Daarom verschuift de schaduw in stapjes: op pc 1,5 mm per meter hoogte, op iPhone 3 en op Mac 4 */

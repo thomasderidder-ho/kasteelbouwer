@@ -6,14 +6,17 @@
    Geen lampen van three: die zouden alle stoffen in het spel zwaarder maken. */
 import * as THREE from 'three';
 export const TAL = 10;
-const V = { vlV: { value: new THREE.Vector4(0, -99, 0, 0) }, vlK: { value: new THREE.Color() }, vlH: { value: 0 }, vlW: { value: Array.from({ length: TAL }, () => new THREE.Vector4()) }, vlR: { value: new Float32Array(TAL) }, vlN: { value: 0 } };
+const V = { vlV: { value: new THREE.Vector4(0, -99, 0, 0) }, vlK: { value: new THREE.Color() }, vlH: { value: 0 }, vlW: { value: Array.from({ length: TAL }, () => new THREE.Vector4()) }, vlR: { value: new Float32Array(TAL) }, vlN: { value: 0 }, vlNat: { value: 0 }, vlLucht: { value: new THREE.Color() } };
+/* regen: wol en linnen worden donker en zwaar, eerst op schouders en hoofd; vacht en huid glanzen aan de rand. nat 0 tot 1, lucht = kleur van de hemel */
+export const zetNat = (nat, lucht) => { V.vlNat.value = nat; V.vlLucht.value.copy(lucht); };
 export const VUURU = V;
 /* vlV = plaats en kracht, vlK = kleur, vlH = hoeveel licht er zonder vuur is (het oog went aan het donker, dus het vuur staat daar altijd tegenover), vlW = x, voet, z, kruin van wie in de weg zit, vlR = zijn straal */
 export const VUURGL = `uniform vec4 vlV, vlW[${TAL}]; uniform vec3 vlK; uniform float vlH, vlR[${TAL}]; uniform int vlN;
 /* hoeveel van het vuur dit punt nog ziet. eigen = 1: het punt ligt zelf op een lijf, dan telt dat lijf niet mee. Het vuur is geen punt maar een halve meter breed: hoe verder achter een lijf, hoe zachter de rand */
 float vuurzicht(vec3 p, float eigen) { vec2 a = p.xz - vlV.xz; float l2 = max(dot(a, a), 1e-3), z = 1.; for (int i = 0; i < ${TAL}; i++) { if (i >= vlN) break; vec4 w = vlW[i]; vec2 b = w.xz - vlV.xz; float t = dot(b, a) / l2; if (t < .04 || t > 1.) continue; float r = vlR[i], pen = .05 + .26 * (1. - t) / t, d = length(b - a * t), k = smoothstep(r + pen, max(r - pen, 0.) * .8, d) * min(1., 1.5 * r / pen); if (k <= 0.) continue; k *= smoothstep(w.w + pen, w.w - pen * .6 - .08, mix(vlV.y, p.y, t)) * mix(1., smoothstep(r + .2, r + .5, distance(w.xz, p.xz)), eigen); z *= 1. - .86 * k; } return z; }`;
 /* huid = 1 waar het licht onder de huid doorloopt: de overgang naar de schaduw wordt er zachter en roder */
-const STOF = `vec3 vuurOp(vec3 c, vec3 kl, vec3 n, vec3 p, float huid, float holte) {
+const STOF = `uniform float vlNat; uniform vec3 vlLucht; vec3 natOp(vec3 c, vec3 kl, vec3 n, vec3 v, float huid) { if (vlNat < .01 || !(dot(n, n) > .5 && dot(n, n) < 2.)) return c; float o = vlNat * mix(.5, 1., smoothstep(-.3, .7, n.y)), f = pow(1. - clamp(dot(n, v), 0., 1.), 4.); return c * mix(1., mix(.62, .9, huid), o) + vlLucht * o * f * mix(.07, .2, huid) * smoothstep(-.4, .5, n.y); }
+vec3 vuurOp(vec3 c, vec3 kl, vec3 n, vec3 p, float huid, float holte) {
   /* op een naad van het vel (ezel) heeft één beeldpunt soms geen stand en dus een onmogelijke waarde: dan enkel het licht van de hemel */
   if (!(dot(n, n) > .5 && dot(n, n) < 2.)) n = vec3(0., 1., 0.); if (!(min(c.r, min(c.g, c.b)) >= 0. && max(c.r, max(c.g, c.b)) < 64.)) c = kl * vlH;
   if (vlV.w < .001) return c; vec3 d = vlV.xyz - p; float a = dot(d, d); if (a > 900.) return c; d /= sqrt(a); float nl = dot(n, d), l0 = dot(c, vec3(.3, .55, .15));
@@ -25,7 +28,7 @@ const STOF = `vec3 vuurOp(vec3 c, vec3 kl, vec3 n, vec3 p, float huid, float hol
 let nr = 0; const klaar = new WeakSet();
 /* stof: een Lambert- of Standard-stof van three. huid en holte zijn stukjes shader voor wie meer weet over zijn oppervlak */
 export function metVuur(m, { huid = '0.', holte = '1.' } = {}) { if (klaar.has(m)) return m; klaar.add(m); const oud = m.onBeforeCompile, sleutel = m.customProgramCacheKey, eigen = Object.hasOwn(m, 'customProgramCacheKey') ? null : oud.toString(), dekt = () => !m.transparent && !m.alphaToCoverage;
-  m.onBeforeCompile = function (sh, r) { oud.call(m, sh, r); Object.assign(sh.uniforms, V); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\n${VUURGL}\n${STOF}`).replace('#include <opaque_fragment>', `outgoingLight = vuurOp(outgoingLight, diffuseColor.rgb, normalize(normal * mat3(viewMatrix)), cameraPosition - vViewPosition * mat3(viewMatrix), ${huid}, ${holte});\n#include <opaque_fragment>${dekt() ? '\nif (vlV.w > .001) gl_FragColor.a = 0.;' : m.alphaToCoverage ? '\nif (vlV.w > .001) { if (gl_FragColor.a < .5) discard; gl_FragColor.a = 64.; } /* zachte randen gebruiken alfa als dekking, dus 0 zou het haar wissen: boven 1 betekent in lucht.js hetzelfde */' : ''}`); };
+  m.onBeforeCompile = function (sh, r) { oud.call(m, sh, r); Object.assign(sh.uniforms, V); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\n${VUURGL}\n${STOF}`).replace('#include <opaque_fragment>', `outgoingLight = natOp(outgoingLight, diffuseColor.rgb, normalize(normal * mat3(viewMatrix)), normalize(vViewPosition * mat3(viewMatrix)), ${huid}); outgoingLight = vuurOp(outgoingLight, diffuseColor.rgb, normalize(normal * mat3(viewMatrix)), cameraPosition - vViewPosition * mat3(viewMatrix), ${huid}, ${holte});\n#include <opaque_fragment>${dekt() ? '\nif (vlV.w > .001) gl_FragColor.a = 0.;' : m.alphaToCoverage ? '\nif (vlV.w > .001) { if (gl_FragColor.a < .5) discard; gl_FragColor.a = 64.; } /* zachte randen gebruiken alfa als dekking, dus 0 zou het haar wissen: boven 1 betekent in lucht.js hetzelfde */' : ''}`); };
   m.customProgramCacheKey = () => (eigen ?? sleutel.call(m)) + '|vuur' + huid + holte + (dekt() ? 1 : 0); return m; }
 
 /* ---------- wie in de weg zit ---------- */
