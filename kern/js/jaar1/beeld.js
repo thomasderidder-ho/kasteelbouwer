@@ -38,6 +38,7 @@ import { dwaalblik } from '../kamp/eigen.js';
 import { SNEEUW } from '../kamp/contact.js';
 import { maakKleerkast, warmte } from '../kamp/kledij.js';
 import { laadMens } from '../kamp/nabij.js';
+import { kleiner } from '../kamp/gelaat.js';
 import { maakDieren, dier, gangVan } from '../kamp/viervoeter.js';
 import { TUIGVORM, tekenTuig, lijn as touw } from '../kamp/tuig.js';
 import { maakVlaag, RICHT } from '../kamp/storm.js';
@@ -81,7 +82,8 @@ export function maakBeeld(canvas) {
 
   // ---- mensen en dieren ----
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }); mat.onBeforeCompile = sh => { Object.assign(sh.uniforms, U); sh.vertexShader = sh.vertexShader.replace('void main() {', 'varying vec3 vW;\nvoid main() {').replace('#include <project_vertex>', '#include <project_vertex>\n{ vec4 q = vec4(transformed, 1.);\n#ifdef USE_BATCHING\nq = batchingMatrix * q;\n#endif\nvW = q.xyz; }'); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vW; ${WOLK}`).replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= .78 + .3 * texture2D(uRuis, vec2(vW.x + vW.z, vW.y) * 1.9).r;').replace('#include <aomap_fragment>', 'reflectedLight.directDiffuse *= wolk(vW);'); };
-  const fijn = { licht: .62, midden: .8 }[KERN.kwal] ?? 1, Fi = maakFiguren({ max: 520, mens: 22, fijn, mat, extra: TUIGVORM, dichtbij: { max: KERN.lod.max('mens')[0], fijn: KERN.lod.max('mens')[1], laag: { licht: 12, midden: 18 }[KERN.kwal] ?? 22 } }), Di = maakDieren({ max: { ezel: 1, geit: 8, hond: 2 }, fijn, grens: KERN.lod.grens('dier') }); groep.add(Fi.group, Di.groep); Fi.nabij?.grens(...KERN.lod.grens('mens')); /* waar iemand lichter getekend wordt: lod.js */
+  if (KERN.kwal !== 'vol') kleiner(2 / 3, .5); /* gezichtskaarten: van 17 naar 6 MB per gezicht, tien gezichten in het kamp */
+  const fijn = { licht: .62, midden: .8 }[KERN.kwal] ?? 1, Fi = maakFiguren({ max: 520, mens: 22, fijn, mat, extra: TUIGVORM, dichtbij: { max: KERN.lod.max('mens')[0], fijn: KERN.lod.max('mens')[1], laag: { licht: 12, midden: 18 }[KERN.kwal] ?? 22, hou: { licht: 16, midden: 24 }[KERN.kwal] ?? 60 } }), Di = maakDieren({ max: { ezel: 1, geit: 8, hond: 2 }, fijn, grens: KERN.lod.grens('dier') }); groep.add(Fi.group, Di.groep); Fi.nabij?.grens(...KERN.lod.grens('mens')); /* waar iemand lichter getekend wordt: lod.js */
   let natTel = 0, natN = 0; const natBij = () => { const n = Fi.nabij?.vakken.length ?? 0; if (KERN.water.zoet && (natTel++ % 12 === 0 || n !== natN)) { natN = n; maakNat(Fi.group); maakNat(Di.groep); } };   // wie door het water waadt, is daar onder de waterlijn ook echt onder water
 
   /* twaalf herkenbare volwassenen, per gezin een beroep; de laatste twee zijn de verkenners */
