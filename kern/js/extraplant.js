@@ -17,11 +17,12 @@ import { PLEKKEN } from './jaar1/plekken.js';
 import { water } from './leefdata.js';
 import { inKuil } from './kuilen.js';
 import { afstand } from './groep.js';
+import { KLIMMERS, LIJSTBLOEIT, LIJSTREGEL, LIJSTVER, lijstplanten } from './lijstplant.js';
 const mix = (a, b, t) => a.clone().lerp(b, t), op = (c, s, y = .8) => V(c * .5, y, s * .5).normalize();
 
 /* welke onderdelen een jonge plant nog niet heeft: bloemstengel, bloem en zaad (versies, zie karakter.js) */
-const BLOEIT = { foetidus1: [2, 3, 4, 5], characias1: [2], alant1: [1, 2, 3, 4], hangzegge1: [1, 2], zeegroen1: [1, 2, 3], kustzegge1: [1, 2] };
-export function extraplanten(af) { const L = {}, maak = (naam, delen, bouw) => { L[naam] = () => maakKruid(af, naam, delen, bouw, BLOEIT[naam]); };
+const BLOEIT = { foetidus1: [2, 3, 4, 5], characias1: [2], alant1: [1, 2, 3, 4], hangzegge1: [1, 2], zeegroen1: [1, 2, 3], kustzegge1: [1, 2], ...LIJSTBLOEIT };
+export function extraplanten(af, vorm) { const L = {}, maak = (naam, delen, bouw) => { L[naam] = () => maakKruid(af, naam, delen, bouw, BLOEIT[naam]); };
   /* stinkend nieskruid: enkele stevige stengels met bovenaan een krans van bijna zwartgroen blad, elk blad een open hand van zeven tot tien heel smalle, getande vingers; in de Wintertijd en Bloeitijd komt daarboven een vertakte, opvallend bleke tros met brede schutbladen en knikkende groene klokken met een purperbruine rand.
      In de Grastijd zwellen de zaadpeulen, daarna verdort de bloemstengel en blijft enkel het donkere blad over. Anders dan het Corsicaanse nieskruid (kruidplant.js), dat drie brede, grijsgroene deelblaadjes en wijd open schaaltjes heeft */
   maak('foetidus1', [
@@ -89,7 +90,7 @@ export function extraplanten(af) { const L = {}, maak = (naam, delen, bouw) => {
     jaar([122, 74, 48, .94], null, null, [136, 146, 70, 1], [152, 124, 62, 1], [134, 78, 48, 1])], b => { const N = tel(130, 66);
     for (let k = 0; k < N; k++) { b.tak = 1 + k % 11; const a = k * G + .5 * h2(k, 1101), q = Math.sqrt((k + .5) / N), l = (.4 + .16 * h2(k, 1102)) * (1 - .12 * q); blad(b, 'riem', V(Math.cos(a) * .085 * q, 0, Math.sin(a) * .085 * q), a, l, tel(.0021, .0038), 1.54 - .6 * q, 1.25 - 1.05 * q, tel(3, 2), 0, .72 + .46 * h2(k, 1103), .3); }
     for (let k = 0; k < tel(15, 9); k++) { b.tak = 12 + k % 12; const a = k * G + .4, q = Math.sqrt((k + .5) / 15), c = Math.cos(a), s = Math.sin(a), H = .5 + .12 * h2(k, 1104), as = t => V(c * (.03 + .24 * q * t ** 1.3), H * t, s * (.03 + .24 * q * t ** 1.3)); b.lijn([0, .5, 1].map(as), .0022, .0017, 1); for (let i = 0; i < tel(4, 3); i++) { const w = a + i * 2.1, A = as(1 - (i === 3 ? .15 : .032 * i)); b.twijg('zeggekop', A, V(Math.cos(w) * .75, .8, Math.sin(w) * .75).normalize(), tel(.024, .028), tel(.0105, .0135), V(0, 1, 0), 2, .86 + .28 * h2(k * 3 + i, 1105), tel(2, 1), k + i); } blad(b, 'riem', as(.93), a + 1.2, .15, .0016, .5, -.15, 2, 0, 1, .3); } });
-  return L; }
+  lijstplanten(maak, vorm); return L; }
 
 /* ---------- waar ze staan ----------
    Per soort: hoeveel groepjes, hoeveel planten per groepje, straal in meter, en hoe goed een plek past (0 = niet). q: h hoogte, v vocht, st steilheid, k kroon erboven (0 tot 1), w afstand tot het water, kalk 0 zuur tot 1 kalkrijk */
@@ -101,10 +102,12 @@ const REGEL = {
   characias1: [7, 7, 2.6, q => vlak(4, 9, 200, 300, q.h) * (1 - glad(.1, .4, q.k)) * vlak(-1, 0, .34, .55, q.v) * vlak(.05, .16, .5, .7, q.st), 'm'],
   hangzegge1: [11, 4, 1.6, q => vlak(3.2, 4.4, 200, 300, q.h) * (.25 + .75 * glad(.02, .4, q.k)) * vlak(1, 1.7, 3, 5, q.w) * vlak(-1, 0, .4, .7, q.st), 'ma'],
   zeegroen1: [9, 7, 1.8, q => (q.kalk < .6 ? 0 : 1) * vlak(4, 8, 200, 300, q.h) * (1 - glad(.3, .7, q.k)) * vlak(.04, .14, .34, .5, q.v) * vlak(-1, 0, .16, .3, q.st), 'ma'],
-  kustzegge1: [7, 6, 1.6, q => vlak(.7, 1.1, 2.2, 3.4, q.h) * (1 - glad(.1, .4, q.k)) * vlak(-1, 0, .16, .3, q.st) * vlak(.6, 1.6, 400, 900, q.w), 'ma'] };
+  kustzegge1: [7, 6, 1.6, q => vlak(.7, 1.1, 2.2, 3.4, q.h) * (1 - glad(.1, .4, q.k)) * vlak(-1, 0, .16, .3, q.st) * vlak(.6, 1.6, 400, 900, q.w), 'ma'],
+  ...LIJSTREGEL };
+const VER = { foetidus1: 70, alant1: 90, characias1: 34, hangzegge1: 20, zeegroen1: 26, kustzegge1: 26, ...LIJSTVER };
 const steen = ONDERGROND[EILAND?.steen] || ONDERGROND[EILAND?.gesteente] || ONDERGROND.graniet, zuur = /^(graniet|lei|lava)$/.test(EILAND?.steen ?? 'graniet');
 /* kalkplanten krijgen op zure grond niet eens een vorm: dat spaart geheugen */
-export const EXTRAHIER = KARAKTER ? Object.keys(REGEL).filter(n => !(zuur && /foetidus|zeegroen/.test(n)) && !(n === 'foetidus1' && EILAND?.gesteente === 'zand')) : [];
+export const EXTRAHIER = KARAKTER ? [...Object.keys(REGEL).filter(n => !(zuur && /foetidus|zeegroen|salie/.test(n)) && !(/foetidus|salie/.test(n) && EILAND?.gesteente === 'zand')), ...Object.keys(KLIMMERS)] : [];
 /* waar het gras plaats maakt voor de lage soorten: [x, z] per plant */
 export const GRASVRIJ = [];
 export const zetGrasvrij = W => { if (W) for (const [x, z] of GRASVRIJ) for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { const i = Math.floor(x - X0) + a, j = Math.floor(z - Z0) + b; if (i >= 0 && j >= 0 && i < NX && j < NZ) W[(j * NX + i) * 4 + 3] = 255; } };
@@ -116,13 +119,21 @@ export function zaaiExtra({ land, P, S, K, voet }) { if (!EXTRAHIER.length || !l
   const plek = (x, z) => { const h = Gr(x, z); return { h, v: W.lees(W.vocht, x, z), st: steil(x, z), dek: Math.abs(land.op(x, z) - h), k: K[(Math.round(klem(z - Z0, 0, NZ - 1)) * NX + Math.round(klem(x - X0, 0, NX - 1))) * 4] / 255, w: h < 60 ? water(x, z)[0] : 99, kalk: STEEN[steen(x, h, z)].kalk }; };
   /* proefpunten: dichter bij de drie kampplekken, waar gespeeld wordt, maar nooit binnen 26 m ervan */
   const punten = []; for (let i = 0; i < 9000; i++) { let x, z; if (i % 3) { const c = PLEKKEN[i % PLEKKEN.length], a = h2(i, 1201) * 6.283, d = 26 + 130 * h2(i, 1202); x = c.x + Math.cos(a) * d; z = c.z + Math.sin(a) * d; } else { x = X0 + 6 + (X1 - X0 - 12) * h2(i, 1203); z = Z0 + 6 + (Z1 - Z0 - 12) * h2(i, 1204); } if (x < X0 + 6 || z < Z0 + 6 || x > X1 - 6 || z > Z1 - 6 || Gr(x, z) < .6 || kamp(x, z) < 26) continue; punten.push([x, z, plek(x, z), i]); }
-  const midden = []; EXTRAHIER.forEach((naam, nr) => { const [groepen, aantal, straal, past] = REGEL[naam], s = S[ix[naam]]; if (!s) return; const kan = punten.map(([x, z, q, i]) => [past(q) * (.55 + .45 * h2(i, 1210 + nr)) * (1 - .4 * glad(70, 220, kamp(x, z))), x, z, i]).filter(q => q[0] > .16).sort((a, b) => b[0] - a[0]), ver = [70, 90, 34, 20, 26, 26][Object.keys(REGEL).indexOf(naam)]; let g = 0;
+  const midden = []; EXTRAHIER.forEach((naam, nr) => { if (KLIMMERS[naam]) return; const [groepen, aantal, straal, past] = REGEL[naam], s = S[ix[naam]]; if (!s) return; const kan = punten.map(([x, z, q, i]) => [past(q) * (.55 + .45 * h2(i, 1210 + nr)) * (1 - .4 * glad(70, 220, kamp(x, z))), x, z, i]).filter(q => q[0] > .16).sort((a, b) => b[0] - a[0]), ver = VER[naam]; let g = 0;
     for (const [w, x, z, i] of kan) { if (g >= groepen) break; if (midden.some(m => Math.hypot(m[0] - x, m[1] - z) < (m[2] === nr ? ver * (.5 + h2(i, 1220)) : 7))) continue; let n = 0; const wil = Math.max(1, Math.round(aantal * (.45 + 1.1 * h2(i, 1221)))), rek = 1 + 1.2 * h2(i, 1222), draai = h2(i, 1223) * 3.14, eigen = [];
       for (let k = 0; k < wil * 4 && n < wil; k++) { const a = h2(i, 1230 + k) * 6.283, d = k ? .15 + Math.min(straal * 2.6, afstand(naam, h2(i, 1330 + k))) : 0, u = Math.cos(a) * d * rek, v = Math.sin(a) * d / Math.sqrt(rek), X = x + u * Math.cos(draai) - v * Math.sin(draai), Z = z + u * Math.sin(draai) + v * Math.cos(draai), q = plek(X, Z); if (past(q) < .06 || q.dek > .1 || (land.padAf && land.padAf(X, Z) < .35 + s.r * .6) || inKuil(X, Z, .3)) continue;
         if (eigen.some(e => Math.hypot(e[0] - X, e[1] - Z) < s.r * (.7 + .6 * h2(k, 1240)))) continue; let vol = false; buren(X, Z, (p, af) => { const t = S[p.s], h = t.h * p.sy; if (h > 3 ? af < .7 : h > .4 && af < (s.h < .6 ? t.r * p.sx * 1.05 + s.r + (k ? 0 : .7) : t.r * p.sx * .7 + s.r * .45)) vol = true; }); if (vol) { if (!k && s.h < .6) break; /* een laag groepje begint op een open plekje, anders zie je het niet */ continue; }
         /* gras en lage kussens die op dezelfde plek staan, wijken */ buren(X, Z, (p, af) => { const t = S[p.s]; if (p.g > 1 && t.h * p.sy <= .55 && af < s.r * .8 + .15) p.sx = p.sy = p.m = .001; });
         const m = (.9 + .2 * h2(i, 1530 + k)) * (naam === 'foetidus1' ? .78 : 1); /* nieskruid: volgroeid 50 tot 80 cm */ P.push({ s: s.nr, x: X, y: Gr(X, Z) - voet(s) * m, z: Z, d: h2(i, 1630 + k) * 6.283, sx: m, sy: m, l: .9 + .2 * h2(i, 1730 + k), g: 2, m, extra: true }); eigen.push([X, Z]); if (s.h < .6) GRASVRIJ.push([X, Z]); n++; }
-      if (n) { midden.push([x, z, nr]); g++; } } }); zetGrasvrij(land.wei); return P.length - nul; }
+      if (n) { midden.push([x, z, nr]); g++; } } }); zetGrasvrij(land.wei);
+  /* klimplanten liggen over een struik die er al staat (p.gast): enkele buren samen, want de zaden komen niet ver */
+  Object.entries(KLIMMERS).forEach(([naam, [n, draagt, past]], nr) => { const s = S[ix[naam]]; if (!s) return; const kan = []; for (let i = 0; i < nul; i++) { const p = P[i], t = S[p.s], h = t.h * p.sy; if (p.gast || !draagt.test(t.naam) || h < .9 || h > 3.4 || p.klim || kamp(p.x, p.z) < 26) continue; const q = plek(p.x, p.z); if (q.st > .6 || q.dek > .3) continue; const w = past(q) * (.4 + .6 * h2(Math.floor(p.x / 14), Math.floor(p.z / 14) + 1250 + nr)) * (.8 + .2 * h2(i, 1251 + nr)) * (1 - .5 * glad(70, 220, kamp(p.x, p.z))); if (w > .3) kan.push([w, p]); }
+    kan.sort((a, b) => b[0] - a[0]); const her = []; let g = 0; for (const [, p] of kan) { if (g >= n) break; const b = her.filter(q => Math.hypot(q.x - p.x, q.z - p.z) < 20).length; if (b > 1) continue; p.klim = true; her.push(p); P.push({ s: s.nr, x: p.x, y: p.y, z: p.z, d: p.d, sx: p.sx, sy: p.sy, l: .92 + .16 * h2(g, 1255 + nr), g: 2, m: p.m, extra: true, gast: p }); g++; } });
+  return P.length - nul; }
+/* na karakter.js, als de struik haar uiteindelijke maat en helling heeft */
+export const legKlimmers = (P, S) => { for (const p of P) if (p.gast) { const q = p.gast; Object.assign(p, { sx: q.sx, sy: q.sy, y: q.y, hel: q.hel, oud: 6 }); if (q.weg || q.sx < .02) p.sx = p.sy = p.m = .001; } };
 
+/* een nieuwe plant groeit niet door een rotsblok heen */
+export function uitSteen(P, rotsen) { const e = rotsen.instanceMatrix.array, L = P.filter(p => p.extra && !p.gast && p.m > .01); for (let i = 0; i < rotsen.count; i++) { const o = i * 16, x = e[o + 12], z = e[o + 14], s = Math.max(Math.hypot(e[o], e[o + 1], e[o + 2]), Math.hypot(e[o + 8], e[o + 9], e[o + 10])); if (s > .18) for (const p of L) if (Math.abs(p.x - x) < s && Math.hypot(p.x - x, p.z - z) < s * .95 + .05) p.sx = p.sy = p.m = .001; } }
 /* Naast een steile oever ligt een los getekende rotswand over de grond (wand.js): een plant die daaronder terechtkomt, valt weg */
-export function uitWand(P, wand) { const R = new THREE.Raycaster(), D = new THREE.Vector3(0, -1, 0); wand.updateMatrixWorld(true); for (const p of P) if (p.extra && p.m > .01) { R.set(new THREE.Vector3(p.x, p.y + 5, p.z), D); if (R.intersectObject(wand, true).some(h => h.point.y > p.y + .1)) p.sx = p.sy = p.m = .001; } }
+export function uitWand(P, wand) { const R = new THREE.Raycaster(), D = new THREE.Vector3(0, -1, 0); wand.updateMatrixWorld(true); for (const p of P) if (p.extra && !p.gast && p.m > .01) { R.set(new THREE.Vector3(p.x, p.y + 5, p.z), D); if (R.intersectObject(wand, true).some(h => h.point.y > p.y + .1)) p.sx = p.sy = p.m = .001; } }
