@@ -9,3 +9,4 @@ if any(e['id']=='m2' for e in REEKS):
 P=json.load(open('uit/plekken.json'))
 for l in L: q=P[l['id']];l['aanleg']=q['aanleg'];l['dorp']=q['dorp'];l['bereik']=q['landklim'];l['mis']=q['mis']
 json.dump(L,open('web/lijst.json','w'),ensure_ascii=False,indent=0)
+shutil.copy('../kern/js/gebaren.js','web/gebaren.js') # zelfde vingerbesturing als het spel
