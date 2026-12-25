@@ -1,6 +1,7 @@
 // Wat je kan verzamelen en telen in het eerste jaar. Pure data: beeld.js tekent het, jaar.js rekent ermee.
 // Een plank is één seizoen eten voor iedereen.
 import { aard } from './aard.js';
+import { eetbaar, kent, kiesDrie } from './planten.js';
 import { TEKST, BOMEN, BUREN, BRONNEN, PLANTEN, KASTANJES, hoogte, helling, inBeek, binnen, strandVrij, langsKust } from './land.js';
 
 // q = planken per persoon per seizoen, in de volgorde Grastijd..Bloeitijd (0 = dan niet te vinden). vol = zoveel mensen vinden genoeg; wie er meer stuurt, haalt weinig extra.
@@ -17,8 +18,13 @@ export const VERZAMEL = {
   asperges: { naam: 'Wilde asperges', q: [0, 0, 0, 0, 0, .34], vol: 2, bezig: 'wilde asperges zoeken', zin: 'Dunne groene stengels. Ze groeien tussen de struiken.', zegt: 'Hier staat er één. Dan staan er meer.' },
   kaas: { naam: 'Melk en kaas', q: [0, 0, 0, 0, 0, .48], vol: 1, bezig: 'geiten melken', zin: 'De geiten geven nu melk. Eén mens kan ze melken.', zegt: 'Blijf eens stilstaan, geit!' },
 };
+Object.assign(VERZAMEL, eetbaar); // wat de verkenners kunnen ontdekken
 if (TEKST.noot) Object.assign(VERZAMEL.kastanjes, TEKST.noot.eten);   // op een ander gesteente staan andere bomen, met evenveel eten
-export const verzamelNu = (R, sz = R.sz) => Object.keys(VERZAMEL).filter(k => VERZAMEL[k].q[sz] && (!VERZAMEL[k].kent || R.bekend(VERZAMEL[k].kent)));
+const DIER = new Set(['vissen', 'schelpen', 'honing', 'kaas']);
+export function verzamelNu(R, sz = R.sz) { // vis en andere dieren altijd, en hoogstens drie planten
+  const l = Object.keys(VERZAMEL).filter(k => { const V = VERZAMEL[k]; return V.q[sz] && (V.plant ? kent(R, k) && R.oogst?.[k] : !V.kent || R.bekend(V.kent)); });
+  return [...l.filter(k => DIER.has(k)), ...kiesDrie(R, l.filter(k => !DIER.has(k) && !VERZAMEL[k].plant), l.filter(k => VERZAMEL[k].plant))];
+}
 
 // Telen: per veld kies je één gewas. op = planken van een vol veld (42 m², of vol), werk = zaaitijd per stuk, arm = deel dat overblijft op zandgrond.
 export const MIX = ['gierst', 'kikkererwt', 'kalebas']; // het zomerveld: drie stroken naast elkaar

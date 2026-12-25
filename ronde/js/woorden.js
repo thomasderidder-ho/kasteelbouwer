@@ -1,5 +1,6 @@
 // Wat de bewoners zeggen: de zorg van het seizoen, waarschuwingen, tips ("wat stel je voor?"), verslag en raad.
 // Elke zin is kort genoeg voor een beginnende lezer.
+import { SOORT } from './planten.js';
 import { BRONNEN } from './land.js';
 import { groepVan, HULP } from './speuren.js';
 import { KINDVAN, STAM } from './gezin.js';
@@ -51,6 +52,12 @@ export function zorg(R) {
   ][R.nu];
 }
 // Eerste zin als je op de volgende dag bij het vuur komt: wat de verkenners meebrachten.
+export const GEKLAAG = 'We zijn moe, en toch moesten we alweer meehelpen. Beloof volgend seizoen wat minder.';
+export function plantZin(R, n) { // wat de verkenners over hun planten vertellen
+  const l = n.l.map(k => SOORT[k]), nm = l.map(s => s.naam.toLowerCase()), op = nm.length > 1 ? `${nm.slice(0, -1).join(', ')} en ${nm.at(-1)}` : nm[0];
+  if (n.fout) return `Dat was de verkeerde plant. Een verkenner proefde een klein stukje en heeft nu buikpijn. Proef nooit iets dat je niet kent. De echte ${nm[0]} kennen we nu wel.`;
+  const ver = n.l.filter(k => R.zaden?.includes(k) && R.planten[k] === R.nu); return `We vonden ${op}. ${l.length === 1 ? l[0].zin : ''}${ver.length ? `${l.length === 1 ? ' ' : ''}Het groeit ver van het kamp, dus we namen zaad mee.` : ''}`.trim();
+}
 export function verslag(R) {
   if (R.nu === 0) return null; const l = (R.gemeld || []).map(vindplaats); if (R.buiten) return { titel: 'De verkenners slapen ver van het kamp', zinnen: ['Ze waren te ver om voor het donker terug te keren. Dit seizoen komen ze naar huis.', ...l.map(v => v.zin)], ids: l.map(v => v.id) }; if (!l.length) return { titel: 'De verkenners zijn terug', zinnen: ['We hebben niets nieuws gevonden.'], ids: [] };
   return { titel: R.gemeld.includes('leem') ? 'De herder en de verkenners zijn terug' : 'De verkenners zijn terug', zinnen: l.map(v => v.zin), ids: l.map(v => v.id) };
@@ -103,6 +110,8 @@ export function bezigheid(R, w) {
   if (w.kind) { if (R.fase !== 'uitvoeren' || !R.speur) return 'Wij spelen.'; if (w.metWie != null) { const a = R.wie[w.metWie], i = R.kinderen.indexOf(w), wie = a.gezin === KINDVAN[i] ? `mijn ${STAM[w.metWie]}` : 'de buren'; return a.rol === 'geit' ? `Ik let met ${wie} op de geiten.` : a.rol === 'eten' ? `Ik ga met ${wie} eten zoeken.` : `Ik ga mee met ${wie}.`; } const n = groepVan(R, w), g = R.speur[n]; return regent(R) > .4 && g.fase === 'thuis' ? (R.sneeuwt ? 'Het sneeuwt! We schuilen even.' : 'Het regent! We schuilen even.') : g.fase === 'hulp' ? HULP[R.nu].vraag : g.fase === 'kijk' && g.doel && R.gevonden[g.doel] != null ? 'Mooi, hè? Straks gaan we verder.' : w.bij || (g.fase === 'kijk' && g.doel) ? 'Kijk eens wat we gevonden hebben! Tik op de ring.' : R.zoek ? 'We blijven in het kamp tot de geiten terug zijn.' : n === 0 ? 'Waar gaan we kijken? Tik op het land.' : g.doel ? 'We gaan iets bekijken. Kom je mee?' : 'Wij spelen.'; } const T = w.taak;
   if (R.fase === 'storm') return R.st < 22 ? 'Ga weg van de bomen!' : 'De boom is omgevallen. Niemand is gewond.'; if (['avond', 'raad', 'einde'].includes(R.fase)) return 'We rusten uit bij het vuur.';
   if (R.fase === 'plannen' && w.rol !== 'geit') return ['Wat gaan we dit seizoen doen?', 'Wat moet er eerst gebeuren?', 'Zeg maar wat ik kan doen.'][(w.gezin + R.nu) % 3];
+  if (R.buikpijn === R.nu && w === R.wie[10] && R.tocht?.fase === 'thuis') return 'Au, mijn buik. Ik proef nooit meer iets dat ik niet ken.';
+  if (R.tocht?.pluk && w.rol === 'verken') return 'Kijk, deze plant kennen we nog niet. Ik neem er een takje van mee.';
   if (T && doetVrij(R, w)) return w.moe ? `Ik ben moe, maar ${HET[T.p.soort]} moet af. Ik help mee.` : `Ik heb tijd over. Ik help mee aan ${HET[T.p.soort]}.`;
   if (T) return T.wat === 'haal' ? `Ik haal ${{ knot: 'dunne palen', twijg: 'twijgen', balk: 'balken', riet: 'riet', leem: 'leem', steen: 'stenen', zeil: 'een zeil', stam: 'een stuk van de boom', gras: 'gemaaid gras' }[T.mat]} voor ${HET[T.p.soort]}.` : `Ik werk aan ${HET[T.p.soort]}.`;
   return { verken: R.tocht?.fase === 'terug' ? 'We gaan terug naar het kamp.' : R.tocht?.fase === 'kijk' ? 'Wacht, hier is iets.' : 'We zoeken nieuwe plekken.', eten: VERZAMEL[R.wijze].zegt, water: 'Ik haal water voor het kamp.', nat: 'Onze kleren zijn nat. Ik hang ze te drogen.', sprokkel: 'Ik zoek hout voor het vuur.', haal: w !== ezelLeider(R) ? { brand: 'Ik haal brandhout.', twijg: 'Ik snij twijgen. Daar kan je mee vlechten.', knot: 'Ik haal dunne palen.', balk: 'Deze balk is zwaar!' }[w.haal] : R.ezel.last ? R.ezel.op > .12 ? 'Kom, ezel! Nog een klein stukje omhoog.' : R.ezel.sleept ? 'De ezel sleept de balken naar het kamp.' : 'De ezel draagt het hout. Ik wijs hem de weg.' : 'Ik ga met de ezel hout halen.', geit: R.zoek ? 'De honden ruiken de geiten. Ik loop achter hen aan.' : 'Ik hou de geiten vast. Er is nog geen weide.' }[w.rol] || (w.zit ? 'Bij het vuur is het warm. Ik wacht tot de regen stopt.' : w.rust?.put ? 'Ik haal water op. De steen aan de stok helpt me.' : { klein: `Ik heb tijd over. Ik haal alvast ${w.klein?.mat === 'twijg' ? 'twijgen' : 'dunne palen'}.`, rust: w.moe ? 'Ik ben moe. Ik rust even uit.' : 'Ik rust uit.' }[doetVrij(R, w)?.wat] || 'Ik ben klaar. Heb je nog iets te doen?');
