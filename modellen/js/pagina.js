@@ -1,5 +1,5 @@
 /* De pagina rond het toneel: lijst, bouwstadia, het oordeel van de kijker en het bewaren ervan. */
-import { T, zet, stadium, maten, zetVak, loop, MENS, O } from './toneel.js';
+import { LEEFTIJD, T, zet, stadium, maten, zetVak, loop, MENS, O } from './toneel.js';
 import { LIJST, BRON, GESCHRAPT, OPGENOMEN } from './lijst.js';
 import { VOORSTEL } from './voorstel.js';
 import { NIEUW, VER, zetVer } from '../../kern/js/jaar1/model/index.js';
@@ -40,6 +40,8 @@ let wacht = 0; function wijzig(o, vlug) { const id = sl(nu()); OORD[id] = { ...O
 let klaar = false, speelt = 0;
 /* regen en sneeuw om te proberen, bij alles wat buiten onder een dak of zeil staat; velden horen bij hun eigen seizoen */
 const WEER = { regen: { sz: 3, t: .65 }, sneeuw: { sz: 4, t: .12 } }, zonderWeer = x => ['moes', 'akker', 'oogst', 'kringen', 'vlieger'].includes(x.id); let weer = null;
+/* ouderdom: één vorm in drie standen, en voor de hut ook afgebroken. Een ander model begint weer nieuw */
+const OUD = ['nieuw', '1 winter', '2e jaar', 'afgebroken']; let oud = 0, oudVoor = null;
 function telling() { const L = ALLES.filter(past), i = L.indexOf(nu()), f = stand.filter === 'alles' ? '' : ' ' + FILTER[stand.filter][0].toLowerCase(); $('telling').textContent = i < 0 ? `${L.length}${f}` : `${i + 1} van ${L.length}${f}`; $('terug').disabled = $('verder').disabled = !L.some(x => x !== nu()); }
 function oordeel() {
   const x = nu(), id = sl(x), o = OORD[id] ?? {}, K = $('keuze'); K.replaceChildren(...Object.keys(NAAM).filter(k => k !== 'voorstel' || VOORSTEL[x.id]).map(k => { const b = el('button', k === 'goed' && o.keuze === k ? 'Goedgekeurd' : NAAM[k], k + (k === 'voorstel' ? ' vol' : '')); b.setAttribute('aria-pressed', o.keuze === k); b.onclick = () => { wijzig({ keuze: OORD[id]?.keuze === k ? null : k }, true); { const [st, sk] = staat(x); $('staat').textContent = st[0].toUpperCase() + st.slice(1); $('staat').className = sk; } for (const c of K.children) c.setAttribute('aria-pressed', c === b && OORD[id].keuze === k); K.querySelector('.goed').textContent = OORD[id].keuze === 'goed' ? 'Goedgekeurd' : NAAM.goed; }; return b; }));
@@ -55,8 +57,8 @@ function fiche() {
 const cm = v => v.toFixed(v < 1 ? 2 : 1).replace('.', ',');
 function maatTekst() { const x = nu(), m = x.nieuw && stand.versie ? null : maten(), mens = `De mens ernaast is ${cm(MENS)} m.`; $('maten').textContent = m ? (m[1] == null ? `${cm(m[0])} m lang, ${cm(m[2])} m hoog. ` : `${cm(m[0])} × ${cm(m[1])} m, ${cm(m[2])} m hoog. `) + mens : (x.nieuw && stand.versie ? x.maat ?? '' : '') + mens; }
 function toon(houd) {
-  stop(); const x = nu(); fiche(); NIEUW.aan = !(x.nieuw && !stand.versie); bewaarStand(); const schuin = stand.schuin && !$('helling').hidden; $('helling').setAttribute('aria-pressed', stand.schuin);
-  zet(x.m, { schuin, voorstel: x.nieuw ? 0 : stand.versie, houd, weer: zonderWeer(x) ? null : WEER[weer] }); for (const k in WEER) { $(k).hidden = zonderWeer(x); $(k).setAttribute('aria-pressed', weer === k); } const st = Math.round(T.N * (x.m.deel ?? 1)); stadium(st); $('bouw').hidden = T.N < 2; $('stap').max = Math.max(2, T.N); $('stap').value = st; stapT(); maatTekst();
+  stop(); const x = nu(); fiche(); NIEUW.aan = !(x.nieuw && !stand.versie); bewaarStand(); if (oudVoor !== x.id) { oud = 0; oudVoor = x.id; } { const n = x.m.leeftijd ?? 0; $('oud').hidden = !n || !NIEUW.aan; $('oud').textContent = 'Ouderdom: ' + OUD[oud]; $('oud').setAttribute('aria-pressed', oud > 0); LEEFTIJD.oud = n ? Math.min(oud, 2) : null; LEEFTIJD.gesloopt = n > 0 && oud === 3; } const schuin = stand.schuin && !$('helling').hidden; $('helling').setAttribute('aria-pressed', stand.schuin);
+  zet(x.m, { schuin, voorstel: x.nieuw ? 0 : stand.versie, houd, weer: zonderWeer(x) ? null : WEER[weer] }); for (const k in WEER) { $(k).hidden = zonderWeer(x); $(k).setAttribute('aria-pressed', weer === k); } const st = Math.round(T.N * (x.m.deel ?? 1)); stadium(st); $('bouw').hidden = T.N < 2 || LEEFTIJD.gesloopt; $('stap').max = Math.max(2, T.N); $('stap').value = st; stapT(); maatTekst();
 }
 const stapT = () => { $('bouwT').textContent = T.n >= T.N ? 'Bouwstadium: af' : `Bouwstadium: ${T.n} van ${T.N} stukken`; };
 function naar(i) { stand.i = (i + ALLES.length) % ALLES.length; stand.versie = nu().nieuw ? 1 : 0; dicht(); if (document.activeElement === $('nota')) $('nota').blur(); toon(false); }
@@ -64,6 +66,7 @@ function stop() { cancelAnimationFrame(speelt); speelt = 0; }
 $('speel').onclick = () => { stop(); const t0 = performance.now(), duur = Math.min(9000, 2500 + T.N * 60); const f = t => { const q = Math.min(1, (t - t0) / duur), n = Math.max(1, Math.round(q * T.N)); if (n !== T.n) { stadium(n); $('stap').value = n; stapT(); } speelt = q < 1 ? requestAnimationFrame(f) : 0; }; speelt = requestAnimationFrame(f); };
 $('stap').oninput = e => { stop(); stadium(+e.target.value); stapT(); };
 $('helling').onclick = () => { stand.schuin = !stand.schuin; toon(true); };
+$('oud').onclick = () => { oud = (oud + 1) % ((nu().m.leeftijd ?? 2) + 1); toon(true); };
 for (const k in WEER) $(k).onclick = () => { weer = weer === k ? null : k; toon(true); };
 const stapje = d => { for (let k = 1; k < ALLES.length; k++) { const i = (stand.i + d * k + ALLES.length * k) % ALLES.length; if (past(ALLES[i])) return naar(i); } };
 $('terug').onclick = () => stapje(-1); $('verder').onclick = () => stapje(1);

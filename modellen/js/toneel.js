@@ -79,6 +79,8 @@ const DING = {                                                 // voorwerpen die
     return v > 1 ? { x: k.x + Math.sin(h) * ver, z: k.z + Math.cos(h) * ver, r: .5, h: 1, op: op - .1, vanaf: h + 2.6, ex: -.25 } : { x: k.x + Math.sin(h) * 2, z: k.z + Math.cos(h) * 2, r: 1.5, h: 4.3, op: 2.15, vanaf: h + 2, ex: -.02 }; },
   kringen: () => { R.plekken = ['kamp', 'dal', 'rug']; R.stenen = ['kamp', 'dal', 'kamp', 'rug']; const q = B.kringPlek(R, 1, 3); return { x: q[0], z: q[1], r: 4, h: .4, fase: 'raad' }; },
 };
+/* de ouderdom die op de pagina gekozen is; null = wat bij het model staat */
+export const LEEFTIJD = { oud: null, gesloopt: false };
 export const T = { model: null, n: 0, N: 0, plan: null, maten: null, delen: [] }; let huidig = null;
 const doos = L => { let a = [1e9, 1e9, 1e9], b = [-1e9, -1e9, -1e9]; for (const d of L) { const c = Math.abs(Math.cos(d.ry)), s = Math.abs(Math.sin(d.ry)), kx = Math.abs(Math.cos(d.rx)), sx = Math.abs(Math.sin(d.rx)), ey = d.sy * kx + d.sz * sx, ez = d.sz * kx + d.sy * sx, ex = d.sx, w = (ex * c + ez * s) / 2, v = (ex * s + ez * c) / 2; a = [Math.min(a[0], d.x - w), Math.min(a[1], d.y - ey / 2), Math.min(a[2], d.z - v)]; b = [Math.max(b[0], d.x + w), Math.max(b[1], d.y + ey / 2), Math.max(b[2], d.z + v)]; } return [a, b]; };
 export function zet(m, { schuin = false, sz = 1, voorstel = 0, houd = false, weer = null } = {}) {
@@ -95,7 +97,7 @@ export function zet(m, { schuin = false, sz = 1, voorstel = 0, houd = false, wee
     else p = zetPlan(m.soort, SOORTEN[m.soort].gebaar === 'direct' ? null : zoekPlek(m.soort, schuin).vorm);
     if (m.soort === 'rek' && !NIEUW.aan) vorigRek(p);
     if (voorstel) { const v = VOORSTEL[m.id][voorstel - 1].maak(p); p.delen = v; p.gezet = new Array(v.length).fill(false); }
-    if (m.variant != null) p.variant = m.variant; if (m.gezin != null) p.gezin = m.gezin; R.welzijn.weg = m.vertrokken ? [m.gezin] : [];
+    if (m.variant != null) p.variant = m.variant; if (m.gezin != null) p.gezin = m.gezin; for (const q of R.plannen) q.oud = LEEFTIJD.oud ?? m.oud ?? 0; R.welzijn.weg = m.vertrokken ? [m.gezin] : [];
     const [a, b] = doos(p.delen), gr = R.plannen.length > 1 ? doos(R.plannen.flatMap(o => o.delen)) : [a, b]; q = { x: (gr[0][0] + gr[1][0]) / 2, z: (gr[0][2] + gr[1][2]) / 2, h: gr[1][1] - hoogte((gr[0][0] + gr[1][0]) / 2, (gr[0][2] + gr[1][2]) / 2), r: Math.hypot(gr[1][0] - gr[0][0], gr[1][2] - gr[0][2]) / 2 };
   } else q = voorstel && m.id === 'vlieger' ? DING.vlieger(m, voorstel) : DING[m.ding](m);
   if (m.midden) { q.x += m.midden[0]; q.z += m.midden[1]; } /* het midden van het beeld verschoven, in meter */
@@ -111,7 +113,7 @@ export function zet(m, { schuin = false, sz = 1, voorstel = 0, houd = false, wee
 function plekMens(q, a) { if (VLIEG.S.aan) { const h = VLIEG.S.hoek, s = Math.sin(h), c = Math.cos(h); return [VLIEG.S.x - s * .9 + c * .9, VLIEG.S.z - c * .9 - s * .9]; } if (T.model.soort === 'kuil' || T.model.op === 'kuil') return [q.x + Math.sin(a) * 4.9, q.z + Math.cos(a) * 4.9]; const L = R.plannen.flatMap(p => p.delen); for (let d = VOORSTEL[T.model.id] ? q.r * .85 : .7; d < 14; d += .15) { const x = q.x + Math.sin(a) * d, z = q.z + Math.cos(a) * d; if (L.length ? L.every(e => Math.hypot(e.x - x, e.z - z) > .45 + Math.min(1.9, Math.max(e.sx, e.sz) / 2 * .8)) : d > q.r + .35) return [x, z]; } return [q.x + q.r + 1, q.z]; }
 export function stadium(n) {
   const p = T.plan; T.n = n; if (!p) return; for (let i = 0; i < p.delen.length; i++) p.gezet[i] = i < n; p.begonnen = 0; p.klaar = n >= p.delen.length ? 0 : null; T.deel = p.delen[Math.min(n, p.delen.length) - 1];
-  const k = T.model; if (k.soort === 'rek' && p.klaar != null) { R.eten = k.eten ?? 5; R.mand = { vissen: 1, kaas: 1, vijgen: .8, honing: .6, gierst: .8, bramen: .4, schip: .4 }; } else if (k.soort === 'rek') R.eten = 0;
+  const k = T.model; if (k.gesloopt || LEEFTIJD.gesloopt) { p.gezet.fill(false); p.gesloopt = 1; } if (k.soort === 'rek' && p.klaar != null) { R.eten = k.eten ?? 5; R.mand = { vissen: 1, kaas: 1, vijgen: .8, honing: .6, gierst: .8, bramen: .4, schip: .4 }; } else if (k.soort === 'rek') R.eten = 0;
   B.vuil.delen = B.vuil.plannen = 1;
 }
 /* maten van het bouwwerk in zijn eigen richting, uit de stukken zelf */
