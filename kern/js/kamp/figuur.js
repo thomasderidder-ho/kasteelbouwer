@@ -112,7 +112,7 @@ const STOF = {
   meekrap: ['#9a4a36', '#a85a3e', '#7e3c30', '#b06a4a'], indigo: ['#3f5470', '#4e6684', '#5d7390', '#34465e'], wouw: ['#c4a24e', '#b89a56', '#a88a46'],
   olijf: ['#6f6e48', '#7d7a52', '#5d5e40'], zwart: ['#2f2c2a', '#3a3530'], oker: ['#b9864e', '#a87a46'], rood: ['#8c2e2a', '#9e3a30'],
 };
-const HUID = ['#c99a78', '#b98a6a', '#a87a5a', '#d2a888', '#a87c5e', '#be9070', '#a07458'].map(C);
+const HUID = ['#bd8d69', '#b0805f', '#a07250', '#c39876', '#9e7252', '#b28461', '#976a4e'] /* wie buiten leeft, is gebruind */.map(C);
 const HAAR = ['#2a211c', '#33281f', '#3d2e22', '#4a3626', '#1f1a17', '#5e4630', '#6e4a2e'].map(C), GRIJS = ['#8a8580', '#a8a39c', '#c9c4bc', '#6f6a64'].map(C);
 const LAST = { baal: '#cdb98e', kist: '#7a5a3c', water: '#b07a52', hout: '#7a5a3a', takken: '#8a6a44', steen: '#c9bda6', raapsteen: '#b8ad98', leem: '#a8805a', klei: '#a8603e', kalk: '#efebe2', zand: '#d8c49a', zaad: '#cdb88a', graan: '#d6b45a', bagage: '#9a8468', riet: '#c2a865', vis: '#8a9aa0' };
 // hoe iemand een last draagt (uit de verhalen): vrouwen alles op het hoofd op een ring van doek, rug recht, handen vrij;
