@@ -60,5 +60,6 @@ Het eiland zonder spel: `kern/hulp/kijk/`. Bouwen: `node kern/hulp/kijk/planten.
 - Zeven meertjes: 645, 303, 230, 68, 37, 36 en 18 m2, peil tussen 3,8 en 26,2 m. Water zakt met het grondwater (MEERZAK); de kleinste vallen in de Droge tijd grotendeels droog.
 - Kom: tweede en derde instorting (`bij`) naast de eerste. Blokken: vallen in enkele banen van ongelijke lengte in plaats van gelijk verspreid.
 - Slechte bouwgrond: afschuiving x -350 tot -203, z 82 tot 262; kom x 78 tot 142, z -66 tot -8; telkens plus 10 m.
+- Beschutte hoeken (vraag van de speelregels, 25-12): soort `richel`. "De afgebroken kalkrand" bij de den op de rots (oost), "De verzakte hoek" met blokken bij de oude olijf (oost). Controle: `node ronde/hulp/elementen.mjs schuin-b hoek`.
 - Verwering van het hele eiland (`ruw` in `eiland-groot.mjs`): klifranden, kust en plateaus schuiven tot een meter of tien, steile kalk verspringt per blok. `VAST` houdt landingen, vaarweg, beek, kampplekken en bronnen op hun plaats. Werkt voor elk volgend eiland uit de reeks.
 - Dorpsplaatsen herrekend door "Dorp van nul af ontwerpen" op 0430a9d (vervangt alle lijsten hierboven): (-428, -6) uitgesproken, (32, -106) op een helling, (228, 134), (312, -82) en (-316, -6). (-224, 38) en (36, 30) vervallen.

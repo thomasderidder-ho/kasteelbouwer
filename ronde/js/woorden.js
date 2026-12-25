@@ -46,7 +46,7 @@ export function zorg(R) {
   return [
     ['Een visser', `Er is eten van het schip, genoeg voor drie seizoenen. Water moeten we elke dag in ${beek()} halen.`],
     ['Een herder', R.eten < 1.8 ? 'Er is al veel eten op. Zoek dit seizoen genoeg nieuw eten.' : 'Er is nu veel eten te vinden. Laten we een voorraad aanleggen.'],
-    ['Een zoeker', 'Het is heet. Na de zomer komt er een storm. Wat niet vastzit, waait dan weg.'],
+    ['Een zoeker', `Na de zomer komt er een storm. Losse ${R.plannen.some(p => p.soort === 'hooi' && !p.vernield) ? 'slaapzeilen en los hooi' : 'slaapzeilen'} kunnen dan wegwaaien. Ons eten leggen we veilig.`],
     ['Een bouwer', R.plannen.some(p => p.soort === 'afdak' && p.vernield) ? 'De storm heeft zeilen losgerukt. Hang ze weer op, of bouw een hut. In de winter regent het veel.' : R.plannen.every(p => p.soort !== 'afdak') ? 'In de winter regent het veel. We hebben slaapplaatsen nodig: een zeil of een hut.' : 'De zeilen hebben de storm doorstaan. In de winter regent het veel. Een hut is dan droger.'],
     ['Een herder', droog(R) >= 10 ? 'Het regent veel, maar we slapen droog.' : slaapplaats(R) < mensen(R) ? `Het regent veel. ${mensen(R) - slaapplaats(R)} mensen hebben nog geen slaapplaats.` : 'Het regent veel. Onder een los zeil worden we nat. Zet een zeil vast met stenen, of bouw een hut.'],
     ['De oudste', 'Op het einde van dit seizoen komt het schip terug. Dan moeten we kiezen: hier blijven of verhuizen.'],

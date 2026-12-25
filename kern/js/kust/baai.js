@@ -49,5 +49,7 @@ function strooi() { const R = k => { const v = Math.sin(k * 127.1 + B.van * 3.7 
   if (B.mond) for (const k of STENEN.slice(13, 18)) uit.push([k[0], k[1], k[2] * B.mond, ...k.slice(3, 6), B.plaat ? 1 : k[6]]);
   let n = 0; for (const [a0, a1, s0, s1, m, maat, hoog, plaat] of B.rots || []) for (let i = 0, p = 0; i < m && p < m * 12; p++) { n++; const q = R(n), r = maat * (.35 + 1.1 * R(n + .3) ** 1.6), [x, z] = waterlijn(mix(a0, a1, R(n + .6)), mix(s0, s1, q)); if (naast(x, z, BAAI.sloep, [135, 67]) < 7 + r || naast(x, z, [86.5, 95.5], BAAI.sloep) < 7.5 + r || (x > 60 && x < 113 && z < 79 + r) || naast(x, z, [135, 67], [172, 14]) < 14 + r || uit.some(k => Math.hypot(k[0] - x, k[1] - z) < (k[2] + r) * .72)) continue;
     uit.push([x, z, r, hoog * (.8 + .4 * R(n + .8)), .3 + .15 * R(n + .1), R(n + .2) * 6.28, plaat ? 1 : 0].map(v => Math.round(v * 100) / 100)); i++; } return uit; }
-const KEIEN0 = EILAND?.baai ? strooi() : STENEN;
+/* op klei en duinzand liggen geen grote rotsen: enkel platte, afgeronde kalkknollen die in de klei gegroeid zijn en die de zee eruit spoelt */
+const KLEI = EILAND?.steen === 'klei', knol = k => [k[0], k[1], Math.min(1.15, .3 + k[2] * .28), .5, ...k.slice(4)];
+const KEIEN0 = (EILAND?.baai ? strooi() : STENEN).map(k => KLEI ? knol(k) : k);
 export const KEIEN = AANLEG ? AANLEG.keien ?? KEIEN0.map(k => [...plaats(k[0], k[1]), ...k.slice(2, 5), k[5] - DRAAI, k[6]]) : KEIEN0;

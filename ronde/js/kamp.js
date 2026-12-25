@@ -120,7 +120,7 @@ const TINT = { hout: .43, riet: .74, leem: .66, steen: .64, zeil: .93 };
 // Welk hout een bouwwerk vraagt. Dunne palen en twijgen halen de bouwers zelf, balken moeten er al liggen: die zijn zwaar en komen van diep in het bos.
 const HOUTSOORT = { hut: 'balk', palen: 'balk', kring: 'balk' };
 export function delenVan(p, R) { const D = delenRuw(p, R); for (const d of D) if (d.mat === 'hout') d.mat = HOUTSOORT[p.soort] || 'knot'; return D; }
-export const stukkeZeilen = R => R.plannen.filter(q => q.soort === 'afdak' && q.vernield); // na de storm: de palen staan er nog, het doek ligt in de buurt
+export const stukkeZeilen = R => R.plannen.filter(q => q.soort === 'afdak' && q.vernield && !(q.onder && R.plannen.some(p => p.id === q.onder && !p.vernield))); /* onder = het plan dat erop komt; wordt dat geschrapt, dan telt het zeil weer mee */ // na de storm: de palen staan er nog, het doek ligt in de buurt
 /* de lijn van de omheining: een rechthoek met ronde hoeken die lichtjes buigt. op(0..1) geeft een punt, met de poort mee rond */
 function weiLijn(v, zaad) {
   const { b, d } = v, r = Math.min(b, d) * .3, P = []; for (const [i, j, a0] of [[1, 1, 0], [-1, 1, 1], [-1, -1, 2], [1, -1, 3]]) for (let k = 0; k <= 6; k++) { const a = (a0 + k / 6) * Math.PI / 2; P.push([i * (b / 2 - r) + Math.cos(a) * r, j * (d / 2 - r) + Math.sin(a) * r]); } P.push(P[0]);

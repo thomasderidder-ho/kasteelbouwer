@@ -19,9 +19,11 @@ export const STEEN = {
   kap: { naam: 'kale kalkplaat', bodem: .24, door: .94, kalk: 1 },
   klei: { naam: 'klei', bodem: 1.5, door: .06, kalk: .7 },
   lei: { naam: 'leisteen', bodem: .55, door: .12, kalk: .1 },
+  zandsteen: { naam: 'zandsteen', bodem: .75, door: .55, kalk: .1 },
+  tuf: { naam: 'verharde as', bodem: .95, door: .5, kalk: .25 },
   lava: { naam: 'jonge lava en as', bodem: 1.1, door: .75, kalk: .3 } };
 /* welke steen ligt waar: uniform, of in hellende lagen */
-export const ONDERGROND = { schuin: (x, y, z) => ['kap', 'klei', 'kalk', 'klei'][laagOp(x, y, z) - 1], graniet: () => 'graniet', lei: () => 'lei', lava: () => 'lava', kalk: () => 'kalk', klei: () => 'klei', kalkklei: (x, y, z) => { const s = y + x * .16 + z * .1 + (fbm(x * .012 + 5, z * .012, 2) - .5) * 14, q = ((s / 34) % 1 + 1) % 1; return q < .52 ? 'kalk' : 'klei'; } };
+export const ONDERGROND = { schuin: (x, y, z) => ['kap', 'klei', 'kalk', 'klei'][laagOp(x, y, z) - 1], graniet: () => 'graniet', lei: () => 'lei', lava: () => 'lava', zandsteen: () => 'zandsteen', tuf: () => 'tuf', kalk: () => 'kalk', klei: () => 'klei', kalkklei: (x, y, z) => { const s = y + x * .16 + z * .1 + (fbm(x * .012 + 5, z * .012, 2) - .5) * 14, q = ((s / 34) % 1 + 1) % 1; return q < .52 ? 'kalk' : 'klei'; } };
 
 /* Wat een soort verdraagt. Elke eigenschap is [vanaf, goed vanaf, goed tot, tot], op een schaal van 0 tot 1:
    v vocht, b bodemdikte (1 = 1,2 m of meer), h hoogte (m), z zon op de plek, l licht (1 = geen kruin erboven), k kalk, g begrazing en kap.
