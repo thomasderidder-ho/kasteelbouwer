@@ -91,6 +91,7 @@ export const VORM = {
   doekbundel(b, F) { b.kleur(1.02, .96, .86); b.zak([0, -.09, 0], .74, .26, .32, { ry: 1.57 }); if (F >= .5) { b.kleur(.8, .7, .54); b.zak([.01, .06, .03], .6, .13, .27, { ry: 1.5 }); b.kleur(1); for (const z of [-.17, .19]) b.winding([0, .02, z], [0, 0, 1], .155, { n: 2, d: .008, schuin: .02 }); } },
   /* houten sleg om pennen in de grond te slaan: de steel wijst naar +x, de kop staat dwars */
   sleg(b, F) { b.kleur(1.1, 1, .84); b.paal([-.07, 0, 0], [.34, .01, 0], .014, .016, { m: F >= 1 ? 7 : 4, n: 3, krom: .01, laag: 'hout' }); b.kleur(.8, .68, .52); b.paal([.31, -.1, 0], [.31, .1, 0], .055, .058, { m: F >= 1 ? 10 : 5, n: 3, krom: 0, laag: 'hout' }); },
+  aardmand(b, F) { VORM.plukmand(b, F); b.kleur(.8, .7, .6); b.draai([0, .1, 0], [[.17, 0], [.16, .035], [.1, .085], [.03, .11], [.001, .112]], { laag: 'aarde', m: F >= 1 ? 12 : 6, ruw: .3 }); },
   koord(b, F) { b.buis([[0, 0, 0], [0, .5, 0], [0, 1, 0]], .0125, { m: F >= 1 ? 5 : 3, laag: 'touw' }); },
   spaan(b, F) { b.kleur(1.2, 1.05, .82); b.paal([0, -.56, 0], [0, .2, 0], .011, .0095, { m: F >= 1 ? 7 : 4, n: 4, krom: .01, laag: 'hout' }); b.draai([0, -.64, 0], [[.001, 0], [.026, .02], [.03, .06], [.012, .1]], { laag: 'hout', m: F >= 1 ? 9 : 5 }); },
 };
