@@ -4,15 +4,15 @@
 import * as Q from '../../../ronde/js/jaar.js';
 import { hoogte, NX, NZ, X0, Z0, STAP } from '../../../ronde/js/land.js';
 import { route, celVan } from '../../../ronde/js/wegen.js';
-const ZIET = { route: 13, zone: 20 }, /* zoals in jaar.js */ VER = 135, MATEN = [['Klein', 22], ['Gewoon', 32], ['Groot', 45]], NS = 'http://www.w3.org/2000/svg';
+const ZIET = { route: 13, zone: 20 }, /* zoals in jaar.js */ VER = Q.VERST - 15, MATEN = [['Klein', 22], ['Gewoon', 32], ['Groot', 45]], NS = 'http://www.w3.org/2000/svg';
 const droog = (x, z) => hoogte(x, z) > .5;
 /* de hele weg over het terrein: { weg: [[x, z, meter, nummer van het punt]], grens: zoveel meter halen ze, haalt: 0..1, tot: aantal punten } */
 export function schat(R, p) {
-  const P = Q.tochtPunten(R, p), haalt = Q.tochtSchatting(R, p).haalt, ZICHT = ZIET[p.wijze] ?? 20, weg = [[R.vuur.x, R.vuur.z, 0, 0]]; let m = 0, heen = 0, van = R.vuur;
+  const P = Q.tochtPunten(R, p), { haalt, nacht } = Q.tochtSchatting(R, p), ZICHT = ZIET[p.wijze] ?? 20, weg = [[R.vuur.x, R.vuur.z, 0, 0]]; let m = 0, heen = 0, van = R.vuur;
   P.forEach((q, i) => { for (const [x, z] of route(R.net, van.x, van.z, q.x, q.z).slice(1)) { const o = weg.at(-1), d = Math.hypot(x - o[0], z - o[1]); if (!d) continue; m += d; weg.push([x, z, m, i + 1]); } if (!i) heen = m; van = q; });
   const grens = haalt >= 1 ? Infinity : p.wijze === 'zone' ? heen + haalt * (m - heen) : haalt * m, binnen = weg.filter(q => q[2] <= grens), raakt = binnen.at(-1), C = new Set(); let nieuw = 0;
   for (const [x, z] of binnen.filter((_, i) => i % 3 === 0)) for (let a = -ZICHT; a <= ZICHT; a += STAP) for (let b = -ZICHT; b <= ZICHT; b += STAP) { if (a * a + b * b > ZICHT * ZICHT || !droog(x + a, z + b)) continue; const k = celVan(x + a, z + b); if (C.has(k)) continue; C.add(k); if (!R.zicht[k]) nieuw++; }
-  return { weg, meter: Math.round(m / 10) * 10, haalt, grens, tot: haalt >= 1 ? P.length : Math.max(0, raakt[3] - 1), nieuw: C.size ? nieuw / C.size : 0 };
+  return { weg, nacht, meter: Math.round(m / 10) * 10, haalt, grens, tot: haalt >= 1 ? P.length : Math.max(0, raakt[3] - 1), nieuw: C.size ? nieuw / C.size : 0 };
 }
 const DEEL = f => f < .12 ? 'Bijna alles daar kennen we al.' : f < .4 ? 'Een deel is nieuw land.' : f < .7 ? 'Ongeveer de helft is nieuw land.' : 'Het meeste is nieuw land.';
 export function maakTocht({ R: haal, beeld, ververs, open, sluit }) {
@@ -30,9 +30,9 @@ export function maakTocht({ R: haal, beeld, ververs, open, sluit }) {
     /* wat het paneel onderaan toont terwijl je kiest (zie plaatsen in bord.js) */
     stand() { const r = D.wijze === 'route', wissel = w => () => { zet({ nu: haal().nu, wijze: w, ...(w === 'route' ? { punten: [] } : {}) }); ververs(); }, keuzes = [[{ naam: 'Route', aan: r, doe: wissel('route') }, { naam: 'Zone', aan: !r, doe: wissel('zone') }]]; if (r) { if (D.punten.length) keuzes[0].push({ naam: 'Laatste punt weg', doe: () => { D.punten.pop(); fout = ''; reken(); ververs(); } }); } else keuzes.push(MATEN.map(([naam, m]) => ({ naam, aan: m === maat, doe: () => { maat = m; if (D.r) { D.r = m; reken(); } ververs(); } })));
       return { naam: 'De verkenners', kop: fout ? 'Dat kan niet' : r ? 'Een route: veel land, vlug bekeken' : 'Een zone: weinig land, goed bekeken', kan: !!S, wacht: fout || (S ? '' : r ? 'Tik op het land. Elke tik is een punt op hun weg.' : 'Tik op het land waar ze moeten zoeken.'), reden: S ? T.zin(S) : '', keuzes, draai: false, telt: false, knop: 'Zo gaan ze', plekken: [] }; },
-    zin(S, p = D) { return `${S.haalt >= 1 ? `Ze raken helemaal rond, ${S.meter} m ver.` : p.wijze === 'route' ? S.tot ? `Ze raken tot voorbij punt ${S.tot}. Dan moeten ze terug.` : 'Dit is te ver voor één seizoen. Ze keren om voor het eerste punt.' : `Ze kunnen ongeveer ${S.haalt > .8 ? 'het grootste deel' : S.haalt > .55 ? 'twee derde' : S.haalt > .4 ? 'de helft' : 'een stukje'} uitkammen.`} ${DEEL(S.nieuw)}`; },
-    kort() { return { route: 'route', zone: 'zone', helpen: 'helpen mee', zelf: 'kiezen zelf' }[plan()?.wijze] ?? 'geregeld'; },
-    tekst() { const p = plan(); return !p ? 'Kies nog' : p.wijze === 'helpen' ? 'Helpen mee' : p.wijze === 'zelf' ? 'Kiezen zelf' : p.wijze === 'route' ? 'Volgen route' : 'Zoeken in zone'; },
+    zin(S, p = D) { return `${S.haalt >= 1 ? `Ze raken helemaal rond, ${S.meter} m ver.` : p.wijze === 'route' ? S.tot ? `Ze raken tot voorbij punt ${S.tot}. Dan moeten ze terug.` : 'Dit is te ver voor één seizoen. Ze keren om voor het eerste punt.' : `Ze kunnen ongeveer ${S.haalt > .8 ? 'het grootste deel' : S.haalt > .55 ? 'twee derde' : S.haalt > .4 ? 'de helft' : 'een stukje'} uitkammen.`} ${S.nacht ? 'Ze slapen een nacht buiten en komen volgend seizoen terug. ' : ''}${DEEL(S.nieuw)}`; },
+    kort() { return !plan() && haal()?.buiten ? 'op weg naar huis' : { route: 'route', zone: 'zone', helpen: 'helpen mee', zelf: 'kiezen zelf' }[plan()?.wijze] ?? 'geregeld'; },
+    tekst() { const p = plan(); return !p ? haal()?.buiten ? 'Komen naar huis' : 'Kies nog' : p.wijze === 'helpen' ? 'Helpen mee' : p.wijze === 'zelf' ? 'Kiezen zelf' : p.wijze === 'route' ? 'Volgen route' : 'Zoeken in zone'; },
     schatting() { const p = plan(); return p && Q.tochtPunten(haal(), p).length ? T.zin(schat(haal(), p), p) : ''; },
     stap(R) { const p = plan();
       const d = bezig ? D : R.fase === 'plannen' && p?.wijze !== 'helpen' ? p : null, wil = d && (bezig || document.body.classList.contains('wb-verkent')); svg.style.display = nrs.style.display = wil ? '' : 'none'; if (!wil) { return; } if (!bezig && T.van !== p) { T.van = p; T.S = Q.tochtPunten(R, p).length ? schat(R, p) : null; } teken(R, d, bezig ? S : T.S); } };

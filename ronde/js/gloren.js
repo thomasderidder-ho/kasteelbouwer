@@ -12,12 +12,12 @@ import { avondNeer } from './avond.js';
 import { legNeer, leeg } from './ochtend.js';
 import { samen, zitplek, vuurkring, staOp, spelUit, warmgroep, kleine, rustNeer, speelNeer, opBed, HOU } from './samen.js';
 const naar = (w, q) => Math.atan2(q.x - w.x, q.z - w.z), ver = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), VOLGORDE = [2, 6, 9, 4, 0, 10, 7, 1, 5, 3, 8, 11]; // de ouderen (2 en 6) zijn het eerst wakker
-const er = (R, w) => !w.uit && !isWeg(R, w);
+const er = (R, w) => !w.uit && !isWeg(R, w) && !(R.buiten && R.wie.indexOf(w) > 9); // verkenners die ver weg slapen, blijven waar ze zijn
 
 /* laat = het spel is geladen terwijl er al gepland werd: dan is iedereen al wakker en zit hij nog wat */
 export function gloren(R, laat = false) {
   R.gloor = R.nu; R.nacht = null; const S = samen(R), G = gebruik(R), K = vuurkring(R), V = R.vuur; for (const k of S.kringen) k.wie.fill(null); [0, 1].forEach(n => spelUit(R, n)); S.plan = null;
-  const op = VOLGORDE.filter(i => R.wie[i].rol !== 'ziek' && er(R, R.wie[i])), vrij = op.filter(i => R.wie[i].rol !== 'geit').sort((a, b) => (R.wie[a].rol === 'bouw') - (R.wie[b].rol === 'bouw')), stoker = R.wie[vrij[0] ?? 2]; R.wie.forEach(leeg); R.kinderen.forEach(leeg); for (const h of R.honden) { h.spel = h.lig = false; h.baas = null; }
+  const op = VOLGORDE.filter(i => R.wie[i].rol !== 'ziek' && er(R, R.wie[i])), vrij = op.filter(i => R.wie[i].rol !== 'geit').sort((a, b) => (R.wie[a].rol === 'bouw') - (R.wie[b].rol === 'bouw')), stoker = R.wie[vrij[0] ?? 2]; R.wie.forEach(w => er(R, w) && leeg(w)); R.kinderen.forEach(leeg); for (const h of R.honden) { h.spel = h.lig = false; h.baas = null; }
   /* de kinderen eerst: die kiezen de warmste kant, de volwassenen schikken zich errond */
   if (G.kluit) R.speur?.forEach((g, n) => { g.fase = 'thuis'; const kids = (n ? [3, 4] : [0, 1, 2]).map(i => R.kinderen[i]).filter(k => !k.uit); if (!kids.length) return; warmgroep(R, kids, n); kids.forEach((k, i) => { k.hs = 12 + i * 9; }); });
   const kids = R.kinderen.filter(k => k.zit);
@@ -57,7 +57,7 @@ function beesten(R) {
 
 // ---- in één keer op zijn plaats: in het donker, of net na het laden ----
 /* 's avonds en op de raad zit iedereen al in de kring */
-export function inKring(R) { R.nacht = null; const S = samen(R); for (const k of S.kringen) k.wie.fill(null); [0, 1].forEach(n => spelUit(R, n)); S.plan = null; [...R.wie, ...R.kinderen].forEach(w => { if (!w.uit) leeg(w); }); avondNeer(R, w => er(R, w)); if (R.fase !== 'avond') speelNeer(R); }
+export function inKring(R) { R.nacht = null; const S = samen(R); for (const k of S.kringen) k.wie.fill(null); [0, 1].forEach(n => spelUit(R, n)); S.plan = null; [...R.wie, ...R.kinderen].forEach(w => { if (!w.uit && (w.kind || er(R, w))) leeg(w); }); avondNeer(R, w => er(R, w)); if (R.fase !== 'avond') speelNeer(R); }
 export function terug(R) {
   if (R.boom) ruimteBij(R); if (R.fase === 'plannen') return gloren(R, true); if (R.fase === 'avond' || R.fase === 'raad') return inKring(R);
   if (['kiezen', 'uitvoeren'].includes(R.fase)) R.versT = R.klok + .3; /* wie nu niets te doen heeft, blijkt pas als de regels lopen: samen.js rust zet hem dan meteen neer */

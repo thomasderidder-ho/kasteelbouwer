@@ -3,7 +3,7 @@
 import { BRONNEN } from './land.js';
 import { groepVan, HULP } from './speuren.js';
 import { KINDVAN, STAM } from './gezin.js';
-import { GEZINNEN, heeft, open, waterBron, kuilPeil, beekPeil, slaapplaats, kanSoort, SEIZOENEN, kiesTocht, regent, ligt, houtNodig, ezelLeider, brandt, doelen, belofte, droog, vraagtBalk, komtVanzelf, doetVrij, beekDicht, HOOG } from './jaar.js';
+import { GEZINNEN, heeft, open, waterBron, kuilPeil, beekPeil, slaapplaats, kanSoort, SEIZOENEN, kiesTocht, regent, ligt, houtNodig, ezelLeider, brandt, doelen, belofte, droog, vraagtBalk, komtVanzelf, doetVrij, beekDicht, HOOG, slaaptBuiten } from './jaar.js';
 import { SOORTEN, HET, waterdiepte, stukkeZeilen } from './kamp.js';
 import { VERZAMEL, verzamelNu } from './eten.js';
 import { VINDEN, vindplaats } from './vinden.js';
@@ -52,7 +52,7 @@ export function zorg(R) {
 }
 // Eerste zin als je op de volgende dag bij het vuur komt: wat de verkenners meebrachten.
 export function verslag(R) {
-  if (R.nu === 0) return null; const l = (R.gemeld || []).map(vindplaats); if (!l.length) return { titel: 'De verkenners zijn terug', zinnen: ['We hebben niets nieuws gevonden.'], ids: [] };
+  if (R.nu === 0) return null; const l = (R.gemeld || []).map(vindplaats); if (R.buiten) return { titel: 'De verkenners slapen ver van het kamp', zinnen: ['Ze waren te ver om voor het donker terug te keren. Dit seizoen komen ze naar huis.', ...l.map(v => v.zin)], ids: l.map(v => v.id) }; if (!l.length) return { titel: 'De verkenners zijn terug', zinnen: ['We hebben niets nieuws gevonden.'], ids: [] };
   return { titel: R.gemeld.includes('leem') ? 'De herder en de verkenners zijn terug' : 'De verkenners zijn terug', zinnen: l.map(v => v.zin), ids: l.map(v => v.id) };
 }
 // Hoogstens één waarschuwing tegelijk, één keer per drempel.
@@ -97,6 +97,8 @@ export function tips(R) {
 export function tipVan(R, gezin) { const l = tips(R); return l.find(t => t.soort === 'nood') || l.find(t => t.gezin === gezin) || l[0]; }
 
 export function bezigheid(R, w) {
+  if (slaaptBuiten(R, w)) return 'Het kamp is te ver om voor het donker terug te keren. We slapen hier.';
+  if (R.tocht?.fase === 'nacht' && w.rol === 'verken') return 'We maken hier een vuurtje en slapen onder de sterren.';
   if (w.oever && beekDicht(R)) return 'Het water staat te hoog. Ik wacht tot het zakt.';
   if (w.kind) { if (R.fase !== 'uitvoeren' || !R.speur) return 'Wij spelen.'; if (w.metWie != null) { const a = R.wie[w.metWie], i = R.kinderen.indexOf(w), wie = a.gezin === KINDVAN[i] ? `mijn ${STAM[w.metWie]}` : 'de buren'; return a.rol === 'geit' ? `Ik let met ${wie} op de geiten.` : a.rol === 'eten' ? `Ik ga met ${wie} eten zoeken.` : `Ik ga mee met ${wie}.`; } const n = groepVan(R, w), g = R.speur[n]; return regent(R) > .4 && g.fase === 'thuis' ? (R.sneeuwt ? 'Het sneeuwt! We schuilen even.' : 'Het regent! We schuilen even.') : g.fase === 'hulp' ? HULP[R.nu].vraag : g.fase === 'kijk' && g.doel && R.gevonden[g.doel] != null ? 'Mooi, hè? Straks gaan we verder.' : w.bij || (g.fase === 'kijk' && g.doel) ? 'Kijk eens wat we gevonden hebben! Tik op de ring.' : R.zoek ? 'We blijven in het kamp tot de geiten terug zijn.' : n === 0 ? 'Waar gaan we kijken? Tik op het land.' : g.doel ? 'We gaan iets bekijken. Kom je mee?' : 'Wij spelen.'; } const T = w.taak;
   if (R.fase === 'storm') return R.st < 22 ? 'Ga weg van de bomen!' : 'De boom is omgevallen. Niemand is gewond.'; if (['avond', 'raad', 'einde'].includes(R.fase)) return 'We rusten uit bij het vuur.';
