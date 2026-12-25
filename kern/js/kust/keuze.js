@@ -1,10 +1,10 @@
 /* Kust: vanaf het schip kiezen waar de boot aan land gaat (Thomas, 24-12-2026). Heeft een eiland meer dan één aanlegplaats (aanleg in eilanden/<naam>/plek.js), dan vaart de blik eerst langs die plaatsen:
    de speler ziet elke kust vanaf zee, met wat je vanaf een schip kan weten, en kiest. Aan een aanlegplaats hangen kampplekken, planten en looproutes vast, dus een andere plaats laadt de pagina opnieuw (even wachten in de nevel).
    maakKeuze({ el, klaar }) geeft { nodig, open(), stap(dt), blik(), dicht() }. */
-import { EILAND, NAAM, KANT } from '../eilanden/nu.js';
+import { EILAND, NAAM, KANT, VASTE_KADE } from '../eilanden/nu.js';
 import { vanOpZee } from '../../../ronde/js/aanleg.js';
 const HEET = { zand: 'De zandbaai', baai: 'De brede baai', kreek: 'De smalle kreek', kiezel: 'Het keienstrand', rots: 'De rotskust', plaat: 'De platte rotsen', monding: 'De monding van de beek' }, LUW = { kreek: 'goed beschut', kiezel: 'open voor de wind' };
-const PLAATSEN = Object.entries(KANT ? EILAND.aanleg ?? {} : {}).map(([id, p]) => ({ id, p, naam: p.naam ?? HEET[p.soort] ?? HEET.zand, ...vanOpZee({ luwte: LUW[p.soort], ...p }) }));
+const PLAATSEN = Object.entries(KANT && !VASTE_KADE ? EILAND.aanleg ?? {} : {}).map(([id, p]) => ({ id, p, naam: p.naam ?? HEET[p.soort] ?? HEET.zand, ...vanOpZee({ luwte: LUW[p.soort], ...p }) }));
 /* onthoud de plaats en laad opnieuw; het spel begint dan meteen met de vaart naar die plaats */
 export function herlaad(id, meteen = true) { try { localStorage.setItem('eerste-jaar-aanleg-' + NAAM, id); } catch { /* dan via de naam van het venster */ } window.name = `eiland:${NAAM}:${id}${meteen ? ':nu' : ''}`; const q = new URLSearchParams(location.search); if (q.has('aanleg')) { q.delete('aanleg'); location.search = `${q}`; } else location.reload(); }
 export function maakKeuze({ el, klaar }) {
