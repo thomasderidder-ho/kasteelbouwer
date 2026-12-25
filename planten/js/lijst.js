@@ -3,14 +3,14 @@
    zone: kust, droog, wei, struweel, bos, beek. Namen waar de code enkel een geslacht of een groep bedoelt, staan zonder soort. */
 export const LAGEN = [
   { id: 'kruin', naam: 'Kruin', L: [
-    ['kastanje1', 'Tamme kastanje', 'Castanea sativa', 'bos', ['varen1', 'bosaardbei1', 'daslook1'], [['Jong', 'kastanje2', .6], ['Volgroeid', 'kastanje1', 1], ['Oud', 'oudkast1', 1.1], ['Oud 2', 'oudkast2', 1.05], ['Oud 3', 'oudkast3', 1.05]]],
-    ['eik1', 'Wintereik', 'Quercus petraea', 'bos', ['varen1', 'smeerwortel1', 'bosaardbei1'], [['Jong', 'eik2', .7], ['Volgroeid', 'eik1', 1.15], ['Oud', 'eik1', 1.75]]],
+    ['kastanje1', 'Tamme kastanje', 'Castanea sativa', 'bos', ['varen1', 'bosaardbei1', 'daslook1'], [['Jong', 'kastanje2', .6], ['Hakhout', 'kastanje2', 1.1], ['Volgroeid', 'kastanje1', 1], ['Oud', 'oudkast1', 1.1], ['Oud 2', 'oudkast2', 1.05], ['Oud 3', 'oudkast3', 1.05]]],
+    ['eik1', 'Wintereik', 'Quercus petraea', 'bos', ['varen1', 'smeerwortel1', 'bosaardbei1'], [['Jong', 'eik2', .6], ['Volgroeid', 'eik1', 1.15], ['Oud', 'eik1', 1.7]]],
     ['donzeik1', 'Donzige eik', 'Quercus pubescens', 'bos', ['foetidus1', 'sneeuwbal1', 'steekwinde1'], [['Jong', 'donzeik1', .6], ['Volgroeid', 'donzeik1', 1.1], ['Oud', 'donzeik1', 1.7]]],
     ['steeneik1', 'Steeneik', 'Quercus ilex', 'bos', ['sneeuwbal1', 'nieskruid1', 'arbousier1'], [['Jong', 'steeneik2', .7], ['Volgroeid', 'steeneik1', 1.2], ['Oud, solitair', 'steeneik1', 1.8]]],
     ['kurkeik1', 'Kurkeik', 'Quercus suber', 'struweel', ['cistus1', 'boomheide2', 'lavendel1'], [['Jong', 'kurkeik2', .5], ['Volgroeid', 'kurkeik1', 1], ['Oud, solitair', 'kurkeik1', 1.75]]],
     ['ahorn1', 'Esdoorn', 'Acer', 'bos', ['varen1', 'daslook1', 'hangzegge1'], [['Jong', 'ahorn1', .6], ['Volgroeid', 'ahorn1', 1.1], ['Oud', 'ahorn1', 1.65]]],
     ['laricio1', 'Corsicaanse den', 'Pinus nigra subsp. laricio', 'bos', ['genista1', 'varen1', 'foetidus1'], [['Jong', 'laricio2', .55], ['Volgroeid', 'laricio2', 1], ['Oud', 'laricio1', 1.2]]],
-    ['taxus1', 'Taxus', 'Taxus baccata', 'bos', ['nieskruid1', 'varen1', 'daslook1'], [['Zaailing', 'taxus4', 1], ['Jong', 'taxus3', 1.4], ['Volgroeid', 'taxus2', 1], ['Oud', 'taxus1', 1.25]]],
+    ['taxus1', 'Taxus', 'Taxus baccata', 'bos', ['nieskruid1', 'varen1', 'daslook1'], [['Zaailing', 'taxus4', 1], ['Jong', 'taxus3', 1.4], ['Volgroeid', 'taxus2', 1], ['Oud', 'taxus1', 1.2]]],
     ['zeeden1', 'Zeeden', 'Pinus pinaster', 'droog', ['cistus1', 'mastiek1', 'boomheide2'], [['Jong', 'zeeden1', .45], ['Volgroeid', 'zeeden1', .95], ['Oud', 'zeeden1', 1.35]]],
     ['parasolden2', 'Parasolden', 'Pinus pinea', 'kust', ['jeneverbes1', 'mastiek2', 'cistus2'], [['Jong', 'parasolden2', .5], ['Volgroeid', 'parasolden2', 1.1], ['Oud', 'parasolden3', 1.4]]],
     ['aleppoden1', 'Aleppoden', 'Pinus halepensis', 'droog', ['rozemarijn1', 'kermeseik1', 'tijm1'], [['Jong', 'aleppoden2', .5], ['Volgroeid', 'aleppoden1', 1], ['Oud', 'aleppoden1', 1.4]]],
@@ -19,8 +19,8 @@ export const LAGEN = [
   { id: 'klein', naam: 'Kleine en vruchtbomen', L: [
     ['olijf1', 'Olijf', 'Olea europaea', 'wei', ['asphodel', 'lavendel1', 'silene1'], [['Jong', 'olijf2', .6], ['Volgroeid', 'olijf2', 1.3], ['Oud, solitair', 'olijf1', 1.95]]],
     ['johannesbrood1', 'Johannesbroodboom', 'Ceratonia siliqua', 'droog', null, [['Jong', 'johannesbrood1', .55], ['Volgroeid', 'johannesbrood1', 1.1], ['Oud', 'johannesbrood1', 1.7]]],
-    ['vijg1', 'Vijg', 'Ficus carica', 'wei', ['netel1', 'smyrnium1', 'cichorei1'], [['Jong', 'vijg1', .55], ['Volgroeid', 'vijg1', 1.2], ['Oud', 'vijg1', 1.7]]],
-    ['amandel1', 'Amandel', 'Prunus dulcis', 'wei', ['silene1', 'cichorei1', 'salie1'], [['Jong', 'amandel1', .8], ['Volgroeid', 'amandel2', 1.1], ['Oud', 'amandel2', 1.6]]],
+    ['vijg1', 'Vijg', 'Ficus carica', 'wei', ['netel1', 'smyrnium1', 'cichorei1'], [['Jong', 'vijg2', .55], ['Struik', 'vijg2', 1], ['Muur', 'vijg3', 1], ['Volgroeid', 'vijg1', .8], ['Oud', 'vijg1', 1.1]]],
+    ['amandel1', 'Amandel', 'Prunus dulcis', 'wei', ['silene1', 'cichorei1', 'salie1'], [['Jong', 'amandel1', .55], ['Volgroeid', 'amandel1', 1.05], ['Oud', 'amandel2', 1.7]]],
     ['wildepeer1', 'Wilde peer', 'Pyrus spinosa', 'wei', ['meidoorn1', 'distel1', 'cichorei1']],
     ['kweepeer1', 'Kweepeer', 'Cydonia oblonga', 'wei', ['netel1', 'nepita1', 'silene1']],
     ['peerlijsterbes1', 'Peerlijsterbes', 'Sorbus domestica', 'bos', ['foetidus1', 'sneeuwbal1', 'bosaardbei1']],

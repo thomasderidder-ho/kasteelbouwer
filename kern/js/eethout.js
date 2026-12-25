@@ -10,10 +10,10 @@ import { eigenKroon, maakKroon, KROON } from './kroon.js';
 import { TINT, LEVEN } from './kruidlaag.js';
 const grijs = () => [84, 78, 70], donker = () => [62, 54, 50];
 const KRONEN = {
-  meidoorn1: ['steeneik', 3.3, 1.55, 131, [62, 84, 38], () => [86, 78, 70], .2, 1.7, 'meitak'],
-  wildepeer1: ['steeneik', 3.7, 1.55, 137, [92, 106, 66], donker, .22, 1.6, 'peertak'],
-  kweepeer1: ['steeneik', 3.1, 2, 143, [84, 102, 54], donker, .26, 1.6, 'kweetak'],
-  peerlijsterbes1: ['kastanje', 7.2, 2.9, 149, [78, 102, 46], grijs, .32, 1, 'sorbtak'],
+  meidoorn1: ['doorn', 3.3, 1.55, 131, [62, 84, 38], () => [86, 78, 70], .2, 1.7, 'meitak'],
+  wildepeer1: ['peer', 4.2, 1.5, 137, [92, 106, 66], donker, .22, 1.6, 'peertak'],
+  kweepeer1: ['doorn', 3.1, 2, 143, [84, 102, 54], donker, .26, 1.6, 'kweetak'],
+  peerlijsterbes1: ['peer', 7.2, 2.9, 149, [78, 102, 46], grijs, .32, 1, 'sorbtak'],
   olijfwilg1: ['steeneik', 3.5, 1.8, 151, [132, 140, 118], () => [74, 60, 50], .24, 1.6, 'wilgtak'] };
 export const EETHOUT = ['vlier1', 'sleedoorn1', 'meidoorn1', 'wildepeer1', 'kweepeer1', 'peerlijsterbes1', 'druif1', 'laurier1', 'roos1', 'olijfwilg1'];
 /* alles wat elders per soort in een tabel staat; enkel met de rijkere kruidlaag */
@@ -35,8 +35,9 @@ if (globalThis.__kruid) { eigenKroon(KRONEN);
     laurier: { zaai: [.94, 1, .9], regen: [.88, .94, .88], bloei: [.95, 1.02, .86], groei: [1.04, 1.12, .88], oogst: [.98, 1.02, .88], droog: [.96, 1, .86] },
     roos: { zaai: [1.16, .96, .62], groei: [1, 1.1, .84], oogst: [.96, 1.02, .84], droog: [1.04, .96, .76] },
     olijfwilg: { zaai: [1.02, 1, .92], groei: [.98, 1.04, 1], oogst: [1, 1.02, 1], droog: [1.02, 1, .96] } });
+  Object.assign(TINT, { amandel: { zaai: [1.3, 1.02, .5], groei: [1, 1.1, .84], oogst: [.95, 1, .84], droog: [1.02, .98, .74] }, vijg: { zaai: [1.4, 1.12, .42], bloei: [1.1, 1.22, .7], groei: [1, 1.12, .8], oogst: [.92, 1, .82], droog: [.98, .98, .74] } });
   const kaal = (regen, bloei, zaai = 1) => ({ zaai: [zaai], regen: [regen], bloei: [bloei] });
-  Object.assign(LEVEN, { vlier: kaal(0, .72, .85), sleedoorn: kaal(0, 0, .9), meidoorn: kaal(0, .62, .85), wildepeer: kaal(0, 0), kweepeer: kaal(0, .4), peerlijsterbes: kaal(0, .4), druif: kaal(0, 0), roos: kaal(0, .6), olijfwilg: kaal(0, .5) });
+  Object.assign(LEVEN, { vlier: kaal(0, .72, .85), sleedoorn: kaal(0, 0, .9), meidoorn: kaal(0, .62, .85), wildepeer: kaal(0, 0), kweepeer: kaal(0, .4), peerlijsterbes: kaal(0, .4), druif: kaal(0, 0), roos: kaal(0, .6), olijfwilg: kaal(0, .5), amandel: kaal(0, 0, .8), vijg: kaal(0, .25, .7) });
   /* ---------- bloemen en vruchten ---------- */
   const zij = (k, r) => V(Math.cos(k * G) * r, (h2(k, 881) - .5) * r, Math.sin(k * G) * r), uitw = (q, y = .3) => q.n.clone().add(V(0, y, 0)).normalize();
   /* losse ronde vrucht die aan een steeltje onder het blad hangt; het licht komt van boven */
@@ -56,6 +57,14 @@ if (globalThis.__kruid) { eigenKroon(KRONEN);
     /* wilde peer: witte bloesem op kaal hout, donkere helmknoppen; kleine ronde, geelbruine peertjes op een stijve steel */
     wildepeer: { delen: [jaar(null, null, [236, 234, 224, 1], [232, 230, 220, .3]), jaar(null, null, [130, 92, 86, 1]), jaar([152, 122, 58, 1, 128, 96, 50], [106, 80, 50, .7], null, null, [116, 122, 62, .8], [142, 130, 62, 1, 148, 116, 54]), jaar(null, [82, 74, 68, 1])],
       bouw(b, uit, m) { doorns(b, uit, m, 3); alle(uit, .8, 831).forEach((q, k) => { b.twijg('bloesemtak', q.p, q.d, m * 1.8, m * .95, OP, 0, .9 + .2 * h2(k, 832), tel(3, 2), k); for (let i = 0; i < (k % 2 ? 0 : 1); i++) roos(b, 'roosbloem', top(q, m, .7 + .5 * i).addScaledVector(q.n, .03).add(zij(i + k, .045)), q.n.clone().add(zij(i + k, .6)).add(V(0, .5, 0)).normalize(), .024, 0, 1, k * 2 + i, .3); if (k % 3 === 0) for (let i = 0; i < 1 + k % 2; i++) vrucht(b, q, m, 1.45 + .2 * i, .026, 2, k * 2 + i, 1.8); }); } },
+    /* amandel: de eerste bloesem van het jaar, bleekroze op kaal hout; viltige groene vruchten die in de zomer openbarsten */
+    amandel: { delen: [jaar(null, null, [238, 212, 214, 1, 240, 226, 224]), jaar(null, null, [176, 92, 104, 1]), jaar([110, 86, 60, .8], [92, 74, 54, .5], null, [122, 138, 84, .7], [130, 138, 88, 1], [140, 112, 74, 1])],
+      bouw(b, uit, m) { alle(uit, 1, 836).forEach((q, k) => { b.twijg('bloesemtak', q.p, q.d, m * 1.75, m * .95, OP, 0, .92 + .16 * h2(k, 837), tel(3, 2), k); for (let i = 0; i < tel(3, 1); i++) roos(b, 'roosbloem', q.p.clone().addScaledVector(q.d, m * (.25 + .42 * i)).addScaledVector(q.n, .025).add(zij(i + k, .04)), q.n.clone().add(zij(i + k, .6)).add(V(0, .4, 0)).normalize(), .026, 0, 1, k * 3 + i, .3); if (k % 3 === 0) for (let i = 0; i < 1 + k % 2; i++) vrucht(b, q, m, .8 + .4 * i, .018, 2, k * 2 + i, 1.4, 1.4); }); } },
+    /* vijg: enkele groene vijgen onder het blad, in de Oogsttijd de eerste rijpe, in de Droge tijd de grote oogst; nooit opvallend */
+    vijg: { delen: [jaar([92, 64, 78, .5, 70, 52, 62], null, null, [112, 132, 70, .7], [92, 78, 88, 1, 118, 134, 72], [84, 58, 78, 1, 104, 116, 66])],
+      bouw(b, uit, m) { kies(uit, .34, 846).forEach((q, k) => { for (let i = 0; i < 1 + k % 2; i++) vrucht(b, q, m, .35 + .25 * i, .026, 0, k * 2 + i, 1.5, 1.35); }); } },
+    taxus: { delen: [jaar([176, 40, 30, 1], [160, 38, 30, .6])],
+      bouw(b, uit, m) { kies(uit, .3, 847).forEach((q, k) => { for (let i = 0; i < 3; i++) vrucht(b, q, m, .5 + .5 * i, .009, 0, k * 3 + i, 1.6); }); } },
     /* kweepeer: losse, grote, bleekroze bloemen; zware gele vruchten, wat peervormig, met grijs dons */
     kweepeer: { delen: [jaar(null, null, null, [226, 190, 190, 1, 230, 206, 202]), jaar(null, null, null, [206, 186, 104, 1]), jaar([206, 172, 56, 1, 192, 164, 66], null, null, null, [122, 134, 72, 1], [220, 186, 48, 1, 204, 176, 56])],
       bouw(b, uit, m) { kies(uit, .42, 841).forEach((q, k) => { roos(b, 'roosbloem', top(q, m, 1.8).addScaledVector(q.n, .05), uitw(q, .5), .043, 0, 1, k, .26); if (k % 2 === 0) { vrucht(b, q, m, 1.45, .056, 2, k, 1.7, 1.15); const P = top(q, m, 1.45).addScaledVector(q.n, .064).add(zij(k, .084)); P.y -= .04; b.kom('gladvrucht', P, uitw(q, .7), .034, -.036, OP, 2, .9, tel(6, 4)); } }); } },
@@ -77,7 +86,7 @@ if (globalThis.__kruid) { eigenKroon(KRONEN);
 
 /* ---------- vormen ---------- */
 export function eethout({ maak, pluim, massa, tak }, klaar) { const L = {}, zet = (naam, f, blad, stam) => { L[naam] = () => maak(naam, f, blad, stam, [220, 214, 200]); };
-  for (const n in KRONEN) L[n] = () => KROON && maakKroon(n, klaar);
+  for (const n of [...Object.keys(KRONEN), 'vijg2', 'vijg3']) L[n] = () => KROON && maakKroon(n, klaar);
   /* vlier: enkele kromme stammen uit één voet, takken die boogvormig overhangen, losse kroon met gaten; onderaan hout te zien */
   zet('vlier1', (P, T) => { for (let k = 0; k < 7; k++) { const a = k * G + .4, q = k ? .55 + .45 * h2(k, 891) : .1, c = Math.cos(a), s = Math.sin(a), R = 1.15 * q, H = 2.9 - .85 * q * q - .5 * h2(k, 892); tak(P, T, V(c * .1, -.15, s * .1), V(c * R * .7, H * .72, s * R * .7), .05, .03, .22, 4); massa(P, T, V(c * R, H, s * R), .62, .46, 893 + k); if (k) massa(P, T, V(c * (R + .42), H - .75, s * (R + .42)), .44, .34, 903 + k); } }, [66, 92, 38], [104, 94, 80]);
   /* sleedoorn: ondoordringbaar, hoekig struweel van vele zwarte takken, blad en bloesem tot onderaan */
