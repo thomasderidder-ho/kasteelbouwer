@@ -16,7 +16,7 @@ const KEUZE = new URLSearchParams(globalThis.location?.search ?? '').get('struik
 export const STRUIKKROON = globalThis.__kruid && KEUZE !== 'oud' && KRONEN;
 /* twijg: tekening; kaart: halve kaartmaat in meter (de tekening is daarop gemaakt, dus hier zit de bladmaat in); dicht: uiteinden per m² bol; stap: afstand tussen zijtwijgjes op een pluim in kaartmaten;
    op: hoe sterk een twijg zich opricht; bloei: deel van de uiteinden met bloem op bollen; bm: maat van het bloemkaartje; dik: dikte van een eindtwijg in meter */
-const SOORT = {
+export const SOORT = {
   arbousier: { twijg: 'aardtak', kaart: .19, dicht: 17, op: .4, bloei: .12, bm: .4, dik: .0028 },
   boomheide: { twijg: 'heidetak', kaart: .2, stap: .42, op: .8, bm: 1, bt: 'heidebloei', dik: .0024 },
   filaria: { twijg: 'filariatak', kaart: .15, dicht: 23, stap: .6, op: .55, dik: .003 },
