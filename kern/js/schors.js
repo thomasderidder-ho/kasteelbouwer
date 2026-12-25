@@ -1,0 +1,30 @@
+/* Schors die de tak volgt, in plaats van strepen die dwars door de boom lopen (enkel met de vlag __kruid).
+   Elk punt van het hout kent zijn plaats op de tak: langs de tak in meter, rond de tak van 0 tot 1, en de straal waar de tak begint. Daarop tekent de shader per soort:
+     1 kurk     hoge, brokkelige ribbels met diepe spleten (kurkeik)
+     2 ribbel   lange, smalle ribbels die licht rond de stam draaien (kastanje, eik, amandel, olijf)
+     3 platen   grote platen met donkere voegen (dennen)
+     4 fijn     kleine schubben met ondiepe spleten (els, esdoorn, steeneik, johannesbrood)
+   De spleten zijn een cellenpatroon dat rond de tak sluit, dus zonder naad. Het geeft ook reliëf in het licht. Van ver vloeit het uit tot een rustige kleur. De maten zijn naar het oog gekozen, niet gemeten. */
+import * as THREE from 'three';
+import { KRUIDRIJK } from './kruidlaag.js';
+import { SOBER } from './stand.js';
+const SOORT = naam => /^kurk/.test(naam) ? 1 : /den|laricio|parasol/.test(naam) ? 3 : /^(els|ahorn|steeneik|johannes|vijg)/.test(naam) ? 4 : 2;
+
+/* hout: vier getallen per punt van het hout (langs, rond, straal, vrij); de verbrede voet van stamvoet.js staat achteraan in de vorm en wordt hier bijgerekend, met dezelfde richting als de stam */
+export function zetSchors(s, hout, { maat = 1, w } = {}) { if (!KRUIDRIJK || !s) return s; const N = s.geo.attributes.position.count, A = new Float32Array(N * 4), type = SOORT(s.naam), n = hout.length / 4; A.set(hout); for (let i = 0; i < n; i++) A[i * 4 + 3] = type;
+  if (s.voet) { const p = s.geo.attributes.position.array, straal = w || hout[2] || .2, v0 = N - s.voet; for (let i = v0; i < N; i += 3) { const R = [0, 1, 2].map(j => { const a = Math.atan2(-p[(i + j) * 3 + 2], p[(i + j) * 3]) / 6.28318; return a < 0 ? a + 1 : a; }), hi = Math.max(...R); for (let j = 0; j < 3; j++) A.set([p[(i + j) * 3 + 1] + .3 / maat, hi - R[j] > .5 ? R[j] + 1 : R[j], straal, type], (i + j) * 4); } }
+  s.schors = hout; s.geo.setAttribute('sb', new THREE.BufferAttribute(A, 4)); return s; }
+
+export const SCHORS_VERTEX = KRUIDRIJK ? 'attribute vec4 sb; varying vec2 vSb; flat varying vec2 vSr;' : '';
+export const SCHORS_ZET = KRUIDRIJK ? 'vSb = sb.xy; vSr = sb.zw;' : '';
+/* geeft hoogte 0 (spleet) tot 1 (rug) in x en een toon per schub in y */
+export const SCHORS_KOP = KRUIDRIJK ? `varying vec2 vSb; flat varying vec2 vSr; float hSch = 0., aSch = 0.;
+vec2 sHash(vec2 p) { vec3 q = fract(vec3(p.xyx) * vec3(.1031, .1030, .0973)); q += dot(q, q.yzx + 33.33); return fract((q.xx + q.yz) * q.zy); }
+vec3 schors(vec2 sb, float r, float type) { float om = 6.283 * r; bool a = type < 1.5, b = type < 2.5, c = type < 3.5; vec2 cel = a ? vec2(.055, .16) : b ? vec2(.036, .3) : c ? vec2(.085, .15) : vec2(.028, .06);
+  cel *= mix(.45, 1., smoothstep(.03, .16, r)); float n = max(4., floor(om / cel.x)); vec2 q = vec2(sb.y * n + (b && !a ? sb.x * 2.6 : 0.), sb.x / cel.y);
+  float kr = max(2., floor(om * 2.) + 1.); vec4 w = texture2D(uRuis, vec2(sb.y * kr, sb.x * .9)), v = texture2D(uRuis, vec2(sb.y * kr * 3., sb.x * 1.3)); float vaag = max(length(vec2(dFdx(q.x), dFdy(q.x))), length(vec2(dFdx(q.y), dFdy(q.y)))), toon = .74 + .36 * smoothstep(.3, .7, w.g) + .16 * (v.b - .5); aSch = 0.;
+  ${SOBER === 'licht' ? 'float ri = 1. - abs(v.g * 2. - 1.); hSch = ri; return vec3(toon * (.62 + .5 * ri), .5, ri);' : `if (vaag > .6) { hSch = 1.; return vec3(toon * .93, .5, 1.); }
+  q += (w.rg - .5) * vec2(1.5, .8) + (v.gb - .5) * vec2(.7, .35); vec2 g = floor(q), f = fract(q); float d1 = 9., d2 = 9., id = 0.; for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { vec2 o = vec2(float(i), float(j)), k = g + o, h = sHash(vec2(mod(k.x, n), k.y) + type * 17.); vec2 e = o + .15 + .7 * h - f; float d = dot(e, e); if (d < d1) { d2 = d1; d1 = d; id = h.x; } else if (d < d2) d2 = d; }
+  float spleet = sqrt(d2) - sqrt(d1), br = a ? .42 : b ? .5 : c ? .2 : .3, h = smoothstep(.0, br, spleet) * (.86 + .28 * (v.r - .5)); aSch = 1. - smoothstep(.2, .6, vaag); hSch = h; float diep = a ? .42 : b ? .5 : c ? .44 : .68; return vec3(toon * mix(.93, mix(diep, 1.08, h) * (.86 + .26 * id), aSch), id, h);`} }` : '';
+/* reliëf: helling van de hoogte op het oppervlak, in meter; dieper op een dikke stam */
+export const SCHORS_NORMAAL = KRUIDRIJK && SOBER !== 'licht' ? `if (aSch > .01) { vec3 px = dFdx(vViewPosition), py = dFdy(vViewPosition), r1 = cross(py, normal), r2 = cross(normal, px); float det = dot(px, r1), diep = min(.008, .02 * vSr.x) * (vSr.y > 3.5 ? .4 : 1.) * aSch; vec3 gr = sign(det) * (dFdx(hSch) * r1 + dFdy(hSch) * r2) * -diep; normal = normalize(abs(det) * normal - gr); }` : '';
