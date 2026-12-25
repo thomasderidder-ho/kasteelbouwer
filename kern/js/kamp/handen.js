@@ -39,8 +39,8 @@ export function draagHanden(f, t) { const v = f.stijl.rechts ? 1 : 0, D = 6.5 + 
 /* gebaren bij het stilstaan */
 const GEBAAR = [() => [], 
   (z, R, t, k0) => [k0].map(k => { const s = k ? 1 : -1; return [k, { m: R.b, c: [.045, .105, s * .168], fd: [.75, -.45, -s * .25], pd: [-.1, -.1, -s], pool: [-.55, .05, s], g: .3 }]; }),   // één hand in de zij: de andere hangt, twee gelijke armen lezen als een pop
-  (z, R, t, k) => [[k, { m: R.h, c: [.095, .15, z * .012 + z * .035 * Math.sin(t * 3.1)], fd: [.1, .35, -z], pd: [-1, -.1, 0], pool: [.45, -.75, z * .8], g: .2 }]],   // het zweet van het voorhoofd vegen
-  (z, R, t, k) => [[k, { m: R.h, c: [.112, .17, z * .03], fd: [.12, .1, -z], pd: [-.35, -1, 0], pool: [.45, -.6, z * .8], g: .05 }]],   // de hand boven de ogen
+  (z, R, t, k) => [[k, { m: R.h, c: [.1, .185, z * .012 + z * .035 * Math.sin(t * 3.1)], fd: [.1, .35, -z], pd: [-1, -.1, 0], pool: [.45, -.75, z * .8], g: .2 }]],   // het zweet van het voorhoofd vegen
+  (z, R, t, k) => [[k, { m: R.h, c: [.122, .19, z * .03], fd: [.12, .1, -z], pd: [-.35, -1, 0], pool: [.45, -.6, z * .8], g: .05 }]],   // de hand boven de ogen
   (z, R, t, k) => [[k, { m: R.h, c: [.09, .016, z * .014], fd: [.12, .75, -z * .6], pd: [-.7, .45, -z * .2], pool: [.4, -.9, z * .2], g: .5 }], [1 - k, { m: R.r, c: [.15, .235, z * .02], fd: [.05, .05, z], pd: [.3, 1, 0], pool: [.1, -.6, -z], g: .4 }]],   // nadenken: hand aan de kin, de andere arm eronder
   (z, R) => [0, 1].map(k => { const s = k ? 1 : -1; return [k, { m: R.r, c: [.155 + .025 * (k ? 1 : 0), .24 + .035 * (k ? 1 : -1), -s * .085], fd: [-.25, .1, -s], pd: [-1, 0, 0], pool: [.35, -.75, s * .7], g: .35 }]; }),   // armen over elkaar
   (z, R, t, k) => [[k, { m: R.h, c: [-.045, .045, z * .062], fd: [-.55, .3, -z * .7], pd: [.5, 0, -z * .6], pool: [.1, .25, z], g: .35 + .12 * Math.sin(t * 9) }]]];   // in de nek krabben

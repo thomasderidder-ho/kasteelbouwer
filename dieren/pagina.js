@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { maakGebaren } from '../kern/js/gebaren.js';
 import { K as KERN } from '../kern/js/kern.js';
+import { maakGebaren } from '../kern/js/gebaren.js';
 import { maakLod } from '../kern/js/lod.js';
 import { maakBeeld } from '../ronde/js/beeld.js';
 import { hoogte } from '../ronde/js/land.js';
