@@ -21,7 +21,7 @@ if (globalThis.__kruid) { eigenKroon(KRONEN);
   Object.assign(SOORT, {
     vlier: { twijg: 'vliertak', kaart: .25, dicht: 7.5, stap: .8, op: .35, dik: .0046, vrij: .35 },
     sleedoorn: { twijg: 'sleetak', kaart: .14, dicht: 26, stap: .62, op: .55, dik: .0026 },
-    druif: { twijg: 'druiftak', kaart: .22, dicht: 11, stap: .75, op: .1, dik: .003 },
+    druif: { twijg: 'druifblad', kaart: .15, dicht: 21, stap: .8, op: .1, dik: .003 },
     laurier: { twijg: 'laurtak', kaart: .17, vrij: .75, stap: .55, dicht: 20, op: .75, dik: .0032 },
     roos: { twijg: 'roostak', kaart: .16, stap: .7, dicht: 14, op: .4, dik: .0022 } });
   Object.assign(TINT, {
@@ -31,9 +31,9 @@ if (globalThis.__kruid) { eigenKroon(KRONEN);
     wildepeer: { zaai: [1.16, .96, .66], groei: [1, 1.08, .92], oogst: [.96, 1, .9], droog: [1.04, .98, .82] },
     kweepeer: { zaai: [1.2, 1.02, .6], groei: [1, 1.1, .9], oogst: [.95, 1, .85], droog: [.92, 1, .8] },
     peerlijsterbes: { zaai: [1.6, .86, .48], groei: [.88, .98, .76], oogst: [.95, 1, .82], droog: [1.1, .96, .7] },
-    druif: { zaai: [1.7, .92, .42], groei: [1.05, 1.16, .78], oogst: [.96, 1.04, .8], droog: [1.04, .98, .74] },
+    druif: { zaai: [1.7, .92, .42], groei: [.94, 1.06, .74], oogst: [.96, 1.04, .8], droog: [1.04, .98, .74] },
     laurier: { zaai: [.76, .82, .76], regen: [.72, .78, .75], bloei: [.76, .84, .74], groei: [.84, .94, .74], oogst: [.78, .84, .74], droog: [.78, .82, .74] },
-    roos: { zaai: [1.16, .96, .62], groei: [1, 1.1, .84], oogst: [.96, 1.02, .84], droog: [1.04, .96, .76] },
+    roos: { zaai: [1.16, .96, .62], groei: [.86, .97, .76], oogst: [.96, 1.02, .84], droog: [1.04, .96, .76] },
     olijfwilg: { zaai: [1.02, 1, .92], groei: [.98, 1.04, 1], oogst: [1, 1.02, 1], droog: [1.02, 1, .96] } });
   Object.assign(TINT, { amandel: { zaai: [1.3, 1.02, .5], groei: [1, 1.1, .84], oogst: [.95, 1, .84], droog: [1.02, .98, .74] }, vijg: { zaai: [1.4, 1.12, .42], bloei: [1.1, 1.22, .7], groei: [1, 1.12, .8], oogst: [.92, 1, .82], droog: [.98, .98, .74] } });
   Object.assign(TINT, { tamarisk: { zaai: [1.36, 1.04, .56], regen: [1.1, .9, .72], bloei: [1.04, 1.06, .84], groei: [1, 1.08, .86], droog: [1.02, 1, .86] } });
