@@ -1,7 +1,7 @@
 /* Begroeiing en rotsen van een natte laagte (laagtes.js): een bron, of een plek waar enkel in de winter water staat. De laagte zelf zit in het land, het water tekent zoet.js; hier komt wat erin en errond groeit.
    Eigen richting: x = langs de laagte, z = bergop. Van binnen naar buiten: open water boven de diepste plek, zegge en waterkruid in het ondiepe, hoge russen op de natte rand, lage russen waar ze uitloopt.
    Seizoen: in de winter liggen de russen neer, dor en strokleurig, met veel water ertussen; in de lente schieten ze op; in de zomer staan ze op hun dichtst en groenst, ook als het water gezakt is (oordeel van Thomas, 25-12).
-   Referenties: foto's van een hangveen met russen en van een beek door een drassige weide. Soorten en hoogtes uit algemene kennis: pitrus en zeegroene rus 40 tot 90 cm, zegge 20 tot 50 cm, watermunt 15 tot 40 cm. */
+   Referenties: foto's van een beek met russen, een bemoste bron en een waterloop door een weide. Soorten en hoogtes uit algemene kennis: pitrus en zeegroene rus 40 tot 90 cm, zegge 20 tot 50 cm, watermunt 15 tot 40 cm. */
 import { Bouw, V, meng, zacht, ruis3 } from './bouw.js';
 import { maker, schatStof, rest, kl } from './schat.js';
 import { vlekken } from './vlek.js';
@@ -29,7 +29,7 @@ export function maakMoeras({ grond, zaad, fijn = 1, soort = 'graniet', k, sz = 0
   if (bron) zet(46, i => { const q = rest(i, 71), v = -k.B * (.95 + 1.9 * q), u = .5 * Math.sin(v * .8 + k.f) + (rest(i, 72) - .5) * (1.9 - 1.1 * q); rus(M, u, grond(u, v), v, (.52 - .28 * q) * S[1] * (.7 + .6 * rest(i, 73)), Math.max(4, 30 * S[0] * dun | 0), i + 700, S, dik); });
   if (F) zet(bron ? 34 : 12, i => { const [u, v] = plek(i, .45, .98, 81), g = grond(u, v); if (kopje(u, v) < .8) return; matje(M, u, Math.max(g, peil - .01), v, .1 + .16 * rest(i, 82), 60 * S[0] | 0, i + 900, S[2]); });
   /* rotsen: de kopwand waar het water uit komt, en stenen die uit de natte grond steken. Alles zit voor het grootste deel in de grond */
-  const L = [], q = k.kopU, B = k.B; if (bron) L.push([q - .1, B * 1.12, .62, .42, .9], [q + .85, B * 1.08, .44, .4, .9], [q - .95, B * 1.02, .48, .4, .85], [q + .35, B * .84, .27, .4], [q - .5, B * .82, .22, .42], [q + 1.5, B * .92, .26, .4], [q - 1.6, B * .9, .3, .38], [q - .1, B * 1.55, .4, .25, .8]); else L.push([q, B * 1.05, .34, .4, .85], [q + .55, B * .98, .22, .42], [q - .5, B * 1.0, .18, .45]);
+  const L = [], q = k.kopU, B = k.B; if (bron) L.push([q - .1, B * 1.12, .62, .42, .9], [q + .85, B * 1.08, .44, .4, .9], [q - .95, B * 1.02, .48, .4, .85], [q + .35, B * .84, .27, .4], [q - .5, B * .82, .22, .42], [q + 1.5, B * .92, .26, .4], [q - 1.6, B * .9, .3, .38], [q - .1, B * 1.55, .4, .08, .8]); else L.push([q, B * 1.05, .34, .4, .85], [q + .55, B * .98, .22, .42], [q - .5, B * 1.0, .18, .45]);
   for (let i = 0; i < (F ? bron ? 40 : 22 : 8); i++) { const [u, v] = plek(i, .15, 1.15, 91), s = .03 + .11 * rest(i, 92) ** 2.2; if (v > -B * .1 || rest(i, 93) > .6) L.push([u, v, s, .5, .7]); }
   const o = stenen(soort, zaad, fijn, grond, L, 8), geo = M.klaar(); o.erbij = [{ geo, stof: schatStof(), toon() {}, driehoeken: geo.index.count / 3 }];
   if (F) { /* de grond wordt donkerder naar het water toe */ const D = vlekken(grond); D.net(44, 7, (a, w) => { const h = a * TAU, r = straal(k, h) * (.7 + .85 * w); return [Math.cos(h) * r, Math.sin(h) * r]; }, (a, w) => { const g = zacht(0, .12, w) * (1 - zacht(.25, 1, w)); return [.5 - .17 * g, .5 - .13 * g, .5 - .19 * g]; }, .02); o.erbij.push(D.klaar()); }
