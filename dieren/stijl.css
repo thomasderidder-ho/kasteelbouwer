@@ -7,6 +7,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #7d8a6a; col
 #boven { position: fixed; left: 0; top: 0; max-width: 430px; margin: calc(12px + env(safe-area-inset-top)) 12px 0 calc(12px + env(safe-area-inset-left)); padding: 10px 14px; border-radius: 8px; background: var(--vlak); pointer-events: none; }
 #boven h1 { margin: 0; font-size: 22px; font-weight: 600; line-height: 1.15; }
 #boven p { margin: 4px 0 0; }
+#boven #hulp { font-size: 14px; opacity: .8; }
 #versie { display: flex; gap: 4px; margin: 8px 0 0 -4px; pointer-events: auto; }
 #onder { position: fixed; inset: auto 0 0; display: grid; gap: 8px; justify-items: center; padding: 0 0 calc(12px + env(safe-area-inset-bottom)); pointer-events: none; }
 .rij { display: flex; gap: 4px; max-width: calc(100% - 24px); padding: 4px; overflow-x: auto; border-radius: 8px; background: var(--vlak); pointer-events: auto; scrollbar-width: none; }

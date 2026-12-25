@@ -1,5 +1,6 @@
 /* Kijkpagina voor de dieren van jaar 1: het echte landschap, de echte modellen en de echte beweging uit het spel. Hier wordt enkel gekozen wie er staat en wat hij doet. */
 import * as THREE from 'three';
+import { maakGebaren, uitleg } from '../kern/js/gebaren.js';
 import { K as KERN } from '../kern/js/kern.js';
 import { maakLod } from '../kern/js/lod.js';
 import { maakBeeld } from '../ronde/js/beeld.js';
@@ -61,7 +62,7 @@ function toon() {
   knop('doen', [...(st.oud && OUD[st.wie] ? [] : Object.entries(doen)), ['traag', st.traag ? 'Gewoon tempo' : 'Vertragen']], loopt(st.wie) || st.wie === 'gierzwaluw' ? st.doe : null, doe); KERN.vuil = true;
 }
 function kies(w) {
-  st.wie = w; if (!heeftOud(w)) st.oud = false; for (const q of [...V.lijst]) V.weg(q); b = null; const [r, h] = MAAT[w]; oogO.r = r; oogO.el = loopt(w) ? .3 : .16;
+  st.wie = w; naast.x = naast.y = naast.z = 0; if (!heeftOud(w)) st.oud = false; for (const q of [...V.lijst]) V.weg(q); b = null; const [r, h] = MAAT[w]; oogO.r = r; oogO.el = loopt(w) ? .3 : .16;
   if (loopt(w)) { st.doe = 'staan'; for (const q of lopers()) { q.fi = -Math.PI / 2 + (q.h ?? 0); { const a = oogO.az, dx = q.dx ?? 0, dz = q.dz ?? 0; q.x = OPEN.x + Math.cos(a) * dx - Math.sin(a) * dz; q.z = OPEN.z - Math.sin(a) * dx - Math.cos(a) * dz; } q.v = 0; } }
   else { thuis = { ...(w === 'kraanvogel' ? op(OPEN.x, OPEN.z) : rots()), vrij: true }; st.doe = w === 'gierzwaluw' ? 'vlieg' : 'zit'; b = V.bij(w, { x: thuis.x, z: thuis.z, r: w === 'gierzwaluw' ? 26 : 13 }); if (w === 'gierzwaluw') b.inLucht(thuis.x, V.ruim(thuis.x, thuis.z) + 9, thuis.z, 1); else { b.zet(thuis); b.yaw = oogO.az - Math.PI / 2 + 1; b.rust = 25; } if (OUD[w]) OUD[w].position.set(thuis.x, thuis.y, thuis.z); }
   volg(1); toon();
@@ -74,11 +75,11 @@ function doe(k) {
 
 /* ---- camera: volgt het dier, de kijker draait en komt dichterbij ---- */
 const eigen = cam.updateMatrixWorld.bind(cam); cam.updateMatrixWorld = f => { const c = Math.cos(oogO.el), l = oogO.r * oogO.wijd * (innerWidth < innerHeight ? 1.25 : 1), x = oogO.x + Math.sin(oogO.az) * c * l, z = oogO.z + Math.cos(oogO.az) * c * l; cam.near = .08; cam.fov = innerWidth < innerHeight ? 44 : 30; cam.aspect = innerWidth / innerHeight; cam.position.set(x, Math.max(oogO.y + Math.sin(oogO.el) * l, hoogte(x, z) + .12), z); cam.lookAt(oogO.x, oogO.y, oogO.z); cam.updateProjectionMatrix(); eigen(f); };
-function volg(k) { const [, h] = MAAT[st.wie], q = loopt(st.wie) ? lopers()[0].gang.u : st.oud ? OUD[st.wie].position : b; if (loopt(st.wie) && !q.x && !q.z) return; const m = [q.x, (q.y ?? 0) + (st.oud && !OUD[st.wie]?.staat && !loopt(st.wie) ? 0 : h), q.z]; oogO.x += (m[0] - oogO.x) * k; oogO.y += (m[1] - oogO.y) * k; oogO.z += (m[2] - oogO.z) * k; Object.assign(B.K, { x: oogO.x, z: oogO.z, dx: oogO.x, dz: oogO.z, afst: 12, dafst: 12 }); }
-const vinger = new Map(); let knijp = 0; const zoom = f => { oogO.r = klem(oogO.r * f, MAAT[st.wie][0] * .45, MAAT[st.wie][0] * 14); };
-canvas.addEventListener('pointerdown', e => { canvas.setPointerCapture(e.pointerId); vinger.set(e.pointerId, [e.clientX, e.clientY]); knijp = 0; }); for (const n of ['pointerup', 'pointercancel']) canvas.addEventListener(n, e => { vinger.delete(e.pointerId); knijp = 0; });
-canvas.addEventListener('pointermove', e => { const v = vinger.get(e.pointerId); if (!v) return; const dx = e.clientX - v[0], dy = e.clientY - v[1]; v[0] = e.clientX; v[1] = e.clientY; if (vinger.size === 1) { oogO.az -= dx * .008; oogO.el = klem(oogO.el + dy * .006, -.25, 1.4); } else if (vinger.size === 2) { const [p, q] = [...vinger.values()], d = Math.hypot(p[0] - q[0], p[1] - q[1]); if (knijp) zoom(knijp / d); knijp = d; } });
-canvas.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(klem(e.deltaY, -120, 120) * .0016)); }, { passive: false });
+/* hoever de kijker met twee vingers naast het dier geschoven is; blijft meelopen met het dier, tot je een ander dier kiest */
+const naast = { x: 0, y: 0, z: 0 };
+function volg(k) { const [, h] = MAAT[st.wie], q = loopt(st.wie) ? lopers()[0].gang.u : st.oud ? OUD[st.wie].position : b; if (loopt(st.wie) && !q.x && !q.z) return; const m = [q.x, (q.y ?? 0) + (st.oud && !OUD[st.wie]?.staat && !loopt(st.wie) ? 0 : h), q.z]; oogO.x += (m[0] + naast.x - oogO.x) * k; oogO.y += (m[1] + naast.y - oogO.y) * k; oogO.z += (m[2] + naast.z - oogO.z) * k; Object.assign(B.K, { x: oogO.x, z: oogO.z, dx: oogO.x, dz: oogO.z, afst: 12, dafst: 12 }); }
+/* de gebaren van het spel (kern/js/gebaren.js). oogO.wijd en de vorm van het scherm maken de afstand groter; de gebaren rekenen met de echte afstand */
+const ver = () => oogO.wijd * (innerWidth < innerHeight ? 1.25 : 1); maakGebaren(canvas, { cam, wijze: 'ding', elMin: -.25, elMax: 1.4, stand: () => ({ ...oogO, r: oogO.r * ver() }), zet: s => { for (const k of ['x', 'y', 'z']) if (k in s) { const d = s[k] - oogO[k], g = MAAT[st.wie][0] * 2, n = klem(naast[k] + d, -g, g); oogO[k] += n - naast[k]; naast[k] = n; } for (const k of ['az', 'el']) if (k in s) oogO[k] = s[k]; if ('r' in s) oogO.r = klem(s.r / ver(), MAAT[st.wie][0] * .45, MAAT[st.wie][0] * 14); } });
 
 /* ---- elk beeld ---- */
 function stapLopers(dt) {
@@ -100,5 +101,5 @@ kies(location.hash.slice(1) in D ? location.hash.slice(1) : 'hond'); stapLopers(
 /* wachten tot de vacht van hond en geiten geladen is, en nevel en licht tot rust laten komen */
 for (let i = 0; i < 300 && !(Dn.beesten.hond.klaar && Dn.beesten.geit.klaar); i++) await new Promise(k => setTimeout(k, 50));
 { const r = KERN.ren.render; KERN.ren.render = () => {}; for (let i = 0; i < 40; i++) stap(.05); KERN.ren.render = r; } stap(.02);
-$('laden').hidden = true; $('boven').hidden = $('onder').hidden = false; window.__dieren = { KERN, st, stap, kies, doe, toon, oogO, V, hond, get b() { return b; } };
+$('hulp').textContent = uitleg('ding'); $('laden').hidden = true; $('boven').hidden = $('onder').hidden = false; window.__dieren = { KERN, st, stap, kies, doe, toon, oogO, V, hond, get b() { return b; } };
 let w = 0; if (!window.__vast) requestAnimationFrame(function lus(nu) { const dt = Math.min(.05, (nu - w) / 1000 || .016); w = nu; stap(dt); requestAnimationFrame(lus); });
