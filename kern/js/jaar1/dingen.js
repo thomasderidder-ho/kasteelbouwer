@@ -114,7 +114,7 @@ export function maakDingen({ KERN, blok, rond, T, K, mens, geit, vuurIs, vlieg, 
   }
   function kringen(R, t) { // een kring in het zand per plek, een steen per gezin
     const l = R.raadSteen ? [R.wijs] : R.plekken || ['kamp']; l.forEach((pl, i) => { const [x, z] = kringPlek(R, i, l.length), g = R.stenen || [], n = g.map((q, k) => q === pl ? k : -1).filter(k => k >= 0), kies = pl && R.wijs === pl; T('wit'); for (let k = 0; k < 18; k++) { const a = k / 18 * 6.283, px = x + Math.cos(a) * 1.25, pz = z + Math.sin(a) * 1.25; blok(px, hoogte(px, pz) + .03, pz, -a, .16, .05, .46, kies ? 0x3f86c4 : .93); } T('steen'); if (R.raadSteen) return; n.forEach((k, m) => { const a = m * 1.57 + .5, px = x + Math.cos(a) * .55, pz = z + Math.sin(a) * .55; rond(px, hoogte(px, pz) + .2, pz, .3, [.25, .5, .72, .9][k], .22); }); });
-    if (R.raadSteen) { T('steen'); R.raadSteen.forEach((q, k) => { if (!q || q.hand) return; const y = hoogte(q.x, q.z); rond(q.x, y + .17, q.z, .27, STEENKLEUR[k], .2); }); } // één steen per gezin, met krijt, roet, oker of leisteen ingewreven
+    if (R.raadSteen) { T('steen'); R.raadSteen.forEach((q, k) => { if (!q || q.hand) return; const y = hoogte(q.x, q.z); if (NIEUW.aan) NIEUW.los.kei(q.x, y, q.z, k, STEENKLEUR[k]); else rond(q.x, y + .17, q.z, .27, STEENKLEUR[k], .2); }); } // één steen per gezin, met krijt, roet, oker of leisteen ingewreven
   }
   const kringPlek = (R, i, n) => { if (R.raadHoek != null) return ringPlek(R, i, n); const a = R.kringHoek ??= K.yaw, /* één keer gekozen: de kringen liggen in het zand en draaien niet mee met de camera */ u = (i - (n - 1) / 2) * 3, v = 3.1; return [R.vuur.x + Math.cos(a) * u + Math.sin(a) * v, R.vuur.z - Math.sin(a) * u + Math.cos(a) * v]; };
   function rest(R, t) {
