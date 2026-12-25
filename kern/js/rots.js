@@ -27,7 +27,7 @@ export const ROL = { n: 2.2, vl: 4, scherp: 8, lagen: 0, wijk: 0, h: .72, rond: 
 /* mergel: zachte klei met dunne hardere kalkbankjes die uitsteken; regen snijdt er geultjes in, onderaan een voet van kruimels.
    klei: geen echte rots maar een taaie bult, rond afgespoeld, met krimpbarsten. Naar foto's van gelaagde kleihellingen; de maten zijn een schatting */
 AARD.kalkklei = { n: 3.4, vl: 4, scherp: 12, lagen: 6.5, wijk: .15, h: .64, rond: .24, diep: .34, geul: .13, voet: .3 };
-AARD.klei = { n: 2.4, vl: 3, scherp: 7, lagen: 0, wijk: 0, h: .5, rond: .3, diep: .36, geul: .2, voet: .36, barst: 0 };
+AARD.klei = { n: 2.2, vl: 2, scherp: 6, lagen: 0, wijk: 0, h: .46, rond: .34, diep: .34, geul: .26, voet: .5, barst: 0 };
 export const aard = s => AARD[s] ?? AARD.graniet;
 const beeld = s => AARD[s] ? s : 'graniet';
 /* de banken golven een beetje. Dezelfde formule staat in de stof hieronder, zodat de getekende voeg precies in de groef ligt */
@@ -56,11 +56,11 @@ const KLEUR = {
   lei: `c = mix(vec3(.19, .21, .235), vec3(.31, .325, .335), h1(laag + vR.x * 9.)); c *= .74 + .5 * g0.r; c *= .72 + .56 * g1.g; float s = fract(vQ.y * 41. + (g1.r - .5) * 1.2); c *= 1. - .3 * smoothstep(.3, .5, abs(s - .5)) * (1. - smoothstep(.75, .95, abs(vL.y))); c = mix(c, vec3(.36, .25, .16), smoothstep(.56, .74, g0.b * .6 + g1.b * .4) * .55); c += .05 * dk * smoothstep(.6, .7, g2.g);`,
   lava: `c = mix(vec3(.125, .115, .112), vec3(.205, .185, .175), vR.x); c = mix(c, vec3(.25, .12, .08), smoothstep(.6, .75, g0.g) * .4); c *= .7 + .6 * g1.g; c *= 1. - .75 * dk * smoothstep(.56, .64, g2.g) - .4 * smoothstep(.58, .68, g1.b);`,
   tuf: `c = mix(vec3(.55, .45, .27), vec3(.64, .55, .36), vR.x); c *= .76 + .48 * g0.r; c *= .82 + .36 * g1.g; c = mix(c, vec3(.17, .145, .13), smoothstep(.635, .66, g1.b * .55 + g3.b * .45)); c = mix(c, vec3(.75, .69, .55), smoothstep(.66, .7, g3.a) * .7); c *= .86 + .28 * mix(.5, g2.g, dk);`,
-  kalkklei: `c = mix(vec3(.4, .375, .315), vec3(.52, .46, .35), h1(laag + vR.x * 9.)); c = mix(c, vec3(.6, .565, .47), step(.62, h1(laag * 3.1 + vR.y * 5.)) * .8); c *= .76 + .48 * g0.r; c *= .74 + .5 * g1.g; c = mix(c, c * vec3(1.12, .86, .62), smoothstep(.55, .72, g0.b) * .5); c *= .84 + .32 * mix(.5, g2.g, dk); c *= 1. - .35 * dk * smoothstep(.6, .7, g2.r) * (1. - smoothstep(.5, .9, n.y));`,
-  klei: `c = mix(vec3(.375, .32, .25), vec3(.47, .385, .28), vR.x); c = mix(c, vec3(.36, .345, .31), smoothstep(.5, .7, g0.g) * .6); c *= .78 + .44 * g0.r; c *= .82 + .36 * g1.g; { /* krimpbarsten: een net van fijne naden, waar het oppervlak naar de zon ligt */ float b1 = abs(g1.a - .5 + (g3.r - .5) * .3), b2 = abs(g3.g - .5 + (g2.b - .5) * .2); c *= 1. - .5 * dk * max(smoothstep(.02, .0, b1), .8 * smoothstep(.022, .0, b2)) * smoothstep(-.2, .5, n.y); } c *= .88 + .24 * mix(.5, g2.g, dk);` };
+  kalkklei: `c = mix(vec3(.37, .33, .255), vec3(.5, .42, .29), h1(laag + vR.x * 9.)); c = mix(c, vec3(.6, .565, .47), step(.62, h1(laag * 3.1 + vR.y * 5.)) * .8); c *= .76 + .48 * g0.r; c *= .74 + .5 * g1.g; c = mix(c, c * vec3(1.12, .86, .62), smoothstep(.55, .72, g0.b) * .5); c *= .84 + .32 * mix(.5, g2.g, dk); c *= 1. - .35 * dk * smoothstep(.6, .7, g2.r) * (1. - smoothstep(.5, .9, n.y));`,
+  klei: `c = mix(vec3(.36, .27, .17), vec3(.46, .345, .21), vR.x); c = mix(c, vec3(.35, .325, .27), smoothstep(.5, .7, g0.g) * .6); c *= .78 + .44 * g0.r; c *= .82 + .36 * g1.g; { /* krimpbarsten: een net van fijne naden, waar het oppervlak naar de zon ligt */ float b1 = abs(g1.a - .5 + (g3.r - .5) * .3), b2 = abs(g3.g - .5 + (g2.b - .5) * .2); c *= 1. - .5 * dk * max(smoothstep(.035, .005, b1), .7 * smoothstep(.03, .0, b2)) * smoothstep(-.2, .5, n.y); } c *= .88 + .24 * mix(.5, g2.g, dk);` };
 /* korstmos: [grijs of geelgroen, oranje of zwart, hoeveel] */
 const MOS = { graniet: ['.43, .45, .38', '.52, .38, .12', 1], kalk: ['.62, .62, .56', '.55, .36, .1', .8], zand: ['.45, .46, .36', '.5, .36, .14', .6], lei: ['.42, .47, .33', '.55, .52, .2', .9], lava: ['.36, .37, .33', '.4, .29, .12', .75], tuf: ['.5, .5, .38', '.32, .29, .2', .5], kalkklei: ['.5, .5, .42', '.5, .36, .14', .25], klei: ['.4, .42, .26', '.3, .33, .16', .3] };
-const BULT = { graniet: .012, kalk: .016, zand: .01, lei: .008, lava: .022, tuf: .012, kalkklei: .014, klei: .012 };
+const BULT = { graniet: .012, kalk: .016, zand: .01, lei: .008, lava: .022, tuf: .012, kalkklei: .009, klei: .0035 };
 const STOF = {};
 /* extra kleur per punt (aK = kleur, w = hoe sterk): voor schelpen, een kwartsader of kristallen in de steen */
 export function rotsStof(soort, { extra = false } = {}) { const s = beeld(soort), naam = s + extra; if (STOF[naam]) return STOF[naam]; const A = aard(s), M = MOS[s], m = STOF[naam] = new THREE.MeshLambertMaterial();
