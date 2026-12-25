@@ -126,7 +126,7 @@ export const UK = { tWei: { value: null }, tTap: { value: null }, uHooi: { value
    uHooi = hoogte hooi, hoogte ruig gras, hoe ver het maaien staat, bezig of niet. uWild = hoogte van niet gemaaid hooi, kracht van de storm. uLeg = deel dat plat ligt: niet gemaaid hooi, ruig gras, zomerstorm */
 export const GRASVELD = `uniform sampler2D tWei; uniform vec4 uHooi, uPlan; uniform vec2 uWild; uniform vec3 uLeg;
 float strookNr(vec2 w) { float u = (w.x * .6 + w.y * .8) / uPlan.y, b = floor((w.y * .6 - w.x * .8) / uPlan.x + .001), p = floor(b / uPlan.z); return ((b - p * uPlan.z + fract(u)) / uPlan.z * (1. - uPlan.w) + uPlan.w * mod(p, 6.) / 6.) * .97; }
-float grashoog(vec2 w, vec4 wei) { float hooi = wei.b > .5 ? uWild.x : strookNr(w) < uHooi.z ? .07 : uHooi.x; return wei.r * mix(uHooi.y, hooi, smoothstep(.4, .6, wei.g)); }
+float grashoog(vec2 w, vec4 wei) { float hooi = wei.b > .5 ? uWild.x : strookNr(w) < uHooi.z ? .07 : uHooi.x; return wei.r * (1. - .85 * wei.a) * mix(uHooi.y, hooi, smoothstep(.4, .6, wei.g)); }
 float ligt(vec2 w, float deel) { if (deel < .01) return 0.; float n = texture2D(uRuis, w * .031).r * .6 + texture2D(uRuis, w * .11).b * .4, g = .7 - .48 * deel; return smoothstep(g - .05, g + .05, n); }
 float plat(vec2 w, vec4 wei) { return ligt(w, max(uLeg.z * (.5 + .5 * wei.g), wei.g > .5 ? (wei.b > .5 ? uLeg.x : 0.) : uLeg.y)); }
 const vec2 WIND = vec2(-.83, .56);`;
