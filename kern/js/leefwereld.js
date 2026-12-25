@@ -24,6 +24,7 @@ export const ONDERGROND = { schuin: (x, y, z) => ['kap', 'klei', 'kalk', 'klei']
 
 /* Wat een soort verdraagt. Elke eigenschap is [vanaf, goed vanaf, goed tot, tot], op een schaal van 0 tot 1:
    v vocht, b bodemdikte (1 = 1,2 m of meer), h hoogte (m), z zon op de plek, l licht (1 = geen kruin erboven), k kalk, g begrazing en kap.
+   n = hoe vlak de grond ligt (1 = vlak), laag = enkel op deze aardlagen (schuine lagen, zie eilanden/lagen.js).
    zout: 1 = groeit in de zoute wind, 0 = verdraagt er niets van. w: hoe algemeen. geplant: mensen planten en sparen deze boom, dus vaker dicht bij het dorp. */
 const S = (w, zout, o) => ({ w, zout, ...o });
 export const BOOM = {
@@ -72,7 +73,7 @@ export const KRUID = {
   tijm1: S(1.9, .7, { v: [-1, 0, .36, .5], b: [-1, 0, .5, .8], l: [.6, .85, 2, 2], k: [.3, .6, 2, 2], g: [-1, 0, 2, 2] }) };
 const trap = (r, v) => { if (!r) return 1; const a = r[1] > r[0] ? klem((v - r[0]) / (r[1] - r[0])) : v >= r[0] ? 1 : 0, b = r[3] > r[2] ? klem((r[3] - v) / (r[3] - r[2])) : v <= r[3] ? 1 : 0; return Math.min(a, b); };
 /* hoe goed past een soort op een plek (0 tot 1): de slechtste voorwaarde beslist, de rest weegt licht mee */
-export const past = (s, p, licht = 1) => { const f = [trap(s.v, p.vocht), trap(s.b, p.bodem), trap(s.h, p.h), trap(s.z, p.zon), trap(s.l, licht), trap(s.k, p.kalk), trap(s.g, p.druk), 1 - p.zout * (1 - s.zout)]; let m = 1, q = 1; for (const x of f) { m = Math.min(m, x); q *= x; } return m * .6 + q * .4 * (m > 0); };
+export const past = (s, p, licht = 1) => { if (s.laag && !s.laag.includes(p.laag)) return 0; const f = [trap(s.n, p.ny), trap(s.v, p.vocht), trap(s.b, p.bodem), trap(s.h, p.h), trap(s.z, p.zon), trap(s.l, licht), trap(s.k, p.kalk), trap(s.g, p.druk), 1 - p.zout * (1 - s.zout)]; let m = 1, q = 1; for (const x of f) { m = Math.min(m, x); q *= x; } return m * .6 + q * .4 * (m > 0); };
 /* alle soorten van een laag met hun kans op deze plek; 'best' zegt hoe goed de beste past */
 export const keuze = (laag, p, licht, heeft) => { const L = []; let best = 0; for (const n in laag) { if (heeft && !heeft(n)) continue; const f = past(laag[n], p, licht); if (f > .02) { L.push([n, laag[n].w * f * f * (laag[n].geplant ? 1 + 2.5 * p.druk : 1)]); if (f > best) best = f; } } return { L, best }; };
 
