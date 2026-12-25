@@ -1,6 +1,7 @@
 // Rondsnuisteren: de kinderen trekken er in twee groepjes op uit. Groep 0 (drie kinderen en een hond) zoekt de kleine details,
 // en gaat waar de speler hen heen stuurt. Groep 1 (twee kinderen) zoekt ook, en vraagt één keer per seizoen hulp bij iets kleins.
 // Alles is extra: wie niet meedoet, verliest niets.
+import { ochtend, wachtBijVuur } from './ochtend.js';
 import { gebruik } from './gebruik.js';
 import { TEKST, hoogte, klem, inBeek, STRAND } from './land.js';
 import { loop } from './wegen.js';
@@ -45,7 +46,7 @@ export function speuren(R, dt) {
 }
 function afgeven(R, g, kids) { const b = g.mee; g.mee = null; for (const k of kids) { k.draagt = false; k.draagMat = null; } brengBuit(R, b, bij); R.nieuws.push({ soort: 'buit', b }); }
 function groepje(R, g, i, dt, buiten) {
-  const nrs = groepen(R)[i], kids = nrs.map(n => R.kinderen[n]); if (!kids.length) { g.fase = 'thuis'; return; } if (g.fase !== 'mee') laatLos(kids); const hond = i === 0 && buiten ? R.honden[1] : null, echt = dt / Math.max(1, R.tempo || 1); // bij een snel tempo blijven ze even lang staan, gemeten in kijktijd
+  const nrs = groepen(R)[i], kids = nrs.map(n => R.kinderen[n]); if (!kids.length) { g.fase = 'thuis'; return; } if (kids.some(k => k.ocht) && ['plannen', 'uitvoeren'].includes(R.fase)) { spelUit(R, i); kids.forEach((k, n) => { if (!ochtend(R, k, dt)) wachtBijVuur(R, k, n, dt); }); return; } /* 's ochtends: wie al wakker is, gaat bij het vuur zitten tot het hele groepje er is */ if (g.fase !== 'mee') laatLos(kids); const hond = i === 0 && buiten ? R.honden[1] : null, echt = dt / Math.max(1, R.tempo || 1); // bij een snel tempo blijven ze even lang staan, gemeten in kijktijd
   if (g.doel && !R.actief.has(g.doel)) naarHuis(g, 2.5);
   if (g.doel && R.gevonden[g.doel] != null) { if (g.fase !== 'kijk' || (g.na = (g.na ?? 16) - echt) < 0) { g.na = null; naarHuis(g, 2.5); } else g.s = 0; } // na de vondst blijven ze nog even staan, zodat je ziet wie het vond
   if (buiten && regent(R) > .25) g.droogt = 5; const nat = buiten && g.droogt > 0 && (g.droogt -= dt) > 0 && R.sz !== 4; /* in de winter valt er sneeuw: dan blijven ze bij het vuur; na de bui wachten ze nog even */ if (nat && g.fase !== 'thuis' && !(g.fase === 'heen' && g.punt && !g.zelf)) naarHuis(g, 2); // regen: eerst schuilen, behalve als jij hen ergens heen stuurde
