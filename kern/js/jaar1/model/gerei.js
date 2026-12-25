@@ -97,7 +97,7 @@ export const VORM = {
   /* zijtak aan een geveld stammetje: van 0 naar +y */
   zijtak(b, F) { takje(b, [0, -.02, 0], [.05, .62, .04], .013, F); if (F >= .5) { takje(b, [.02, .3, .01], [.2, .52, -.08], .007, F); takje(b, [.03, .42, .02], [-.12, .64, .1], .006, F); } },
   /* hak met een breed ijzeren blad, voor de akker: de steel loopt van 0 naar +y, het blad wijst naar +x */
-  hak(b, F) { b.kleur(1.1, 1, .82); b.paal([0, 0, 0], [.004, 1.3, 0], .018, .02, { m: F >= 1 ? 8 : 4, n: F >= 1 ? 6 : 2, krom: .008, laag: 'hout' }); b.kleur(.5, .47, .45); b.draai([0, 1.2, 0], [[.03, 0], [.034, .03], [.03, .075]], { laag: 'glad', m: F >= 1 ? 9 : 5 }); for (const s of [-1, 1]) b.net(4, 2, (u, v) => [.02 + .2 * u, 1.24 - .03 * u * u + s * .004 * (1 - u), (v - .5) * meng(.07, .15, u)], 'glad', { om: s > 0, uv: (u, v) => [u * .2, v * .1] }); },
+  hak(b, F) { b.kleur(1.1, 1, .82); b.paal([0, 0, 0], [.004, 1.3, 0], .023, .024, { m: F >= 1 ? 8 : 4, n: F >= 1 ? 6 : 2, krom: .008, laag: 'hout' }); b.kleur(.5, .47, .45); b.draai([0, 1.2, 0], [[.03, 0], [.034, .03], [.03, .075]], { laag: 'glad', m: F >= 1 ? 9 : 5 }); for (const s of [-1, 1]) b.net(4, 2, (u, v) => [.02 + .2 * u, 1.24 - .03 * u * u + s * .004 * (1 - u), (v - .5) * meng(.07, .15, u)], 'glad', { om: s > 0, uv: (u, v) => [u * .2, v * .1] }); },
   koord(b, F) { b.buis([[0, 0, 0], [0, .5, 0], [0, 1, 0]], .0125, { m: F >= 1 ? 5 : 3, laag: 'touw' }); },
   spaan(b, F) { b.kleur(1.2, 1.05, .82); b.paal([0, -.56, 0], [0, .2, 0], .011, .0095, { m: F >= 1 ? 7 : 4, n: 4, krom: .01, laag: 'hout' }); b.draai([0, -.64, 0], [[.001, 0], [.026, .02], [.03, .06], [.012, .1]], { laag: 'hout', m: F >= 1 ? 9 : 5 }); },
 };
