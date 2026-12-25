@@ -11,6 +11,7 @@ import { maakRusten } from './rusten.js';
 import { maakKlimmen } from './klimmen.js';
 import { maakKleren, SEIZOENEN } from './kleren.js';
 const $ = i => document.getElementById(i), Q = new URLSearchParams(window.__q ?? location.search), mix = (a, b, t) => a + (b - a) * t;
+document.documentElement.style.background = document.body.style.background = $('cv').style.background = '#000'; /* zachte haarranden laten alfa onder 1 achter: op een lichte pagina schemert die door als witte draadjes */
 const ren = new THREE.WebGLRenderer({ canvas: $('cv'), antialias: true }); ren.shadowMap.enabled = true; ren.shadowMap.type = THREE.PCFShadowMap; const sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, .1, 200); sc.background = new THREE.Color('#b9b49c'); sc.fog = new THREE.Fog('#b9b49c', 22, 60);
 const zon = new THREE.DirectionalLight('#ffe9c4', 3.1); zon.position.set(5, 11, 7); zon.castShadow = true; zon.shadow.mapSize.set(2048, 2048); Object.assign(zon.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9, near: 1, far: 40 }); zon.shadow.bias = -.0006; zon.shadow.normalBias = .035; sc.add(zon, zon.target, new THREE.HemisphereLight('#c3d0dc', '#7a6a4c', 1.7)); U.uRuis.value = maakRuis(); U.uWolk.value.set(0, 0, 0, 0); U.uZon.value.copy(zon.position).normalize();
 const S = { soort: Q.get('s') || (innerWidth < 600 ? 'ezel' : 'alle'), hel: +(Q.get('h') ?? 12), snel: 1, t: 0, speelt: true, tempo: 1, rust: false }, D = maakDieren({ max: { ezel: 6, geit: 6, hond: 6 }, fijn: 1 }); sc.add(D.groep);
