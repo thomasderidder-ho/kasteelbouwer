@@ -10,7 +10,7 @@
               Schuift de pagina zacht naar haar doel, geef dan het DOEL, niet de stand van dit moment.
      zet(s)   krijgt een deel daarvan terug. Grenzen van het land legt de pagina zelf op.
      raak(x, y)  mag ontbreken: het punt { x, y, z } van het land onder dat stukje scherm, of null
-     oog(s)      mag ontbreken: { x, y, z, ky } als de pagina het oog anders plaatst (bv. boven de grond houdt); ky = hoogte van het kijkpunt
+     oog(s)      mag ontbreken: { x, y, z, ky } als de pagina het oog anders plaatst (boven de grond houdt, of het kijkpunt met het land mee laat stijgen); ky = hoogte van het kijkpunt
      schaal      1 voor een landschap in meter op ware grootte; groter als de pagina een heel eiland als maquette toont
      klaar()     na elke beweging
    Geeft { los(), schuif(dx, dy), zoom(f, x, y), draai(dx, dy) }. */

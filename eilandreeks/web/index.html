@@ -96,6 +96,6 @@ $('toon').onclick = () => { aan = !aan; $('toon').setAttribute('aria-pressed', S
 D.addEventListener('keydown', e => { if (e.key === 'ArrowLeft') groot(nu - 1); if (e.key === 'ArrowRight') groot(nu + 1); });
 /* de gebaren van het spel: gebaren.js is een kopie van kern/js/gebaren.js, gemaakt door web.py */
 maakGebaren(cv, { cam: { get projectionMatrix() { return cam.projectionMatrix; }, get fov() { return cam.fov; } }, schaal: 10, min: 70, max: 2200, elMin: .06, elMax: 1.45, klaar: () => { if (scene) straks(); },
-  stand: () => ({ x: mik.x, y: scene ? scene.op(mik.x, mik.z) : 0, z: mik.z, r: af, az, el: hg }), zet: s => { if (!scene) return; if ('x' in s) mik.x = Math.max(-600, Math.min(600, s.x)); if ('z' in s) mik.z = Math.max(-450, Math.min(450, s.z)); if ('r' in s) af = s.r; if ('az' in s) az = s.az; if ('el' in s) hg = s.el; } });
+  stand: () => ({ x: mik.x, y: scene ? scene.op(mik.x, mik.z) : 0, z: mik.z, r: af, az, el: hg }), oog: s => { const ky = scene.op(s.x, s.z), x = s.x + Math.sin(s.az) * Math.cos(s.el) * s.r, z = s.z + Math.cos(s.az) * Math.cos(s.el) * s.r; return { x, y: Math.max(ky + Math.sin(s.el) * s.r, scene.op(x, z) + 4), z, ky }; }, zet: s => { if (!scene) return; if ('x' in s) mik.x = Math.max(-600, Math.min(600, s.x)); if ('z' in s) mik.z = Math.max(-450, Math.min(450, s.z)); if ('r' in s) af = s.r; if ('az' in s) az = s.az; if ('el' in s) hg = s.el; } });
 addEventListener('resize', straks);
 </script></body></html>
