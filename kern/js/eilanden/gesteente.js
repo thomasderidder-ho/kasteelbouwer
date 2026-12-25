@@ -6,13 +6,17 @@ float naad(float u, float w) { return smoothstep(w, 0., .5 - abs(fract(u) - .5))
 const NAT = `c = mix(c, vec3(.25, .26, .17), smoothstep(.55, .7, b.g * .6 + g.r * .4) * .4);`;
 export const GESTEENTE = {
   /* kalk op klei in schuine lagen: alles hangt aan de afstand tot het bovenvlak van het pakket (lagen.js), dus de banden lopen over het hele eiland door */
-  kalkklei: `${KOP} ${LAAGGLSL} vec3 rots(vec3 p, vec3 n) { vec2 q = kant(p); vec4 a = texture2D(uRuis, p.xz * .012 + p.y * .006), b = texture2D(uRuis, q * .05), g = texture2D(uRuis, q * .24 + .3), k = texture2D(uRuis, q * .95);
-    float s = p.y - laagvlak(p.xz), l = (s + (a.r - .5) * 1.1) / 2.9, nr = floor(l), t = fract(sin(nr * 12.9) * 437.5), u = (p.x + p.z * .7) * .13 + (a.g - .5) * 2. + t * 3.; vec3 d = laagdeel(s + (a.b - .5) * .8);
+  kalkklei: `${KOP} ${LAAGGLSL} vec3 rots(vec3 p, vec3 n) { vec2 q = kant(p); vec4 a = texture2D(uRuis, p.xz * .012 + p.y * .006), b = texture2D(uRuis, q * .05), g = texture2D(uRuis, q * .24 + .3), k = texture2D(uRuis, q * .95), f = texture2D(uRuis, q * 2.9 + .17);
+    float s = p.y - laagvlak(p.xz), l = (s + (a.r - .5) * 1.1 + (g.r - .5) * .3) / 2.9, nr = floor(l), t = fract(sin(nr * 12.9) * 437.5), u = (p.x + p.z * .7) * .13 + (a.g - .5) * 2. + (g.b - .5) * .22 + t * 3.; vec3 d = laagdeel(s + (a.b - .5) * .8);
     vec3 c = mix(vec3(.56, .52, .44), vec3(.7, .64, .53), t); c = mix(c, vec3(.62, .43, .25), smoothstep(.56, .72, texture2D(uRuis, vec2((p.x + p.z) * .06, p.y * .012)).b) * .5 * (1. - smoothstep(.5, .8, n.y))); ${NAT}
-    c *= 1. - .5 * max(naad(l, .07), max(naad(l * 3. + t, .08) * .35, naad(u, .012) * .7)) * gVoeg * smoothstep(.2, .45, g.g);
+    /* elke bank breekt in kleinere lagen. De bovenrand vangt licht, onder een uitstekende bank ligt schaduw; de blokken tussen de barsten verschillen elk een beetje van kleur */
+    float m = l * 4. + t + (k.g - .5) * .5, mt = fract(sin(floor(m) * 7.3 + 1.7) * 91.7), hard = step(.45, mt), bl = fract(sin(dot(vec2(floor(u * 2. + mt * 5.), floor(m)), vec2(12.9, 78.2))) * 437.5), fl = fract(l), fm = fract(m);
+    float zij = 1. - smoothstep(.6, .85, n.y); c *= 1. + zij * ((hard - .5) * .14 + (bl - .5) * .16 + .16 * smoothstep(.72, .96, fl) - .3 * smoothstep(.2, .02, fl) + hard * (.12 * smoothstep(.6, .9, fm) - .22 * smoothstep(.22, .04, fm)));
+    c *= 1. - .5 * max(naad(l, .05), max(naad(m, .1) * .3, naad(u, .014) * .7)) * gVoeg * smoothstep(.15, .4, g.g) - .3 * naad(u * 2. + mt * 5., .02) * hard * zij * gVoeg;
     float r = fract(s * .23 + (a.r - .5) * 1.1 + (b.r - .5) * .25); vec3 kl = mix(vec3(.4, .405, .365), vec3(.475, .455, .38), smoothstep(.45, .6, r) * smoothstep(1., .8, r) * (.35 + .65 * b.b)); kl = mix(kl, vec3(.5, .4, .25), smoothstep(-3.5, -.5, s + 16.) * .7); kl *= .9 + .2 * b.g;   /* blauwgrijze klei met lichtere banden, bovenaan roestig waar het water eruit komt */
-    vec3 me = mix(vec3(.62, .56, .44), vec3(.7, .65, .54), step(.5, fract(s * .4 + (a.r - .5)))) * (1. - .25 * naad(s * .8, .08));
-    c = c * d.x + kl * d.y + me * d.z; return c * (.74 + .28 * g.b + .28 * k.g); }`,
+    { /* regen snijdt geultjes in de klei, recht naar beneden */ float w = (p.x * .8 + p.z * .6), ge = texture2D(uRuis, vec2(w * .31 + (g.r - .5) * .16 + (b.g - .5) * .4, p.y * .05)).g; kl *= 1. - .17 * zij * smoothstep(.54, .38, ge) + .08 * smoothstep(.52, .66, ge) * zij; }
+    vec3 me = mix(vec3(.62, .56, .44), vec3(.7, .65, .54), step(.5, fract(s * .4 + (a.r - .5)))) * (1. - .25 * naad(s * .8, .08)) * (1. + zij * (bl - .5) * .14 - zij * .22 * smoothstep(.2, .03, fract(s * .8 + (k.g - .5) * .25)));
+    c = c * d.x + kl * d.y + me * d.z; return c * (.62 + .28 * g.b + .28 * k.g + .24 * f.b); }`,
   kalk: `${KOP} vec3 rots(vec3 p, vec3 n) { vec2 q = kant(p); vec4 a = texture2D(uRuis, p.xz * .012 + p.y * .006), b = texture2D(uRuis, q * .05), g = texture2D(uRuis, q * .24 + .3), k = texture2D(uRuis, q * .95);
     float l = (p.y + p.x * .03 - p.z * .02 + (a.r - .5) * 5.) * .42, nr = floor(l), t = fract(sin(nr * 12.9) * 437.5), u = (p.x + p.z * .7) * .13 + (a.g - .5) * 2. + t * 3.;
     vec3 c = mix(vec3(.55, .53, .47), vec3(.66, .62, .53), t); c = mix(c, vec3(.6, .43, .26), smoothstep(.56, .72, texture2D(uRuis, vec2((p.x + p.z) * .06, p.y * .012)).b) * .55 * (1. - smoothstep(.5, .8, n.y)));

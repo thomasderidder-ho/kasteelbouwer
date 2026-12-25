@@ -32,7 +32,8 @@ export const lokaal = (v, x, z) => { const c = Math.cos(v.hoek || 0), s = Math.s
 export const isLijn = p => !!p.vorm.punten;
 export const midden = p => { if (!isLijn(p)) return [p.vorm.x, p.vorm.z]; const q = p.vorm.punten; return q[q.length >> 1]; };
 // De waterkuil: een brede kuil met een schuine rand, en onderin een steile put met planken.
-export const KUIL = { rand: 4.4, smal: 2.3, put: 1.05, diep: 1.15 };
+/* rand = straal van de kuil: de enige maat om hem groter of kleiner te maken (was 4.4). Water, graafwerk en plaatskeuze hangen er niet van af */
+export const KUIL = { rand: 3.1, smal: 2.3, put: 1.05, diep: 1.15 };
 /* waar je de waterkuil in loopt (hoek): aan de kant van het vuur, maar niet waar de paal van de hefboom staat */
 export const inloop = (v, vuur) => { if (!vuur) return .12; const a = Math.atan2(vuur.z - v.z, vuur.x - v.x); return Math.PI - Math.abs(a) < 1 ? Math.sign(a || 1) * (Math.PI - 1) : a; };
 export function maat(p) { const S = SOORTEN[p.soort], v = p.vorm; return p.soort === 'kuil' ? [4.6, 4.6] : S.l ? [S.l, S.b] : v.b ? [v.b, v.d] : [1.8, 1.8]; }

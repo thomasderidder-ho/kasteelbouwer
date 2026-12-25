@@ -46,3 +46,7 @@ kern/js/maat.js; plek.js: kaart { x0, z0, nx, nz } en domein [x van, z van, x to
 ## Dorpsplaatsen (van "Dorp van nul af ontwerpen", 25-12; uitslag in /mnt/project-files/kasteel/dorp/schuin-dorpsplaatsen.json)
 - Uitgesproken: gehuchten onder de kalkkap (-428, -6). Helling: (28, -110). Gewoon: (228, 134), (312, -82), (-224, 38). Klei steiler dan 1 op 6 telt als schuivend (keuze van Claude).
 - Te voet bereikbaar binnen het speelgebied van jaar 1: west (A) (-428, -6) op 145 m en (-224, 38) op 304 m; oost (B) (312, -82) op 106 m en (228, 134) op 219 m; zuid (C) (28, -110) op 335 m. De andere plaatsen liggen telkens buiten het speelgebied van die aanlegplaats.
+
+## Aanlegplaatsen (25-12, 06:00)
+- West is nu een echt keienstrand: getekende rolkeien (`KIEZEL` in stof.js) en losse keien langs `lijn` (kust/rotsen.js), automatisch bij elke aanleg met soort `kiezel`. Namen en luwte per plaats staan in TEKSTEN.kust van eiland-groot.mjs. luwte is `goed beschut`, `matig beschut` of `open voor de wind`.
+- Langszij aanleggen kan hier niet (rots in de kreek 2 tot 5 m hoog). Een later eiland heeft daarvoor een vlakke rotsrand nodig: 0,4 tot 0,8 m boven water, 8 m lang, minstens 1 m water ervoor.
