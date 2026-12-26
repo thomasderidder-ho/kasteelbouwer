@@ -10,11 +10,12 @@ export const LAGEN = [
     ['kurkeik1', 'Kurkeik', 'Quercus suber', 'struweel', ['cistus1', 'boomheide2', 'lavendel1'], [['Jong', 'kurkeik2', .5], ['Volgroeid', 'kurkeik1', 1], ['Oud, solitair', 'kurkeik1', 1.75]]],
     ['ahorn1', 'Esdoorn', 'Acer', 'bos', ['varen1', 'daslook1', 'hangzegge1'], [['Jong', 'ahorn1', .6], ['Volgroeid', 'ahorn1', 1.1], ['Oud', 'ahorn1', 1.65]]],
     ['laricio1', 'Corsicaanse den', 'Pinus nigra subsp. laricio', 'bos', ['genista1', 'varen1', 'foetidus1'], [['Jong', 'laricio2', .55], ['Volgroeid', 'laricio2', 1], ['Oud', 'laricio1', 1.2]]],
-    ['taxus1', 'Taxus', 'Taxus baccata', 'bos', ['nieskruid1', 'varen1', 'daslook1'], [['Zaailing', 'taxus4', 1], ['Jong', 'taxus3', 1.4], ['Volgroeid', 'taxus2', 1], ['Oud', 'taxus1', 1.2]]],
+    ['taxus1', 'Taxus', 'Taxus baccata', 'bos', ['nieskruid1', 'varen1', 'daslook1'], [['Zaailing', 'taxus4', 1], ['Jong', 'taxus3', 1.4], ['Struikig', 'taxus5', 1], ['Volgroeid', 'taxus2', 1], ['Oud', 'taxus1', 1.2]]],
     ['zeeden1', 'Zeeden', 'Pinus pinaster', 'droog', ['cistus1', 'mastiek1', 'boomheide2'], [['Jong', 'zeeden1', .45], ['Volgroeid', 'zeeden1', .95], ['Oud', 'zeeden1', 1.35]]],
     ['parasolden2', 'Parasolden', 'Pinus pinea', 'kust', ['jeneverbes1', 'mastiek2', 'cistus2'], [['Jong', 'parasolden2', .5], ['Volgroeid', 'parasolden2', 1.1], ['Oud', 'parasolden3', 1.4]]],
     ['aleppoden1', 'Aleppoden', 'Pinus halepensis', 'droog', ['rozemarijn1', 'kermeseik1', 'tijm1'], [['Jong', 'aleppoden2', .5], ['Volgroeid', 'aleppoden1', 1], ['Oud', 'aleppoden1', 1.4]]],
     ['els1', 'Corsicaanse els', 'Alnus cordata', 'beek', ['hangzegge1', 'varen1', 'engelwortel1'], [['Jong', 'els1', .6], ['Volgroeid', 'els1', 1.2], ['Oud', 'els1', 2]]],
+    ['linde1', 'Zomerlinde', 'Tilia platyphyllos', 'bos', ['varen1', 'daslook1', 'foetidus1'], [['Jong', 'linde2', 1], ['Volgroeid', 'linde1', 1], ['Oud', 'linde1', 1.5]]],
     ['cipres1', 'Cipres', 'Cupressus sempervirens', 'wei', null, [['Jong', 'cipres1', .5], ['Volgroeid', 'cipres1', 1]]] ] },
   { id: 'klein', naam: 'Kleine en vruchtbomen', L: [
     ['olijf1', 'Olijf', 'Olea europaea', 'wei', ['asphodel', 'lavendel1', 'silene1'], [['Jong', 'olijf2', .6], ['Volgroeid', 'olijf2', 1.3], ['Oud, solitair', 'olijf1', 1.95]]],
@@ -32,7 +33,7 @@ export const LAGEN = [
     ['arbousier1', 'Aardbeiboom', 'Arbutus unedo', 'struweel'], ['boomheide1', 'Boomheide', 'Erica arborea', 'struweel', null, [['Jong', 'boomheide2', .8, .1], ['Volgroeid', 'boomheide1', .9, .55], ['Oud', 'boomheide1', .95, .95]]],
     ['mastiek1', 'Mastiekstruik', 'Pistacia lentiscus', 'droog', null, [['Jong', 'mastiek2', .8, .1], ['Volgroeid', 'mastiek1', .9, .55], ['Oud', 'mastiek1', 1.1, .95]]], ['mirte1', 'Mirte', 'Myrtus communis', 'struweel'],
     ['filaria1', 'Breedbladige filaria', 'Phillyrea latifolia', 'struweel'], ['sneeuwbal1', 'Laurierachtige sneeuwbal', 'Viburnum tinus', 'struweel', ['nieskruid1', 'acanthus1', 'arbousier1']],
-    ['kermeseik1', 'Kermeseik', 'Quercus coccifera', 'droog'], ['jeneverbes1', 'Jeneverbes', 'Juniperus', 'kust', ['mastiek2', 'immortelle1', 'cistus2']],
+    ['kermeseik1', 'Kermeseik', 'Quercus coccifera', 'droog', null, [['Jong', 'kermeseik1', .7, .1], ['Volgroeid', 'kermeseik1', .95, .55], ['Oud', 'kermeseik1', 1.15, .95], ['Oud boompje', 'kermeseik2', 1]]], ['jeneverbes1', 'Jeneverbes', 'Juniperus', 'kust', ['mastiek2', 'immortelle1', 'cistus2']],
     ['rozemarijn1', 'Rozemarijn', 'Salvia rosmarinus', 'droog'], ['brem2', 'Spaanse brem', 'Spartium junceum', 'droog', ['lavendel1', 'cistusr1', 'polgras1'], [['Jong', 'brem2', .9, .1], ['Volgroeid', 'brem2', .9, .55], ['Oud', 'brem2', .95, .95], ['Lage vorm', 'brem1', .9, .6]]],
     ['cytisus1', 'Behaarde brem', 'Cytisus villosus', 'struweel', ['boomheide2', 'varen1', 'cistus1']], ['wolfsmelk1', 'Boomwolfsmelk', 'Euphorbia dendroides', 'droog'],
     ['cistus1', 'Montpelliercistus', 'Cistus monspeliensis', 'droog'], ['cistusr1', 'Roze cistus', 'Cistus creticus', 'droog'],
@@ -42,11 +43,11 @@ export const LAGEN = [
   { id: 'laag', naam: 'Lage struik en kussen', L: [
     ['lavendel1', 'Kuiflavendel', 'Lavandula stoechas', 'droog', ['cistus1', 'immortelle1', 'cistus2']], ['immortelle1', 'Strobloem', 'Helichrysum italicum', 'droog', ['lavendel1', 'cistus2', 'affodil1']],
     ['cistus2', 'Saliebladige cistus', 'Cistus salviifolius', 'droog', ['lavendel1', 'mastiek2', 'pkussenc']], ['genista1', 'Corsicaanse brem', 'Genista corsica', 'droog', ['tijm1', 'immortelle1', 'zeeajuin1']],
-    ['tijm1', 'Tijm', 'Thymus herba-barona', 'droog', ['genista1', 'pkussenc', 'zeegroen1']], ['salie1', 'Salie', 'Salvia officinalis', 'droog', ['tijm1', 'rozemarijn1', 'esparto1']],
+    ['tijm1', 'Tijm', 'Thymus herba-barona', 'droog', ['genista1', 'pkussenc', 'zeegroen1']], ['salie1', 'Salie', 'Salvia officinalis', 'droog', ['tijm1', 'rozemarijn1', 'esparto1'], [['Jong', 'salie1', .9, .1], ['Volgroeid', 'salie1', .9, .55], ['Oud', 'salie1', .95, .95], ['Breed en kruipend', 'salie2', .95, .8]]],
     ['nepita1', 'Bergsteentijm (nepita)', 'Clinopodium nepeta', 'droog', ['silene1', 'cichorei1', 'pkussen']], ['kappertje1', 'Kappertje', 'Capparis spinosa', 'droog', ['characias1', 'rozemarijn1', 'esparto1']],
     ['pkussen', 'Lage kussens', 'verzamelvorm, geen vaste soort', 'droog', null, [['Groen', 'pkussen', .9, .6], ['Geel', 'pkussenb', .9, .6], ['Grijs', 'pkussenc', .9, .6]]] ] },
   { id: 'kruid', naam: 'Kruid', L: [
-    ['daslook1', 'Daslook', 'Allium ursinum', 'bos', ['hangzegge1', 'smeerwortel1', 'varen1']], ['acanthus1', 'Acanthus', 'Acanthus mollis', 'bos', ['sneeuwbal1', 'smyrnium1', 'smeerwortel1']],
+    ['daslook1', 'Daslook', 'Allium ursinum', 'bos', ['hangzegge1', 'smeerwortel1', 'varen1']], ['acanthus1', 'Acanthus', 'Acanthus mollis', 'bos', ['sneeuwbal1', 'smyrnium1', 'smeerwortel1'], [['Jong', 'acanthus1', .9, .1], ['Volgroeid', 'acanthus1', .9, .55], ['Oud', 'acanthus1', .95, .95], ['Groot en vol', 'acanthus2', .95, .8]]],
     ['varen1', 'Adelaarsvaren', 'Pteridium aquilinum', 'bos', ['vingerhoed1', 'braam1', 'cytisus1']], ['vingerhoed1', 'Vingerhoedskruid', 'Digitalis purpurea', 'bos', ['varen1', 'bosaardbei1', 'cytisus1']],
     ['foetidus1', 'Stinkend nieskruid', 'Helleborus foetidus', 'bos', ['sneeuwbal1', 'daslook1', 'zeegroen1']], ['nieskruid1', 'Corsicaans nieskruid', 'Helleborus argutifolius', 'bos', ['varen1', 'arbousier1', 'bosaardbei1']],
     ['smeerwortel1', 'Lage smeerwortel', 'Symphytum bulbosum', 'bos', ['daslook1', 'acanthus1', 'hangzegge1']], ['bosaardbei1', 'Bosaardbei', 'Fragaria vesca', 'bos', ['varen1', 'vingerhoed1', 'nieskruid1']],
@@ -55,19 +56,18 @@ export const LAGEN = [
     ['kardoen1', 'Kardoen', 'Cynara cardunculus', 'wei', ['distel1', 'cichorei1', 'venkel1']], ['venkel1', 'Venkel', 'Foeniculum vulgare', 'wei', ['kardoen1', 'cichorei1', 'braam1']],
     ['smyrnium1', 'Zwartmoeskervel', 'Smyrnium olusatrum', 'wei', ['netel1', 'acanthus1', 'braam1']], ['cichorei1', 'Cichorei', 'Cichorium intybus', 'wei', ['silene1', 'distel1', 'venkel1']],
     ['silene1', 'Blaassilene', 'Silene vulgaris', 'wei', ['cichorei1', 'nepita1', 'roos1']], ['toorts1', 'Koningskaars', 'Verbascum thapsus', 'wei', ['distel1', 'immortelle1', 'cistus1']],
-    ['distel1', 'Melkdistel', 'Galactites tomentosus', 'wei', ['toorts1', 'cichorei1', 'pkussenb']], ['lupine1', 'Smalbladige lupine', 'Lupinus angustifolius', 'wei', ['pkussenb', 'lavendel1', 'cistus1']],
+    ['distel1', 'Melkdistel', 'Galactites tomentosus', 'wei', ['toorts1', 'cichorei1', 'pkussenb']], ['lupine1', 'Smalbladige lupine', 'Lupinus angustifolius', 'wei', ['pkussenb', 'lavendel1', 'cistus1'], [['Volgroeid', 'lupine1', .9, .55], ['Oud', 'lupine1', .95, .95], ['Groot', 'lupine2', .95, .8]]],
     ['affodil1', 'Affodil', 'Asphodelus ramosus', 'droog', ['immortelle1', 'cistus1', 'pkussen']], ['zeeajuin1', 'Zeeajuin', 'Drimia maritima', 'droog', ['mastiek2', 'immortelle1', 'cistus2']],
-    ['characias1', 'Mediterrane wolfsmelk', 'Euphorbia characias', 'droog', ['rozemarijn1', 'cistus1', 'polgras1']], ['postelein1', 'Postelein', 'Portulaca oleracea', 'wei', ['silene1', 'distel1', 'netel1']],
-    ['strandbiet1', 'Strandbiet', 'Beta vulgaris subsp. maritima', 'kust', ['zeevenkel1', 'kustzegge1', 'tamarisk1']], ['zeevenkel1', 'Zeevenkel', 'Crithmum maritimum', 'kust', ['lamsoor1', 'strandbiet1', 'immortelle1']],
+    ['characias1', 'Mediterrane wolfsmelk', 'Euphorbia characias', 'droog', ['rozemarijn1', 'cistus1', 'polgras1']], ['strandbiet1', 'Strandbiet', 'Beta vulgaris subsp. maritima', 'kust', ['zeevenkel1', 'kustzegge1', 'tamarisk1']], ['zeevenkel1', 'Zeevenkel', 'Crithmum maritimum', 'kust', ['lamsoor1', 'strandbiet1', 'immortelle1']],
     ['lamsoor1', 'Lamsoor', 'Limonium', 'kust', ['zeevenkel1', 'kustzegge1', 'esparto1']] ] },
   { id: 'gras', naam: 'Gras, zegge en riet', L: [
     ['polgras1', 'Diss, groot polgras', 'Ampelodesmos mauritanicus', 'droog', ['mastiek1', 'cistus1', 'characias1']], ['esparto1', 'Espartogras', 'Lygeum spartum', 'droog', ['tijm1', 'salie1', 'lamsoor1']],
     ['zeegroen1', 'Zeegroene zegge', 'Carex flacca', 'wei', ['silene1', 'cichorei1', 'salie1']], ['hangzegge1', 'Hangende zegge', 'Carex pendula', 'beek', ['engelwortel1', 'varen1', 'look1']], ['kustzegge1', 'Kustzegge', 'Carex extensa', 'kust', ['lamsoor1', 'strandbiet1', 'tamarisk1']],
     ['rus1', 'Pitrus', 'Juncus effusus', 'beek', ['waterkers1', 'engelwortel1', 'hangzegge1']], ['riet1', 'Riet', 'Phragmites australis', 'beek', ['rus1', 'tamarisk1', 'hangzegge1']] ] },
   { id: 'klim', naam: 'Klimplant', L: [
-    ['bosrank1', 'Scherpe bosrank', 'Clematis flammula', 'struweel', ['filaria1', 'cistus1', 'acanthus1'], 'gast'], ['steekwinde1', 'Steekwinde', 'Smilax aspera', 'struweel', ['arbousier1', 'mirte1', 'nieskruid1'], 'gast'],
+    ['bosrank1', 'Scherpe bosrank', 'Clematis flammula', 'struweel', ['filaria1', 'cistus1', 'acanthus1'], 'gast'], ['steekwinde1', 'Steekwinde', 'Smilax aspera', 'struweel', ['arbousier1', 'mirte1', 'nieskruid1'], 'gast'], ['druifklim1', 'Wilde druif over een struik', 'Vitis vinifera subsp. sylvestris', 'beek', ['hangzegge1', 'engelwortel1', 'vlier1'], 'gast'], ['druifklim2', 'Wilde druif in een boom', 'Vitis vinifera subsp. sylvestris', 'beek', ['hangzegge1', 'engelwortel1', 'look1'], 'els1'],
     ['druif1', 'Wilde druif', 'Vitis vinifera subsp. sylvestris', 'beek', ['hangzegge1', 'braam1', 'engelwortel1']] ] } ];
-export const SOORTEN = LAGEN.flatMap(g => g.L.map(([id, naam, latijn, zone, buren, vormen]) => ({ id, naam, latijn, zone, buren: buren?.filter(b => b !== 'asphodel') ?? null, gast: vormen === 'gast', vormen: Array.isArray(vormen) ? vormen : null, laag: g.id, laagnaam: g.naam })));
+export const SOORTEN = LAGEN.flatMap(g => g.L.map(([id, naam, latijn, zone, buren, vormen]) => ({ id, naam, latijn, zone, buren: buren?.filter(b => b !== 'asphodel') ?? null, gast: vormen === 'gast' ? 'mastiek2' : typeof vormen === 'string' ? vormen : null, /* op welke struik of boom een klimplant ligt */ vormen: Array.isArray(vormen) ? vormen : null, laag: g.id, laagnaam: g.naam })));
 /* wat er van nature tussen staat, met gewicht; ook de buren van een soort zonder eigen rij */
 export const ZONES = {
   kust: { naam: 'Kust', vul: [['cistus2', 2], ['mastiek2', 1], ['immortelle1', 2], ['tijm1', 1.5], ['polgras1', 1], ['zeevenkel1', 1]] },

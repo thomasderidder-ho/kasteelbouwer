@@ -62,7 +62,7 @@ const ROEIER = [[.7, .32, 0], [.7, -.32, 1], [-.42, .32, 2], [-.42, -.32, 3]];
 
 export function maakLanding({ K, Fi, Di, F = WIE.map((w, i) => figuur(w, 40 + i * 7)), G = Array.from({ length: 7 }, (_, i) => dier('geit', 3 + i * 5, i > 4 ? .62 : 1)), hond = dier('hond', 8), ezel = dier('ezel', 4) }) {
   const g = K.land.raster.grof, sim = K.sim, tuig = TUIG(), schip = maakSchip(bootStof(tuig)), sloep = maakSloep(bootStof()), riemen = maakRiem(bootStof(), 4), groep = new THREE.Group(); groep.add(schip, sloep, riemen); Loper.g ??= g;
-  const MAN = [['drager', 27], ['drager', 33], ['houthakker', 41], ['bouwer', 22], ['oudste', 52], ['drager', 19]].map(([rol, leeftijd], i) => { const f = figuur({ rol, leeftijd, vrouw: 0 }, 311 + i * 13); f.mee = []; return f; });
+  const MAN = [['drager', 27], ['drager', 33], ['houthakker', 41], ['bouwer', 22], ['oudste', 52], ['drager', 19]].map(([rol, leeftijd], i) => { const f = figuur({ rol, leeftijd, vrouw: i === 1 || i === 3 ? 1 : 0 } /* aan de riemen zitten twee mannen en twee vrouwen */, 311 + i * 13); f.mee = []; return f; });
   const M = { schip: new THREE.Matrix4(), sloep: new THREE.Matrix4(), land: new THREE.Matrix4() }, A = { schip: 0, sloep: 0, land: 0 }, E = new THREE.Euler(), Q = new THREE.Quaternion(), een = V(1, 1, 1), v = V(), w1 = V(), w2 = V();
 
   /* ---------- het draaiboek per persoon: stukken in het vlak van schip, sloep of land ---------- */
