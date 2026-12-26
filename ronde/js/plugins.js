@@ -9,8 +9,12 @@
      kop(lijst, g)        de titel van de voorvertoning, een lijst met één zin; g = { soort, x, z }
      avond(R)             het seizoen is voorbij. R is een kopie
      dicht()              de pagina gaat dicht of naar de achtergrond
-   m = { speler, spel, meting }. spel = nummer van het bewaarde spel, of null bij een nieuw spel. meting.schrijf(id, object) en meting.lees() gaan naar de eigen verzameling meting in de databank.
-   spel = { R, beeld, id, ververs() }: enkel om te lezen. Een plugin schrijft nooit in R of S, dus een bewaard spel is met en zonder plugin gelijk. ververs() tekent de woorden bij de voorvertoning opnieuw.
+   m = { speler, spel, meting, bewaar }. spel = nummer van het bewaarde spel, of null bij een nieuw spel. meting.schrijf(id, object) en meting.lees() gaan naar de eigen verzameling meting in de databank.
+     bewaar.lees(id) en bewaar.schrijf(id, object): wat een plugin zelf wil onthouden, per bewaard spel (geef spel.id mee). Staat ook op het toestel, zodat het zonder databank werkt.
+   spel = { R, beeld, id, ... }: R en beeld enkel om te lezen. Een plugin schrijft nooit in R of S, dus een bewaard spel is met en zonder plugin gelijk. ververs() tekent de woorden bij de voorvertoning opnieuw.
+     vrij() niets staat open, niemand praat en het seizoen loopt: nu mag een plugin iets vragen. zeg(w, tekst) ballon zonder knop. noteer(id, w, tekst) regel in het dagboek
+     vraag(id, w, tekst, [[woord, doe], ...]) ballon bij bewoner w met knoppen, blijft staan tot de speler kiest; weg(id) haalt ze weg. volg(w) de camera gaat mee met w. kijk(x, z, afstand) de camera gaat naar een plek
+     geluid.G.hard is het volume van het spel (0 = stil), geluid.G.context de audiocontext, geluid.G.speelt of er al geluid mag
    Moet het tekenen van het land zelf anders (shaders), dan mag een bestand in kern/ aan('naam') vragen: dat geldt vanaf het laden. Start een plugin om enkel te meten, dan geeft start { alleenMeten: true } mee en blijft aan('naam') neen.
    Gaat er iets fout, dan gaat de plugin uit tot de pagina opnieuw laadt en loopt het spel door. */
 export const PLUGINS = {
@@ -41,7 +45,11 @@ export async function startPlugins({ speler = null, spel = null, db = null } = {
       async schrijf(id, o) { if (!db) return false; try { await db.doc(`meting/${naam}-${id}`).set({ ...o, plugin: naam, speler }); return true; } catch (e) { console.info('meting niet bewaard', e?.message); return false; } },
       async lees() { if (!db) return []; try { return (await db.collection('meting').get()).docs.map(d => ({ id: d.id, ...d.data() })).filter(d => d.plugin === naam && d.speler === speler).map(d => ({ ...d, id: d.id.slice(naam.length + 1) })); } catch { return []; } },
     };
-    try { p.h = await wacht((async () => (await L.laad()).default.start({ speler, spel, meting }))(), 4000) || {}; actief.push(p); } catch (e) { uit(p, 'start', e); }
+    const sleutel = id => `${KOPIE}-${naam}-${id}`, bewaar = {
+      async lees(id) { let o = null; try { o = JSON.parse(localStorage.getItem(sleutel(id))); } catch { /* geen opslag */ } if (db) try { const d = await wacht(db.doc(`plugin/${naam}-${id}`).get(), 4000), q = d.exists ? d.data() : null; if (q && (q.op ?? 0) >= (o?.op ?? 0)) o = q; } catch (e) { console.info('plugin niet gelezen', e?.message); } return o; },
+      async schrijf(id, object) { const o = { ...object, op: Date.now(), speler }; try { localStorage.setItem(sleutel(id), JSON.stringify(o)); } catch { /* geen opslag */ } if (db) try { await db.doc(`plugin/${naam}-${id}`).set(o); } catch (e) { console.info('plugin niet bewaard', e?.message); } },
+    };
+    try { p.h = await wacht((async () => (await L.laad()).default.start({ speler, spel, meting, bewaar }))(), 4000) || {}; actief.push(p); } catch (e) { uit(p, 'start', e); }
   }));
 }
 export const aan = naam => actief.some(p => p.naam === naam && !p.h.alleenMeten);
@@ -50,4 +58,6 @@ export const pluginsAan = () => actief.map(p => p.naam);
 export function meld(haak, ...a) { for (const p of [...actief]) if (p.h[haak]) try { const r = p.h[haak](...a); r?.catch?.(e => uit(p, haak, e)); } catch (e) { uit(p, haak, e); } }
 /* een lijst die een plugin mag aanpassen. De plugin krijgt een kopie; wat geen lijst van dezelfde soort is, telt niet */
 export function pas(haak, lijst, g) { for (const p of [...actief]) if (p.h[haak]) try { const r = p.h[haak](lijst.map(q => q && typeof q === 'object' ? { ...q } : q), g); if (Array.isArray(r) && r.every(q => typeof q === typeof (lijst[0] ?? q))) lijst = r; else if (r !== undefined) throw Error('geen lijst'); } catch (e) { uit(p, haak, e); } return lijst; }
+/* iets van een plugin dat later loopt, zoals een knop */
+export function vang(waar, doe) { try { const r = doe?.(); r?.catch?.(e => console.info('plugin: ' + waar, e)); } catch (e) { console.info('plugin: ' + waar, e); } }
 export const heeft = haak => actief.some(p => p.h[haak]);

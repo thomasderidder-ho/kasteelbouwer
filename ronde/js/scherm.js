@@ -23,7 +23,7 @@ import { schat, stukPlek } from './schatten.js';
 import { naam as BUITNAAM } from './buit.js';
 import { nodigNu } from './noodzaak.js';
 import { plekWoord as plekWoordZelf } from './elementen.js';
-import { meld, pas, heeft, aan as plugin } from './plugins.js'; /* onderdelen per speler: staat er geen aan, dan verandert er niets */
+import { meld, pas, heeft, vang, aan as plugin } from './plugins.js'; /* onderdelen per speler: staat er geen aan, dan verandert er niets */
 const plekWoord = (R, soort, x, z) => pas('woorden', plekWoordZelf(R, soort, x, z), { soort, x, z });
 import { stuurKinderen, groepVan, plekVan, raap, HULP } from './speuren.js';
 import { maakWijs } from './wijs.js';
@@ -427,7 +427,13 @@ function stormVoorbij() { toonUitvoeren(); if (R.zoek && !R.zoek.geheel) R.zoek.
   $('volg').textContent = 'Ga mee geiten zoeken'; $('volg').hidden = false; volgen.wie = R.wie[3]; bewaar(true); }
 /* wat de speler nu wil neerzetten, voor de plugins */
 const proefNu = g => { const v = g?.vorm; if (!v || g.bestaand) return null; const [x, z] = v.punten?.[0] ?? [v.x, v.z]; return x == null ? null : { soort: g.soort, x, z, mag: !g.fout && !!g.p }; };
-const spelNu = () => ({ R, beeld, id: tijd?.T.id, ververs() { if (!ghost || !soort) return; if (WERK.ruw) WERK.plekken = pas('plekken', WERK.ruw, { soort }); if (ghost.rust) keur(); else werken?.ververs(); } });
+/* wat een plugin van het spel ziet en mag vragen (zie plugins.js). vrij = de speler kijkt rustig rond: er staat niets open en niemand zegt iets */
+const spelNu = () => ({ R, beeld, geluid, id: tijd?.T.id,
+  ververs() { if (!ghost || !soort) return; if (WERK.ruw) WERK.plekken = pas('plekken', WERK.ruw, { soort }); if (ghost.rust) keur(); else werken?.ververs(); },
+  vrij: () => R.fase === 'uitvoeren' && begonnen && !beeld.film && !spreker && !R.zoek && !vraagId && !wachtSchets && ['blad', 'schets', 'brief'].every(k => $(k).hidden) && !feed.zichtbaar().some(o => o.ballon || o.rang === KEUZE),
+  zeg(w, tekst) { zeg(w, tekst); },
+  vraag(id, w, tekst, knoppen) { feed.weg('belang'); feed.meld({ id: 'plugin-' + id, rang: KEUZE, ballon: true, wie: w.kind ? 'Een kind' : Q.GEZINNEN[w.gezin]?.een, tekst, plek: () => w, roept: w, knoppen: knoppen.map(([woord, doe]) => [woord, () => { feed.weg('plugin-' + id); geluid.tik(5, true); vang('knop', doe); }]) }); },
+  weg(id) { feed.weg('plugin-' + id); }, volg(w) { volgen(w); }, kijk(x, z, afst = 15) { losVolgen(); kijkNaar(x, z, afst); }, noteer(id, w, tekst) { feed.noteer({ id: 'plugin-' + id + R.nu, wie: w.kind ? 'Een kind' : Q.GEZINNEN[w.gezin]?.een, tekst, plek: w }); } });
 function avond() {
   if (heeft('avond')) meld('avond', Q.uitpakken(JSON.parse(JSON.stringify(Q.inpakken(R)))));
   if (wachtSchets) neemSchets(wachtSchets.id); $('schets').hidden = true; wachtSchets = null; S.film.push({ nu: R.nu, b: (() => { const f = R.fase; R.fase = 'uitvoeren'; R.t = .45; const b = beeld.foto(R, klok, R.kamp.x, R.kamp.z, 46, .3); R.fase = f; R.t = 1; return b; })() }); const K = beeld.K, mee = K.volg; klaarzetten('avond'); tijd.stap(...stapNaam()); margeBij(); geluid.toon([523, 440, 330]); if (mee) K.volg = mee; else beeld.naar(R.vuur.x + Math.sin(K.yaw) * 4, R.vuur.z + Math.cos(K.yaw) * 4, 24, K.yaw); bewaar(true); rondkijken();
