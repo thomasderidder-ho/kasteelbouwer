@@ -9,6 +9,7 @@ import { pakPlanten } from '../plantdata.js';
 import { graafLaagtes, omtrek, uv, xz, straal } from '../laagtes.js';
 import { zoekMeren } from '../eilanden/vondsten.js';
 import { HOOFDWIND } from '../wind.js';
+import { MUURPUNTEN, LANDRUINE } from '../eilanden/ruineplan.js';
 import * as MAAT from '../maat.js';
 export { klem };
 const lijst = globalThis.K?.planten?.P ?? (await pakPlanten(true))?.P ?? [];   // plantenlijst van planten.js
@@ -42,7 +43,7 @@ export const landing = (s, op) => { const b = strandpunt(s, op); const o = stran
 export const langsKust = (x, z) => LIJN.reduce((b, p) => { const d = Math.hypot(p[0] - x, p[1] - z); return d < b[0] ? [d, p[2]] : b; }, [1e9, 0])[1], afstandZee = (x, z) => LIJN.reduce((b, p) => Math.min(b, Math.hypot(p[0] - x, p[1] - z)), 1e9);
 /* bronnen: elke kampplek heeft haar eigen steen, hout, water, riet en leem in de buurt; vóór de keuze gelden die van de eerste plek */
 export const BRONNEN = ['steen', 'hout', 'beek', 'riet', 'leem'].map(id => ({ id, mat: id === 'beek' ? 'water' : id, x: 0, z: 0, naam: { steen: 'de rotsen', hout: 'het bos', beek: 'de beek', riet: 'het riet aan de beek', leem: 'de leem aan de beek' }[id] }));
-export const DIEP = {}, KASTANJES = {}, OEVER = [], PUNT = { ...PUNTEN }; export const RUINE = { x: PUNTEN.ruine[0], z: PUNTEN.ruine[1] }, WEIDE = { x: PUNTEN.weide[0], z: PUNTEN.weide[1] };
+export const DIEP = {}, KASTANJES = {}, OEVER = [], PUNT = { ...PUNTEN, landruine: LANDRUINE /* { kant, puin }: ligt er bij deze landing een ruïne met losse stenen? */ }; export const RUINE = { x: PUNTEN.ruine[0], z: PUNTEN.ruine[1] }, WEIDE = { x: PUNTEN.weide[0], z: PUNTEN.weide[1] };
 /* bomen die de regels kennen (kappen, honing, paddenstoelen); struiken verbergt het beeld zelf. nr = plaats in de plantenlijst van planten.js */
 /* op nummer, zoals in eilanden/<naam>/soorten.json: tot 64 overal gelijk, daarna eigen aan het eiland. ronde/hulp/bomen.mjs kijkt na of de namen kloppen */
 export const BOOMNR = { alle: [4, 5, 6, 13, 14, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33], schuin: [65, 66, 70, 71], kalk: [65, 66, 70, 71], lava: [65], zand: [65, 66], vulkaan: [65], krater: [65], ruggen: [65, 66], duinen: [65, 66], kommen: [65, 66, 70, 71] };
@@ -60,7 +61,7 @@ zetPlek(PLEKKEN[0].id);
 export const WIND = (w => { const l = Math.hypot(...w); return w.map(v => v / l); })(HOOFDWIND[EILAND?.steen] ?? [-.8, .6]);
 export const KIJK = PUNTEN.kijk;
 /* struiken waar je liever omheen loopt */
-export const STRUIKEN = lijst.filter(p => p.g === 1 && p.m > .4);
+export const STRUIKEN = lijst.filter(p => p.g === 1 && p.m > .4).concat(MUURPUNTEN); /* ook om de muren van een ruïne loopt men heen */
 export const PLANTEN = lijst.map((p, nr) => ({ x: p.x, z: p.z, soort: 0, m: p.m, hoek: p.d, nr, s: p.s, g: p.g, dik: [22, 23, 28, 29, 31, 32, 33].includes(p.s) && p.m > .8 /* één dikke stam: daar kan een bijennest in */ })).filter(p => p.g === 0 && SOORT[p.s] && p.nr > 11 && p.m > .05 && binnen(p.x, p.z));
 /* alles wat hoger is dan 1,2 m, met zijn hoogte in m: dat geeft schaduw en luwte, ook als de regels het niet kennen als boom. HOOG = hoogte per soort bij maat 1, opgemeten; vanaf nummer 65 eigen aan het eiland */
 const HOOG = [2.2, 2.6, 2.3, 9.4, 8.5, 4.5, 4.3, 1.9, 2.2, 2.2, .9, .9, 1.1, 3, 3.3, 1.3, 3.4, 1, .3, .3, .3, .4, 8, 6.9, 6.1, 5.4, 4.9, 5.6, 15.4, 12.3, 10.7, 9.9, 8.8, 7.5, .5, 1.3, 1.6, 1.2, 1.7, 1, .9, .9, .7, .6, .9, 1.9, 6.5, 5.5, 1.2, .9, 3.1, 2.9, 2.3, 2.1, 2, 1.9, 1.8, 2.1, 1, 1.3, .6, 1.5, 1.3, 2.2, 2.1, ...({ schuin: [8.8, 6.7, 1.1, 1, .3, 3.2, 6.3, 2.7], kalk: [8.8, 6.7, 1.1, 1, .3, 3.2, 6.3, 2.7], lava: [3.2], zand: [8.5, 3.2] }[NAAM] ?? [])];
