@@ -85,6 +85,7 @@ Lokale server op deze map, dan `/` openen. Met `?nieuw` begin je zonder bewaard 
 - **Wat moet en wat mag** (`noodzaak.js`): `nodigNu(R)` geeft hoogstens vier punten met gevolg en een ander antwoord, `grootsteZorg(R)` één, `vrijeKeuze(R)` de rest.
 - **Tocht** (`jaar.js`): `R.tochtPlan = { wijze: 'route', punten }` of `{ wijze: 'zone', x, z, r }`; `tochtSchatting(R, plan)` geeft hoeveel ze halen.
 - **Kinderen** (`buit.js`): zoeken eerst wat er tekort is, brengen een mandje mee, de vindplaats telt daarna mee als tweede plek (`R.rijk`).
+- **Wilde druiven** (`buit.js` `druif`; Thomas, 26 december: "Gebruiken als oogst vondst door de kinderen"): in de Droge tijd plukken de kinderen één keer druiven, in plaats van hun gewone vondst van eten. Ze gaan naar een rank die echt in het landschap staat, hoogstens 90 m van het kamp: over een struik of in een els (`DRUIVEN` in `kern/js/jaar1/land.js`), anders bij een groeiplaats van `planten.js`. De opbrengst is dezelfde als bij hun andere vondsten. Daarna kennen de volwassenen de plek ook. Staat er geen druif in de buurt, dan zoeken ze zoals altijd.
 - **Voorstellen op maat van de plek** (`plekraad.js`): `plekRaad(R)`, met de reden.
 - **Kleine vuren in de winter** (`vuren.js`): `winterVuren(R)` geeft plaats, gezin en of het brandt; kost geen extra hout.
 - **Doel van de balans**: het noodzakelijke vraagt hoogstens 8 à 9 van de 12 mensen, in elk seizoen en op elke plek, voor wie redelijk speelt. Na storm of regen volgt er rust. Meten: zie de tabel hieronder.
