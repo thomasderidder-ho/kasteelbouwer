@@ -1,0 +1,10 @@
+/* Welke planten gewijzigd zijn nadat ze al in de viewer stonden, en wat er veranderde. Een oordeel van vóór 'sinds' telt niet meer: de plant komt weer bij "Te bekijken".
+   Bij elke nieuwe wijziging: een nieuwe regel onderaan RONDES, met het moment (Date.now()) waarop de viewer bijgewerkt wordt */
+const RONDES = [
+  [1798276560000, { ahorn1: 'nieuw blad en herfstkleur', aleppoden1: 'voller, met een eigen naaldtwijg', parasolden2: 'voller scherm, met een eigen naaldtwijg', cipres1: 'fijner blad', eik1: 'hoofdtakken sluiten beter aan, hogere kruin, herfstkleur', kurkeik1: 'takken sluiten beter aan, schors',
+    olijf1: 'oude boom met een iets dunnere stam', taxus1: 'dunnere stammen, jong voller, struikige vorm van 3 m erbij', tamarisk1: 'in Bloeitijd vooral bloei, die daarna bruin wordt en wegvalt', kermeseik1: 'oud boompje van 3 m erbij', rozemarijn1: 'langere takken, donkerder, duidelijkere blaadjes',
+    salie1: 'brede, kruipende vorm erbij', kappertje1: 'dichtere groep', vuur1: 'blad, pluimen en herfstkleur', braam1: 'blad en herfstkleur', characias1: 'helemaal opnieuw gemaakt', acanthus1: 'grotere, vollere vorm erbij', lupine1: 'jong weg, grotere vorm erbij, rijkere bloei',
+    bosaardbei1: 'tapijt met een dichte laag net boven de grond', smeerwortel1: 'dicht tapijt, langer aanwezig', daslook1: 'dichter tapijt', tijm1: 'kleine tapijten', varen1: 'grotere, dichtere groep', engelwortel1: 'geen zwevende bladeren meer', kardoen1: 'kleinere bloemen, knoppen in volle vorm',
+    toorts1: 'dode aar in herfst en winter', vingerhoed1: 'soms een tweede bloemstengel', hangzegge1: 'veel dichtere groep', riet1: 'onderste meter voller',
+    ...Object.fromEntries(['vlam1', 'druif1', 'sleedoorn1', 'vijg1', 'vlier1', 'wildepeer1', 'peerlijsterbes1', 'kweepeer1', 'amandel1', 'meidoorn1', 'roos1', 'els1', 'donzeik1'].map(n => [n, 'enkel de herfstkleur in de Zaaitijd'])) }] ];
+export const GEWIJZIGD = {}; for (const [sinds, L] of RONDES) for (const id in L) GEWIJZIGD[id] = { sinds, wat: L[id] };
