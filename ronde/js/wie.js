@@ -4,6 +4,7 @@
    Spellen van voor 25-12-2026 hebben geen speler: die staan bij Thomas, die ze toewijst. */
 import { maakRaster } from './eilandraster.js';
 import { eilandNaam } from './eilanden.js';
+import { kiesTijd, nieuweBeurt, looptNog, isOp, geefBeurt, nieuwste, slotZin, leesBeurt, bewaarBeurt, beurtSleutel } from './beurt.js';
 import { aardVan } from './eilandaard.js';
 export const SPELERS = [['klaus', 'Klaus'], ['oliver', 'Oliver'], ['thomas', 'Thomas']];
 const BEHEER = 'thomas', LAND = { '': 'Graniet', kalk: 'Kalk', lei: 'Leisteen', lava: 'Vulkaan', zand: 'Laag land', schuin: 'Schuine lagen' };
@@ -18,6 +19,7 @@ export function maakSpelers({ basis, opslag, db: dbVraag, nu = () => Date.now() 
   function haal(k) { try { return opslag.getItem(k); } catch { return null; } }
   const sleutels = () => { try { return Object.keys(opslag); } catch { return []; } };
   const klaar = (async () => { try { db = await dbVraag || null; } catch { db = null; } return db; })();
+  let beurten = {}; /* de gekozen speeltijd per speler (beurt.js), van een ander toestel */
   /* oude plaats van het spel: één per eiland, zonder naam. Wordt enkel nog gelezen */
   const oud = () => Object.keys(LAND).concat('schuin-a', 'schuin-b', 'schuin-c').map(e => { const o = json(haal(basis + e)); return o?.R && o.T?.id ? { id: o.T.id, ...o, eiland: e, laatst: o.T.laatst || 0, waar: o.T.stappen?.at(-1)?.naam || '' } : null; }).filter(Boolean);
   const eigen = () => sleutels().filter(k => k.startsWith(SP)).map(k => json(haal(k))).filter(o => o?.R && o.id);
@@ -28,7 +30,7 @@ export function maakSpelers({ basis, opslag, db: dbVraag, nu = () => Date.now() 
     return [...M.values()].map(o => ({ ...o, speler: van[o.id] ?? o.speler ?? null })).sort((a, b) => b.laatst - a.laatst);
   }
   const lees = d => { const q = d.data ? { id: d.id, ...d.data() } : d, R = json(q.R), T = json(q.T); return R && T ? { ...q, R, T, S: json(q.S) || {}, eiland: q.eiland ?? '', laatst: q.laatst || 0 } : null; };
-  async function ververs() { await klaar; if (!db) return false; try { const [s, v] = await Promise.all([db.collection('spel').get(), db.collection('van').get()]); ver = s.docs.map(lees).filter(Boolean); for (const d of v.docs) van[d.id] = d.data().speler; zet(basis + ':van', JSON.stringify(van)); return true; } catch (e) { console.info('databank niet gelezen', e?.message); return false; } }
+  async function ververs() { await klaar; if (!db) return false; try { const [s, v] = await Promise.all([db.collection('spel').get(), db.collection('van').get(), db.collection('beurt').get().then(q => { for (const d of q.docs) beurten[d.id] = d.data(); }, () => {})]); ver = s.docs.map(lees).filter(Boolean); for (const d of v.docs) van[d.id] = d.data().speler; zet(basis + ':van', JSON.stringify(van)); return true; } catch (e) { console.info('databank niet gelezen', e?.message); return false; } }
   function zet(k, v) { try { opslag.setItem(k, v); return true; } catch { return false; } }
   /* vol? dan gaan eerst de beelden van de oudste andere spelen weg, nooit een spel zelf */
   function schrijfHier(o) { const k = SP + o.id, t = JSON.stringify(o); if (zet(k, t)) return true; for (const q of eigen().filter(q => q.id !== o.id && (q.S?.film?.length || q.S?.schetsen)).sort((a, b) => a.laatst - b.laatst)) { zet(SP + q.id, JSON.stringify({ ...q, S: { ...q.S, film: [], schetsen: {} } })); if (zet(k, t)) return true; } return zet(k, JSON.stringify({ ...o, S: { ...o.S, film: [], schetsen: {} } })); }
@@ -52,6 +54,7 @@ export function maakSpelers({ basis, opslag, db: dbVraag, nu = () => Date.now() 
       if (!vrij || nr !== id) return; gezien = laatst; schrijf('spel/' + id, w); schrijf('tijd/' + id, { ...o.T, speler: K.speler });
     },
     apart(id) { nr = id; vrij = true; gezien = 0; sinds = 0; },
+    beurt: wie => nieuwste(leesBeurt(beurtSleutel(basis, wie)), beurten[wie]), zetBeurt(wie, B, ook = true) { bewaarBeurt(beurtSleutel(basis, wie), B); beurten[wie] = B; return ook ? klaar.then(() => schrijf('beurt/' + wie, { ...B })) : null; },
     /* begin van elk seizoen, om naar terug te gaan als een jaar mislukt */
     begins(id) { return json(haal(BE + id)) || {}; }, zetBegin(id, n, R) { const M = K.begins(id); M[n] = R; for (const k in M) if (+k > n) delete M[k]; if (!zet(BE + id, JSON.stringify(M))) { for (const k of sleutels()) if (k.startsWith(BE) && k !== BE + id && db) try { opslag.removeItem(k); } catch { /* laat staan */ } zet(BE + id, JSON.stringify(M)); } schrijf(`begins/${id}-${n}`, { id, n, R: JSON.stringify(R) }); },
     async haalBegins(id, tot) { if (!db) return; const M = K.begins(id); let bij = false; for (let n = 0; n <= Math.min(tot, 5); n++) if (!M[n]) try { const s = await db.doc(`begins/${id}-${n}`).get(); if (s.exists) { M[n] = json(s.data().R); bij = true; } } catch { return; } if (bij) zet(BE + id, JSON.stringify(M)); },
@@ -82,20 +85,22 @@ export async function kiesSpel() {
   const L = document.getElementById('laden'), v = document.getElementById('voor'), in_ = document.getElementById('voorin'), el = (n, t, k) => { const e = document.createElement(n); if (t) e.textContent = t; if (k) e.className = k; return e; }, knop = (t, doe, k) => { const b = el('button', t, k); b.type = 'button'; b.onclick = doe; return b; };
   L?.classList.add('wacht'); v.classList.add('wie'); v.hidden = false;
   await new Promise(klaar => {
-    let scherm = null; const toon = (...e) => in_.replaceChildren(...e.flat().filter(Boolean)), ga = async o => { in_.querySelectorAll('button').forEach(b => { b.disabled = true; }); if (o) { await wacht(lezen, 5000); await open(P.geef(o.id) || o); } else onthoud({ speler: P.speler }); klaar(); };
+    let scherm = null; const toon = (...e) => in_.replaceChildren(...e.flat().filter(Boolean)), ga = async o => { in_.querySelectorAll('button').forEach(b => { b.disabled = true; }); if (o) { await wacht(lezen, 5000); if (P.speler !== BEHEER && isOp(P.beurt(P.speler))) return mijn(); /* op een ander toestel al opgespeeld */ await open(P.geef(o.id) || o); } else onthoud({ speler: P.speler }); klaar(); };
     const spel = (o, klas) => { const b = knop('', () => ga(o), klas); b.dataset.spel = o.id; b.append(el('b', `${klas === 'groot' ? 'Verder: ' : ''}${o.waar || 'waar je was'}`), el('small', [landVan(o.eiland), wanneer(o.laatst)].filter(Boolean).join(', '))); return b; };
     let zoekt = true; const zoekend = () => zoekt ? el('p', 'Even kijken of er nog spelen op andere toestellen staan.', 'klein') : null;
     function wie() { scherm = wie; const u = el('div', '', 'spelers'); for (const [id, naam] of SPELERS) { const n = P.van(id).length, b = knop('', () => { P.speler = id; onthoud({ speler: id }); mijn(); }); b.dataset.speler = id; b.append(el('b', naam), el('small', n ? n === 1 ? '1 spel' : `${n} spelen` : zoekt ? ' ' : 'nog geen spel')); u.append(b); } toon(el('h1', 'Wie speelt er?'), u); }
     /* een nieuw spel begint met de keuze van het eiland */
     let raster = null; function nieuw() { const nu = window.__eiland; raster?.remove(); raster = maakRaster({ nu, aard: aardVan, terug: () => { raster.remove(); raster = null; v.hidden = false; if (!P.speler) wie(); else mijn(); }, kies: async id => { zetLand(basis, id); await ga(null); raster.remove(); raster = null; } }); v.hidden = true; document.body.append(raster); }
     let alles = false; function mijn() {
-      scherm = mijn; const L = P.van(P.speler), los = P.los(), u = el('div', '', 'spelen'), r = el('div', '', 'rij'); (alles ? L : L.slice(0, 4)).forEach((o, i) => u.append(spel(o, i ? '' : 'groot'))); if (!alles && L.length > 4) u.append(knop(`Toon ook de ${L.length - 4} oudere`, () => { alles = true; mijn(); }));
+      scherm = mijn; const L = P.van(P.speler), los = P.los(), u = el('div', '', 'spelen'), r = el('div', '', 'rij'), Bt = P.beurt(P.speler); if (P.speler !== BEHEER && isOp(Bt)) { r.append(knop('Iemand anders', () => { P.speler = null; onthoud({}); wie(); }, 'groot')); return toon(el('h1', `Tot morgen, ${naamVan(P.speler)}`), el('p', `Je speeltijd voor vandaag is op. ${slotZin(Bt)}`), el('p', 'Je spel is bewaard. Morgen kies je opnieuw.', 'klein'), r); } (alles ? L : L.slice(0, 4)).forEach((o, i) => u.append(spel(o, i ? '' : 'groot'))); if (!alles && L.length > 4) u.append(knop(`Toon ook de ${L.length - 4} oudere`, () => { alles = true; mijn(); }));
       r.append(knop('Iemand anders', () => { P.speler = null; onthoud({}); alles = false; wie(); }), knop('Nieuw spel', nieuw, L.length ? '' : 'groot')); r.lastChild.id = 'nieuwspel';
       const zelf = P.speler === BEHEER; toon(el('h1', `Dag ${naamVan(P.speler)}`), zoekend(), L.length ? u : !zoekt && el('p', 'Je hebt nog geen spel.'), los.length && !zelf ? el('p', los.length === 1 ? 'Er is nog een spel zonder naam. Is het van jou? Vraag Thomas om het aan jou te geven.' : 'Er zijn nog spelen zonder naam. Is er een van jou? Vraag Thomas om het aan jou te geven.', 'klein') : null,
-        zelf && P.alle().length ? knop(los.length ? `Van wie is dit? ${los.length} ${los.length === 1 ? 'spel' : 'spelen'} zonder naam` : 'Een spel aan iemand anders geven', wijs) : null, r); }
+        zelf && P.alle().length ? knop(los.length ? `Van wie is dit? ${los.length} ${los.length === 1 ? 'spel' : 'spelen'} zonder naam` : 'Een spel aan iemand anders geven', wijs) : null, zelf ? SPELERS.filter(([id]) => id !== BEHEER && isOp(P.beurt(id))).map(([id, naam]) => { const b = knop(`${naam} mag vandaag nog eens spelen`, () => { P.zetBeurt(id, geefBeurt(P.beurt(id))); mijn(); }); b.dataset.geef = id; return b; }) : null, r); }
     function wijs() { scherm = wijs; const u = el('div', '', 'toewijzen'), A = P.alle(); for (const o of [...A.filter(o => !o.speler), ...A.filter(o => o.speler)]) { const d = el('div'), k = el('div', '', 'keuzes'), min = Math.round((o.T.totaal ?? 0) / 60); d.dataset.spel = o.id; d.append(el('b', `${o.waar || 'Spel'}, ${landVan(o.eiland)}`), el('small', [`Laatst gespeeld: ${wanneer(o.laatst)}`, min ? `${min} min gespeeld` : 'minder dan 1 min gespeeld'].join('. '))); for (const [id, naam] of SPELERS) { const b = knop(naam, () => { P.wijs(o.id, id); for (const c of k.children) c.setAttribute('aria-pressed', c === b); }); b.setAttribute('aria-pressed', o.speler === id); k.append(b); } d.append(k); u.append(d); }
       const r = el('div', '', 'rij'); r.append(knop('Klaar', mijn, 'groot')); toon(el('h1', 'Van wie is dit spel?'), zoekend(), u, r); }
     (P.speler ? mijn : wie)(); if (P.speler && s.kies) nieuw(); lezen.finally(() => { zoekt = false; if (in_.querySelector('button:disabled')) return; const y = in_.scrollTop; scherm(); in_.scrollTop = y; }); setTimeout(() => { if (zoekt) { zoekt = false; if (!in_.querySelector('button:disabled')) scherm(); } }, 12000);
   });
+  /* hoe lang speel je? Eén keer per dag: wie later die dag terugkomt, speelt verder met de tijd die over is */
+  if (P.speler) { const B = P.beurt(P.speler); if (!looptNog(B)) { const o = window.__open ? P.geef(window.__open) : null; v.hidden = false; const min = await kiesTijd(in_, { duur: B?.duur, vorige: B?.min || B?.vorige, vrij: P.speler === BEHEER, sz: o && !['aankomst', 'dagmars', 'kiezen'].includes(o.R.fase) ? o.R.sz : null }); P.zetBeurt(P.speler, nieuweBeurt(min, B?.duur)); } else P.zetBeurt(P.speler, B, false); }
   v.hidden = true; v.classList.remove('wie'); L?.classList.remove('wacht'); window.__vanaf = performance.now(); await new Promise(r => { requestAnimationFrame(() => setTimeout(r, 30)); setTimeout(r, 200); }); /* eerst het schip tonen, want tijdens het laden staat het beeld vast */
 }
