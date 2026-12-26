@@ -84,7 +84,9 @@ const PLAN = {
 
 const kaart = r => { const a = r.hoek * Math.PI / 180, c = Math.cos(a), s = Math.sin(a); return (u, v) => [r.x + u * c - v * s, r.z + u * s + v * c]; };
 /* de ruïnes van dit eiland, met op() = van eigen assen naar het land */
-export const RUINES = Object.entries(PLAN[NAAM] ?? {}).map(([kant, r]) => ({ kant, ...r, op: kaart(r) }));
+/* UIT sinds 26-12-2026 (Thomas: "Ruïnes zien er kunstmatig uit"): eerst opnieuw maken. Zolang dit op false staat, zijn er geen muren, geen stenen om te rapen en geen blik in de aankomstfilm. Bekijken kan met ?ruines in het adres */
+const AANGEZET = false || !!globalThis.location && new URLSearchParams(globalThis.__q ?? location.search).has('ruines');
+export const RUINES = Object.entries(AANGEZET && PLAN[NAAM] || {}).map(([kant, r]) => ({ kant, ...r, op: kaart(r) }));
 /* rapen: het vak waar de meeste losse stenen liggen, en hoeveel er in beeld liggen (geen spelhoeveelheid); null als er geen puin is */
 for (const r of RUINES) { const P = r.delen.filter(d => d.wat === 'puin').sort((a, b) => b.n - a.n); if (P.length) { const [x, z] = r.op(P[0].u, P[0].v); r.rapen = { x, z, stenen: P.reduce((n, d) => n + d.n, 0) }; } else r.rapen = null; }
 /* de ruïne bij de gekozen aanlegplaats, voor de spelregels */

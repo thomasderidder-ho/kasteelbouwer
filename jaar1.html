@@ -6,6 +6,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="./ronde/stijl.css">
 <link rel="stylesheet" href="./kern/jaar1.css">
+<link rel="stylesheet" href="./ronde/eilandraster.css">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js","./kern/js/landdata.js":"./kern/js/jaar1/landdata.js","./ronde/js/land.js":"./kern/js/jaar1/land.js","./ronde/js/beeld.js":"./kern/js/jaar1/beeld.js","./ronde/js/werken.js":"./kern/js/jaar1/werken.js","./ronde/js/geluid.js":"./kern/js/jaar1/geluid.js"}}</script>
 <style>
 /* Het laadscherm (keuze van Thomas, 25-12): een schip vaart naar de kust. Tijdens het laden zit de computer vast en kan geen script lopen; daarom beweegt alles enkel
@@ -25,6 +26,7 @@
 @media (orientation:landscape){#laden .ver{top:26%;height:22%}#laden .kust{width:46%;right:-6%;top:20%;height:34%}#laden .vaart{bottom:40%;--van:-14%;--eind:54%;--bijna:46%}#laden .wieg{width:37vh}}
 @keyframes ld-golf{to{transform:translateX(-50%)}}@keyframes ld-wieg{from{transform:rotate(-2.2deg) translateY(1px)}to{transform:rotate(2deg) translateY(-4px)}}@keyframes ld-meeuw{to{transform:translate(calc(100vw + 80px),-40px)}}@keyframes ld-weg{to{opacity:0}}@keyframes ld-kom{to{opacity:1}}
 /* een vijfde van de tijd = de verwachte laadtijd; duurt het langer, dan kruipt het schip verder zonder ooit stil te vallen */@keyframes ld-vaart{0%{transform:translateX(var(--van));animation-timing-function:linear}20%{transform:translateX(var(--bijna));animation-timing-function:ease-out}100%{transform:translateX(calc(var(--eind) - 1.5%))}}
+#laden.wacht :is(.vaart,p){animation:none}#laden.wacht p{opacity:0}#laden.wacht .vaart{transform:translateX(var(--van))}
 @media (prefers-reduced-motion:reduce){#laden .golf,#laden .wieg,#laden .meeuw{animation:none}}
 </style>
 </head><body>
@@ -37,11 +39,11 @@
 <p class="een">We varen naar het eiland</p><p class="twee">Land in zicht!</p></div>
 <script>{ const L = document.getElementById('laden'), sleutel = 'kasteel-laadtijd'; let T = 10; try { T = Math.min(40, Math.max(3, +localStorage.getItem(sleutel) || 10)); } catch { /* geen opslag */ } L.style.setProperty('--T', T.toFixed(1) + 's');
 /* het spel is klaar: het schip vaart het laatste stukje en het scherm verdwijnt. Dit houdt niets op: het spel loopt er al achter. */
-window.__aanLand = () => { const v = L.querySelector('.vaart'), t = getComputedStyle(v).transform; try { localStorage.setItem(sleutel, (performance.now() / 1000).toFixed(1)); } catch { /* geen opslag */ } v.style.animation = 'none'; v.animate([{ transform: t }, { transform: getComputedStyle(v).transform }], { duration: 700, easing: 'ease-out' }); L.classList.add('klaar'); L.style.opacity = 0; setTimeout(() => L.remove(), 1050); }; }</script>
+window.__aanLand = () => { const v = L.querySelector('.vaart'), t = getComputedStyle(v).transform; try { localStorage.setItem(sleutel, ((performance.now() - (window.__vanaf || 0)) / 1000).toFixed(1)); } catch { /* geen opslag */ } v.style.animation = 'none'; v.animate([{ transform: t }, { transform: getComputedStyle(v).transform }], { duration: 700, easing: 'ease-out' }); L.classList.add('klaar'); L.style.opacity = 0; setTimeout(() => L.remove(), 1050); }; }</script>
 
 <div id="labels"></div>
 <header id="kop">
-  <svg id="ring" viewBox="-50 -50 100 100" aria-hidden="true"></svg>
+  <svg id="ring" viewBox="-55 -55 110 110" aria-hidden="true"></svg>
   <div><h1 id="seizoen"></h1><p id="maand"></p></div>
 </header>
 <div id="links"><div id="feed" aria-live="polite"></div><ul id="werven"></ul></div>
@@ -80,5 +82,5 @@ window.__aanLand = () => { const v = L.querySelector('.vaart'), t = getComputedS
 <template id="makers"><h3>Met dank aan</h3><p class="klein">Gang en gebaren van de mensen: opnames van de CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu, met steun van NSF EIA-0196217). Lichaam, huid en haar: MakeHuman. Gezichten: ICT-FaceKit (Copyright 2020 USC Institute for Creative Technologies, MIT-licentie). De geluidsopnames zijn ingekort en bewerkt.</p></template>
 <script>window.__corsica = window.__kust = window.__jaar1 = window.__spel = window.__hand = window.__kruid = true; window.__sleutel = 'eerste-jaar-1' + (window.__eiland = window.__eiland ?? new URLSearchParams(location.search).get('eiland') ?? (() => { try { const v = localStorage.getItem('eerste-jaar-eiland'); if (v != null) return v; } catch { /* geen opslag */ } return /^eiland:/.test(window.name) ? window.name.split(':')[1] : ''; })());
 /* waar op dat eiland de boot aan land gaat (kust/keuze.js), en of het spel daar meteen begint */ window.__meteen = /^eiland:\w*:\w+:nu$/.test(window.name); window.__aanleg = window.__aanleg ?? new URLSearchParams(location.search).get('aanleg') ?? (() => { try { const v = localStorage.getItem('eerste-jaar-aanleg-' + window.__eiland); if (v != null) return v; } catch { /* geen opslag */ } return /^eiland:\w*:\w+/.test(window.name) ? window.name.split(':')[2] : undefined; })(); if (window.__meteen) window.name = window.name.slice(0, -3);   /* een ander eiland heeft zijn eigen bewaard spel; de keuze komt van het startscherm */</script>
-<script type="module">await import('./kern/js/kern.js'); await import('./ronde/js/scherm.js');</script>
+<script type="module">await (await import('./ronde/js/wie.js')).kiesSpel(); await import('./kern/js/kern.js'); await import('./ronde/js/scherm.js');</script>
 </body></html>

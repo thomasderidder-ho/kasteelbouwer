@@ -5,7 +5,7 @@ import { registerHooks } from 'node:module';
 const [, , eiland = '-', zaden = 1, enkel] = process.argv, hier = new URL('../..', import.meta.url).href;
 globalThis.__jaar1 = globalThis.__corsica = true; if (eiland !== '-') globalThis.__eiland = eiland;
 registerHooks({ resolve(s, c, v) { const r = v(s, c); return r.url.endsWith('/ronde/js/land.js') ? { ...r, url: hier + 'kern/js/jaar1/land.js' } : r; } });
-const Q = await import('../js/jaar.js'), { SOORTEN, waterdiepte } = await import('../js/kamp.js'), { verzamelNu } = await import('../js/eten.js'), { vraagt, antwoord, beginRitme } = await import('../js/ritme.js');
+const Q = await import('../js/jaar.js'), { SOORTEN, waterdiepte } = await import('../js/kamp.js'), { verzamelNu } = await import('../js/eten.js'), { vraagt, antwoord, beginRitme } = await import('../js/ritme.js'), { wilKuil } = await import('../js/overname.js');
 const { vlakten, bereik, nieuwNet } = await import('../js/wegen.js'), { BOMEN, STRAND, BRONNEN, zetPlek, hoogte } = await import('../../kern/js/jaar1/land.js'), { VINDEN, herzienVinden } = await import('../js/vinden.js');
 let fouten = 0; const zeg = (goed, ...t) => { if (!goed) fouten++; console.log(goed ? '  goed ' : '  FOUT ', ...t); };
 
@@ -27,7 +27,7 @@ function zoek(R, k) { if (!Q.kanSoort(R, k) || (SOORTEN[k].max || 1) <= aantal(R
 const beste = R => verzamelNu(R).sort((a, b) => Q.opbrengst(R, 2, b) - Q.opbrengst(R, 2, a))[0];
 function werk(R, lijst) { for (const p of Q.open(R)) p.ploeg = 0; for (const k of lijst) { const p = R.plannen.find(p => p.soort === k && p.klaar == null && !p.vernield && !p.ploeg) || zoek(R, k); if (!p) continue; const n = p.gewas ? 1 : Q.nodig(R, p); while ((p.ploeg || 0) < n && Q.zetPloeg(R, p, 1)); if (!Q.belofte(R, p).ok && !(p.ploeg >= n)) p.ploeg = 0; } }
 const SPELERS = {
-  nodig(R) { R.wijze = beste(R); R.eters = 6; for (let e = 0; e <= 6; e++) if (R.eten + Q.opbrengst(R, e, R.wijze) - 1.03 >= 1.2) { R.eters = e; break; } const w = Q.brandt(R, R.sz) + (R.sz < 5 ? .5 * Q.brandt(R, R.sz + 1) : 0); R.haal.brand = 3; for (let b = 0; b <= 3; b++) if (R.hout + (b ? Q.houtSchatting({ ...R, haal: { ...R.haal, brand: b } }, 'brand', b) : 0) >= w) { R.haal.brand = b; break; } R.haal.balk = R.nu === 3 && Q.ligt(R, 'balk') < 13 ? 1 : 0; Q.verdeel(R); werk(R, R.nu === 2 && Q.slaapplaats(R) < 12 ? ['oogst', 'afdak', 'afdak'] : WERK[R.nu]); },
+  nodig(R) { R.wijze = beste(R); R.eters = 6; for (let e = 0; e <= 6; e++) if (R.eten + Q.opbrengst(R, e, R.wijze) - 1.03 >= 1.2) { R.eters = e; break; } const w = Q.brandt(R, R.sz) + (R.sz < 5 ? .5 * Q.brandt(R, R.sz + 1) : 0); if (!R.over?.brand) R.haal.brand = 3; for (let b = 0; b <= 3 && !R.over?.brand; b++) if (R.hout + (b ? Q.houtSchatting({ ...R, haal: { ...R.haal, brand: b } }, 'brand', b) : 0) >= w) { R.haal.brand = b; break; } R.haal.balk = R.nu === 3 && Q.ligt(R, 'balk') < 13 ? 1 : 0; Q.verdeel(R); werk(R, [...(wilKuil(R) ? ['kuil'] : []), ...(R.nu === 2 && Q.slaapplaats(R) < 12 ? ['oogst', 'afdak', 'afdak'] : WERK[R.nu])]); },
   eten1(R) { R.eters = 1; Q.verdeel(R); werk(R, WERK[R.nu]); },
   niets(R) { Q.verdeel(R); if (!R.nu) werk(R, ['weide']); },
 };

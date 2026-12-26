@@ -8,7 +8,7 @@ const V = Infinity;
 export const GRENS = {
   bouw:    { vol: [60, 150, V],  midden: [25, 80, V],  licht: [15, 50, V] },    // hut, zeil, muurtje, rek: volle, lichte en verre vorm
   gerei:   { vol: [30, 70, 170], midden: [16, 45, 110], licht: [10, 30, 70] },  // kruiken, scherven, kisten, sprokkelhout, wat je enkel van dichtbij herkent
-  mens:    { vol: [27, 60, 100], midden: [7, 28, 60], licht: [5, 16, 42] },      // 0 = alles, 1 = fijne tussenversie (van zover af niet te onderscheiden), 2 = grof eigen lijf, daarna het verre lijf van mens.js
+  mens:    { vol: [27, 60, 100], midden: [7, 28, 60], licht: [5, 9.5, 42] },     // 0 = alles, 1 = fijne tussenversie (van zover af niet te onderscheiden), 2 = grof eigen lijf, daarna het verre lijf van mens.js
   dier:    { vol: [32, 80, V],   midden: [16, 45, V],  licht: [10, 34, V] },    // drie roosters (beest.js)
   vogel:   { vol: [8, 30, V],    midden: [5.5, 20, V], licht: [4, 14, V] },    // kleiner dan een ezel: de losse veren zie je enkel van dichtbij
   stem:    { vol: [18, 45, 90],  midden: [16, 38, 75], licht: [14, 32, 60] },   // 0 = eigen richting en galm, 1 = samen in één doffe laag, 2 = enkel in de omgeving

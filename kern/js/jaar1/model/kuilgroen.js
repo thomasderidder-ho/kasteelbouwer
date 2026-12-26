@@ -7,7 +7,12 @@
 import { V, meng, zacht, ruis3 } from './bouw.js';
 import { maker, schatStof, rest, kl } from './schat.js';
 import { vlekken } from './vlek.js';
+import { G as SZ } from '../../seizoen.js';
+import { rooster } from './sneeuwhoop.js';
 import { rus, zegge, matje, JAAR } from './moeras.js';
+/* in de sneeuw: het groen verbleekt en op bladen en halmen blijft sneeuw liggen, onderaan en op de plukken het meest */
+let WINTER = null; const winterStof = () => { if (WINTER) return WINTER; const b = schatStof(); WINTER = b.clone(); WINTER.onBeforeCompile = (s, ren) => { b.onBeforeCompile(s, ren); s.uniforms.uLijn = SZ.uLijn; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uLijn;').replace('#include <color_fragment>', `#include <color_fragment>
+  { float sn = smoothstep(uLijn - 6., uLijn + 5., vWk.y); float l = dot(diffuseColor.rgb, vec3(.3, .6, .1)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.25, 1., .62) * l, .75 * sn); float q = texture2D(uRuis, vWk.xz * 1.6 + vWk.y * .7).r * .6 + texture2D(uRuis, vWk.xz * 6. + vWk.yx * 2.).g * .4; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.8, .82, .84), sn * smoothstep(.47, .56, q) * .92); }`); if (!/uniform sampler2D uRuis/.test(s.fragmentShader)) s.fragmentShader = s.fragmentShader.replace('uniform float uLijn;', 'uniform float uLijn; uniform sampler2D uRuis;'); }; WINTER.customProgramCacheKey = () => 'schat-winter'; return WINTER; };
 const TAU = 6.28318, dh = (a, c) => Math.abs(Math.atan2(Math.sin(a - c), Math.cos(a - c)));
 /* per seizoen (groei, oogst, droog, zaai, regen, bloei): hoe hoog de kruiden staan, hoeveel bloemen, hoeveel blad er aan de wilg hangt, hoe geel het riet is */
 const KRUID = [.72, 1, 1, .92, .7, .34], BLOEM = [.1, .8, .32, 0, 0, 0], LIS = [.35, 0, 0, 0, 0, 1], BLAD = [1, 1, 1, .5, 0, .85], GEEL = [.12, .06, .14, .6, 1, .6];
@@ -59,7 +64,10 @@ export function* maakKuilgroen({ grond, zaad, fijn = 1, rand, in: naar, laag, sz
   for (const [k, [a0, e0, g]] of wilgen.entries()) { yield; const x = Math.cos(a0) * rand(a0) * e0, z = Math.sin(a0) * rand(a0) * e0; if (k > 1 && lft < 1 || !mag(a0, x, z, true)) continue; const H = Math.min(3.8, 1.15 + .55 * lft) * g * (.8 + .2 * nat); wilg(M, x, grond(x, z), z, H, k * 31 + 5, sz, dik, F); if (F || midden) wilg(M, x + .35, grond(x + .35, z + .2), z + .2, H * .7, k * 31 + 9, sz, dik, F); }
   /* de wal van uitgegraven aarde begroeit vanaf het tweede seizoen */
   if (lft && midden && sz !== 4) yield* strooi(80, 1.05, 1.7, 81, false, (x, y, z, i, e, a) => { if (dh(a, laag) > 1.5 || rest(i, 84) > G) return; rozet(M, x, y, z, (.16 + .2 * rest(i, 82)) * (F ? 1 : 1.3), i + 1300, sz); });
-  yield; const geo = M.klaar(), o = { geo, n: geo.index.count, aantal: geo.index.count, stof: schatStof(), toon() {}, driehoeken: geo.index.count / 3 };
+  yield; const geo = M.klaar(), o = { geo, n: geo.index.count, aantal: geo.index.count, stof: sz === 4 ? winterStof() : schatStof(), toon() {}, driehoeken: geo.index.count / 3 };
   if (F) { /* vochtige grond: donkerder tegen de rand aan, uitlopend in het gras */ const Vl = vlekken(grond); Vl.net(56, 7, (a, w) => { const h = a * TAU, r = rand(h) * (.98 + .95 * w * (1 + .35 * Math.max(0, Math.cos(h - laag)))); return [Math.cos(h) * r, Math.sin(h) * r]; }, (a, w) => { const g = zacht(0, .15, w) * (1 - zacht(.3, 1, w)) * (sz === 4 ? .4 : 1); return [.5 - .13 * g, .5 - .08 * g, .5 - .15 * g]; }, .02); o.erbij = [Vl.klaar()]; }
+  /* opgewaaide sneeuw: een wal in de luwte van de rand, een laag op de wand die naar de bekisting toe dikker wordt, en een kussen rond de pollen. Het pad en de plek waar men schept zijn belopen: daar ligt niets */
+  if (sz === 4 && midden) { const wind = laag + 2.2; (o.erbij ??= []).push(rooster(F ? 96 : 40, F ? 26 : 11, (u, v) => { const a = u * TAU, e = meng(.42, 1.9, v), r = rand(a) * e, x = Math.cos(a) * r, z = Math.sin(a) * r, luw = .5 + .5 * Math.cos(a - wind), pad = Math.abs(-Math.sin(naar) * x + Math.cos(naar) * z), voor = Math.cos(naar) * x + Math.sin(naar) * z, vrij_ = voor > 0 ? zacht(.55, 1.25, pad + .15 * ruis3(x * 2, 1, z * 2)) : 1, put = zacht(.95, 1.5, Math.max(Math.abs(x), Math.abs(z)) + .12 * ruis3(x * 2.4, 5, z * 2.4)), n = ruis3(x * .8 + zaad, 3, z * .8), k = ruis3(x * 2.2, 8, z * 2.2);
+    const h = (.07 + .30 * luw * Math.exp(-(((e - .93) / .17) ** 2)) + .12 * zacht(.1, .5, n) + .09 * zacht(.05, .5, k)) * vrij_ * put * zacht(1.9, 1.5, e) * zacht(-.75, -.3, n + .4 * luw); return [x, grond(x, z), z, Math.max(0, h)]; })); }
   return o;
 }

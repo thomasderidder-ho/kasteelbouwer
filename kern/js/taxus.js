@@ -7,12 +7,14 @@
      (Trees and Shrubs Online, Taxus baccata)
    De hoogtes zijn omgerekend naar de schaal van dit eiland (de laricio begint hier op 45 m). Maten, aantallen en het lage bosje als vorm zijn eigen keuzes. */
 import * as THREE from 'three';
+import { isKroon, maakKroon } from './kroon.js';
 import { h2, klem, glad, langs, KLOOF, RIVIER } from './land.js';
 import { HALF, X0, Z0, X1, Z1, buiten } from './maat.js';
 import { zicht, BOSZICHT, BOSJE, inPuin } from './corsica.js';
 
 const BLADKL = [31, 47, 28], BES = [178, 42, 32], SCHORS = y => y < 1 ? [78, 48, 38] : y < 2.4 ? [88, 52, 40] : [76, 48, 38];
-export function taxusvormen({ buis, af, massa }) { const V = (...a) => new THREE.Vector3(...a), bes = (T, deel, z) => { for (let d = 0; d < T.length / 3; d++) if (T[d * 3] && h2(d, z) < deel) T[d * 3] = T[d * 3 + 1] = T[d * 3 + 2] = 100; return T; };
+export function taxusvormen({ buis, af, massa, klaar }) { if (isKroon('taxus1')) { for (const n of ['taxus1', 'taxus2', 'taxus3', 'taxus4']) maakKroon(n, klaar); return; }   /* echte takken en twijgen: kroon.js */
+  const V = (...a) => new THREE.Vector3(...a), bes = (T, deel, z) => { for (let d = 0; d < T.length / 3; d++) if (T[d * 3] && h2(d, z) < deel) T[d * 3] = T[d * 3 + 1] = T[d * 3 + 2] = 100; return T; };
   /* gegroefde tak in één stuk: de ringen van opeenvolgende delen delen hun punten, zodat er geen naden zijn */
   const romp = (P, T, pt, w, m, z) => { const ring = pt.map((c, i) => { const d = pt[Math.min(pt.length - 1, i + 1)].clone().sub(pt[Math.max(0, i - 1)]).normalize(), u = V(0, 0, 1).cross(d).normalize(), v = d.clone().cross(u); return Array.from({ length: m }, (_, k) => { const a = k / m * 6.2832 + i * .09, q = w[i] * (.8 + .4 * h2(k, z)); return c.clone().addScaledVector(u, Math.cos(a) * q).addScaledVector(v, Math.sin(a) * q); }); });
     for (let i = 0; i < pt.length - 1; i++) for (let k = 0; k < m; k++) { const n = (k + 1) % m, [A, B, C, D] = [ring[i][k], ring[i][n], ring[i + 1][n], ring[i + 1][k]]; for (const p of [A, B, C, A, C, D]) { P.push(p.x, p.y, p.z); T.push(0); } } };
