@@ -40,6 +40,7 @@ import { ELS } from './els.js';
 import { zetLinden } from './linde.js';
 import { EETHIER, reserve, zetReserve } from './eetplek.js';
 import { groepeer } from './groep.js';
+import { zaaiRuine } from './eilanden/ruinegroen.js';
 import { EXTRAHIER, extraplanten, legKlimmers, zaaiExtra } from './extraplant.js';
 import { KRUIDRIJK, verrijk, kruidsoorten, TINT, SPREID, rust, leef } from './kruidlaag.js';
 /* klasse voor de seizoenskleur; r = kroonstraal, los = afstand tot soortgenoten van dezelfde laag */
@@ -155,7 +156,7 @@ export function maakPlanten({ ren, land, dorp, S: Q, voor, ruim }) {
   if (BLADRIJK && Q.schil < 10) Object.assign(Q, { dicht: 10.5, schil: 9.5 });   // zuinig: vroeger was een struik tussen 6 en 13 keer zijn straal kaal; nu volgt op het echte blad meteen het verre beeld, waar het blad in staat
   /* blad en ruimtelijke vorm houden samen op, net waar het platte beeld er al helemaal staat. Vroeger kromp het blad eerst weg: een struik was dan een eind lang kaal en kreeg verderop ineens zijn blad en bloemen terug */
   if (!OUD) Q.dicht = Q.schil = Math.round((Q.dicht + Q.schil) * 5) / 10;
-  FIJN = CORSICA && !PROEF ? Q.blad : 1; VELM = Q.dicht < 15 ? 192 : 256; const S = vormen(), t0 = performance.now(), { P, K, klaar } = groei(land, dorp, S, Q.dichtePlanten !== false, voor); zaaiExtra({ land, P, S, K, voet }); ruim?.(P); const NP = P.length, RES = reserve(S);
+  FIJN = CORSICA && !PROEF ? Q.blad : 1; VELM = Q.dicht < 15 ? 192 : 256; const S = vormen(), t0 = performance.now(), { P, K, klaar } = groei(land, dorp, S, Q.dichtePlanten !== false, voor); zaaiExtra({ land, P, S, K, voet }); zaaiRuine({ land, P, S, voet }); ruim?.(P); const NP = P.length, RES = reserve(S);
   /* bomen die van de wind weg groeien (wind.js), enkel op een eiland met een hoofdwind: p.hel = meter opzij per meter hoogte */
   const HWIND = EILAND && land.leef ? HOOFDWIND[EILAND.steen] : null, HW = HWIND || KARAKTER, WZ = KARAKTER ? zeewind(land.raster.grof) : null; if (HWIND) P.forEach((p, i) => { if (p.g === 0 && S[p.s].h * p.sy > .8) { const hel = scheefstand({ naam: S[p.s].naam, x: p.x, z: p.z, wind: HWIND, hoogte: land.raster.grof, r: S[p.s].r * p.sx, luw: (x, z) => K[(Math.round(klem(z - Z0, 0, NZ - 1)) * NX + Math.round(klem(x - X0, 0, NX - 1))) * (CORSICA ? 4 : 1)] / 255, toeval: n => h2(i, 300 + n) }); if (hel[0] || hel[1]) p.hel = hel; } });
   if (KARAKTER) { groepeer(P, S); zetLinden(P, S, land); P.forEach((p, i) => { if (!p.gast) karakter(p, S[p.s], i, WZ, p.jong); }); legKlimmers(P, S); }

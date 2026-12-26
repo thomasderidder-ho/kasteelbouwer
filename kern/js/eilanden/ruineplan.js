@@ -13,6 +13,14 @@ const trap = (u0, v0, u1, v1, breed, o) => ({ wat: 'trap', a: [u0, v0], b: [u1, 
 const pijler = (u, v, h, o) => ({ wat: 'pijler', u, v, h, ...o });
 const paal = (u, v, h, r, o) => ({ wat: 'paal', u, v, h, r, ...o });
 const teken = (u, v, y, naar = 0, o) => ({ wat: 'teken', u, v, y, naar, ...o });
+/* de grond zelf, zie ruinegrond.js: vlakke vloer, puinhoop onder de aarde, geul, hellend vlak voor een trap */
+const vlakte = (u0, v0, u1, v1, y, rand) => ({ wat: 'vlakte', a: [u0, v0], b: [u1, v1], y, rand });
+const bult = (u, v, ru, rv, h, draai) => ({ wat: 'bult', u, v, ru, rv, h, draai });
+const geul = (a, b, br, diep) => ({ wat: 'geul', a, b, br, diep });
+const helling = (a, b, br, y0, y1) => ({ wat: 'helling', a, b, br, y0, y1 });
+/* klimop langs een stuk muur, tot h meter boven het peil; groen: één plant of een groepje op een vaste plek */
+const klimop = (u0, v0, u1, v1, h, kant) => ({ wat: 'klimop', a: [u0, v0], b: [u1, v1], h, kant });
+const groen = (soort, u, v, m, o) => ({ wat: 'groen', soort, u, v, m, ...o });
 const leeg = (u, v, r) => ({ wat: 'leeg', u, v, r });   // geen bomen: zicht vanaf het schip, of een plek waar niets groeit
 /* een kamer: vier muren. h = [voor, rechts, achter, links], elk een getal of een lijst; deur = [plaats langs de voormuur, breedte] */
 const kamer = (u0, v0, u1, v1, [f, r, b, l], { deur, ...o } = {}) => [muur(u0, v0, u1, v0, f, { ...(deur && { gat: [[deur[0], deur[1], 0, deur[2] ?? 1.8]] }), ...o }), muur(u1, v0, u1, v1, r, o), muur(u1, v1, u0, v1, b, o), muur(u0, v1, u0, v0, l, o)];
@@ -48,11 +56,23 @@ const PLAN = {
       ...Array.from({ length: 9 }, (_, i) => [2.7 + i * 1.12, .25 * Math.sin(i * .7)]).flatMap(([u, v], i) => i === 4 || i === 7 ? [steen(u, v - .2, 1, .16, .18, { draai: 7 })] : [steen(u, v - .2, 1.05, .2, .18), steen(u, v + .2, 1.05, .2, .18)]), teken(-1.6, -.67, .55, -90)] } },
   schuin: {
     A: { soort: 'klein', naam: 'De verzakte kamer', zin: 'Dit huis is met de grond mee gegleden.', x: -465, z: 78, hoek: 82, zicht: [16, 215, 24], delen: [{ wat: 'kantel', rx: -.17, rz: .25, delen: [...kamer(-2.6, -2.2, 2.6, 2.2, [[.9, .5, .3], [.3, .6, .9], [1, .95, .8], [.9, 1, .9]], { deur: [2.5, 1], recht: 1 }), vloer(-2.2, -1.8, 2.2, 1.8, { maat: .8, over: .9 })] }, puin(3.4, -1, 2, 12), puin(0, -3.4, 2, 10)] },
-    B: { soort: 'groot', naam: 'De vissershuizen boven de kreek', zin: 'Ze bouwden op de rots, niet op de klei.', x: 366, z: 43, hoek: 58, zicht: [44, 35, 15], delen: [
-      ...kamer(-11.4, -3.6, -5.6, 2.2, [[1, 1.3, 1.2], [1.3, 1, 1.5], [1.6, 1.8, 1], [.9, .5, .8]], { deur: [4, 1] }),
-      ...kamer(-4, -4.6, 1.8, 1.8, [[2, 2.6, 3.9, 3.7, 2.2], [2, 1.4, 1], [.7, .9, 1.4], [1.5, 1.7, 1.9]], { gat: [[2.9, .6, 1, 1.7]] }),
-      ...kamer(3.4, -3.8, 9.2, 2.4, [[.7, .4, .2], [.2, .5, 1], [1.2, 1.5, .9], [.9, 1.2, .8]], { deur: [2.6, 1] }),
-      ...Array.from({ length: 11 }, (_, i) => [-10 + i * 1.1, 4 + .06 * i]).flatMap(([u, v]) => [steen(u, v - .21, 1.06, .2, .2), steen(u, v + .21, 1.06, .2, .2)]), steen(2.8, 4.7, 1.3, .5, 1.3, { gat: 1 }), puin(-8, -5.2, 3, 14), puin(6, -5.4, 3, 16), leeg(-1, -9, 12)] },
+    /* drie huizen op een rij met gedeelde muren (verhalen/kroniek/ruines/schuin/BOUWLIJST.md). De voorkant staat op rots en staat nog; achter de huizen slibde de geul dicht, het water bleef staan in de klei en duwde de achtermuren naar binnen.
+       Hoogtes in meter boven het peil (de vloer) */
+    B: { soort: 'groot', naam: 'De vissershuizen boven de kreek', zin: 'Twee deuren staan nog. Boven de derde lag hout, denk ik.', x: 362, z: 39.2, hoek: 8, peil: 5.7, zicht: [30, 12, 17], delen: [
+      vlakte(-6.8, -2.8, 6.8, 2.8, 0, .5), vlakte(-7.6, -4.9, 6.6, -3, -.06, 1.3), geul([-8, 4.1], [9, 4.5], .75, .38), helling([-1.3, -5.1], [-1.6, -12.6], 1.25, -.1, -5.5),
+      bult(1.1, 1.9, 2.1, 1.7, .95), bult(-1.2, 2.3, 1.6, 1.1, .5), bult(-4.8, 2.2, 1.9, .9, .35), bult(4.9, 1.7, 2.3, 1.9, 1, 12), bult(4.8, -3, 1.6, 2, 1), bult(-6.2, 1.6, 1.1, 1.5, .6),
+      muur(-7.25, -3, 7.25, -3, [1.35, 1.9, 2.4, 2.45, 1.95, 2.2, 2.75, 2.35, 2.4, 1.95, 1.5, .6, .35, 1.15, .95], { gat: [[2.3, .85, -.4, 1.75], [7.7, .85, -.4, 1.78]], schil: .2, zaad: 11, hoek: [1, 1], puin: [[.15, .1, .12, .1, .2, .5, .15], .12] }),
+      muur(-7, -2.8, -7, 3, [1.85, 1.7, 1.3, 1.35, .8, .5], { schil: .22, zaad: 12, puin: [.18, [.1, .2, .45]] }),
+      muur(-2.4, -2.8, -2.4, 3, [2.3, 2.9, 3.7, 4.15, 3.5, 2.5, 1.5, .8], { schil: .25, zaad: 13, balk: [2.25, 5], puin: [[.12, .2, .6], [.15, .3, .9]] }),
+      muur(2.4, -2.8, 2.4, 3, [2.1, 2, 1.7, 1.2, .75, .4], { schil: .2, zaad: 14, hoek: [0, 0], puin: [[.15, .5, .8], [.15, .5, .8]] }),
+      muur(7, -2.8, 7, 3, [1.05, 1.5, 1.75, 1.5, .9, .5], { schil: .22, zaad: 15, puin: [[.3, .35, .4], .3] }),
+      muur(-7, 3, -2.5, 3.1, [.55, .95, 1, .85, .95, .5], { dik: .45, schil: .1, zaad: 16, ruw: 1.4, puin: [.2, .25] }), muur(-2.2, 3, 2.4, 3, [.5, .15, .1, .35], { schil: .8, zaad: 17, puin: [.5, .15] }), muur(2.6, 3, 7, 3, [.35, .6, .45, .3, .55], { schil: .7, zaad: 18, puin: [.5, .15] }),
+      muur(-6, -4.4, -6, -3.2, [.7, .85, 1.1, 1.2], { dik: .45, schil: 0, zaad: 19, puin: [.12, .1] }), muur(-.6, -4.4, -.6, -3.2, [.45, .7, .8, .95], { dik: .45, schil: 0, zaad: 20, puin: [.15, .15] }), muur(3.4, -4.3, 3.4, -3.2, [.3, .45, .6, .75], { dik: .45, schil: .1, zaad: 21, puin: [.2, .3] }),
+      trap(-1.3, -5.1, -1.6, -12.4, 1.05, { diep: .33, sleet: 1 }), steen(-5.45, -3.55, 1, .4, .38), steen(-1.95, .2, .66, .42, 2), steen(-4.6, .1, .46, .4, .46, { rond: 1, gat: 1 }), /* de regenbak: in de rots gehakt, met een goot langs de gevel en een platte steen half eroverheen. Hij houdt nog water */
+      { wat: 'kuil', u: -2.45, v: -4.15, r: .5, diep: .6 }, { wat: 'plaat', u: -2.35, v: -4.1, lang: 3, breed: 2, hoog: .1, bak: [[-.1, -.05, .8, .66, .3, 'water']], goot: [[-1.2, .55, 1.2, .5], [.1, .5, 0, .2]], kl: [.44, .4, .33, .55] }, steen(-2.02, -4.16, .72, .1, .9, { op: .75, draai: 9 }),
+      klimop(-7.4, -3, -5.5, -3, 3.4), klimop(-7, -3.2, -7, -.8, 3), klimop(1.5, -3, 3, -3, 3.2, -1), klimop(-2.4, .6, -2.4, 2.9, 4),
+      groen('vijg1', 1.15, 1.95, 1, { br: .95 }), groen('mastiek1', -7.6, -4.3, .8), groen('rozemarijn1', 2.5, -4.6, .75), groen('rozemarijn1', -4.3, -5.6, .55), groen('mastiek2', 8.3, -.6, .8), groen('mastiek1', 8.2, 1.4, 1), groen('mastiek1', -8.4, .8, 1.15), groen('filaria1', -8.2, 3.4, .8), groen('braam1', 5.6, .9, .7, { n: 2, r: .8 }), groen('kermeseik1', 6, -5.2, .8), groen('varen1', .2, 1.2, .8, { n: 7, r: 1.3 }), groen('varen1', -3.2, 1.9, .8, { n: 5, r: .8 }), groen('affodil1', -5, .8, .9, { n: 5, r: 1.6 }), groen('zeevenkel1', 4.4, -5.4, .9, { n: 4, r: 1 }), groen('rus1', 6.5, 4.4, .8, { n: 6, r: .9 }),
+      puin(4.7, -4.4, 1.7, 16, .34), puin(1.4, 1.3, 1.7, 14, .32), leeg(-1, -9, 9), leeg(-1, 0, 7.5)] },
     C: { soort: 'klein', naam: 'Het begin van het oude pad', zin: 'Hier begon een weg.', x: 62, z: 177, hoek: 215, zicht: [17, 125, 38], delen: [
       ...Array.from({ length: 17 }, (_, i) => i).flatMap(i => [-1, 1].filter(k => i < 9 || (i * 7 + k) % 3).map(k => steen(-7 + i * .92, k * (1.15 - i * .012) + .5 * Math.sin(i * .16), .62 + .2 * (i * 5 % 3) / 3, .32 - .012 * i, .28, { draai: 6 * Math.sin(i * 3 + k) }))), steen(-7.6, 1.75, .36, 1, .34, { scheef: [.05, .07] }), teken(-7.79, 1.75, .74, 180), leeg(-6, 0, 3.6), leeg(-2, 0, 3.2), leeg(2, 0, 3), leeg(-9, 1, 4)] } },
   ruggen: {
