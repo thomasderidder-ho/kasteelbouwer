@@ -30,7 +30,7 @@ export function bestemming(R) {
 const plaats = q => ({ x: q.x, z: q.z });
 function leg(R, naar, n, hout) {
   if (naar.p && !R.plannen.includes(naar.p)) naar = bestemming(R); const q = naar.p || naar.hoop; if (hout) q.hout = hout; q.vers = R.nu;
-  if (!naar.p) q.rest = Math.min(TAK.hoop, q.rest + n); else if (q.klaar == null) q.voorraad.tak = (q.voorraad.tak || 0) + n; else q.takken = (q.takken || 0) + n;
+  if (!naar.p) q.rest = Math.min(TAK.hoop, q.rest + n); else if (q.klaar == null) q.voorraad.tak = (q.voorraad.tak || 0) + n; else { q.takken = (q.takken || 0) + n; R.nieuws.push({ soort: 'takken', p: q }); }
 }
 
 /* waar altijd dood hout te rapen valt: onder de dichtste bomen buiten het kamp */

@@ -44,7 +44,7 @@ export function doetVrij(R, w) {
 // Oorzaak: tijdens het plannen lag al het materiaal er al, en iedereen die vrij was hielp mee. Nu halen ze in het eerste seizoen vooraf hoogstens de helft, en werken ze rustig als er tijd is:
 // elk stuk krijgt meer aandacht, zodat het ene bouwwerk halverwege klaar is en het laatste kort voor de avond. Wat krap zit, gaat gewoon op volle snelheid. De beloftes veranderen dus niet.
 export const TEMPO = { vooruit: .5, eerste: [.55, .92], later: [.5, .85], hulp: .02, traagst: 5 }; // eerste en laatste bouwwerk klaar (deel van het seizoen); wie meehelpt, wint een klein beetje tijd
-const VOOR_STORM = new Set(['vast', 'net', 'oogst']), HAAST = new Set([...VOOR_STORM, 'herstel']); // voor de storm, of rijp: hier wacht niemand
+const VOOR_STORM = new Set(['vast', 'net', 'oogst']), HAAST = new Set([...VOOR_STORM, 'herstel', 'ril']); // voor de storm, of rijp: hier wacht niemand. Een takkenril gaat snel, en dan staan de zeilen er al achter
 export function doelTijden(R) { // bij Begin: wanneer elk beloofd bouwwerk klaar mag zijn, het kleinste eerst
   const l = R.plannen.filter(p => p.belofte === R.nu && p.klaar == null && !p.later && !p.gewas && !HAAST.has(p.soort)).map(p => [p, p.id === R.eerst ? 0 : raming(R, p).handen]).sort((a, b) => a[1] - b[1]), [a, b] = R.nu ? TEMPO.later : TEMPO.eerste;
   l.forEach(([p], i) => { p.doel = l.length < 2 ? b : a + (b - a) * i / (l.length - 1); });
