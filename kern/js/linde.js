@@ -2,7 +2,7 @@
    Gekozen voor de zomerlinde: Kew (Plants of the World Online) geeft haar als inheems op Corsica en Sicilië, in Italië, Frankrijk en Spanje; de zilverlinde (T. tomentosa) is enkel inheems van de Balkan tot Turkije en de Levant.
    Vorm: rechte stam, hoge dichte koepel; jong een smalle kegel (linde2). Groot, scheef hartvormig, gezaagd blad. In de Oogsttijd hangende bleekgele bloemen aan een lang schutblad, in de Droge tijd groene bolletjes, in de Zaaitijd bruine schutbladen aan een goudgele kroon.
    Bronnen (geraadpleegd 26 december 2026): Kew POWO; European Atlas of Forest Tree Species (blad tot 15 cm, bloei juni en juli, onderaan hellingen op kalkrijke grond). Vergeleken met veldfoto's per maand (iNaturalist Open Data; er zit geen foto in het spel).
-   Plaats: komt in de plaats van een gewone loofboom, enkel op koele, vochtige plekken en hoogstens enkele per eiland (zetLinden hieronder). Bloemen en vruchten zijn ongeveer 1,5 keer de echte maat. */
+   Plaats: komt in de plaats van een gewone loofboom, enkel op koele, vochtige plekken en hoogstens enkele per eiland (zetLinden hieronder). Bloemen en vruchten zijn ongeveer de echte maat (Thomas 26-12: "Bloei kleiner"). */
 import { h2, glad } from './land.js';
 import { PLEKKEN } from './jaar1/plekken.js';
 import { ONDERGROND, STEEN } from './leefwereld.js';
@@ -23,8 +23,8 @@ if (LINDE) { KLASSE_C.linde = 'loof'; const stam = y => y < 2 ? [84, 80, 72] : [
     /* bloemen */ jaar(null, null, null, null, [226, 218, 138, 1], null),
     /* bolronde vruchtjes */ jaar([128, 108, 74, .8], null, null, null, null, [146, 156, 92, 1])],
     bouw(b, uit, m) { uit.forEach((q, k) => { if (h2(k, 991) > tel(.62, .5)) return; for (let i = 0; i < tel(2, 1); i++) { const a = k * 2.4 + i * 2.6, P = q.p.clone().addScaledVector(q.d, m * (.5 + .5 * i)).addScaledVector(q.n, m * .3), d = V(Math.cos(a) * .4, -1, Math.sin(a) * .4).normalize();
-      b.twijg('lindevlag', P, d, .13, .019, OP, 0, .9 + .2 * h2(k, 992 + i), 2, k + i); const Q = P.clone().addScaledVector(d, .06), v = V(Math.cos(a + 1.4) * .22, -1, Math.sin(a + 1.4) * .22).normalize(); b.twijg('lindetros', Q, v, .12, .055, OP, 1, .92 + .16 * h2(k, 994 + i), 2, k + i);
-      for (let j = 0; j < tel(3, 2); j++) { const e = a + j * 2.1; b.kom('vrucht', Q.clone().addScaledVector(v, .085 + .012 * j).add(V(Math.cos(e) * .024, 0, Math.sin(e) * .024)), v, .013, -.014, OP, 2, .9 + .2 * h2(k + j, 996), 4); } } }); } }; }
+      b.twijg('lindevlag', P, d, .088, .013, OP, 0, .9 + .2 * h2(k, 992 + i), 2, k + i); const Q = P.clone().addScaledVector(d, .04), v = V(Math.cos(a + 1.4) * .22, -1, Math.sin(a + 1.4) * .22).normalize(); b.twijg('lindetros', Q, v, .078, .034, OP, 1, .92 + .16 * h2(k, 994 + i), 2, k + i);
+      for (let j = 0; j < tel(3, 2); j++) { const e = a + j * 2.1; b.kom('vrucht', Q.clone().addScaledVector(v, .056 + .009 * j).add(V(Math.cos(e) * .017, 0, Math.sin(e) * .017)), v, .0095, -.0105, OP, 2, .9 + .2 * h2(k + j, 996), 4); } } }); } }; }
 
 /* Hoogstens drie plekken per eiland, minstens 70 m uit elkaar: vochtige grond in een dal of kom, liefst met een dikke, kalkrijke bodem, niet vlak bij zee. Daar wordt een gewone loofboom een zomerlinde, met soms een jonge ernaast.
    De boom behoudt zijn nummer en plaats, dus houtkap en bewaarde spelen blijven kloppen. Niet binnen 40 m van een kampplek: daar rekent het spel met de luwte van de bomen zoals ze gebakken zijn */

@@ -17,7 +17,7 @@ const VOET = {
   oudkast1: { breed: 2.05, hoog: 2.1, n: 8, rib: .62, w: .74 }, oudkast2: { breed: 2, hoog: 2, n: 9, rib: .62, w: .86 }, oudkast3: { breed: 2.1, hoog: 2.2, n: 7, rib: .66, w: .63 },
   taxus1: { breed: 1.75, hoog: 1.15, n: 9, rib: .6, w: .78 }, taxus2: { breed: 1.75, hoog: 1.15, n: 8, rib: .6, w: .7 },
   kurkeik1: { breed: 2.5, hoog: 5, n: 6, rib: .55 }, kurkeik2: { breed: 2.5, hoog: 4.6, n: 7, rib: .55 }, eik1: { breed: 2.5, hoog: 5, n: 6, rib: .55 }, eik2: { breed: 2.6, hoog: 5, n: 7, rib: .55 }, steeneik1: { breed: 2.4, hoog: 4.5, n: 6, rib: .5 },
-  olijf1: { breed: 1.7, hoog: 2.4, n: 6, rib: .6 }, olijf2: { breed: 1.7, hoog: 2.4, n: 5, rib: .6 },
+  olijf5: { breed: 1.6, hoog: 2, n: 7, rib: .75 }, olijf1: { breed: 1.7, hoog: 2.4, n: 6, rib: .6 }, olijf2: { breed: 1.7, hoog: 2.4, n: 5, rib: .6 },
   kastanje1: { breed: 2.1, hoog: 4.6, n: 6, rib: .45 }, kastanje2: { breed: 2, hoog: 4.4, n: 5, rib: .45 }, ahorn1: { breed: 1.9, hoog: 3.6, n: 5, rib: .4 }, linde1: { breed: 2, hoog: 4, n: 6, rib: .45 }, els1: { breed: 1.8, hoog: 3.2, n: 6, rib: .5 },
   zeeden1: { breed: 1.6, hoog: 3.2, n: 5, rib: .28 }, parasolden2: { breed: 1.65, hoog: 3, n: 6, rib: .3 }, laricio1: { breed: 1.75, hoog: 3.4, n: 6, rib: .35 }, laricio2: { breed: 1.65, hoog: 3.2, n: 5, rib: .3 } };
 export const zetVoet = (naam, o) => { VOET[naam] = { breed: 2, hoog: 3, n: 6, rib: .5, ...VOET[naam], ...o }; };   // bomen uit kroon.js geven hun stamstraal zelf op

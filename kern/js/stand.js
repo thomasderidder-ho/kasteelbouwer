@@ -7,5 +7,7 @@ export const STAND = kies();
 export const ZWAAR = Q.has('fijn') ? Q.get('fijn') !== '0' : STAND === 'vol' || !globalThis.__jaar1;
 /* SOBER = Mac en iPhone: dezelfde struiken en bomen met echte takken, maar met minder vormen: dunne takjes als spitse staafjes, minder en grotere twijgen, minder kaartjes per twijg. Bekijken op de game-pc-stand: ?sober=1 */
 export const SOBER = Q.has('sober') ? { 1: 'midden', 2: 'licht' }[Q.get('sober')] ?? '' : STAND === 'vol' ? '' : STAND;
+/* de plantenviewer: maar één soort met haar buren in beeld, dus mag elk toestel daar meer tonen dan in het spel. ?ver=spel toont wat het spel op dat toestel zou tonen (kern/hulp/plantcontrole.mjs) */
+export const KIJKER = !!globalThis.__planten && Q.get('ver') !== 'spel';
 /* boomkronen en struiken met echte takken staan overal aan; ?fijn=0 zet ze uit */
 export const KRONEN = Q.get('fijn') !== '0';
