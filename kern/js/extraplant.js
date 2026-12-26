@@ -16,7 +16,7 @@ import { STEEN, ONDERGROND } from './leefwereld.js';
 import { PLEKKEN } from './jaar1/plekken.js';
 import { water } from './leefdata.js';
 import { inKuil } from './kuilen.js';
-import { afstand } from './groep.js';
+import { afstand, dichtOpeen } from './groep.js';
 import { KLIMMERS, LIJSTBLOEIT, LIJSTREGEL, LIJSTVER, lijstplanten } from './lijstplant.js';
 const mix = (a, b, t) => a.clone().lerp(b, t), op = (c, s, y = .8) => V(c * .5, y, s * .5).normalize();
 
@@ -43,17 +43,22 @@ export function extraplanten(af, vorm) { const L = {}, maak = (naam, delen, bouw
         for (let j = 0; j < tel(3, 2); j++) blad(b, 'schutblad', j ? J : A, w + (j ? (j - 1.5) * 1.7 : .2), (.082 - .014 * j) * (.85 + .3 * h2(k * 13 + i * 3 + j, 1013)), .027 - .004 * j, .95 - .3 * j, .1, 2, 3, .84 + .28 * h2(k * 17 + i + j, 1014), .6);
         for (let j = 0; j < tel(3, 2); j++) klok(J, w + (j - 1) * 1.25, .05 + .02 * h2(k * 5 + i * 3 + j, 1015), .55 - .25 * j, k * 31 + i * 3 + j); } } });
 
-  /* Euphorbia characias: rechte, onvertakte stengels uit één voet, onderaan kaal en rossig, daarboven dicht bezet met smal blauwgroen blad dat afhangt; bovenaan een dikke, rolronde kolf van geelgroene kommetjes met een donker hart */
+  /* Euphorbia characias (herbouwd 26 december 2026 naar foto's per maand): een ronde bos van dikke, onvertakte stengels die onderaan eerst opzij liggen, kaal en roodbruin zijn en vol bladlittekens zitten, en zich dan oprichten.
+     De bovenste helft is een dichte flessenborstel van smal, blauwgrijs blad dat vlak uitstaat en onderaan afhangt. Twee op de drie stengels dragen een brede, rolronde kolf van geelgroene kommetjes met een donkerrood hart; de andere eindigen in een kuif jong blad.
+     Na de Oogsttijd sterven enkel de bloemstengels af; de bladstengels blijven het hele jaar */
   maak('characias1', [
-    jaar([118, 78, 60, 1], [116, 80, 62, 1], [124, 90, 66, 1], [128, 92, 66, 1], [130, 90, 66, 1], [124, 82, 62, 1]),
-    jaar([82, 104, 82, 1], [78, 102, 84, 1], [82, 110, 82, 1], [86, 112, 80, 1], [92, 108, 80, 1], [94, 104, 78, 1]),
-    jaar(null, [128, 146, 82, .86], [176, 190, 70, 1], [170, 176, 72, 1], [186, 122, 70, 1], [136, 90, 62, .97]),
-    jaar([82, 104, 82, 1], [78, 102, 84, 1], [82, 110, 82, 1], [86, 112, 80, 1], [146, 134, 76, 1, 104, 112, 78], null),
-    jaar(null, null, null, null, null, [142, 108, 72, 1])], b => { const N = tel(18, 11);
-    for (let k = 0; k < N; k++) { b.tak = 1 + k % 11; const a = k * G + .5 * h2(k, 1021), q = Math.sqrt((k + .2) / N), c = Math.cos(a), s = Math.sin(a), bl = h2(k, 1022) < .68, H = (bl ? .92 : .66) * (1.05 - .2 * q) * (.86 + .28 * h2(k, 1023)), r = .44 * q, wijd = t => .05 * q + r * Math.min(1, t * 2.4) ** .62, op1 = 1 + .8 * q * q, /* de buitenste stengels liggen eerst opzij en richten zich dan op */ as = t => V(c * wijd(t), H * t ** op1, s * wijd(t));
-      b.lijn(tel([0, .05, .12, .22, .36, .6, 1], [0, .1, .3, 1]).map(as), .0068, .0044, 0, tel(4, 3)); const top = bl ? .76 : 1, n = tel(bl ? 56 : 54, bl ? 26 : 24); for (let i = 0; i < n; i++) { const t = .2 + (top - .2) * (i + .5) / n, w = i * G + k, jong = klem((t - .3) / (top - .3)), l = (.125 - .03 * Math.abs(jong - .5)) * (.85 + .3 * h2(k * 41 + i, 1024)) * tel(1, 1.1); blad(b, 'riem', as(t), w, l, tel(.0105, .014), -.45 + (bl ? 1 : 1.5) * jong ** 1.4, -.95 + (bl ? .9 : 1.75) * jong, 2, bl ? 3 : 1, .7 + .3 * jong + .24 * h2(k * 43 + i, 1025), .4); } if (bl) for (let i = 0; i < tel(5, 3); i++) hang(b, as(.3 + .09 * i), i * G + k, .08, .009, 4);
-      if (!bl) continue; const d = as(1).sub(as(.8)).normalize(), l = .215 * (.8 + .4 * h2(k, 1026)), O = as(1).addScaledVector(d, -l * .72), M = tel(34, 15); for (let i = 0; i < M; i++) { const t = (i + .5) / M, w = i * G + k * 2, u = V(Math.cos(w), 0, Math.sin(w)), R = .056 * Math.sqrt(Math.max(.1, 1 - (2 * t - .95) ** 2 * .8)), D = u.clone().multiplyScalar(1.05 - .7 * t * t).addScaledVector(d, -.12 + 1.15 * t * t).normalize(); b.kom('charatros', O.clone().addScaledVector(d, l * t).addScaledVector(u, R * (1 - .45 * t * t) * (.55 + .85 * h2(k * 19 + i, 1028))), D, tel(.025, .036) * (.75 + .5 * h2(k * 23 + i, 1029)), .015, op(D.x, D.z, 1), 2, .7 + .5 * h2(k * 17 + i, 1027), tel(5, 4)); }
-      b.kom('charatros', O.clone().addScaledVector(d, l * 1.04), d, .036, .014, V(0, 1, 0), 2, 1.08, 5); } });
+    jaar([122, 72, 56, 1], [118, 74, 58, 1], [130, 82, 62, 1], [132, 86, 62, 1], [130, 84, 62, 1], [126, 78, 58, 1]),
+    jaar([76, 106, 94, 1], [70, 100, 94, 1], [74, 108, 92, 1], [80, 114, 92, 1], [84, 110, 90, 1], [86, 106, 88, 1]),
+    jaar(null, [120, 146, 88, .9], [168, 194, 70, 1], [160, 182, 72, 1], [158, 140, 76, 1], [134, 96, 66, .98]),
+    jaar([76, 106, 94, 1], [70, 100, 94, 1], [74, 108, 92, 1], [80, 114, 92, 1], [118, 122, 82, 1, 90, 110, 86], null),
+    jaar([128, 104, 76, 1], [118, 96, 74, 1], null, null, [134, 116, 80, 1], [144, 112, 76, 1])], b => { const N = tel(20, 12);
+    for (let k = 0; k < N; k++) { b.tak = 1 + k % 11; const a = k * G + .5 * h2(k, 1021), q = Math.sqrt((k + .2) / N), c = Math.cos(a), s = Math.sin(a), bl = k % 3 !== 1, H = (bl ? .95 : .74) * (1.04 - .3 * q * q) * (.88 + .24 * h2(k, 1023)), r = .5 * q, as = t => { const u = 1 - (1 - t) ** 2.1; return V(c * (.05 * q + r * u), H * t ** (1 + .75 * q), s * (.05 * q + r * u)); };
+      b.lijn(tel([0, .06, .14, .24, .38, .6, 1], [0, .12, .35, 1]).map(as), .0098, .0056, 0, tel(5, 3)); const top = bl ? .74 : .99, van = .34, n = tel(bl ? 84 : 92, bl ? 36 : 38);
+      for (let i = 0; i < n; i++) { const u = (i + .5) / n, t = van + (top - van) * u, w = i * G + k, l = (.118 - .035 * Math.max(0, u - .6)) * (.85 + .3 * h2(k * 41 + i, 1024)) * (.75 + .25 * glad(0, .15, u)) * tel(1, 1.12), e = -.5 + .62 * u + (bl ? 0 : 1.15 * glad(.7, 1, u)); blad(b, 'riem', as(t), w, l, tel(.0098, .0145), e + .22, e - .3, 2, bl ? 3 : 1, .62 + .34 * u + .26 * h2(k * 43 + i, 1025), .5); }
+      for (let i = 0; i < tel(6, 3); i++) hang(b, as(van - .015 * i), i * G + k, .085, .009, 4);
+      if (!bl) continue; const T = as(1), d = T.clone().sub(as(.86)).normalize().add(V(0, .7, 0)).normalize(), L = .25 * (.8 + .4 * h2(k, 1026)), O = T.clone().addScaledVector(d, -L * .62), M = tel(58, 24), breed = .054 * (.9 + .25 * h2(k, 1030));
+      for (let i = 0; i < M; i++) { const t = (i + .5) / M, w = i * G + k * 2, u = V(Math.cos(w), 0, Math.sin(w)), R = breed * Math.min(1, .62 + t * 2.4) * Math.sqrt(Math.max(.05, 1 - Math.max(0, (t - .55) / .5) ** 2)) * (.78 + .4 * h2(k * 19 + i, 1028)), as2 = O.clone().addScaledVector(d, L * t), D = u.clone().multiplyScalar(1.1 - .75 * t * t).addScaledVector(d, .15 + .95 * t * t).normalize(), P = as2.clone().addScaledVector(u, R); if (i % tel(2, 4) === 0) b.stengel(as2.clone().addScaledVector(d, -.012), P, .0014, .001, 2, 3, .8); b.kom('charatros', P, D, tel(.0185, .029) * (.8 + .4 * h2(k * 23 + i, 1029)), .01, op(D.x, D.z, 1), 2, .72 + .46 * h2(k * 17 + i, 1027), tel(5, 4)); }
+      b.kom('charatros', O.clone().addScaledVector(d, L * 1.02), d, .026, .01, V(0, 1, 0), 2, 1.1, 5); } });
 
   /* Griekse alant: rozet van heel grote, zachte bladeren; daaruit enkele dikke, rechte stengels met blad dat naar boven kleiner wordt en de stengel omvat; bovenaan op korte takken grote gele hoofdjes met smalle stralen */
   maak('alant1', [
@@ -74,7 +79,7 @@ export function extraplanten(af, vorm) { const L = {}, maak = (naam, delen, bouw
   maak('hangzegge1', [
     jaar([70, 96, 42, .96], [62, 86, 42, .94, 104, 98, 52], [66, 102, 38, .95], [70, 112, 36, 1], [70, 106, 38, 1], [80, 104, 42, 1, 116, 112, 54]),
     jaar([140, 118, 72, .96], null, [104, 128, 62, .55], [112, 138, 64, 1], [122, 134, 66, 1], [142, 124, 72, 1]),
-    jaar([116, 82, 52, .96], null, null, [136, 140, 66, 1], [130, 112, 58, 1], [122, 88, 54, 1])], b => { const N = tel(160, 74);
+    jaar([116, 82, 52, .96], null, null, [136, 140, 66, 1], [130, 112, 58, 1], [122, 88, 54, 1])], b => { const N = tel(200, 90);
     for (let k = 0; k < N; k++) { b.tak = 1 + k % 11; const a = k * G + (h2(k, 1061) - .5) * .8, q = Math.sqrt((k + .5) / N), l = (.78 + .42 * h2(k, 1062)) * (1 - .15 * q); blad(b, 'riem', V(Math.cos(a) * .13 * q, 0, Math.sin(a) * .13 * q), a, l, tel(.0112, .0165), 1.5 - .5 * q, .1 - 1.35 * q - .3 * h2(k, 1063), tel(5, 3), 0, .68 + .46 * h2(k, 1064), .42); }
     for (let k = 0; k < tel(9, 6); k++) { b.tak = 12 + k % 12; const a = k * G + .5, c = Math.cos(a), s = Math.sin(a), H = 1.2 + .3 * h2(k, 1065), R = .5 + .25 * h2(k, 1066), as = t => V(c * (.04 + R * t ** 2.1), H * (t - .16 * t ** 5), s * (.04 + R * t ** 2.1)); b.lijn(tel([0, .3, .55, .75, .9, 1], [0, .4, .75, 1]).map(as), .0052, .003, 1); const n = tel(5, 4); for (let i = 0; i < n; i++) { const t = i ? 1 - .1 * i : 1, w = a + (i % 2 ? .7 : -.7), l = (.15 + .05 * h2(k * 7 + i, 1067)) * (i ? 1 : .85), A = as(t), E = A.clone().add(V(Math.cos(w) * .03, -.015, Math.sin(w) * .03)); if (i) b.stengel(A, E, .0022, .002, 1); b.twijg('zeggeaar', i ? E : A, V(Math.cos(w) * .16, i ? -1 : -.8, Math.sin(w) * .16).normalize(), l, tel(.017, .021), op(c, s, .9), 2, .82 + .36 * h2(k * 5 + i, 1068), tel(2, 2), k, .8); }
       blad(b, 'riem', as(.62), a + .3, .34, .0065, .9, -.7, tel(3, 2), 0, .95, .42); } });
@@ -104,14 +109,21 @@ const REGEL = {
   foetidus1: [6, 12, 1.9, q => q.kalk < .9 ? 0 : vlak(4, 8, 200, 300, q.h) * vlak(.02, .22, .8, 1.05, q.k) * vlak(.06, .18, .66, .85, q.v) * vlak(-1, 0, .42, .68, q.st) * glad(3, 7, q.w), 'ma'],
   alant1: [2, 7, 2, q => vlak(1.8, 3, 40, 70, q.h) * (1 - glad(.15, .5, q.k)) * glad(.42, .66, q.v) * vlak(-1, 0, .1, .22, q.st) * vlak(1.5, 3, 12, 30, q.w), 'm'],
   characias1: [7, 7, 2.6, q => vlak(4, 9, 200, 300, q.h) * (1 - glad(.1, .4, q.k)) * vlak(-1, 0, .34, .55, q.v) * vlak(.05, .16, .5, .7, q.st), 'm'],
-  hangzegge1: [11, 4, 1.6, q => vlak(3.2, 4.4, 200, 300, q.h) * (.25 + .75 * glad(.02, .4, q.k)) * vlak(1, 1.7, 3, 5, q.w) * vlak(-1, 0, .4, .7, q.st), 'ma'],
+  hangzegge1: [10, 13, 1.4, q => vlak(3.2, 4.4, 200, 300, q.h) * (.25 + .75 * glad(.02, .4, q.k)) * vlak(1, 1.7, 3, 5, q.w) * vlak(-1, 0, .4, .7, q.st), 'ma'],
   zeegroen1: [9, 7, 1.8, q => (q.kalk < .6 ? 0 : 1) * vlak(4, 8, 200, 300, q.h) * (1 - glad(.3, .7, q.k)) * vlak(.04, .14, .34, .5, q.v) * vlak(-1, 0, .16, .3, q.st), 'ma'],
   kustzegge1: [7, 6, 1.6, q => vlak(.7, 1.1, 2.2, 3.4, q.h) * (1 - glad(.1, .4, q.k)) * vlak(-1, 0, .16, .3, q.st) * vlak(.6, 1.6, 400, 900, q.w), 'ma'],
   ...LIJSTREGEL };
-const VER = { foetidus1: 70, alant1: 90, characias1: 34, hangzegge1: 20, zeegroen1: 26, kustzegge1: 26, ...LIJSTVER };
+/* tapijten (Thomas, 26 december 2026): soorten die het eiland al kent, hier nog eens in grote, aaneengesloten vlekken. Bosaardbei langs bosranden, varen in halfschaduw met uitlopers in het open land, tijm in kleine matjes op droge, stenige grond */
+const TAPIJT = {
+  bosaardbei1: [7, 90, 2.8, q => vlak(3, 5, 200, 300, q.h) * vlak(.06, .22, .6, .85, q.k) * vlak(.1, .25, .85, 1, q.v) * vlak(-1, 0, .34, .55, q.st) * glad(1.5, 3, q.w), 'ma'],
+  varen1: [5, 34, 4.6, q => vlak(4, 8, 250, 350, q.h) * vlak(.04, .2, .7, .95, q.k) * vlak(.2, .36, .85, 1, q.v) * vlak(-1, 0, .4, .6, q.st) * glad(2, 4, q.w), 'ma'],
+  tijm1: [8, 18, 1.1, q => vlak(4, 9, 250, 350, q.h) * (1 - glad(.05, .25, q.k)) * vlak(-1, 0, .28, .46, q.v) * vlak(.04, .14, .55, .75, q.st), 'm'] };
+const VER = { bosaardbei1: 24, varen1: 40, tijm1: 22, foetidus1: 70, alant1: 90, characias1: 34, hangzegge1: 20, zeegroen1: 26, kustzegge1: 26, ...LIJSTVER };
 const steen = ONDERGROND[EILAND?.steen] || ONDERGROND[EILAND?.gesteente] || ONDERGROND.graniet, zuur = /^(graniet|lei|lava)$/.test(EILAND?.steen ?? 'graniet');
 /* kalkplanten krijgen op zure grond niet eens een vorm: dat spaart geheugen */
-export const EXTRAHIER = KARAKTER ? [...Object.keys(REGEL).filter(n => EILAND?.alles || !(zuur && /foetidus|zeegroen|salie/.test(n)) && !(/foetidus|salie/.test(n) && EILAND?.gesteente === 'zand')), ...Object.keys(KLIMMERS)] : [];
+/* grotere of oudere versies: ze komen in de plaats van een gewone plant, zie WISSEL in groep.js */
+const GROOT = new Set(['acanthus2', 'lupine2', 'salie2', 'linde1', 'linde2']);
+export const EXTRAHIER = KARAKTER ? [...Object.keys(REGEL).filter(n => EILAND?.alles || !(zuur && /foetidus|zeegroen|salie/.test(n)) && !(/foetidus|salie/.test(n) && EILAND?.gesteente === 'zand')), ...Object.keys(KLIMMERS), 'acanthus2', 'lupine2', ...(EILAND?.alles || !zuur && EILAND?.gesteente !== 'zand' ? ['salie2'] : []), 'linde1', 'linde2'] : [];
 /* waar het gras plaats maakt voor de lage soorten: [x, z] per plant */
 export const GRASVRIJ = [];
 export const zetGrasvrij = W => { if (W) for (const [x, z] of GRASVRIJ) for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { const i = Math.floor(x - X0) + a, j = Math.floor(z - Z0) + b; if (i >= 0 && j >= 0 && i < NX && j < NZ) W[(j * NX + i) * 4 + 3] = 255; } };
@@ -123,15 +135,15 @@ export function zaaiExtra({ land, P, S, K, voet }) { if (!EXTRAHIER.length || !l
   const plek = (x, z) => { const h = Gr(x, z); return { h, v: W.lees(W.vocht, x, z), st: steil(x, z), dek: Math.abs(land.op(x, z) - h), k: K[(Math.round(klem(z - Z0, 0, NZ - 1)) * NX + Math.round(klem(x - X0, 0, NX - 1))) * 4] / 255, w: h < 60 ? water(x, z)[0] : 99, kalk: STEEN[steen(x, h, z)].kalk }; };
   /* proefpunten: dichter bij de drie kampplekken, waar gespeeld wordt, maar nooit binnen 26 m ervan */
   const punten = []; for (let i = 0; i < 9000; i++) { let x, z; if (i % 3) { const c = PLEKKEN[i % PLEKKEN.length], a = h2(i, 1201) * 6.283, d = 26 + 130 * h2(i, 1202); x = c.x + Math.cos(a) * d; z = c.z + Math.sin(a) * d; } else { x = X0 + 6 + (X1 - X0 - 12) * h2(i, 1203); z = Z0 + 6 + (Z1 - Z0 - 12) * h2(i, 1204); } if (x < X0 + 6 || z < Z0 + 6 || x > X1 - 6 || z > Z1 - 6 || Gr(x, z) < .6 || kamp(x, z) < 26) continue; punten.push([x, z, plek(x, z), i]); }
-  const midden = []; EXTRAHIER.forEach((naam, nr) => { if (KLIMMERS[naam]) return; const [groepen, aantal, straal, past] = REGEL[naam], s = S[ix[naam]]; if (!s) return; const kan = punten.map(([x, z, q, i]) => [past(q) * (.55 + .45 * h2(i, 1210 + nr)) * (1 - .4 * glad(70, 220, kamp(x, z))), x, z, i]).filter(q => q[0] > .16).sort((a, b) => b[0] - a[0]), ver = VER[naam]; let g = 0;
+  const midden = []; [...EXTRAHIER, ...Object.keys(TAPIJT)].forEach((naam, nr) => { if (KLIMMERS[naam] || GROOT.has(naam)) return; const [groepen, aantal, straal, past] = REGEL[naam] ?? TAPIJT[naam], s = S[ix[naam]]; if (!s) return; const kan = punten.map(([x, z, q, i]) => [past(q) * (.55 + .45 * h2(i, 1210 + nr)) * (1 - .4 * glad(70, 220, kamp(x, z))), x, z, i]).filter(q => q[0] > .16).sort((a, b) => b[0] - a[0]), ver = VER[naam]; let g = 0;
     for (const [w, x, z, i] of kan) { if (g >= groepen) break; if (midden.some(m => Math.hypot(m[0] - x, m[1] - z) < (m[2] === nr ? ver * (.5 + h2(i, 1220)) : 7))) continue; let n = 0; const wil = Math.max(1, Math.round(aantal * (.45 + 1.1 * h2(i, 1221)))), rek = 1 + 1.2 * h2(i, 1222), draai = h2(i, 1223) * 3.14, eigen = [];
       for (let k = 0; k < wil * 4 && n < wil; k++) { const a = h2(i, 1230 + k) * 6.283, d = k ? .15 + Math.min(straal * 2.6, afstand(naam, h2(i, 1330 + k))) : 0, u = Math.cos(a) * d * rek, v = Math.sin(a) * d / Math.sqrt(rek), X = x + u * Math.cos(draai) - v * Math.sin(draai), Z = z + u * Math.sin(draai) + v * Math.cos(draai), q = plek(X, Z); if (past(q) < .06 || q.dek > .1 || (land.padAf && land.padAf(X, Z) < .35 + s.r * .6) || inKuil(X, Z, .3)) continue;
-        if (eigen.some(e => Math.hypot(e[0] - X, e[1] - Z) < s.r * (.7 + .6 * h2(k, 1240)))) continue; let vol = false; buren(X, Z, (p, af) => { const t = S[p.s], h = t.h * p.sy; if (h > 3 ? af < .7 : h > .4 && af < (s.h < .6 ? t.r * p.sx * 1.05 + s.r + (k ? 0 : .7) : t.r * p.sx * .7 + s.r * .45)) vol = true; }); if (vol) { if (!k && s.h < .6) break; /* een laag groepje begint op een open plekje, anders zie je het niet */ continue; }
+        if (eigen.some(e => Math.hypot(e[0] - X, e[1] - Z) < s.r * (.7 + .6 * h2(k, 1240)) * dichtOpeen(naam))) continue; let vol = false; buren(X, Z, (p, af) => { const t = S[p.s], h = t.h * p.sy; if (h > 3 ? af < .7 : h > .4 && af < (s.h < .6 ? t.r * p.sx * 1.05 + s.r + (k ? 0 : .7) : t.r * p.sx * .7 + s.r * .45)) vol = true; }); if (vol) { if (!k && s.h < .6) break; /* een laag groepje begint op een open plekje, anders zie je het niet */ continue; }
         /* gras en lage kussens die op dezelfde plek staan, wijken */ buren(X, Z, (p, af) => { const t = S[p.s]; if (p.g > 1 && t.h * p.sy <= .55 && af < s.r * .8 + .15) p.sx = p.sy = p.m = .001; });
         const m = (.9 + .2 * h2(i, 1530 + k)) * (naam === 'foetidus1' ? .78 : 1); /* nieskruid: volgroeid 50 tot 80 cm */ P.push({ s: s.nr, x: X, y: Gr(X, Z) - voet(s) * m, z: Z, d: h2(i, 1630 + k) * 6.283, sx: m, sy: m, l: .9 + .2 * h2(i, 1730 + k), g: 2, m, extra: true }); eigen.push([X, Z]); if (s.h < .6 || naam === 'acanthus1') GRASVRIJ.push([X, Z]); n++; }
       if (n) { midden.push([x, z, nr]); g++; } } }); zetGrasvrij(land.wei);
   /* klimplanten liggen over een struik die er al staat (p.gast): enkele buren samen, want de zaden komen niet ver */
-  Object.entries(KLIMMERS).forEach(([naam, [n, draagt, past]], nr) => { const s = S[ix[naam]]; if (!s) return; const kan = []; for (let i = 0; i < nul; i++) { const p = P[i], t = S[p.s], h = t.h * p.sy; if (p.gast || !draagt.test(t.naam) || h < .9 || h > 3.4 || p.klim || kamp(p.x, p.z) < 26) continue; const q = plek(p.x, p.z); if (q.st > .6 || q.dek > .3) continue; const w = past(q) * (.4 + .6 * h2(Math.floor(p.x / 14), Math.floor(p.z / 14) + 1250 + nr)) * (.8 + .2 * h2(i, 1251 + nr)) * (1 - .5 * glad(70, 220, kamp(p.x, p.z))); if (w > .3) kan.push([w, p]); }
+  Object.entries(KLIMMERS).forEach(([naam, [n, draagt, past, max = 3.4]], nr) => { const s = S[ix[naam]]; if (!s) return; const kan = []; for (let i = 0; i < nul; i++) { const p = P[i], t = S[p.s], h = t.h * p.sy; if (p.gast || !draagt.test(t.naam) || h < .9 || h > max || p.klim || kamp(p.x, p.z) < 26) continue; const q = plek(p.x, p.z); if (q.st > .6 || q.dek > .3) continue; const w = past(q) * (.4 + .6 * h2(Math.floor(p.x / 14), Math.floor(p.z / 14) + 1250 + nr)) * (.8 + .2 * h2(i, 1251 + nr)) * (1 - .5 * glad(70, 220, kamp(p.x, p.z))); if (w > .3) kan.push([w, p]); }
     kan.sort((a, b) => b[0] - a[0]); const her = []; let g = 0; for (const [, p] of kan) { if (g >= n) break; const b = her.filter(q => Math.hypot(q.x - p.x, q.z - p.z) < 20).length; if (b > 1) continue; p.klim = true; her.push(p); P.push({ s: s.nr, x: p.x, y: p.y, z: p.z, d: p.d, sx: p.sx, sy: p.sy, l: .92 + .16 * h2(g, 1255 + nr), g: 2, m: p.m, extra: true, gast: p }); g++; } });
   return P.length - nul; }
 /* na karakter.js, als de struik haar uiteindelijke maat en helling heeft */

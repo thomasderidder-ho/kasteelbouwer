@@ -51,7 +51,7 @@ function opStam(b, s, zaad) { const P = s.geo.attributes.position.array, N = s.g
 
 /* Welke bomen dragen klimop: oude loofbomen in de luwte op vochtige grond, met buren die schaduw geven; hoogstens ongeveer één op vijf, en nooit den, cipres of olijf op open grond.
    De shader laat per boom een andere hoogte zien, en minder blad aan de droge kant */
-const DRAAGT = /^(eik|donzeik|kastanje|oudkast|els|ahorn|steeneik|kurkeik|johannesbrood)/;
+const DRAAGT = /^(eik|linde|donzeik|kastanje|oudkast|els|ahorn|steeneik|kurkeik|johannesbrood)/;
 export function stamklimop(PL, land) { const { P, S } = PL, W = land.leef, per = new Map(), VAK = 9, vak = new Map(), wind = zeewind(land.raster.grof), sl = (x, z) => Math.floor(x / VAK) * 4096 + Math.floor(z / VAK), boom = p => !p.leeg && p.g === 0 && S[p.s].h * p.sy > 3.5;
   for (const p of P) if (boom(p)) { const t = sl(p.x, p.z); vak.has(t) ? vak.get(t).push(p) : vak.set(t, [p]); }
   /* hoeveel buren met hun kroon schaduw op deze stam geven */

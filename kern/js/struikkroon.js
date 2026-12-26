@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { h2 } from './land.js';
 import { SOBER, KRONEN } from './stand.js';
 import { buizen } from './boomvorm.js';
-import { NAMEN } from './bladeren.js';
+import { BLADRIJK, NAMEN } from './bladeren.js';
 import { tooiVan, hangTooi } from './struiktooi.js';
 const V = (...a) => new THREE.Vector3(...a), GULDEN = 2.39996, klem = v => Math.max(0, Math.min(1, v));
 const KEUZE = new URLSearchParams(globalThis.location?.search ?? '').get('struikkroon');
@@ -27,11 +27,11 @@ export const SOORT = {
   cistus: { twijg: 'cistustak', vrij: .2, kaart: .125, dicht: 52, stap: .5, op: .6, dik: .0022 },
   cistus2: { twijg: 'rozetak', kaart: .105, dicht: 60, op: .4, dik: .002 },   /* saliebladige cistus: blad eirond, niet smal */
   wolfsmelk: { twijg: 'wolfstak', kaart: .125, dicht: 34, op: .5, bloei: .34, bm: .6, dik: .0027 },
-  braam: { twijg: 'braamtak', kaart: .17, dicht: 14, stap: .6, op: .3, dik: .0017 },
+  braam: { twijg: BLADRIJK ? 'braamblad' : 'braamtak', kaart: .215, dicht: 13, stap: .6, op: .3, dik: .0017 },
   mastiek: { twijg: 'mastiektak', kaart: .14, dicht: 40, stap: .6, op: .4, bloei: .05, bm: .5, dik: .003 },
   mirte: { twijg: 'mirtetak', vrij: .2, kaart: .115, stap: .5, op: .75, bm: .6, dik: .0022 },
-  vuur: { twijg: 'pruiktak', kaart: .16, dicht: 17, op: .35, dik: .0034 },
-  rozemarijn: { twijg: 'rozemnaald', kaart: .125, stap: .4, op: .95, dik: .0024 },   /* rozemarijn, kermeseik en tijm: enkel op andere eilanden, zie eilandflora.js */
+  vuur: { twijg: BLADRIJK ? 'pruikblad' : 'pruiktak', kaart: .125, dicht: 27, op: .55, dik: .0034 },
+  rozemarijn: { twijg: 'rozemnaald', kaart: .155, stap: .46, op: 1.1, dik: .0024 },   /* rozemarijn, kermeseik en tijm: enkel op andere eilanden, zie eilandflora.js */
   kermeseik: { twijg: 'kermestak', kaart: .105, dicht: 62, op: .4, dik: .003 },
   tijm: { twijg: 'mirtetak', kaart: .06, dicht: 150, op: .7, dik: .0014 },
   jeneverbes: { twijg: 'jenevertak', vrij: .1, kaart: .15, stap: .25, op: .7, dik: .0022 },
