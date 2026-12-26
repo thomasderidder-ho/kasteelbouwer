@@ -45,6 +45,8 @@ import { TUIGVORM, tekenTuig, lijn as touw } from '../kamp/tuig.js';
 import { maakVlaag, RICHT } from '../kamp/storm.js';
 import { maakValboom } from '../kamp/boom.js';
 import { maakStof, maakBak } from './stoffen.js';
+import { STIL } from '../stilvlaag.js';
+import { maakStilkijk } from './stilkijk.js';
 import { NIEUW, maakModellen, heeftModel } from './model/index.js';
 import { GEUL, geulLijn } from './model/geul.js';
 import { buig, veldRand } from './model/veld.js';
@@ -299,7 +301,7 @@ else if (vI.y < 1.5) { float n = texture2D(uRuis, vU * .13 + vec2(vI.z * 7., -uT
     /* waar staat het riet het dichtst, in de buurt van een plek? De plaats waar men riet haalt ligt soms een eind van het rietbos dat je ziet */
     rietBij(x, z, ver = 70) { let best = null, m = 0; for (const a of RIETBOS) { const d = Math.hypot(a.x - x, a.z - z); if (d > ver) continue; const n = RIETBOS.filter(b => Math.hypot(a.x - b.x, a.z - b.z) < 3).length - d * .05; if (n > m) { m = n; best = a; } } return best; },
     foto(R, t, x, z, afst, yaw, b = 240, h = 180) { B.opFoto = true; let kan = 0; if (afst < 40) { /* een foto van een vondst: zoek de kant waar niets voor staat, en kijk er wat meer op neer */ kan = .16; const n = B.hinder(R, x, z, afst, yaw, Math.min(1.4, basis(afst) + kan)); let m = 1e9, y0 = yaw; for (let i = 0; i < 16; i++) { const y = y0 + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * .3927, v = n(y); if (v < m) { m = v; yaw = y; } } } const oud = { ...K }, m0 = marge; if (m0) { marge = 0; lens(); } Object.assign(K, { x, z, dx: x, dz: z, yaw, dyaw: yaw, afst, dafst: afst, kantel: kan, dkantel: kan, hoog: 0, dhoog: 0, volg: null }); B.teken(R, 0, t); const s = document.createElement('canvas'), q = Math.min(canvas.width, canvas.height * b / h), v = q * h / b; s.width = b; s.height = h; s.getContext('2d').drawImage(canvas, (canvas.width - q) / 2, (canvas.height - v) / 2, q, v, 0, 0, b, h); B.opFoto = false; Object.assign(K, oud); if (m0) { marge = m0; lens(); } return s.toDataURL('image/jpeg', .7); },
-    val(d) { val.push({ d, t: klokNu }); }, vlieg(delen) { delen.forEach((d, i) => vliegt.push({ d, t: klokNu + i * .12, r: i * 1.7 })); B.vuil.delen = 1; }, kap(i) { valt.set(i, klokNu); B.vuil.planten = 1; }, proef(p, f) { proef = p; fout = !!f; B.vuil.plannen = 1; },
+    val(d) { val.push({ d, t: klokNu }); }, vlieg(delen) { delen.forEach((d, i) => vliegt.push({ d, t: klokNu + i * .12, r: i * 1.7 })); B.vuil.delen = 1; }, kap(i) { valt.set(i, klokNu); B.vuil.planten = 1; }, proef(p, f) { proef = p; fout = !!f; B.vuil.plannen = 1; }, stilkijk: STIL ? maakStilkijk({ groep, g, schim }) : null,
     kop: w => KOP.get(w), scherm(x, y, z) { T4.set(x, y, z); const d = cam.position.distanceTo(T4); T3.copy(T4).project(cam); return { x: (T3.x + 1) / 2 * innerWidth, y: (1 - T3.y) / 2 * innerHeight, voor: T3.z < 1, d }; },
     /* het land onder de vinger vastnemen en eronder houden, zoals bij een kaart-app: houd() rekent uit waar de camera moet uitkomen (richting, afstand en helling liggen al vast in K) en schuift het kijkpunt tot het gegrepen punt weer onder de vinger ligt */
     grijp(px, py) { const p = B.raak(px, py); if (!p) return null; const y = Math.max(0, g(p.x, p.z)), c = cam.position; return Math.hypot(p.x - c.x, y - c.y, p.z - c.z) < K.afst * 3.2 + 12 ? { x: p.x, y, z: p.z } : null; },

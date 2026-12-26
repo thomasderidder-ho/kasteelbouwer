@@ -18,16 +18,16 @@ const WAARDE = {
   bank: q => { const u = uitzicht(q.x, q.z); return [u * 2 - q.d * .15 - q.s * 12, [u > 1.2 ? 'Hoog, je kijkt ver' : u > .3 ? 'Een beetje hoger' : 'Lager gelegen', bij(q.d)]]; },
   slapen: q => [-q.s * 80 - q.d * .3, [vlak(q.s), bij(q.d)]],
   /* wind en regenwater wegen mee, maar beslissen niet: dicht bij het vuur in de wind blijft een echte keuze. Wie een zeil verhangt (los), zoekt net een betere plek: dan komt die eerst */
-  bed: (q, R, soort) => { const w = plekWoord(R, soort, q.x, q.z); return [-q.s * 80 - q.d * .3 - w.length * (R.plannen.some(p => p.los) ? 60 : 4), [...w.map((t, i) => i ? t[0].toLowerCase() + t.slice(1) : t), !w.length && vlak(q.s), bij(q.d)]]; },
+  bed: (q, R, soort, stil) => { const w = stil ? [] /* proef stil kijken: wind en water zie je pas als je kijkt */ : plekWoord(R, soort, q.x, q.z); return [-q.s * 80 - q.d * .3 - w.length * (R.plannen.some(p => p.los) ? 60 : 4), [...w.map((t, i) => i ? t[0].toLowerCase() + t.slice(1) : t), !w.length && vlak(q.s), bij(q.d)]]; },
 };
 Object.assign(WAARDE, { moes: WAARDE.akker, mijt: WAARDE.zon, hooi: WAARDE.zon, afdak: WAARDE.bed, hut: WAARDE.bed, rek: WAARDE.slapen, schaduw: WAARDE.slapen, palen: WAARDE.slapen });
 /* plekken die een melding noemde en die voor dit werk dienen */
 export const vondstenVoor = (R, soort) => soort === 'kuil' && R.natteGrond ? [{ ...R.natteGrond, tekst: 'Natte grond, gevonden door de kinderen' }] : [];
-export function goedePlekken(R, soort, vormOp) {
+export function goedePlekken(R, soort, vormOp, stil) {
   const S = SOORTEN[soort], W = WAARDE[soort]; if (!W || S.gebaar === 'lijn' || S.gebaar === 'direct') return [];
   const ver = soort === 'kuil' ? 44 : 33, r = S.gebaar === 'vlak' ? soort === 'moes' ? 6 : 4 : 2.4, groot = [...PLANTEN.filter(p => !p.soort && af(p, R.kamp.x, R.kamp.z) < ver + 12), ...buren(R), R.kamp], L = [];
   for (let x = R.kamp.x - ver; x <= R.kamp.x + ver; x += 2) for (let z = R.kamp.z - ver; z <= R.kamp.z + ver; z += 2) { if (af(R.kamp, x, z) > ver) continue; const vorm = vormOp({ x, z }); if (plekFout(soort, vorm, R)) continue;
-    const [punt, woorden] = W({ x, z, vorm, s: schuin(x, z, r), d: af(R.vuur, x, z), b: Math.min(...groot.map(p => af(p, x, z))) }, R, soort); L.push({ x, z, hoek: vorm.hoek, punt, tekst: woorden.filter(Boolean).join(', '), /* een nadeel dat je best eerst ziet */ let: /Schuine|In de wind|regenwater|weinig water|zit diep|Veel schaduw|Lager|ver /.test(woorden.join(' ').replace('niet ver', '')) }); }
+    const [punt, woorden] = W({ x, z, vorm, s: schuin(x, z, r), d: af(R.vuur, x, z), b: Math.min(...groot.map(p => af(p, x, z))) }, R, soort, stil); L.push({ x, z, hoek: vorm.hoek, punt, tekst: woorden.filter(Boolean).join(', '), /* een nadeel dat je best eerst ziet */ let: /Schuine|In de wind|regenwater|weinig water|zit diep|Veel schaduw|Lager|ver /.test(woorden.join(' ').replace('niet ver', '')) }); }
   L.sort((a, b) => b.punt - a.punt); const uit = [], los = S.gebaar === 'vlak' ? 9 : 7, vrij = q => uit.every(u => af(u, q.x, q.z) > los);
   /* noemde iemand een plek voor dit werk, dan staat die hier altijd bij, en eerst (vaste regel, Thomas 24-12) */
   for (const v of vondstenVoor(R, soort)) { const vorm = vormOp(v), q = plekFout(soort, vorm, R) ? L.filter(q => af(q, v.x, v.z) < 8).sort((a, b) => af(a, v.x, v.z) - af(b, v.x, v.z))[0] : { x: v.x, z: v.z, hoek: vorm.hoek, punt: 0 }; if (q && vrij(q)) uit.push({ ...q, tekst: v.tekst, let: false, vondst: true }); }
