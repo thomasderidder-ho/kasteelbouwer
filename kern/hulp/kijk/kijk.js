@@ -6,9 +6,9 @@ import { plekken } from './eilanden.js';
 import { RUINES } from '../../js/eilanden/ruineplan.js';
 import { uitleg } from '../../js/gebaren.js';
 const $ = id => document.getElementById(id), staand = () => innerWidth < innerHeight;
-const { heel, groepen } = plekken(NAAM_E, EILAND);
+const { heel, groepen: G } = plekken(NAAM_E, EILAND);
 /* de ruïnes, de grote eerst; het laatste veld is de zin die een bewoner er in het spel bij kan zeggen */
-if (RUINES.length) groepen['Ruïnes'] = [...RUINES].sort((a, b) => (b.soort === 'groot') - (a.soort === 'groot')).map(r => Object.assign([r.naam, r.x, r.z, ...r.zicht], { zin: r.zin }));
+const groepen = { ...RUINES.length && { 'Ruïnes': [...RUINES].sort((a, b) => (b.soort === 'groot') - (a.soort === 'groot')).map(r => Object.assign([r.naam, r.x, r.z, ...r.zicht], { zin: r.zin })) }, ...G };
 const naar = (p, meteen) => { const [, x, z, r, az0, el0, rs, azs, els] = p, az = staand() ? azs ?? az0 : az0, el = staand() ? els ?? el0 : el0; Object.assign(K.D, { x, z, r: staand() ? rs ?? r * 1.25 : r, az: K.C.az + ((az - K.C.az + 540) % 360 - 180), el }); if (meteen) Object.assign(K.C, K.D); K.vuil = true; };
 const zeg = t => { $('zin').hidden = !t; $('zin').textContent = t ? '“' + t + '”' : ''; };
 const druk = b => { for (const q of document.querySelectorAll('#plekken button, #heel')) q.setAttribute('aria-pressed', q === b); };
