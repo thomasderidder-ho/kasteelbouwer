@@ -4,8 +4,9 @@ import { maakGebaren } from '../../kern/js/gebaren.js';
 import { figuur, maakFiguren } from '../../kern/js/kamp/figuur.js';
 import { laadMens } from '../../kern/js/kamp/nabij.js';
 import { SFEREN } from '../../kern/js/sfeer.js';
-import { VAKKEN } from './schik.js';
+import { VAKKEN, MUREN } from './schik.js';
 const { cam, land, ren, sc } = KERN, canvas = ren.domElement, klem = (v, a, b) => Math.max(a, Math.min(b, v)), hoogte = (x, z) => land.op(x, z);
+if (MUREN.length) sc.children.find(m => m.userData.legMuur)?.userData.legMuur(MUREN);   // de muren achter en voor de vijgen, in dezelfde veldsteen als het spel
 KERN.mist = .12;                                               // weinig nevel: hier wil je de plant zien, niet de sfeer
 
 /* ---- de mens: een volwassene van gewone lengte, blijft stil staan naast de soort die je bekijkt ---- */
