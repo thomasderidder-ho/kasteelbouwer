@@ -99,7 +99,7 @@ if (globalThis.__kruid) { eigenKroon(KRONEN);
 
 /* ---------- vormen ---------- */
 export function eethout({ maak, pluim, massa, tak }, klaar) { const L = {}, zet = (naam, f, blad, stam) => { L[naam] = () => maak(naam, f, blad, stam, [220, 214, 200]); };
-  for (const n of [...Object.keys(KRONEN), 'vijg2', 'vijg3', 'vijg4', 'olijf3', 'olijf4', 'olijf5', 'cipres2', 'taxus5', 'kermeseik2', 'linde1', 'linde2']) L[n] = () => KROON && maakKroon(n, klaar);
+  for (const n of [...Object.keys(KRONEN), 'vijg2', 'vijg3', 'vijg4', 'vijg5', 'vijg6', 'olijf3', 'olijf4', 'olijf5', 'cipres2', 'taxus5', 'kermeseik2', 'linde1', 'linde2']) L[n] = () => KROON && maakKroon(n, klaar);
   /* vlier: enkele kromme stammen uit één voet, takken die boogvormig overhangen, losse kroon met gaten; onderaan hout te zien */
   zet('vlier1', (P, T) => { for (let k = 0; k < 7; k++) { const a = k * G + .4, q = k ? .55 + .45 * h2(k, 891) : .1, c = Math.cos(a), s = Math.sin(a), R = 1.15 * q, H = 2.9 - .85 * q * q - .5 * h2(k, 892); tak(P, T, V(c * .1, -.15, s * .1), V(c * R * .7, H * .72, s * R * .7), .05, .03, .22, 4); massa(P, T, V(c * R, H, s * R), .62, .46, 893 + k); if (k) massa(P, T, V(c * (R + .42), H - .75, s * (R + .42)), .44, .34, 903 + k); } }, [66, 92, 38], [104, 94, 80]);
   /* sleedoorn: ondoordringbaar, hoekig struweel van vele zwarte takken, blad en bloesem tot onderaan */

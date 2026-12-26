@@ -20,7 +20,7 @@ export const LAGEN = [
   { id: 'klein', naam: 'Kleine en vruchtbomen', L: [
     ['olijf1', 'Olijf', 'Olea europaea', 'wei', ['asphodel', 'lavendel1', 'silene1'], [['Jong', 'olijf2', .6], ['Volgroeid', 'olijf2', 1.3], ['Open vaas', 'olijf3', 1.15], ['Meerstammig', 'olijf4', 1.1], ['Geknot', 'olijf5', 1.15], ['Oud, solitair', 'olijf1', 1.95]]],
     ['johannesbrood1', 'Johannesbroodboom', 'Ceratonia siliqua', 'droog', null, [['Jong', 'johannesbrood1', .55], ['Volgroeid', 'johannesbrood1', 1.1], ['Oud', 'johannesbrood1', 1.7]]],
-    ['vijg1', 'Vijg', 'Ficus carica', 'wei', ['netel1', 'smyrnium1', 'cichorei1'], [['Jong', 'vijg2', .55], ['Struik', 'vijg2', 1], ['Tegen muur', 'vijg3', 1, undefined, [-.35, 2.6]], ['Volgroeid', 'vijg1', .8], ['Over tuinmuur', 'vijg4', 1, undefined, [.62, 1.3]], ['Oud', 'vijg1', 1.1]]],
+    ['vijg1', 'Vijg', 'Ficus carica', 'wei', ['netel1', 'smyrnium1', 'cichorei1'], [['Jong', 'vijg2', .55], ['Struik', 'vijg2', 1], ['Tegen muur', 'vijg3', 1, undefined, [-.35, 2.6]], ['Hoog tegen muur', 'vijg5', 1, undefined, [-.35, 3.6]], ['Volgroeid', 'vijg1', .8], ['Over tuinmuur', 'vijg4', 1, undefined, [.62, 1.3]], ['Hoog over tuinmuur', 'vijg6', 1, undefined, [.75, 1.5]], ['Oud', 'vijg1', 1.1]]],
     ['amandel1', 'Amandel', 'Prunus dulcis', 'wei', ['silene1', 'cichorei1', 'salie1'], [['Jong', 'amandel1', .55], ['Volgroeid', 'amandel1', 1.05], ['Oud', 'amandel2', 1.7]]],
     ['wildepeer1', 'Wilde peer', 'Pyrus spinosa', 'wei', ['meidoorn1', 'distel1', 'cichorei1']],
     ['kweepeer1', 'Kweepeer', 'Cydonia oblonga', 'wei', ['netel1', 'nepita1', 'silene1']],
