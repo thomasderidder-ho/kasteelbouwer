@@ -364,7 +364,7 @@ function keur() {
 /* ---- proef stil kijken (kern/js/jaar1/stilkijk.js): wat wind en regenwater met een plek doen, staat er pas in woorden als je het gezien hebt. Meteen bouwen mag altijd ---- */
 const kijk = { L: [], ooit: false }, kijkt = () => STIL && !!werken && !verhangt && (soort === 'afdak' || soort === 'hut'), gezienBij = (x, z) => kijk.L.find(q => q.soort === soort && Math.hypot(q.x - x, q.z - z) < 1);
 const woordHier = (s, x, z) => { const w = plekWoord(R, s, x, z); if (!kijkt()) return w; const q = gezienBij(x, z); return w.filter(t => t === 'In de wind' ? q?.wind : q?.nat); };
-const metWoord = q => { const w = kijkt() ? woordHier(soort, q.x, q.z) : []; return w.length ? { tekst: [...w, q.tekst].map((t, i) => i ? t[0].toLowerCase() + t.slice(1) : t).join(', '), let: true } : { tekst: q.tekst, let: q.let }; };
+const metWoord = q => { const w = kijkt() ? woordHier(soort, q.x, q.z) : []; return w.length ? { tekst: [...w, q.tekst].map((t, i) => i ? t[0].toLowerCase() + t.slice(1) : t).join(', '), let: true } : { tekst: q.tekst, let: q.let, open: kijkt() && !gezienBij(q.x, q.z)?.nat }; };
 function kijkStap(dt) {
   const aan = kijkt() && ghost && !ghost.bestaand && ghost.p && !ghost.fout, z = beeld.stilkijk.stap(aan ? { R, soort, x: ghost.vorm.x, z: ghost.vorm.z } : null, dt, beeld.K.afst); if (!aan || !z) return; let q = gezienBij(ghost.vorm.x, ghost.vorm.z); if (!q) kijk.L.push(q = { soort, x: ghost.vorm.x, z: ghost.vorm.z });
   if (z.zagWind && !q.wind || z.zagNat && !q.nat) { q.wind ||= z.zagWind; q.nat ||= z.zagNat; if (q.nat) kijk.ooit = true; if (ghost.rust) keur(); else werken.ververs(); }
