@@ -2,7 +2,7 @@
 // Na de helft van de Droge tijd breekt de storm in. Pure regels, zonder beeld: draait ook in node (zie ../proef.mjs).
 import { ZWAARTE } from './zwaarte.js';
 import { schatplek } from './schatten.js'; import { spoorBij, spoorAf } from './kinderspoor.js';
-import { toeval, hoogte, helling, BRONNEN, BOMEN, DAGMARS, STRAND, KASTANJES, PLANTEN, X0, Z0, NX, NZ, STAP, klem, zacht, inBeek, landing, strandpunt, OEVER, DIEP as DIEPBOS, PUNT, zetPlek, vanKamp, visdammen } from './land.js';
+import { toeval, hoogte, helling, BRONNEN, BOMEN, DAGMARS, STRAND, KASTANJES, PLANTEN, X0, Z0, NX, NZ, STAP, klem, zacht, inBeek, landing, strandpunt, OEVER, DIEP as DIEPBOS, PUNT, OUDWATER, zetPlek, vanKamp, visdammen } from './land.js';
 import { ruimteBij, ernaast, schuif } from './ruimte.js';
 import { nieuwNet, vergeet, route, lengte, loop, celVan, celX, celZ, snelheid, KLIM, bereik, steilOp } from './wegen.js';
 export { waterDragers } from './kamp.js';
@@ -21,7 +21,7 @@ import { ochtend, kinderenWekken, nachtStap, valtNacht, talm, vertrek, nogNiet }
 import { wachtOp, tred, gebeurt, klink } from './gezin.js';
 import { nieuwWelzijn, beoordeel, mensen, isWeg, isZiek, hier } from './welzijn.js';
 import { nodigNu } from './noodzaak.js';
-import { last, waait, staatNat, schaduwrijk } from './elementen.js';
+import { last, waait, staatNat, schaduwrijk, achterRuine } from './elementen.js';
 import { futBij, fris, kleinWerk, nieuwSeizoen, doelTijden, futIn, futUit, kalm, echtNodig, TEMPO } from './meehelp.js';
 export { doetVrij } from './meehelp.js';
 import { zietPlant, toonPlanten, avondPlanten } from './planten.js';
@@ -115,8 +115,16 @@ export function kuilPeil(R) { // 0 = modder, 1 = vol tot de rand
   if (R.sz === 2) return R.stormGeweest ? klem(droog + .12, .2, .9) : klem(.62 + diep + (laag - .62) * Math.min(1, t * 2.4), 0, .9);
   const laagst = klem(droog, .18, .5); return [.8, .8 - .18 * t, 0, laagst, laagst + (1 - laagst) * zacht(.04, .8, t), 1 - .1 * t][R.sz]; // in de Wintertijd stijgt het grondwater: de kuil loopt van onderuit vol
 }
+/* Water in een ruïne (Thomas, 26-12: "oude, functionele waterput of andere voorziening"): { soort: 'put' of 'regenbak', x, z }. Een put geeft altijd water. Een regenbak loopt vol in de natte seizoenen en is leeg in de Droge tijd.
+   De bewoners halen er water zodra de plek gekend is en als ze dichter ligt dan de beek. */
+export function oudPeil(R, q) { if (q.soort === 'put') return .8; const t = R.fase === 'plannen' ? 0 : Math.min(1, R.t); return [.9 - .3 * t, .6 - .4 * t, R.stormGeweest ? .3 : .1, .35 + .4 * t, .75 + .25 * t, 1 - .1 * t][R.sz]; }
+export const OUDNAAM = { put: 'de oude put', regenbak: 'de oude regenbak' };
+const oudWeg = new WeakMap(); // de weg naar elk oud water, één keer gezocht per kamp
+function oudWater(R, leeg = false) { if (!OUDWATER.length || !R.vuur) return null; let W = oudWeg.get(R); if (W?.v !== R.vuur) oudWeg.set(R, W = { v: R.vuur, beek: lengte(route(R.net, R.vuur.x, R.vuur.z, BRONNEN[2].x, BRONNEN[2].z)), l: OUDWATER.filter(q => Math.hypot(q.x - R.vuur.x, q.z - R.vuur.z) < 100).map(q => ({ ...q, d: lengte(route(R.net, R.vuur.x, R.vuur.z, q.x, q.z)) })).sort((a, b) => a.d - b.d) }); return W.l.find(q => q.d < W.beek && R.gezien(q.x, q.z) && (leeg ? oudPeil(R, q) <= .14 : oudPeil(R, q) > .14)) ?? null; }
+export const oudLeeg = R => !!oudWater(R, true); // een regenbak dicht bij het kamp staat nu droog
 export function waterBron(R) {
   const p = af(R, 'kuil'); if (p && kuilPeil(R) > .14) return { id: 'kuil', x: p.vorm.x + 1.7, z: p.vorm.z + .3, d: lengte(route(R.net, R.vuur.x, R.vuur.z, p.vorm.x, p.vorm.z)) };
+  const o = oudWater(R); if (o) return { id: o.soort, x: o.x, z: o.z, d: o.d, naam: OUDNAAM[o.soort] };
   return { id: 'beek', x: BRONNEN[2].x, z: BRONNEN[2].z, d: lengte(route(R.net, R.vuur.x, R.vuur.z, BRONNEN[2].x, BRONNEN[2].z)) };
 }
 const perMens = (R, w) => VERZAMEL[w].q[R.sz] * (w === 'vissen' && R.bekend('inham') ? 1.2 : 1) * (w === 'vissen' || w === 'schelpen' ? aard(R).vis : 1) * (heeft(R, 'rek') ? R.sz < 3 ? 1.2 : 1.1 : 1);
@@ -136,13 +144,13 @@ const hutplaats = R => R.plannen.reduce((s, p) => s + (p.soort === 'hut' ? bedde
 
 export const droog = R => Math.min(12, hutplaats(R) + (heeft(R, 'muur') ? 1.5 : 0) + (slaapplaats(R) - hutplaats(R)) * .5 + aantal(R, 'vast') * .5); // onder een los zeil blijft de helft droog, onder een vastgezet zeil twee van de drie, en een muurtje houdt de regen tegen die van opzij komt
 const natWie = R => klem(Math.ceil((mensen(R) - 2 - droog(R)) / 4), 0, 2); // twee hutten en twee vastgezette zeilen zijn genoeg voor de winter
-export const brandt = (R, sz) => BRAND.seizoen[sz % 6] * (heeft(R, 'luifel') ? .75 : 1) * (aard(R).wind && !heeft(R, 'muur') ? 1.15 : 1); // brandhout per seizoen: droog hout brandt langer
+export const brandt = (R, sz) => BRAND.seizoen[sz % 6] * (heeft(R, 'luifel') ? .75 : 1) * (aard(R).wind && !heeft(R, 'muur') && !(R.vuur && achterRuine(R.vuur.x, R.vuur.z)) ? 1.15 : 1); // brandhout per seizoen: droog hout brandt langer
 const hitte = R => R.sz === 2 && !R.stormGeweest && R.fase === 'uitvoeren' && !heeft(R, 'schaduw') && !schaduwrijk(R) ? .75 : 1; // zonder schaduw werkt iedereen trager. Hangt de helft van de slaapzeilen bij een boom, dan is er schaduw genoeg
 
 // ---- handen: elke nood kost er, elke goede zet geeft er terug ----
 export function handen(R) {
   const posten = [], w = waterBron(R); R.bron = w; if (R.tocht?.helpt !== 2 && !R.meehelp) posten.push({ rol: 'verken', n: 2, tekst: 'op verkenning' }); if (R.eters) posten.push({ rol: 'eten', n: R.eters, tekst: VERZAMEL[R.wijze].bezig });
-  const wat = klem(waterDragers(w.d) + (w.id === 'kuil' ? 0 : waterAard(R)) - (heeft(R, w.id === 'kuil' ? 'trap' : 'oever') ? 1 : 0), 0, w.id !== 'kuil' && waterAard(R) > 0 ? 3 : 2); if (wat) posten.push({ rol: 'water', n: wat, tekst: 'water halen' });
+  const wat = klem(waterDragers(w.d) + (w.id === 'beek' ? waterAard(R) : 0) - ((w.id === 'kuil' ? heeft(R, 'trap') : w.id === 'beek' && heeft(R, 'oever')) ? 1 : 0), 0, w.id === 'beek' && waterAard(R) > 0 ? 3 : 2); if (wat) posten.push({ rol: 'water', n: wat, tekst: 'water halen' });
   if (!heeft(R, 'weide') || !R.geitenThuis) posten.push({ rol: 'geit', n: 1, tekst: R.geitenThuis ? 'geiten vasthouden' : 'geiten zoeken' });
   const nat = R.sz === 4 || R.sz === 5 ? natWie(R) : 0; if (nat) posten.push({ rol: 'nat', n: nat, tekst: 'natte kleren drogen' });
   if (R.hout <= 0 && (R.moed < 1 || R.fase !== 'plannen')) posten.push({ rol: 'sprokkel', n: 1, tekst: 'brandhout zoeken' }); posten.push(...last(R)); // zeilen die omwaaien en water onder een zeil of een hut: elementen.js

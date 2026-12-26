@@ -4,7 +4,7 @@ import { SOORT } from './planten.js';
 import { BRONNEN } from './land.js';
 import { groepVan, HULP } from './speuren.js';
 import { KINDVAN, STAM } from './gezin.js';
-import { GEZINNEN, heeft, open, waterBron, kuilPeil, beekPeil, slaapplaats, kanSoort, SEIZOENEN, kiesTocht, regent, ligt, houtNodig, ezelLeider, brandt, doelen, belofte, droog, vraagtBalk, komtVanzelf, doetVrij, beekDicht, HOOG, slaaptBuiten } from './jaar.js';
+import { GEZINNEN, oudLeeg, heeft, open, waterBron, kuilPeil, beekPeil, slaapplaats, kanSoort, SEIZOENEN, kiesTocht, regent, ligt, houtNodig, ezelLeider, brandt, doelen, belofte, droog, vraagtBalk, komtVanzelf, doetVrij, beekDicht, HOOG, slaaptBuiten } from './jaar.js';
 import { SOORTEN, HET, waterdiepte, stukkeZeilen } from './kamp.js';
 import { VERZAMEL, verzamelNu } from './eten.js';
 import { VINDEN, vindplaats } from './vinden.js';
@@ -66,9 +66,9 @@ export function verslag(R) {
 }
 // Hoogstens één waarschuwing tegelijk, één keer per drempel.
 export function waarschuwing(R) {
-  const l = []; const b = waterBron(R);
+  const l = []; const b = waterBron(R); if (b.naam && R.nu === 0) l.push(['oudwater', 'Een zoeker', `In ${b.naam} staat nog water. Dat is dichterbij dan ${beek()}.`, 0]);
   if (R.eten < 1) l.push(['eten1', 'Een visser', 'Ons eten is bijna op! Laat volgend seizoen meer mensen eten zoeken.', 1]); else if (R.eten < 2) l.push(['eten2', 'Een visser', 'We hebben eten voor minder dan twee seizoenen.', 0]);
-  if (R.sz === 2 && !R.stormGeweest) { if (heeft(R, 'kuil') && b.id === 'beek') l.push(['kuil', 'Een zoeker', `De waterkuil is leeg. We halen weer water in ${beek()}.`, 1]); else if (heeft(R, 'kuil') && kuilPeil(R) < .4) l.push(['kuilhalf', 'Een zoeker', 'Er staat nog maar weinig water in de kuil.', 0]); if (beekPeil(R) < .3) l.push(['beek', 'Een zoeker', `${beek() === 'de bron' ? 'De bron' : 'De beek'} is bijna droog.`, 0]); }
+  if (R.sz === 2 && !R.stormGeweest) { if (b.id === 'beek' && oudLeeg(R)) l.push(['bakleeg', 'Een zoeker', `De oude regenbak is leeg. We halen weer water in ${beek()}.`, 0]); if (heeft(R, 'kuil') && b.id === 'beek') l.push(['kuil', 'Een zoeker', `De waterkuil is leeg. We halen weer water in ${beek()}.`, 1]); else if (heeft(R, 'kuil') && kuilPeil(R) < .4) l.push(['kuilhalf', 'Een zoeker', 'Er staat nog maar weinig water in de kuil.', 0]); if (beekPeil(R) < .3) l.push(['beek', 'Een zoeker', `${beek() === 'de bron' ? 'De bron' : 'De beek'} is bijna droog.`, 0]); }
   if (R.sz === 4 && heeft(R, 'kuil') && kuilPeil(R) > .75) l.push(['kuilvol', 'Een zoeker', 'De waterkuil loopt vol. Het water komt uit de grond.', 0]);
   if (R.hout <= 0) l.push(['hout', 'Een bouwer', 'We hebben geen brandhout meer. Nu zoekt er elke dag iemand hout.', 1]); else if (!neemtOver(R, 'brand') && R.t > .6 && R.hout < brandt(R, R.sz) + brandt(R, R.sz + 1) && R.sz > 1) l.push(['hout1', 'Een bouwer', 'Er is niet genoeg brandhout voor het volgende seizoen.', 0]);
   if (R.t > .3 && open(R).some(p => p.belofte === R.nu && vraagtBalk(p) > 0) && !ligt(R, 'balk') && !R.haal.balk) l.push(['balk', 'Een bouwer', 'We kunnen niet verder bouwen. Er zijn geen balken.', 1]);

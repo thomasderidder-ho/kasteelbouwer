@@ -9,7 +9,8 @@ import { pakPlanten } from '../plantdata.js';
 import { graafLaagtes, omtrek, uv, xz, straal } from '../laagtes.js';
 import { zoekMeren } from '../eilanden/vondsten.js';
 import { HOOFDWIND } from '../wind.js';
-import { MUURPUNTEN, LANDRUINE } from '../eilanden/ruineplan.js';
+import * as RUINEPLAN from '../eilanden/ruineplan.js';
+const { MUURPUNTEN, LANDRUINE } = RUINEPLAN;
 import * as MAAT from '../maat.js';
 export { klem };
 const lijst = globalThis.K?.planten?.P ?? (await pakPlanten(true))?.P ?? [];   // plantenlijst van planten.js
@@ -62,6 +63,10 @@ export const WIND = (w => { const l = Math.hypot(...w); return w.map(v => v / l)
 export const KIJK = PUNTEN.kijk;
 /* struiken waar je liever omheen loopt */
 export const STRUIKEN = lijst.filter(p => p.g === 1 && p.m > .4).concat(MUURPUNTEN); /* ook om de muren van een ruïne loopt men heen */
+/* oude muren en oud water van dit eiland, voor de spelregels (elementen.js: luwte; jaar.js waterBron: water halen). Leeg zolang ruineplan.js ze niet geeft.
+   OUDEMUUR: { x0, z0, x1, z1, h: [hoogtes in m, gelijk verdeeld], gat: [plaats, breedte, onder, boven] of een lijst daarvan }. OUDWATER: { soort: 'put' of 'regenbak', x, z } */
+const vanRuines = f => f ? ['A', 'B', 'C'].flatMap(k => f(k) ?? []) : [];
+export const OUDEMUUR = vanRuines(RUINEPLAN.RUINEMUREN), OUDWATER = vanRuines(RUINEPLAN.RUINEBRON);
 /* wilde druiven die over een struik of in een els klimmen (lijstplant.js KLIMMERS). Ze worden bij het laden gezaaid en staan niet in de vooraf berekende lijst: zonder beeld is dit dus leeg */
 export const DRUIVEN = lijst.filter(p => p.gast && p.m > .01 && /^druifklim/.test(globalThis.K?.planten?.S[p.s]?.naam)).map(p => ({ x: p.x, z: p.z, boom: globalThis.K.planten.S[p.gast.s].naam === 'els1' }));
 export const PLANTEN = lijst.map((p, nr) => ({ x: p.x, z: p.z, soort: 0, m: p.m, hoek: p.d, nr, s: p.s, g: p.g, dik: [22, 23, 28, 29, 31, 32, 33].includes(p.s) && p.m > .8 /* één dikke stam: daar kan een bijennest in */ })).filter(p => p.g === 0 && SOORT[p.s] && p.nr > 11 && p.m > .05 && binnen(p.x, p.z));

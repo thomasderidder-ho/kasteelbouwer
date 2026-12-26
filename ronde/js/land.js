@@ -111,6 +111,7 @@ export const vanKamp = x => klem((x - STRAND.x) * .8, -30, 80); // waar aan de k
 
 // planten: soort 0 = boom, 1 = struik
 export const PLANTEN = [];
+export const OUDEMUUR = [], OUDWATER = []; // muren en water van een ruïne: enkel in het echte landschap
 export const DRUIVEN = []; // wilde druiven over een struik: enkel in het echte landschap
 {
   const r = toeval(77);
