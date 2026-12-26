@@ -11,5 +11,6 @@ const RONDES = [
   [1798280671201, { kweepeer1: 'citroengele vruchten in volle, peerachtige vorm' }],
   [1798281665872, { characias1: 'meer bloemloze stengels, liggende stengels die zich oprichten, geen bloei meer in herfst en winter', kardoen1: 'moederplant tot 3 m met hoger en meer blad, in het midden van de groep', salie1: 'groep met de brede, kruipende vorm ertussen', smeerwortel1: 'bloemloze rozetten tussen de bloeiende stengels' }],
   [1798281856186, { vijg1: 'een hogere vorm tegen de muur en een hogere vorm over de tuinmuur' }],
-  [1798283986857, { characias1: 'half zo veel blad erbij, stengels dichter bij elkaar', kardoen1: 'dichte groep met de moeder in het midden en zaailingen op 1 tot 2 m', smeerwortel1: 'bijna gesloten tapijt met een extra bladlaag net boven de grond, ook in herfst en winter' }] ];
+  [1798283986857, { characias1: 'half zo veel blad erbij, stengels dichter bij elkaar', kardoen1: 'dichte groep met de moeder in het midden en zaailingen op 1 tot 2 m', smeerwortel1: 'bijna gesloten tapijt met een extra bladlaag net boven de grond, ook in herfst en winter' }],
+  [1798289286021, { vitex1: 'nieuw: lage struik, hoge struik met meer stammen en klein boompje', etna1: 'nieuw: lage struik, hoge struik met meer stammen en klein boompje', granaat1: 'nieuw: lage struik, hoge struik met meer stammen en klein boompje, met bloemen, vruchten en geel herfstblad' }] ];
 export const GEWIJZIGD = {}; for (const [sinds, L] of RONDES) for (const id in L) GEWIJZIGD[id] = { sinds, wat: L[id] };

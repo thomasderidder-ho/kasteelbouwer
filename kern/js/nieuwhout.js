@@ -20,8 +20,8 @@ if (NIEUWHOUT.length) { const vit = () => [104, 94, 82], etn = y => y < 1.4 ? [1
   Object.assign(TINT, {
     vitex: { zaai: [1.2, 1.02, .66], groei: [1.02, 1.1, .82], oogst: [.94, 1, .9], droog: [.96, .98, .84] },
     etna: { zaai: [.94, .94, .84], regen: [.86, .9, .84], bloei: [.96, 1.02, .82], groei: [1.04, 1.14, .8], oogst: [1.04, 1.06, .78], droog: [1.02, .98, .78] },
-    granaat: { zaai: [1.75, 1.18, .72], bloei: [2, 1.12, .84], groei: [1.18, 1.22, .86], oogst: [.96, 1.02, .86], droog: [.98, .98, .8] } });
-  Object.assign(LEVEN, { vitex: { zaai: [.8], regen: [0], bloei: [0] }, granaat: { zaai: [.85], regen: [0], bloei: [.45] } });
+    granaat: { zaai: [1.75, 1.18, .72], bloei: [1.42, 1.08, .8], groei: [1.18, 1.22, .86], oogst: [.96, 1.02, .86], droog: [.98, .98, .8] } });
+  Object.assign(LEVEN, { vitex: { zaai: [.8], regen: [0], bloei: [0] }, granaat: { zaai: [.85], regen: [0], bloei: [.3] } });
   const zij = (k, r) => V(Math.cos(k * G) * r, (h2(k, 1181) - .5) * r, Math.sin(k * G) * r);
   /* de vrucht: bijna rond, met zes flauwe kanten en onderaan het open kroontje van de kelk */
   const appel = (b, P, r, deel, k) => { const L = r * 1.8, sch = (h2(k, 1182) - .5) * .6, sz = (h2(k, 1183) - .5) * .6, m = tel(12, 8), prof = tel(0, 1) ? [[0, .2], [.22, .86], [.6, 1], [.95, .4], [1.2, .46]] : [[0, .16], [.08, .52], [.24, .88], [.45, 1.02], [.66, .97], [.84, .7], [.95, .36], [1.04, .27], [1.24, .5]];
