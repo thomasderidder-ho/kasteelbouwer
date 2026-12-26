@@ -11,10 +11,12 @@ const VORM = {
   /* een hoop puin onder de aarde: onregelmatig, met een steile kant tegen de muur als die erlangs loopt */
   bult(d, u, v, h) { const c = Math.cos((d.draai ?? 0) * Math.PI / 180), s = Math.sin((d.draai ?? 0) * Math.PI / 180), a = u - d.u, b = v - d.v, q = Math.hypot((a * c + b * s) / d.ru, (b * c - a * s) / d.rv) + (fbm(u * .9 + d.u, v * .9, 3) - .5) * .7; return h + d.h * glad(1.05, .1, q) * (.75 + .5 * fbm(u * 1.7 + 9, v * 1.7 + d.v, 2)); },
   geul(d, u, v, h) { const [t, s, l] = naarLijn(d, u, v); return h - d.diep * glad(d.br, d.br * .25, Math.abs(s + (fbm(t * .4, d.a[1], 2) - .5) * .5)) * glad(-.6, .6, t) * glad(l + .6, l - .6, t); },
+  /* een ovale kom op vaste hoogte, voor water */
+  kom(d, u, v, h, p) { const q = Math.hypot((u - d.u) / d.ru, (v - d.v) / d.rv) + (fbm(u * .8, v * .8 + 3, 2) - .5) * .35; return mix(h, p + d.y - .22 * glad(1, .2, q), glad(1.9, 1, q)); },
   /* een putje onder een bak: de grond mag er niet in staan */
   kuil(d, u, v, h) { return h - d.diep * glad(d.r + .35, d.r, Math.hypot(u - d.u, v - d.v)); },
   /* een recht hellend vlak, voor een uitgehakte trap */
-  helling(d, u, v, h, p) { const [t, s0, l] = naarLijn(d, u, v), s = s0 - (d.bocht ?? 0) * Math.sin(klem(t / l) * 6.28), rr = (d.rand ?? .7) * (.5 + 1.6 * fbm(t * .5, s > 0 ? 3 : 9, 2)), k = glad(d.br / 2 + rr, d.br / 2 + .05, Math.abs(s)) * glad(-.7, 0, t) * glad(l + .7, l, t); return mix(h, p + mix(d.y0, d.y1, klem(t / l)) - .16, k); } };
+  helling(d, u, v, h, p) { const [t, s0, l] = naarLijn(d, u, v), s = s0 - (d.bocht ?? 0) * Math.sin(klem(t / l) * 6.28), rr = (d.rand ?? .7) * (.5 + 1.6 * fbm(t * .5, s > 0 ? 3 : 9, 2)), k = glad(d.br / 2 + rr, d.br / 2 + .05, Math.abs(s)) * glad(-.7, 0, t) * glad(l + .7, l, t); return mix(h, p + mix(d.y0, d.y1, klem(t / l)) - .2, k); } };
 /* puin langs een muur: aan weerszijden zoveel meter hoog tegen de steen, uitlopend over ongeveer twee keer die hoogte plus een halve meter */
 function voetpuin(d, u, v) { const [t, s, l] = naarLijn(d, u, v); if (t < -1.5 || t > l + 1.5) return 0; const P = d.puin[s < 0 ? 0 : 1], hoog = P.length ? P[Math.round(klem(t / l) * (P.length - 1))] : P, ver = Math.abs(s) - (d.dik ?? .56) / 2 + Math.max(0, -t, t - l) + (fbm(u * 1.1, v * 1.1 + 4, 3) - .5) * .7; return hoog * glad(.4 + 1.9 * hoog, 0, ver); }
 /* hoe ver een punt van een onderdeel ligt; enkel daar wordt het raster fijn */
@@ -31,5 +33,5 @@ export function metRuines(kaart) { if (!RUINEGROND) return kaart; const { H } = 
 /* vlakbij de muren een fijner raster (wand.js): daar is een puinhelling van een meter breed echt een helling */
 export function fijneGrond(land) { if (!RUINEGROND || !HEEL) return; const H = HEEL, oud = land.fijn, na = land.nabij; HEEL = null;
   const op0 = (x, z) => { const X = klem(x - X0, 0, NX - 1.001), Z = klem(z - Z0, 0, NZ - 1.001), i = X | 0, j = Z | 0, f = X - i, g = Z - j, k = j * NX + i; return mix(mix(H[k], H[k + 1], f), mix(H[k + NX], H[k + NX + 1], f), g); };
-  const bij = (x, z, m) => G.some(({ r, R, N }) => Math.abs(x - r.x) < R - 1 + m && Math.abs(z - r.z) < R - 1 + m && N.some(d => ver(d, ...eigen(r, x, z)) < 2 + m));
+  const bij = (x, z, m) => G.some(({ r, R, N }) => Math.abs(x - r.x) < R - 1 + m && Math.abs(z - r.z) < R - 1 + m && N.some(d => ver(d, ...eigen(r, x, z)) < (d.wat === 'vlakte' ? 3.2 : 2) + m));
   land.fijn = (x, z) => bij(x, z, 0) ? vorm(op0(x, z), x, z) : oud(x, z); land.nabij = (x, z, m = 0) => na(x, z, m) || bij(x, z, m); }

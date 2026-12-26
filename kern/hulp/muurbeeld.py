@@ -14,9 +14,16 @@ def naad(A,ov): # A: h,w,c; maakt horizontaal naadloos: eerste ov kolommen overl
     R=A[:,:w-ov].copy(); R[:,:ov]=a*k+b*(1-k); return R
 def beide(L,ov): # L: gestapelde kanalen
     A=naad(L,ov); return naad(A.transpose(1,0,2),ov).transpose(1,0,2)
-for n,s,uit in (('m1',1180,1024),('k1',600,512)):
-    k='m' if n=='m1' else 'k'; kl=laad(f't_{n}.png',s); no=laad(f'{k}n.png',s); ho=laad(f'{k}h.png',s)[...,:1]
+for n,s,uit in (('k1',600,512),):
+    k='k'; kl=laad(f't_{n}.png',s); no=laad(f'{k}n.png',s); ho=laad(f'{k}h.png',s)[...,:1]
     L=beide(np.concatenate([kl,no,ho],2),s//8); print(L.shape)
     f=lambda a:Image.fromarray(np.clip(a,0,255).astype('uint8')).resize((uit,uit),Image.LANCZOS)
     K=f(L[...,:3]); N=f(np.concatenate([L[...,3:5],L[...,6:7]],2)); K.save(f'{k}_kleur.webp',quality=82,method=6); N.save(f'{k}_vorm.webp',quality=84,method=6)
     W=Image.new('RGB',(uit*2,uit)); W.paste(K,(uit//2,0)); W.paste(K,(-uit//2,0)); W.paste(K,(3*uit//2,0)); W.save(f'{k}_naad.jpg'); a=np.asarray(K)/255; print(k,a.mean((0,1)))
+# de wand: het hoogtebeeld wordt per steen vlakgetrokken, zodat muurwerk.js elke steen als één vlek terugvindt (grens .62)
+from scipy import ndimage as nd
+L=beide(np.concatenate([laad('t_r4.png',1180),laad('rn.png',1180),laad('rh.png',1180)[...,:1]],2),1180//8)
+h=L[...,6]; g=lambda a,s:nd.gaussian_filter(a,s,mode='wrap'); q=h-g(h,45); q/=np.sqrt(g(q*q,60))+1e-3; q=np.clip(.6+.17*g(q,2),0,1)
+S=nd.binary_opening(q>.62,iterations=5); q=np.where(S,np.maximum(q,.64),np.minimum(q,.6))
+f=lambda a:Image.fromarray(np.clip(a,0,255).astype('uint8')).resize((1024,1024),Image.LANCZOS)
+f(L[...,:3]).save('m_kleur.webp',quality=82,method=6); f(np.dstack([L[...,3:5],q*255])).save('m_vorm.webp',quality=84,method=6)
