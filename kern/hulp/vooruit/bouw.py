@@ -24,7 +24,7 @@ while todo:
         for m in re.findall(r'''(?:\bfrom|\bimport)\s*\(?\s*['"`](\.[^'"`$]+)['"`]''',t): todo.append(os.path.normpath(os.path.join(os.path.dirname(f),m)))
         for m in re.findall(r'''import\(\s*(`[^`]*`|[^)'"]*\?[^)]*)\)''',t): print('DYN',f,m[:140])
 for a_,_,c_ in os.walk(S+'kern/js/eilanden'):
-    if os.path.basename(a_) in ('dalen','vulkaan','ruggen','leirug','kommen','duinen','krater'): continue  # nog niet kiesbaar: Thomas moet ze nog beoordelen
+    if os.path.basename(a_) == 'tuin': continue  # enkel voor de plantenviewer; alle acht eilanden zijn kiesbaar (beslissing Thomas, 26-12)
     for q in c_: put(os.path.relpath(a_+'/'+q,S))
 for d in ['kern/beeld/taken','kern/mens','kern/dier','kern/geluid/var','kern/geluid/stemmen','kern/geluid/muz','kern/geluid']:
     for q in os.listdir(S+d):

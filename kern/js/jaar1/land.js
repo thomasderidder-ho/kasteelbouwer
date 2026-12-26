@@ -45,7 +45,7 @@ export const BRONNEN = ['steen', 'hout', 'beek', 'riet', 'leem'].map(id => ({ id
 export const DIEP = {}, KASTANJES = {}, OEVER = [], PUNT = { ...PUNTEN }; export const RUINE = { x: PUNTEN.ruine[0], z: PUNTEN.ruine[1] }, WEIDE = { x: PUNTEN.weide[0], z: PUNTEN.weide[1] };
 /* bomen die de regels kennen (kappen, honing, paddenstoelen); struiken verbergt het beeld zelf. nr = plaats in de plantenlijst van planten.js */
 /* op nummer, zoals in eilanden/<naam>/soorten.json: tot 64 overal gelijk, daarna eigen aan het eiland. ronde/hulp/bomen.mjs kijkt na of de namen kloppen */
-export const BOOMNR = { alle: [4, 5, 6, 13, 14, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33], schuin: [65, 66, 70, 71], kalk: [65, 66, 70, 71], lava: [65], zand: [65, 66] };
+export const BOOMNR = { alle: [4, 5, 6, 13, 14, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33], schuin: [65, 66, 70, 71], kalk: [65, 66, 70, 71], lava: [65], zand: [65, 66], vulkaan: [65], krater: [65], ruggen: [65, 66], duinen: [65, 66], kommen: [65, 66, 70, 71] };
 const SOORT = Object.fromEntries([...BOOMNR.alle, ...(BOOMNR[NAAM] ?? [])].map(n => [n, 1]));
 /* de kleine vondsten liggen rond het gekozen kamp, elk op een plek die erbij past; twee mogelijkheden per vondst */
 const VOND = { schelp: q => q.s > .3 && q.s < .7, wilgeit: q => q.s > .2 && q.s < .5, raapsteen: q => q.s < .3, kraanvogels: q => q.s < .15 && q.d > 30, bron: q => q.s > .08 && q.s < .3, sporen: q => q.s < .3, olijf: q => q.s < .35, schildpad: q => q.s < .15, vuurvlieg: q => q.rd > 1 && q.rd < 14 };
