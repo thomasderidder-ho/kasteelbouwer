@@ -19,6 +19,7 @@
    Gaat er iets fout, dan gaat de plugin uit tot de pagina opnieuw laadt en loopt het spel door. */
 export const PLUGINS = {
   // naam: { titel: 'wat Thomas leest bij aan- en uitzetten', voor: ['klaus'], laad: () => import('./plugin/naam.js') },
+  lessen: { titel: 'Lessen: een kind vraagt iets aan een ouder (vogels aan hun zang, grond in je hand)', voor: [], laad: () => import('./plugin/lessen.js') },
 };
 let actief = [];
 const uit = (p, waar, e) => { actief = actief.filter(q => q !== p); console.info(`plugin ${p.naam} staat uit (${waar})`, e?.message ?? e); };
