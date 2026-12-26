@@ -8,7 +8,7 @@ import numpy as np
 from beelden import beeld, tussen
 
 HZ, OVER = 24, 24
-LUS = {'STA': (5, 371), 'LIG': (17, 372)}
+LUS = {'STA': (5, 371), 'LIG': (12, 372)}  # lengte = veelvoud van 6, zie HEEN
 MAAT = {'LIG': (1920, 1080), 'STA': (900, 1950)}  # groter opgenomen en dan verkleind: dat geeft gladde bladranden
 naam, uit = sys.argv[1], sys.argv[2]
 crf = sys.argv[3] if len(sys.argv) > 3 else '26'
