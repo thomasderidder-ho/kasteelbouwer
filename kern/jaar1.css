@@ -270,6 +270,8 @@ body:has(#wijszin:not([hidden]),.wb-kaart:not([hidden]),.wb-lijst:not([hidden]),
 /* startscherm: keuze van het eiland */
 .eilanden{display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:6px;margin:0 0 14px}.eilanden button{display:grid;gap:1px;text-align:left;padding:6px 10px;align-content:center}.eilanden b{font-size:16px}.eilanden small{font-size:13px;line-height:1.25;color:var(--zacht)}.eilanden button[aria-pressed=true]{background:var(--blauw);color:#fff}.eilanden button[aria-pressed=true] small{color:#fff}.eilanden .laadt{opacity:.5}.eilanden .bewaard b::after{content:'';display:inline-block;width:8px;height:8px;margin-left:6px;border-radius:50%;background:currentColor;vertical-align:middle}
 @media(max-height:480px){.eilanden{grid-template-columns:repeat(5,minmax(0,1fr))}.eilanden small{display:none}.eilanden button{text-align:center;padding:6px 4px}}
+/* met namen van spelers: enkel het gekozen eiland en een knop naar het raster */
+.dit-eiland{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 14px}.dit-eiland p{margin:0}
 /* de knoppen blijven in beeld als het blad hoger is dan het venster */
 #voorin{max-height:calc(100dvh - 32px);overflow-y:auto}#voorin>.eilanden~.rij{position:sticky;bottom:-22px;padding:10px 0 22px;margin-bottom:-22px;background:var(--papier)}
 /* na het bevestigen: één regel over wat net gepland is, daaronder wat er nu aan de beurt is (Thomas 24-12) */
