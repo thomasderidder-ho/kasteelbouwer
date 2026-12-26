@@ -1,0 +1,8 @@
+// Standen van de botten uit het spel voor houding.py (toets: opent vissersproef.html, schrijft /tmp/k/bot.json)
+import { open } from '/tmp/k/vp.mjs'; import fs from 'fs';
+const o = await open(500, 500, 's=strand&sz=0'); const uit = await o.p.evaluate(() => { const R = {}, r = KP.ren.render; KP.ren.render = () => {}; const L = KP.L(); 
+  for (let i = 0; i < 6; i++) KP.beeld(.05);
+  // stille houding op verschillende mengwaarden: eigen aanroep van teken
+  const Fi = KP.Fi, neem = (w, werk, t, meng) => { const f = w.kleed(0); let v; for (let i = 0; i < 3; i++) { Fi.nabij?.zetOog(KP.cam); Fi.begin(); Fi.teken(f, { gang: w.gang.stap({ x: 0, z: 0, a: 0 }, .05), dist: 1, t, werk, meng }); Fi.eind(); } v = Fi.nabij.vakken.find(v => v.nu && v.f === f); if (!v) return null; const N = v.uni.uBot.value.image.width / 3, d = v.uni.uBot.value.image.data; return { N, lig: v.uni.uLig.value.toArray(), hang: v.uni.uHang.value, m: Array.from(d.slice(v.rij * N * 12, (v.rij + 1) * N * 12)) }; };
+  for (const [k, werk, t0] of [['anto', 'zitten', 7], ['dume', 'hurken', 7], ['carlu', 'rapen', 0], ['carlu', 'rapen', 7]]) { const w = L.find(q => q.k === k); w.x = 0; w.z = 0; for (let i = 0; i < 40; i++) w.gang.stap({ x: 0, z: 0, a: 0 }, .05); if (werk === 'rapen') { R[k + werk + t0] = Array.from({ length: 24 }, (_, i) => neem(w, werk, t0 + i * .5, 1)); } else R[k + werk + t0] = Array.from({ length: 13 }, (_, i) => neem(w, werk, t0, i / 12)); }
+  return R; }); fs.writeFileSync('/tmp/k/bot.json', JSON.stringify(uit)); console.log(Object.entries(uit).map(([k, v]) => k + ' ' + v.map(q => q ? q.N + ':' + q.lig.map(x => x.toFixed(2)) + '/' + q.hang.toFixed(2) : 'x').slice(-2)).join('\n')); await o.stop();

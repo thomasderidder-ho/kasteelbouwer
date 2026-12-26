@@ -58,7 +58,10 @@ elif NAAM=='kiel-kort': los=glad(.96,.86,V[:,1])
 for _ in range(320 if NAAM=='deken' else 200 if LAP else 260 if NAAM=='jurk' else 110 if ROK else 45 if NAAM=='hemd' else 14): X=.3*X+.7*(SM@X)/gd
 G=G0+(X-G0)*los[:,None]; X=G.copy()
 for _ in range(4): X=.4*X+.6*(SM@X)/gd
-G=X; kv=cKDTree(V)
+G=X
+if NAAM=='zeilhoek':   # het zeil hangt van de schouders: wie bukt, neemt het niet mee met de dijen
+    bn=[i for i,b in enumerate(BOT) if b[:4] in('been','voet','teen')]; G[:,0]+=G[:,bn].sum(1); G[:,bn]=0
+kv=cKDTree(V)
 # omgeslagen rand
 def lussen():
     b=eu[ec==1]; nb={}
