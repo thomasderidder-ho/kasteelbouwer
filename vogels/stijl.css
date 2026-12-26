@@ -18,3 +18,6 @@ nav{display:flex;gap:6px;align-items:center;padding:10px 16px;border-bottom:1px 
 #onder{position:fixed;left:12px;right:calc(var(--breed) + 12px + var(--r));bottom:calc(14px + var(--b));display:flex;gap:8px;justify-content:center;pointer-events:none}#onder>*{pointer-events:auto}#doe{display:flex}#onder button{background:var(--papier)}#onder button[aria-pressed=true]{background:var(--merk)}#doe button{border-radius:0;margin-left:-1px}#doe button:first-child{border-radius:4px 0 0 4px}#doe button:last-child{border-radius:0 4px 4px 0}
 @media (max-width:760px) and (orientation:portrait){#doek{width:100%;height:50%}#paneel{top:50%;left:0;width:auto;padding-right:0}#onder{right:12px;bottom:calc(50% + 10px)}nav{padding:6px 12px}#fiche,#vraag{padding:12px 12px calc(20px + var(--b))}h1{font-size:24px}#keuze{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (orientation:landscape) and (max-width:960px){:root{--breed:320px}}
+
+#bron { font-size: .8rem; opacity: .75; margin-top: 1rem; }
+#bron a { color: inherit; }

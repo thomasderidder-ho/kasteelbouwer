@@ -1,6 +1,6 @@
 /* Vogels bekijken en zoeken. Het zoekspel hier is enkel een proef of de vogels herkenbaar zijn; het echte spel komt in het landschap. */
 import { SOORT2 } from '../kern/js/jaar1/vogels/soorten2.js';
-import { KENNER, PLEK, JAAR, samen } from '../kern/js/jaar1/vogels/kenner.js';
+import { KENNER, PLEK, JAAR, BRON, samen } from '../kern/js/jaar1/vogels/kenner.js';
 import { nieuw, slag, zweef } from '../kern/js/jaar1/vogels/houding.js';
 import { maakGebaren } from '../kern/js/gebaren.js';
 import { maakStudio } from './studio.js';
@@ -48,6 +48,7 @@ const druk = (el, aan) => el.setAttribute('aria-pressed', aan);
 function toon(s, scrol = true) {
   nu = s; const K = KENNER[s]; if (VLIEGT.includes(s)) doe = 'vlieg'; $('naam').textContent = K.naam; $('waar').textContent = `${K.waar.map((p, i) => i ? PLEK[p].toLowerCase() : PLEK[p]).join(', ')}. ${JAAR[K.jaar]}.${K.nota ? ' ' + K.nota + '.' : ''}`;
   $('kenmerken').replaceChildren(...K.kijk.map(z => { const li = document.createElement('li'); li.textContent = z; return li; })); $('lijkt').replaceChildren(...K.lijkt.map(q => tegel(q, true, toon)));
+  $('bron').replaceChildren('Nagelezen op: ', ...BRON[s].flatMap((u, i) => { const l = document.createElement('a'); l.href = u; l.target = '_blank'; l.rel = 'noopener'; l.textContent = u.includes('wikipedia') ? 'Wikipedia' : u.includes('naturalis') ? 'Naturalis' : u.includes('rspb') ? 'RSPB' : new URL(u).hostname; return i ? [', ', l] : [l]; }));
   const lijst = zichtbaar(); $('telling').textContent = `${Math.max(1, lijst.indexOf(s) + 1)} van ${lijst.length}`; for (const k of $('alles').children) k.toggleAttribute('aria-current', k.dataset.s === s); knoppen(); kader(); if (scrol) $('fiche').scrollTop = 0; studio.ruim(s); history.replaceState(null, '', '#' + s);
 }
 const zichtbaar = () => SOORTEN.filter(s => !$('plek').value || KENNER[s].waar.includes($('plek').value));
