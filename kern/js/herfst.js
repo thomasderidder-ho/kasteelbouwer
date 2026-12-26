@@ -1,6 +1,6 @@
 /* Herfstkleur en moment van verkleuren, per soort (Thomas, 26 december 2026: "herfstkleur opzoeken en moment van verkleuring. Dit gebruiken om nuances aan te brengen tussen kleur en timing van soorten").
    Nagekeken op veldfoto's per maand, september tot december (iNaturalist Open Data; er zit geen foto in het spel). Zaaitijd = oktober en november, Wintertijd = december en januari.
-     vroeg    kastanje (geelgroen, dan goud), wilde druif (geel, plekkerig), Franse esdoorn (goud tot oranjeoker), terpentijnboom (geel tot donker roodbruin), zomerlinde (eind september de eerste gele takken, eind oktober helemaal goudgeel), pruikenboom (groen, oranje en scharlaken door elkaar), sleedoorn (geel, half kaal)
+     vroeg    kastanje (geelgroen, dan goud), wilde druif (geel, plekkerig), Franse esdoorn (geel tot oranje, met rode bladeren ertussen; hier roder als zeldzaam herfstaccent, vraag van Thomas), terpentijnboom (geel tot donker roodbruin), zomerlinde (eind september de eerste gele takken, eind oktober helemaal goudgeel), pruikenboom (groen, oranje en scharlaken door elkaar), sleedoorn (geel, half kaal)
      midden   wintereik (goudbruin), vijg (gele plekken), vlier (dof geelgroen, valt niet op), wilde peer (olijfgroen met rode spikkels), kweepeer, amandel
      laat     meidoorn (nog lang groen met rode bessen), Corsicaanse els (groen tot het blad valt), donzige eik (groen tot in november, houdt daarna roestbruin blad aan de takken), tamarisk (strokleurig in december)
    kleur1 = de hoofdkleur, kleur2 = een tweede kleur die in vlekken en van boven naar beneden door de kroon trekt (deel = hoeveel). blad = welk deel van de twijgen nog blad heeft.
@@ -12,7 +12,7 @@ import './els.js';
 import './linde.js';
 const H = {   /* soort: { seizoen: [kleur1, kleur2, deel, blad] } */
   kastanje: { droog: [[1.05, 1, .74]], zaai: [[1.62, 1.12, .8], [1.12, 1.04, .7], .42, .88] },
-  ahorn: { droog: [[1.12, 1.02, .72], [2.1, 1.25, .8], .1], zaai: [[2.2, 1.26, .92], [2.42, 1, .82], .45, .82] },
+  ahorn: { droog: [[1.12, 1.02, .72], [2.1, 1.25, .8], .1], zaai: [[2.2, 1.06, .86], [2.16, .6, .78], .48, .82] },
   linde: { droog: [[1.02, 1, .8], [1.5, 1.24, .62], .1], zaai: [[2.05, 1.34, .6], [1.3, 1.16, .66], .32, .8] },
   vuur: { droog: [[1.08, .98, .74], [1.75, .72, .56], .22], zaai: [[2, .62, .54], [2, 1.06, .62], .5, .8], regen: [[1.9, .7, .5], null, 0, 0], bloei: [[1.3, 1.02, .8], null, 0, .12] },
   vlam: { droog: [[1.12, .98, .7]], zaai: [[1.46, .96, .56], [1.2, .56, .54], .45, .78], regen: [[1.3, .7, .5], null, 0, 0], bloei: [[1.4, .9, .7], null, 0, .15] },
