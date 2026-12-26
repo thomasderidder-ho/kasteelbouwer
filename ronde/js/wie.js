@@ -2,9 +2,12 @@
    Bewaren gaat per spel, met een eigen nummer (T.id): op het toestel zelf en in de databank van de pagina. Een spel wordt nooit gewist of door een ander spel overschreven.
    Databank: spel/<id> = de stand (speler, R, S zonder beelden, T, laatst, eiland, aanleg) · van/<id> = van wie een spel is, als Thomas het toewees (gaat voor) · bezet/<id> = welk toestel het spel nu open heeft · begins/<id>-<n> = begin van seizoen n.
    Spellen van voor 25-12-2026 hebben geen speler: die staan bij Thomas, die ze toewijst. */
+import { maakRaster } from './eilandraster.js';
+import { eilandNaam } from './eilanden.js';
+import { aardVan } from './eilandaard.js';
 export const SPELERS = [['klaus', 'Klaus'], ['oliver', 'Oliver'], ['thomas', 'Thomas']];
 const BEHEER = 'thomas', LAND = { '': 'Graniet', kalk: 'Kalk', lei: 'Leisteen', lava: 'Vulkaan', zand: 'Laag land', schuin: 'Schuine lagen' };
-const naamVan = id => SPELERS.find(s => s[0] === id)?.[1] ?? 'nog van niemand', landVan = e => LAND[e] ?? LAND[e.split('-')[0]] ?? e;
+const naamVan = id => SPELERS.find(s => s[0] === id)?.[1] ?? 'nog van niemand', landVan = e => eilandNaam(e.split('-')[0]) ?? LAND[e] ?? LAND[e.split('-')[0]] ?? e; /* de vroegere eilanden houden hun oude naam */
 const wacht = (p, ms, anders = null) => Promise.race([p, new Promise(r => setTimeout(() => r(anders), ms))]);
 const json = t => { try { return JSON.parse(t); } catch { return null; } };
 
@@ -57,12 +60,12 @@ export function maakSpelers({ basis, opslag, db: dbVraag, nu = () => Date.now() 
   return K;
 }
 
-/* wat een herlaadbeurt moet onthouden, in dit venster: wie speelt, en eenmalig wat er meteen open moet ({ open: id } of { nieuw: 1 }) */
+/* wat een herlaadbeurt moet onthouden, in dit venster: wie speelt, en eenmalig wat er meteen open moet ({ open: id }, { nieuw: 1 } of { kies: 1 } = het raster met de eilanden) */
 const SESSIE = 'kasteel-speler', sessie = () => { try { return json(sessionStorage.getItem(SESSIE)) || {}; } catch { return {}; } };
 export const onthoud = v => { try { sessionStorage.setItem(SESSIE, JSON.stringify(v)); } catch { /* dan vraagt het spel het opnieuw */ } };
 
 /* welk eiland en welke aanlegplaats de pagina gaat laden */
-function zetLand(basis, eiland, aanleg) { window.__eiland = eiland; window.__sleutel = basis + eiland; if (aanleg) window.__aanleg = aanleg; try { opslag().setItem('eerste-jaar-eiland', eiland); if (aanleg) opslag().setItem('eerste-jaar-aanleg-' + eiland.split('-')[0], aanleg); } catch { /* geen opslag */ } }
+function zetLand(basis, eiland, aanleg) { const anders = eiland !== window.__eiland; window.__eiland = eiland; window.__sleutel = basis + eiland; if (aanleg) window.__aanleg = aanleg; else if (anders) { let a; try { a = opslag().getItem('eerste-jaar-aanleg-' + eiland) ?? undefined; } catch { /* geen opslag */ } window.__aanleg = a; } try { opslag().setItem('eerste-jaar-eiland', eiland); if (aanleg) opslag().setItem('eerste-jaar-aanleg-' + eiland.split('-')[0], aanleg); } catch { /* geen opslag */ } }
 const opslag = () => { try { return window.localStorage; } catch { return null; } };
 const wanneer = t => { const d = new Date(t), v = new Date(), dag = q => new Date(q.getFullYear(), q.getMonth(), q.getDate()).getTime(), n = Math.round((dag(v) - dag(d)) / 864e5), uur = `${d.getHours()}.${String(d.getMinutes()).padStart(2, '0')} uur`; return !t ? '' : n === 0 ? `vandaag, ${uur}` : n === 1 ? `gisteren, ${uur}` : d.toLocaleDateString('nl-BE', { day: 'numeric', month: 'long' }); };
 
@@ -73,7 +76,7 @@ export async function kiesSpel() {
   const lezen = P.ververs();
   const open = async o => { await wacht(P.neem(o), 4000); onthoud({ speler: P.speler }); zetLand(basis, o.eiland, o.aanleg); window.__open = o.id; };
   if (P.speler && s.open) { await wacht(lezen, 6000); const o = P.geef(s.open); if (o) return open(o); }
-  if (P.speler && (s.nieuw || window.__meteen)) return;
+  if (P.speler && (s.nieuw || window.__meteen) && !s.kies) return;
   window.__meteen = false;
   /* de vraag staat over het laadscherm; het schip wacht tot er gekozen is */
   const L = document.getElementById('laden'), v = document.getElementById('voor'), in_ = document.getElementById('voorin'), el = (n, t, k) => { const e = document.createElement(n); if (t) e.textContent = t; if (k) e.className = k; return e; }, knop = (t, doe, k) => { const b = el('button', t, k); b.type = 'button'; b.onclick = doe; return b; };
@@ -83,14 +86,16 @@ export async function kiesSpel() {
     const spel = (o, klas) => { const b = knop('', () => ga(o), klas); b.dataset.spel = o.id; b.append(el('b', `${klas === 'groot' ? 'Verder: ' : ''}${o.waar || 'waar je was'}`), el('small', [landVan(o.eiland), wanneer(o.laatst)].filter(Boolean).join(', '))); return b; };
     let zoekt = true; const zoekend = () => zoekt ? el('p', 'Even kijken of er nog spelen op andere toestellen staan.', 'klein') : null;
     function wie() { scherm = wie; const u = el('div', '', 'spelers'); for (const [id, naam] of SPELERS) { const n = P.van(id).length, b = knop('', () => { P.speler = id; onthoud({ speler: id }); mijn(); }); b.dataset.speler = id; b.append(el('b', naam), el('small', n ? n === 1 ? '1 spel' : `${n} spelen` : zoekt ? ' ' : 'nog geen spel')); u.append(b); } toon(el('h1', 'Wie speelt er?'), u); }
+    /* een nieuw spel begint met de keuze van het eiland */
+    let raster = null; function nieuw() { const nu = window.__eiland; raster?.remove(); raster = maakRaster({ nu, aard: aardVan, terug: () => { raster.remove(); raster = null; v.hidden = false; if (!P.speler) wie(); else mijn(); }, kies: async id => { zetLand(basis, id); await ga(null); raster.remove(); raster = null; } }); v.hidden = true; document.body.append(raster); }
     let alles = false; function mijn() {
       scherm = mijn; const L = P.van(P.speler), los = P.los(), u = el('div', '', 'spelen'), r = el('div', '', 'rij'); (alles ? L : L.slice(0, 4)).forEach((o, i) => u.append(spel(o, i ? '' : 'groot'))); if (!alles && L.length > 4) u.append(knop(`Toon ook de ${L.length - 4} oudere`, () => { alles = true; mijn(); }));
-      r.append(knop('Iemand anders', () => { P.speler = null; onthoud({}); alles = false; wie(); }), knop('Nieuw spel', () => ga(null), L.length ? '' : 'groot')); r.lastChild.id = 'nieuwspel';
+      r.append(knop('Iemand anders', () => { P.speler = null; onthoud({}); alles = false; wie(); }), knop('Nieuw spel', nieuw, L.length ? '' : 'groot')); r.lastChild.id = 'nieuwspel';
       const zelf = P.speler === BEHEER; toon(el('h1', `Dag ${naamVan(P.speler)}`), zoekend(), L.length ? u : !zoekt && el('p', 'Je hebt nog geen spel.'), los.length && !zelf ? el('p', los.length === 1 ? 'Er is nog een spel zonder naam. Is het van jou? Vraag Thomas om het aan jou te geven.' : 'Er zijn nog spelen zonder naam. Is er een van jou? Vraag Thomas om het aan jou te geven.', 'klein') : null,
         zelf && P.alle().length ? knop(los.length ? `Van wie is dit? ${los.length} ${los.length === 1 ? 'spel' : 'spelen'} zonder naam` : 'Een spel aan iemand anders geven', wijs) : null, r); }
     function wijs() { scherm = wijs; const u = el('div', '', 'toewijzen'), A = P.alle(); for (const o of [...A.filter(o => !o.speler), ...A.filter(o => o.speler)]) { const d = el('div'), k = el('div', '', 'keuzes'), min = Math.round((o.T.totaal ?? 0) / 60); d.dataset.spel = o.id; d.append(el('b', `${o.waar || 'Spel'}, ${landVan(o.eiland)}`), el('small', [`Laatst gespeeld: ${wanneer(o.laatst)}`, min ? `${min} min gespeeld` : 'minder dan 1 min gespeeld'].join('. '))); for (const [id, naam] of SPELERS) { const b = knop(naam, () => { P.wijs(o.id, id); for (const c of k.children) c.setAttribute('aria-pressed', c === b); }); b.setAttribute('aria-pressed', o.speler === id); k.append(b); } d.append(k); u.append(d); }
       const r = el('div', '', 'rij'); r.append(knop('Klaar', mijn, 'groot')); toon(el('h1', 'Van wie is dit spel?'), zoekend(), u, r); }
-    (P.speler ? mijn : wie)(); lezen.finally(() => { zoekt = false; if (in_.querySelector('button:disabled')) return; const y = in_.scrollTop; scherm(); in_.scrollTop = y; }); setTimeout(() => { if (zoekt) { zoekt = false; if (!in_.querySelector('button:disabled')) scherm(); } }, 12000);
+    (P.speler ? mijn : wie)(); if (P.speler && s.kies) nieuw(); lezen.finally(() => { zoekt = false; if (in_.querySelector('button:disabled')) return; const y = in_.scrollTop; scherm(); in_.scrollTop = y; }); setTimeout(() => { if (zoekt) { zoekt = false; if (!in_.querySelector('button:disabled')) scherm(); } }, 12000);
   });
   v.hidden = true; v.classList.remove('wie'); L?.classList.remove('wacht'); window.__vanaf = performance.now(); await new Promise(r => { requestAnimationFrame(() => setTimeout(r, 30)); setTimeout(r, 200); }); /* eerst het schip tonen, want tijdens het laden staat het beeld vast */
 }
