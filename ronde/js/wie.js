@@ -4,6 +4,7 @@
    Spellen van voor 25-12-2026 hebben geen speler: die staan bij Thomas, die ze toewijst. */
 import { maakRaster } from './eilandraster.js';
 import { eilandNaam } from './eilanden.js';
+import { aardVan } from './eilandaard.js';
 export const SPELERS = [['klaus', 'Klaus'], ['oliver', 'Oliver'], ['thomas', 'Thomas']];
 const BEHEER = 'thomas', LAND = { '': 'Graniet', kalk: 'Kalk', lei: 'Leisteen', lava: 'Vulkaan', zand: 'Laag land', schuin: 'Schuine lagen' };
 const naamVan = id => SPELERS.find(s => s[0] === id)?.[1] ?? 'nog van niemand', landVan = e => eilandNaam(e.split('-')[0]) ?? LAND[e] ?? LAND[e.split('-')[0]] ?? e; /* de vroegere eilanden houden hun oude naam */
@@ -86,7 +87,7 @@ export async function kiesSpel() {
     let zoekt = true; const zoekend = () => zoekt ? el('p', 'Even kijken of er nog spelen op andere toestellen staan.', 'klein') : null;
     function wie() { scherm = wie; const u = el('div', '', 'spelers'); for (const [id, naam] of SPELERS) { const n = P.van(id).length, b = knop('', () => { P.speler = id; onthoud({ speler: id }); mijn(); }); b.dataset.speler = id; b.append(el('b', naam), el('small', n ? n === 1 ? '1 spel' : `${n} spelen` : zoekt ? ' ' : 'nog geen spel')); u.append(b); } toon(el('h1', 'Wie speelt er?'), u); }
     /* een nieuw spel begint met de keuze van het eiland */
-    let raster = null; function nieuw() { const nu = window.__eiland; raster?.remove(); raster = maakRaster({ nu, terug: () => { raster.remove(); raster = null; v.hidden = false; if (!P.speler) wie(); else mijn(); }, kies: async id => { zetLand(basis, id); await ga(null); raster.remove(); raster = null; } }); v.hidden = true; document.body.append(raster); }
+    let raster = null; function nieuw() { const nu = window.__eiland; raster?.remove(); raster = maakRaster({ nu, aard: aardVan, terug: () => { raster.remove(); raster = null; v.hidden = false; if (!P.speler) wie(); else mijn(); }, kies: async id => { zetLand(basis, id); await ga(null); raster.remove(); raster = null; } }); v.hidden = true; document.body.append(raster); }
     let alles = false; function mijn() {
       scherm = mijn; const L = P.van(P.speler), los = P.los(), u = el('div', '', 'spelen'), r = el('div', '', 'rij'); (alles ? L : L.slice(0, 4)).forEach((o, i) => u.append(spel(o, i ? '' : 'groot'))); if (!alles && L.length > 4) u.append(knop(`Toon ook de ${L.length - 4} oudere`, () => { alles = true; mijn(); }));
       r.append(knop('Iemand anders', () => { P.speler = null; onthoud({}); alles = false; wie(); }), knop('Nieuw spel', nieuw, L.length ? '' : 'groot')); r.lastChild.id = 'nieuwspel';
