@@ -43,7 +43,7 @@ export const TOOI = {
   wolfsmelk: { delen: [jaar(null, [150, 160, 66, .8], [146, 160, 52, 1], [150, 154, 56, 1])],
     bouw(b, uit, m) { kies(uit, .62, 785, .15).forEach((q, k) => { b.kom('wolfscherm', top(q, m, 1.5), kijk(q, .5), .074 + .016 * h2(k, 786), -.018, OP, 0, .88 + .24 * h2(k, 787), tel(6, 4)); }); } },
   /* pruikenboom: de uitgebloeide, harige pluimen die als rook in de struik hangen */
-  vuur: { delen: [jaar([176, 118, 112, 1], null, null, [176, 158, 104, .7], [172, 104, 98, 1], [164, 92, 86, 1])],
+  vuur: { delen: [jaar([142, 116, 98, .4], null, null, [176, 158, 104, .7], [172, 104, 98, 1], [164, 92, 86, 1])],
     bouw(b, uit, m) { kies(uit, .42, 791, .3).forEach((q, k) => tros(b, 'pruik', q, m, .25, .12, 0, k, .7, 1.3)); } },
   /* terpentijnboom: trossen kleine vruchten, eerst rood, dan bruin */
   vlam: { delen: [jaar([92, 22, 18, 1, 58, 40, 42], null, null, null, [140, 28, 20, 1], [128, 22, 16, 1])],
