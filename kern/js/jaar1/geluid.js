@@ -47,7 +47,7 @@ export function maakGeluid() {
   const uit_ = {
     bijZin: null, G, stem, start() { if (!uit) G.start(); }, aan(v) { uit = !v; if (v) G.start(); G.volume(v ? 1 : 0); },
     krak(zwaar) { zwaarT = T0; G.klank('kraak', bij(14)); if (zwaar) G.klank('val', { ...bij(14), over: 1.6 }); },
-    tik(d, hout, q) { if (q) return void G.klank(q.mat === 'steen' ? 'stenen' : q.mat === 'riet' || q.mat === 'gras' ? 'riet' : q.mat === 'twijg' ? 'twijg' : q.mat === 'balk' || q.mat === 'knot' ? 'paal' : 'hout', { x: q.x, y: q.y, z: q.z, v: .8 }); G.klank('hout', { v: hout ? .5 : .7 }); },
+    tik(d, hout, q) { if (q) return void G.klank(q.mat === 'steen' ? 'stenen' : q.mat === 'riet' || q.mat === 'gras' ? 'riet' : q.mat === 'twijg' || q.mat === 'tak' ? 'twijg' : q.mat === 'balk' || q.mat === 'knot' ? 'paal' : 'hout', { x: q.x, y: q.y, z: q.z, v: .8 }); G.klank('hout', { v: hout ? .5 : .7 }); },
     toon(l = [392, 523, 659]) { const ac = G.context; if (!ac || uit || !G.speelt) return; l.forEach((f, i) => { const n = ac.currentTime + i * .13, o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = f; g.gain.setValueAtTime(0, n); g.gain.linearRampToValueAtTime(.05, n + .02); g.gain.exponentialRampToValueAtTime(.0001, n + 1.1); o.connect(g).connect(ac.destination); o.start(n); o.stop(n + 1.2); }); },
     stap(K, t, regen, storm, R, beeld) {
       T0 = t; if (!R || !G.speelt) return; const c = oog = beeld.cam.position, e = beeld.cam.matrixWorld.elements; { const q = beeld.film ? KERN.C : K; G.blik({ cam: c, punt: { x: q.x, y: Math.max(0, hoogte(q.x, q.z)) + 1.5 + (q.hoog || 0), z: q.z }, rechts: [e[0], e[2]], volg: K.volg ? K.volg.naam ?? R.wie.indexOf(K.volg) : null }); }

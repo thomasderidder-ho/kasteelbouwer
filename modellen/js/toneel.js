@@ -52,6 +52,9 @@ function zoekPlek(soort, schuin) {
 /* de vorige versie van het rek had andere maten: die staan niet meer in de spelregels */
 function vorigRek(p) { const v = p.vorm, h0 = hoogte(v.x, v.z), D = []; const zet = (lx, y, lz, sx, sy, sz, vast, o) => { const [x, z] = wereld(v, lx, lz); D.push({ x, z, y: (vast ? h0 : hoogte(x, z)) + y, ry: v.hoek || 0, rx: 0, rz: 0, sx, sy, sz, t: .5, laag: 0, mat: 'hout', ...o }); }; for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) zet(i * 1.6, 1.6, j * .5, .14, 3.5, .14); for (let l = 0; l < 6; l++) for (const j of [-.28, .28]) zet(0, .45 + l * .52, j, 3.4, .09, .42, 1); for (let i = 0; i < 4; i++) zet((i - 1.5) * .9, 3.45, 0, .95, .14, 1.9, 1, { rx: .12 }); p.delen = D; }
 
+/* de takkenril: paaltjes om en om links en rechts van de lijn, dan de eerste laag takken. Zolang de spelregels hem nog niet kennen, staan de delen hier; daarna komen ze uit kamp.js */
+const RIL_EIGEN = !SOORTEN.ril; if (RIL_EIGEN) SOORTEN.ril = { ...SOORTEN.muur, naam: 'Takkenril' };
+function zetRil(m) { const { vorm } = zoekPlek('muur', false), p = RIL_EIGEN ? { id: 901, soort: 'ril', vorm, delen: [], voorraad: {}, onderweg: {} } : zetPlan('ril', vorm); if (RIL_EIGEN) { const zet = ([x, z, a], d, mat, laag) => { const X = x + Math.sin(a) * d, Z = z + Math.cos(a) * d; p.delen.push({ x: X, z: Z, y: hoogte(X, Z) + (laag ? .3 : .625), ry: a, rx: 0, rz: 0, sx: laag ? .9 : .08, sy: laag ? .6 : 1.25, sz: laag ? .9 : .08, t: .5, laag, mat }); }; langs(vorm.punten, .6).forEach((q, i) => zet(q, i & 1 ? .42 : -.42, 'knot', 0)); langs(vorm.punten, 1).forEach(q => zet(q, 0, 'tak', 1)); p.gezet = p.delen.map(() => false); R.plannen.push(p); } p.hout = m.hout; p.vers = true; p.hoog = m.hoog ?? 1.1; return p; }
 /* ---- een model neerzetten ---- */
 const bak = p => { p.gezet.fill(true); p.klaar = p.begonnen = 0; };
 function zetPlan(soort, vorm, op) { const p = Q.maakPlan(R, soort, op ? { op: op.id } : vorm, { akker: 'gerst', moes: 'mix' }[soort]); R.volgnr++; R.plannen.push(p); return p; }
@@ -62,6 +65,7 @@ const DING = {                                                 // voorwerpen die
   gevel: zetGevel,
   vuur: () => ({ x: R.vuur.x, z: R.vuur.z, r: 1.1, h: .9 }),
   kisten: () => { R.eten = 3; R.mand = { schip: 3 }; return { x: R.kamp.x - .2, z: R.kamp.z - .4, r: 2.3, h: 1.3 }; },
+  /* takkenhoop buiten het kamp, of losse takken die nog liggen waar er gerooid is */ takken: ({ n = 26, hout, los, oud = 0 }) => { const { vorm } = zoekPlek('hut', false); R.extra = [{ id: los ? 'los-1' : 'stapel-tak', los, mat: 'tak', x: vorm.x, z: vorm.z, rest: n, hout, oud: LEEFTIJD.oud ?? oud, vers: true }]; return { x: vorm.x, z: vorm.z, r: los ? 1.2 : 1.9, h: los ? .5 : 1.2 }; },
   stapel: ({ mat, n }) => { const { vorm } = zoekPlek('hut', false); if (mat === 'brand') R.hout = n ?? 5; R.extra = [{ id: 'stapel-' + mat, mat, stapel: true, x: vorm.x, z: vorm.z, rest: n }]; return { x: vorm.x, z: vorm.z, r: mat === 'balk' ? 2.4 : 1.6, h: 1.2 }; },
   werf: ({ v }) => { const { vorm } = zoekPlek('hut', false), p = zetPlan('hut', vorm); p.begonnen = 0; p.voorraad = v ?? { balk: 9, riet: 20, leem: 14 }; const q = NIEUW.aan ? NIEUW.werfplek(p, R)[0] : { x: p.werf[0] + 1, z: p.werf[1], hoek: 0 }, [x, z] = wereld(q, 1, 0); return { x, z, r: 2.6, h: 1.3 }; },
   leemput: m => { R.vind.leem = 0; if (m.groot) R.plannen.push(...[0, 1].map(i => ({ soort: 'hut', id: 900 + i, klaar: 0, vernield: true, gezet: [], delen: [], voorraad: {}, vorm: { x: R.kamp.x, z: R.kamp.z, hoek: 0 } }))); const { x, z } = BRONNEN[4]; return { x, z, r: m.groot ? 3.4 : 1.9, h: .7 }; },
@@ -94,6 +98,7 @@ export function zet(m, { schuin = false, sz = 1, voorstel = 0, houd = false, wee
     if (m.id === 'klieven') { const { vorm } = zoekPlek('hut', false); R.stapel = { x: vorm.x, z: vorm.z }; R.val = vorm.hoek; R.hout = 3; }
     if (m.soort === 'oogst') { const h = zetPlan('moes', zoekPlek('moes', schuin).vorm); bak(h); p = Q.maakPlan(R, 'oogst', { ...h.vorm }, h.gewas); R.volgnr++; R.plannen.unshift(p); }
     else if (m.op) { const h = zoekPlek(m.op, schuin); const host = zetPlan(m.op, h.vorm); bak(host); p = zetPlan(m.soort, null, host); }
+    else if (m.soort === 'ril') p = zetRil(m);
     else p = zetPlan(m.soort, SOORTEN[m.soort].gebaar === 'direct' ? null : zoekPlek(m.soort, schuin).vorm);
     if (m.soort === 'rek' && !NIEUW.aan) vorigRek(p);
     if (voorstel) { const v = VOORSTEL[m.id][voorstel - 1].maak(p); p.delen = v; p.gezet = new Array(v.length).fill(false); }

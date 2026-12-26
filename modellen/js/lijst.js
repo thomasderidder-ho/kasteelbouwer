@@ -27,6 +27,9 @@ export const BRON = {
   plaat2: ['Tetti Nustrali: Corsicaanse daken van steenplaten', 'https://www.tetti-nustrali.com'],
   mijt2: ['Mother Earth News: hout stapelen', 'https://www.motherearthnews.com/homesteading-and-livestock/stacking-wood-zmaz94onzraw/'],
   grens: ['Yorkshire Historical Dictionary: merestone', 'https://yorkshiredictionary.york.ac.uk/words/merestone'],
+  ril1: ['RSPB: een dode haag bouwen', 'https://www.rspb.org.uk/helping-nature/what-you-can-do/activities/build-a-dead-hedge-for-wildlife'],
+  ril2: ['Steffisburg: merkblad Benjeshecke', 'https://steffisburg.ch/wAssets/docs/Biodiversitaet/Merkblatt_Benjeshecke.pdf'],
+  ril3: ['Baunetz Wissen: Totholzhecke', 'https://www.baunetzwissen.de/stadt--und-dachbegruenung/fachwissen/urban-green/totholzhecke-8549274'],
   velden: ['Wikipedia: field system', 'https://en.wikipedia.org/wiki/Field_system'],
   vlieger3: ['Wikipedia: diamond kite', 'https://en.wikipedia.org/wiki/Diamond_kite'],
 };
@@ -34,6 +37,16 @@ const b = (id, o = {}) => ({ id, soort: id, ...o }), v = (id, op) => ({ id, soor
 const HERZIEN = {'skelet': 'Opnieuw bekeken na jouw opmerking: zaagsel, afgezaagde stukken, spaanders en manden leem liggen op de grond.', 'steen': 'Bijgestuurd: de randen van de stenen zijn scherper gebroken, met vollere voegen.', 'steendak': 'Bijgestuurd: de platen zijn een kwart dunner en er steekt geen zijvlak meer uit.', 'leem': 'Bijgestuurd: de leem is minder glad, je ziet dat hij met de hand gestreken is.'};
 const g = (stuk, naam, kort, punten, bron) => ({ m: d('gevel-' + stuk, 'gevel', { stuk }), naam, nieuw: 1, eerste: 1, ronde: HERZIEN[stuk] ? 2 : 1, kort: HERZIEN[stuk] ?? kort, punten, bron });
 export const LIJST = [
+  { groep: 'Takken van het rooien', L: [
+    { m: { id: 'ril', soort: 'ril', sz: 0, t: .4, hout: 'struik', hoog: 1.1, leeftijd: 3 }, naam: 'Takkenril', nieuw: 1, ronde: 1, kort: 'Twee rijen paaltjes met snoeihout ertussen, hier gevuld tot boven. Schuif de opbouw terug om de paaltjes te zien, en druk op "Ouderdom" voor een verdorde en een begroeide ril.', punten: [
+      ['Constructie', 'Paaltjes om de 1,2 m aan elke kant, 84 cm uit elkaar en 1,25 m hoog. De takken liggen in de lengte en haken in elkaar: het dikke eind om en om links en rechts, grof onderaan, fijn bovenaan. Hij volgt de helling.'],
+      ['Groei', 'Bij de aanleg ligt er 60 cm. Bij elke keer rooien komt er bij, tot 1,1 m.'],
+      ['Ouderdom', 'Na een seizoen is het blad verdord. Na een jaar is het hout grijs en groeien er klimop en bramen door.'],
+      ['Eigen keuze', 'De klimop en de bramen zijn mijn redenering uit de tekst over begroeide takkenhagen, niet van een foto.']], bron: ['ril1', 'ril2', 'ril3'] },
+    { m: { id: 'ril-laag', soort: 'ril', sz: 0, t: .4, hout: 'den', hoog: .6 }, naam: 'Takkenril, net aangelegd', nieuw: 1, ronde: 1, kort: 'De eerste laag, hier van dennentakken.', punten: [['Hout', 'De takken volgen wat er gerooid is: struiken, den of eik. Elk heeft eigen schors, blad of naalden.']], bron: ['ril1'] },
+    { m: d('takkenhoop', 'takken', { sz: 0, t: .4, hout: 'eik', n: 32, leeftijd: 3 }), naam: 'Takkenhoop', nieuw: 1, ronde: 1, kort: 'De berg buiten het kamp zolang er geen ril is. Hier van eik.', punten: [['Opbouw', 'Groeit per bundel, van een handvol tot 40 bundels. De dikke einden liggen aan de kant waar men aankomt, de kruinen waaieren uit.']] },
+    { m: d('takkenlos', 'takken', { sz: 0, t: .4, hout: 'struik', n: 6, los: true }), naam: 'Losse takken', nieuw: 1, ronde: 1, kort: 'Wat nog ligt op de plek waar gerooid is.', punten: [] },
+  ] },
   { groep: 'Dichter bij de regenbeelden, en klaar voor een tweede jaar', L: [
     { m: b('hut', { sz: 0, t: .4, leeftijd: 3 }), naam: 'Hut', nieuw: 1, ronde: 4, kort: 'Bijgestuurd na je opmerking over de druppels. Druk op "Regen" en daarna op "Ouderdom".', punten: [
       ['Druppels', 'Fijner, en op minder plaatsen. Het water loopt langs de rand verder: van de zijkant van het overstek naar de onderste hoek, en op een vlakke dakrand naar de laagste plek. Daar valt een straaltje, elders af en toe een druppel. Dit geldt voor alle daken, zeilen en stapels.'],
