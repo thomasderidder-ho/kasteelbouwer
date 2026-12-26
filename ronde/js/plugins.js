@@ -20,7 +20,7 @@
 export const PLUGINS = {
   stilkijken: { titel: 'Eerst kijken, dan bouwen: gras en water tonen of een plek goed is (vier speelbeurten)', voor: ['klaus'], laad: () => import('./plugin/stilkijken.js') },
   // naam: { titel: 'wat Thomas leest bij aan- en uitzetten', voor: ['klaus'], laad: () => import('./plugin/naam.js') },
-  lessen: { titel: 'Lessen: een kind vraagt iets aan een ouder (vogels aan hun zang, grond in je hand)', voor: [], laad: () => import('./plugin/lessen.js') },
+  lessen: { titel: 'Lessen: een kind vraagt iets aan een ouder (vogels aan hun zang, grond in je hand)', voor: ['oliver', 'thomas', 'klaus'], laad: () => import('./plugin/lessen.js') }, // klaus: zwijgt tot de reeks van stilkijken voorbij is (zie lessen.js)
 };
 let actief = [];
 const uit = (p, waar, e) => { actief = actief.filter(q => q !== p); console.info(`plugin ${p.naam} staat uit (${waar})`, e?.message ?? e); };
@@ -45,7 +45,7 @@ export async function startPlugins({ speler = null, spel = null, db = null } = {
   await Promise.all(Object.entries(lijst).filter(([naam]) => proef.includes(naam) || speler && isAan(naam, speler, lijst)).map(async ([naam, L]) => {
     const p = { naam, h: {} }, meting = {
       async schrijf(id, o) { if (!db) return false; try { await db.doc(`meting/${naam}-${id}`).set({ ...o, plugin: naam, speler }); return true; } catch (e) { console.info('meting niet bewaard', e?.message); return false; } },
-      async lees() { if (!db) return []; try { return (await db.collection('meting').get()).docs.map(d => ({ id: d.id, ...d.data() })).filter(d => d.plugin === naam && d.speler === speler).map(d => ({ ...d, id: d.id.slice(naam.length + 1) })); } catch { return []; } },
+      async lees(van = naam) { if (!db) return []; try { return (await db.collection('meting').get()).docs.map(d => ({ id: d.id, ...d.data() })).filter(d => d.plugin === van && d.speler === speler).map(d => ({ ...d, id: d.id.slice(van.length + 1) })); } catch { return []; } }, // van: ook de meting van een andere plugin lezen, enkel om te lezen
     };
     const sleutel = id => `${KOPIE}-${naam}-${id}`, bewaar = {
       async lees(id) { let o = null; try { o = JSON.parse(localStorage.getItem(sleutel(id))); } catch { /* geen opslag */ } if (db) try { const d = await wacht(db.doc(`plugin/${naam}-${id}`).get(), 4000), q = d.exists ? d.data() : null; if (q && (q.op ?? 0) >= (o?.op ?? 0)) o = q; } catch (e) { console.info('plugin niet gelezen', e?.message); } return o; },

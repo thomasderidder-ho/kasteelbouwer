@@ -3,11 +3,20 @@
 // Niet reageren = een andere kans later; "Nu niet" = dit jaar een ander onderwerp. Alle regels: plugin/lessen/regels.js. Wat er onthouden wordt, staat per bewaard spel in plugin/lessen-<id>.
 // Schrijft nooit in R of S. De lessen zelf (kaartje, geluid, hand) laden pas als er een les begint.
 import * as Rg from './lessen/regels.js';
+import { isAan } from '../plugins.js';
+import { vorige, volgendeBeurt } from './spelmeting.js';
+import { REEKS } from './stilkijken.js';
 
 const EEN = ['Een visser', 'Een herder', 'Een bouwer', 'Een zoeker'], VRAAG = 'les';
 export default {
   naam: 'lessen',
   async start(m) {
+    /* loopt bij deze speler nog de reeks van stil kijken (Klaus, vier beurten), dan zwijgen de lessen: extra vragen zouden die meting vertekenen.
+       Na de vierde beurt gaan ze vanzelf aan (beslist door de coördinator, 26-12). */
+    if (m.speler && isAan('stilkijken', m.speler)) {
+      const beurt = volgendeBeurt(await vorige({ speler: m.speler, meting: { lees: () => m.meting.lees('stilkijken') } }, 2500), Date.now());
+      if (beurt < REEKS.length) return {};
+    }
     const niveau = Rg.niveauVan(m.speler);
     let L = null, id = null, laadt = null, bezig = false, spel = null, vraagNu = null;
     const bewaar = () => id && m.bewaar.schrijf(id, L);
@@ -57,6 +66,9 @@ export default {
       },
       /* het seizoen is voorbij: een open vraag is een gemiste kans en gaat weg */
       avond(R) { if (!L || !vraagNu) return; spel?.weg(VRAAG); const q = Rg.avond(L, R); vraagNu = null; bewaar(); if (q) meet('gemist', { onderwerp: q.onderwerp }); },
+      /* wat de grondles koos, voor het uitzicht van de hutwanden die daarna gebouwd worden (enkel beeld, geen effect op de balans):
+         'leem' = glad, 'meng' = klei met zand en stro: stro zichtbaar en hier en daar een fijne krimpbarst. null = geen les gehad, dan blijft alles zoals het was */
+      wand() { const g = L?.grond; return g?.klaar && g.keuze ? (g.gemengd ? 'meng' : 'leem') : null; },
       dicht() { if (L) bewaar(); import('./lessen/klank.js').then(k => k.stop()).catch(() => {}); },
     };
   },
