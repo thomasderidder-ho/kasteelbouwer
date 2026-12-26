@@ -36,17 +36,17 @@ const VRAAG = {
     return k.length > 1 && { wie: 3, naam: 'Een herder', tekst: 'De lucht wordt zwart. Er komt een storm! We hebben nog tijd voor één ding.', keuzes: k };
   },
   eten: R => R.eten < 1 && R.t < .85 && R.eters < 6 && R.handen.vrij > 2 && { wie: 0, naam: 'Een visser', tekst: 'Ons eten is bijna op. Moet er iemand extra eten zoeken?', keuzes: [['Ja, stuur iemand mee', () => extra(R, () => { R.eters++; })], ['Nee, bouw verder', () => {}]] },
-  hout: R => R.hout <= 0 && !R.haal.brand && R.t < .8 && R.handen.vrij > 2 && { wie: 5, naam: 'Een bouwer', tekst: 'We hebben geen brandhout meer. Moet er iemand hout halen in het bos?', keuzes: [['Ja, haal hout', () => extra(R, () => { R.haal.brand++; })], ['Nee, raap takken bij het kamp', () => {}]] },
+  hout: R => R.hout <= 0 && !R.haal.brand && R.t < .8 && R.handen.vrij > 2 && { wie: 7, naam: 'Een bouwer', tekst: 'We hebben geen brandhout meer. Moet er iemand hout halen in het bos?', keuzes: [['Ja, haal hout', () => extra(R, () => { R.haal.brand++; })], ['Nee, raap takken bij het kamp', () => {}]] },
   plant(R) { // een giftige plant lijkt op wat ze vonden: iemand waarschuwt
     const q = R.twijfel, S = q && SOORT[q.id]; if (!S) return null; const [raad, goed, fout] = S.twijfel, k = [[goed, () => kiesPlant(R, true)], [fout, () => kiesPlant(R, false)]]; if ((R.zaad + q.id.length + R.nu) % 2) k.reverse();
     return { wie: 2, naam: 'De oudste', tekst: `Pas op! Er is een giftige plant die op ${S.naam.toLowerCase()} lijkt. ${raad} Pluk zoiets in het echt nooit zonder iemand die planten kent. Welke nemen we mee?`, keuzes: k };
   },
   /* Eén keuze in de rustige helft van de Oogsttijd en de Wintertijd: samen iets vieren, of iets klaarmaken voor later. Beide zijn goed */
-  zomer: R => R.sz === 1 && R.t > .5 && R.t < .8 && { wie: 3, naam: 'Een herder', tekst: 'Dit is de langste dag van het jaar. Wat doen we vanavond?', keuzes: [['Een groot vuur maken en zingen', () => { R.feest = R.nu; }], ['Sterke touwen draaien voor de storm', () => { R.klaargezet = 'vast'; }]] },
+  zomer: R => R.sz === 1 && R.t > .5 && R.t < .8 && { wie: 4, naam: 'Een herder', tekst: 'Dit is de langste dag van het jaar. Wat doen we vanavond?', keuzes: [['Een groot vuur maken en zingen', () => { R.feest = R.nu; }], ['Sterke touwen draaien voor de storm', () => { R.klaargezet = 'vast'; }]] },
   winter: R => R.sz === 4 && R.t > .5 && R.t < .8 && { wie: 9, naam: 'Een zoeker', tekst: 'Het is vroeg donker. Wat doen we op de lange avonden?', keuzes: [['Verhalen vertellen bij het vuur', () => { R.feest = R.nu; }], ['Hout bewerken voor een hut', () => { R.klaargezet = 'hut'; }]] },
   balk(R) {
     const p = R.t > .3 && R.t < .8 && !Q.ligt(R, 'balk') && !R.haal.balk && R.plannen.find(p => p.klaar == null && !p.later && !p.vernield && p.belofte === R.nu && Q.vraagtBalk(p) > 0);
-    return p && { wie: 4, naam: 'Een bouwer', tekst: `Er zijn geen balken meer. Wat doen we met ${{ hut: 'de hut' }[p.soort] || SOORTEN[p.soort].naam.toLowerCase()}?`, keuzes: [['Haal balken', () => extra(R, () => { R.haal.balk++; })], ['Later afmaken', () => { p.later = true; }]] };
+    return p && { wie: 6, naam: 'Een bouwer', tekst: `Er zijn geen balken meer. Wat doen we met ${{ hut: 'de hut' }[p.soort] || SOORTEN[p.soort].naam.toLowerCase()}?`, keuzes: [['Haal balken', () => extra(R, () => { R.haal.balk++; })], ['Later afmaken', () => { p.later = true; }]] };
   },
 };
 const RIJ = ['storm', 'eten', 'balk', 'hout', 'plant', 'zomer', 'winter', 'tocht']; // het dringendste eerst
