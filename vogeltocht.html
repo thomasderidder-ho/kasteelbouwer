@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="nl"><head><meta charset="utf-8">
+<title>Vogeltocht met Petru</title>
+<meta name="claude:search" content="Een vogelzoekspel in een 3D-landschap van een Middellandse Zee-eiland, gezien door je eigen ogen. Een kind noemt een vogel en jij zoekt hem tussen de andere, je zoekt wie er zingt, of je zegt wie een aangewezen vogel is. Je kijkt rond door te slepen en zoomt in om kleine vogels op takken en in het gras te vinden.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="./vogeltocht/stijl.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js","./kern/js/landdata.js":"./kern/js/jaar1/landdata.js","./ronde/js/land.js":"./kern/js/jaar1/land.js","./ronde/js/beeld.js":"./kern/js/jaar1/beeld.js"}}</script>
+</head><body>
+<canvas id="doek" aria-label="Het landschap door je eigen ogen. Slepen kijkt rond. Twee vingers of het wieltje zoomen in. Dubbel tikken zoomt in of uit. Tik op een vogel om hem aan te wijzen."></canvas>
+<div id="koker" aria-hidden="true"></div>
+<div id="ring" aria-hidden="true" hidden></div>
+<div id="pijl" aria-hidden="true" hidden>›</div>
+<div id="laden" role="status"><p id="ladenT">Het eiland wordt opgebouwd. Dat duurt enkele seconden.</p></div>
+<div id="start" hidden><div class="blad">
+  <h1>Op vogeltocht met Petru</h1>
+  <p>Je staat aan de rand van het kamp, met Petru en Lena. Kijk rond door te slepen. Zoom in met twee vingers of het wieltje, of tik twee keer. Tik op een vogel om hem aan te wijzen.</p>
+  <p class="klein"> Lena noemt een vogel en jij zoekt hem. Soms zoek je wie er zingt, of zeg je wie Petru aanwijst. Zet het geluid aan.</p>
+  <p><b>Wie speelt er?</b></p>
+  <div id="spelers"><button class="eerst" data-wie="oliver">Oliver</button><button data-wie="klaus">Klaus</button><button data-wie="thomas">Thomas</button><button data-wie="ander">Iemand anders</button></div>
+</div></div>
+<div id="zoek" hidden></div>
+<div id="kaart" hidden role="status" aria-live="polite"><p><b id="wie"></b> <span id="zin"></span></p><div id="knoppen"></div></div>
+<div id="hoek"><button id="kijk" aria-pressed="false">Kijk goed</button><button id="info" aria-label="Over de opnames">i</button></div>
+<div id="bron" hidden></div>
+<script>window.__corsica = window.__kust = window.__jaar1 = window.__spel = window.__hand = window.__kruid = window.__aa = true</script>
+<script type="module">try { await import('./kern/js/kern.js'); await import('./vogeltocht/pagina.js'); } catch (e) { console.error(e); document.getElementById('ladenT').textContent = 'Het eiland kan niet geladen worden. Herlaad de pagina. Lukt het dan nog niet, open ze dan op de game-pc.'; }</script>
+</body></html>

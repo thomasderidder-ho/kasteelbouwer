@@ -1,0 +1,31 @@
+:root { color-scheme: dark; --inkt: #f4efe4; --vlak: rgba(38, 34, 26, .82); --aan: #e9c46a; }
+* { box-sizing: border-box; min-width: 0; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #7d8a6a; color: var(--inkt); font: 17px/1.4 'Barlow Semi Condensed', system-ui, sans-serif; -webkit-user-select: none; user-select: none; }
+#doek { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; display: block; }
+[hidden] { display: none !important; }
+#laden, #start { position: fixed; inset: 0; display: grid; place-items: center; padding: 24px; background: #4b5340; text-align: center; font-size: 19px; }
+#start { background: rgba(40, 44, 32, .55); }
+.blad { max-width: 460px; padding: 20px 22px; border-radius: 10px; background: var(--vlak); text-align: left; }
+.blad h1 { margin: 0 0 8px; font-size: 24px; font-weight: 600; }
+.klein { font-size: 15px; opacity: .8; }
+#koker { position: fixed; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(ellipse 62% 70% at 50% 50%, transparent 72%, rgba(10, 9, 6, .55) 100%); }
+#zoek { position: fixed; left: 50%; top: calc(10px + env(safe-area-inset-top)); transform: translateX(-50%); padding: 6px 14px; border-radius: 20px; background: var(--vlak); font-size: 16px; pointer-events: none; white-space: nowrap; }
+#kaart { position: fixed; left: 50%; bottom: calc(12px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(560px, calc(100% - 24px)); padding: 12px 16px; border-radius: 10px; background: var(--vlak); }
+#kaart p { margin: 0; font-size: 19px; }
+#wie { color: var(--aan); font-weight: 600; }
+#knoppen { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+#knoppen:empty { display: none; }
+#hoek { position: fixed; right: calc(10px + env(safe-area-inset-right)); top: calc(10px + env(safe-area-inset-top)); display: flex; gap: 6px; }
+button { flex: none; min-height: 44px; padding: 0 16px; border: 0; border-radius: 6px; background: var(--vlak); color: inherit; font: 500 17px/1 inherit; font-family: inherit; cursor: pointer; }
+#knoppen button { background: rgba(255, 255, 255, .1); display: flex; align-items: center; gap: 6px; }
+#knoppen svg { width: 46px; height: 30px; }
+#knoppen svg .vogel { fill: var(--inkt); } #knoppen svg .tak { stroke: var(--inkt); stroke-width: 3; fill: none; opacity: .5; }
+button.eerst, button[aria-pressed=true] { background: var(--aan); color: #2a2415; font-weight: 600; }
+button:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
+#ring { position: fixed; width: 64px; height: 64px; margin: -32px 0 0 -32px; border: 3px solid var(--aan); border-radius: 50%; pointer-events: none; box-shadow: 0 0 0 2px rgba(0, 0, 0, .35); }
+#pijl { position: fixed; top: 50%; margin-top: -30px; font-size: 60px; line-height: 60px; color: var(--aan); text-shadow: 0 0 6px #000; pointer-events: none; }
+#bron { position: fixed; right: 10px; top: calc(62px + env(safe-area-inset-top)); max-width: 340px; padding: 10px 12px; border-radius: 8px; background: var(--vlak); font-size: 14px; }
+.tik { position: fixed; width: 30px; height: 30px; margin: -15px 0 0 -15px; border: 2px solid rgba(255, 255, 255, .8); border-radius: 50%; pointer-events: none; animation: tik .5s ease-out forwards; }
+@keyframes tik { to { transform: scale(2); opacity: 0; } }
+#spelers { display: flex; flex-wrap: wrap; gap: 8px; }
+@media (max-width: 560px) { #zoek { left: 12px; transform: none; top: calc(62px + env(safe-area-inset-top)); } }
