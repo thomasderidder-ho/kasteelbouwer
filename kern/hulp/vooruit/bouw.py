@@ -29,7 +29,7 @@ for a_,_,c_ in os.walk(S+'kern/js/eilanden'):
 for d in ['kern/beeld/taken','kern/mens','kern/dier','kern/geluid/var','kern/geluid/stemmen','kern/geluid/muz','kern/geluid','ronde/beeld/eiland','ronde/lessen/geluid']:
     for q in os.listdir(S+d):
         if os.path.isfile(S+d+'/'+q): put(d+'/'+q)
-for q in ['kern/beeld/werk/muurtjes.jpg','kern/beeld/werk/steen.jpg','ronde/beeld/kuil.jpg']: put(q)
+for q in ['kern/beeld/werk/muurtjes.jpg','kern/beeld/werk/steen.jpg','ronde/beeld/kuil.jpg','menu/liggend.jpg','menu/liggend.mp4','menu/staand.jpg','menu/staand.mp4']: put(q)
 al={l.strip().lstrip('/') for l in open('/tmp/net.txt')}
 n=[os.path.relpath(os.path.join(a,b),D) for a,_,c in os.walk(D) for b in c];print(len(n),sum(os.path.getsize(D+x) for x in n)/1e6,'MB')
 O='/home/user/pub/jaar1/';o=[os.path.relpath(os.path.join(a,b),O) for a,_,c in os.walk(O) for b in c]

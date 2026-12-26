@@ -84,7 +84,7 @@ async function kies() {
   if (P.speler && s.open) { await wacht(lezen, 6000); const o = P.geef(s.open); if (o) return open(o); }
   if (P.speler && (s.nieuw || window.__meteen) && !s.kies) return;
   window.__meteen = false;
-  /* de vraag staat over het laadscherm; het schip wacht tot er gekozen is */
+  /* de vraag staat over het beeld bij het kampvuur; de balk wacht tot er gekozen is */
   const L = document.getElementById('laden'), v = document.getElementById('voor'), in_ = document.getElementById('voorin'), el = (n, t, k) => { const e = document.createElement(n); if (t) e.textContent = t; if (k) e.className = k; return e; }, knop = (t, doe, k) => { const b = el('button', t, k); b.type = 'button'; b.onclick = doe; return b; };
   L?.classList.add('wacht'); v.classList.add('wie'); v.hidden = false;
   await new Promise(klaar => {
@@ -108,5 +108,5 @@ async function kies() {
   });
   /* hoe lang speel je? Eén keer per dag: wie later die dag terugkomt, speelt verder met de tijd die over is */
   if (P.speler) { const B = P.beurt(P.speler); if (!looptNog(B)) { const o = window.__open ? P.geef(window.__open) : null; v.hidden = false; const min = await kiesTijd(in_, { duur: B?.duur, vorige: B?.min || B?.vorige, vrij: P.speler === BEHEER, sz: o && !['aankomst', 'dagmars', 'kiezen'].includes(o.R.fase) ? o.R.sz : null }); P.zetBeurt(P.speler, nieuweBeurt(min, B?.duur)); } else P.zetBeurt(P.speler, B, false); }
-  v.hidden = true; v.classList.remove('wie'); L?.classList.remove('wacht'); window.__vanaf = performance.now(); await new Promise(r => { requestAnimationFrame(() => setTimeout(r, 30)); setTimeout(r, 200); }); /* eerst het schip tonen, want tijdens het laden staat het beeld vast */
+  v.hidden = true; v.classList.remove('wie'); L?.classList.remove('wacht'); window.__vanaf = performance.now(); await new Promise(r => { requestAnimationFrame(() => setTimeout(r, 30)); setTimeout(r, 200); }); /* eerst de balk tonen, want tijdens het laden staat het script vast */
 }
