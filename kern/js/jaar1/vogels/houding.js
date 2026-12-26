@@ -7,7 +7,7 @@ const qB = new Q(), qG = new Q(), q1 = new Q(), q2 = new Q(), q3 = new Q(), qs =
 const rx = (q, a) => q.multiply(q3.setFromAxisAngle(X, a)), ry = (q, a) => q.multiply(q3.setFromAxisAngle(Y, a)), rz = (q, a) => q.multiply(q3.setFromAxisAngle(Z, a));
 const HALS = [.62, .92];
 export const BREED = BOT.aantal * 2;
-export const nieuw = () => ({ x: 0, y: 0, z: 0, yaw: 0, kantel: 0, rol: 0, nek: 0, kopY: 0, kopK: 0, kopR: 0, vouw: 1, e: 0, eh: 0, el: 0, tw: 0, buig: 0, pijl: 0, tip: 0, waaier: 0, staartK: 0, staartR: 0, been: 1, kort: 0, inz: 0, zwR: 0, zwL: 0, hefR: 0, hefL: 0 });
+export const nieuw = () => ({ x: 0, y: 0, z: 0, yaw: 0, kantel: 0, rol: 0, nek: 0, kopY: 0, kopK: 0, kopR: 0, vouw: 1, e: 0, eh: 0, el: 0, tw: 0, buig: 0, pijl: 0, tip: 0, waaier: 0, staartK: 0, staartR: 0, been: 1, kort: 0, inz: 0, zwR: 0, zwL: 0, hefR: 0, hefL: 0, bek: 0, stam: 0 });
 /* één vleugelslag. f = plaats in de slag (0 = bovenaan, .5 = onderaan), A = uitslag in radialen, m = gemiddelde stand.
    Neerslag met gestrekte vleugel, de punt blijft achter en buigt op; opslag met gebogen pols, de hand hangt. */
 export function slag(h, f, A, m = .1, buig = 1) { const a = f * Math.PI * 2, s = Math.sin(a), op = Math.max(0, -s); h.e = m + A * (.2 + .8 * Math.cos(a)); /* hoger dan laag: onderaan stopt de vleugel ruim boven de poten */ h.el = -.1 + .1 * A * s; h.eh = -.1 + A * (.3 * Math.max(0, s) - .36 * op); h.buig = Math.min(1, buig * A * .85 * op ** .8); h.tip = A * (.42 * Math.max(0, s) - .16 * op); h.tw = -.24 * A * s; }
@@ -16,12 +16,13 @@ export function zweef(h, k = 1) { h.e = .2; h.el = -.09; h.eh = -.3; h.buig = 0;
 
 export function zetHouding(uit, rij, P, h, s = 1) {
   let o0 = rij * BREED * 4; const zet = (b, q, p, m = s) => { const o = o0 + b * 8; uit[o] = q.x; uit[o + 1] = q.y; uit[o + 2] = q.z; uit[o + 3] = q.w; uit[o + 4] = p.x; uit[o + 5] = p.y; uit[o + 6] = p.z; uit[o + 7] = m; };
-  T.set(h.x, h.y, h.z); qG.setFromAxisAngle(Y, h.yaw); qB.copy(qG); rz(qB, h.kantel); rx(qB, h.rol); zet(BOT.lijf, qB, T);
+  T.set(h.x, h.y, h.z); qG.setFromAxisAngle(Y, h.yaw); if (h.stam) rz(qG, h.stam); /* tegen een stam: heel de vogel draait mee, ook de poten */ qB.copy(qG); rz(qB, h.kantel); rx(qB, h.rol); zet(BOT.lijf, qB, T);
   // nek en kop: de kop blijft in de wereld gericht, het lijf draait eronder
   const nk = P.nek, hals = P.hals ?? HALS, dik = 1 + (P.stand.dik ?? 0) * h.kort, kt = 1 - (P.stand.kort ?? 0) * h.kort, buig = (b, q, van, a, m = 1) => { v.set(nk[van][0], nk[van][1], 0).applyQuaternion(q).multiplyScalar(-m).add(a); q2.copy(qB).multiply(q); zet(b, q2, w.copy(v).multiplyScalar(s).applyQuaternion(qB).add(T), s * m); };
-  a1.set(nk[0][0], nk[0][1], 0); q1.identity(); ry(q1, h.kopY * .12); rz(q1, h.nek * hals[0]); buig(BOT.nek, q1, 0, a1, dik);
-  a2.set(nk[1][0] - nk[0][0], nk[1][1] - nk[0][1], 0).multiplyScalar(kt).applyQuaternion(q1).add(a1); q1.identity(); ry(q1, h.kopY * .5); rz(q1, h.nek * hals[1] - h.kantel * .15); buig(BOT.keel, q1, 1, a2, dik);
+  a1.set(nk[0][0], nk[0][1], 0); q1.identity(); ry(q1, h.kopY * .12); rz(q1, P.halsV ? meng(P.halsV[0], h.nek * hals[0], h.vouw) : h.nek * hals[0]); /* halsV: ingetrokken nek in de vlucht (reigers) */ buig(BOT.nek, q1, 0, a1, dik);
+  a2.set(nk[1][0] - nk[0][0], nk[1][1] - nk[0][1], 0).multiplyScalar(kt).applyQuaternion(q1).add(a1); q1.identity(); ry(q1, h.kopY * .5); rz(q1, (P.halsV ? meng(P.halsV[1], h.nek * hals[1], h.vouw) : h.nek * hals[1]) - h.kantel * .15); buig(BOT.keel, q1, 1, a2, dik);
   a3.set(nk[2][0] - nk[1][0], nk[2][1] - nk[1][1], 0).multiplyScalar(kt).applyQuaternion(q1).add(a2); q1.identity(); rx(q1, -h.rol * .85); rz(q1, -h.kantel); ry(q1, h.kopY); rz(q1, h.kopK); rx(q1, h.kopR); buig(BOT.kop, q1, 2, a3);
+  /* de onderbek draait open rond haar scharnier (zingen, roepen) */ { const S = P.snavel, sx = S.van - .004, sy = S.y - .001; q2.copy(qB).multiply(q1); q3.setFromAxisAngle(Z, -.5 * (h.bek || 0)); const qk = q1.clone().multiply(q3); v.set(sx, sy, 0).applyQuaternion(qk).multiplyScalar(-1).add(w.set(sx - nk[2][0], sy - nk[2][1], 0).applyQuaternion(q1)).add(a3).multiplyScalar(s).applyQuaternion(qB).add(T); zet(BOT.bek, q2.copy(qB).multiply(qk), v); }
   // staart
   const S = P.staart; for (const [b, k] of [[BOT.staart, 0], [BOT.staartR, 1], [BOT.staartL, -1]]) { q1.copy(qB); rx(q1, h.staartR || 0); rz(q1, -h.staartK); ry(q1, k * meng(S.dicht, S.open, h.waaier)); v.set(S.x, S.y, k * .006).multiplyScalar(s).applyQuaternion(qB).add(T); zet(b, q1, v); }
   // vleugels: rekenen voor rechts, daarna spiegelen
