@@ -3,7 +3,7 @@
    waait(R) = zeilen die omwaaien, staatNat(R) = zeilen en hutten waar regenwater onder loopt, last(R) = wat dat dit seizoen elke dag kost, schaduwrijk(R) = helft van de zeilen bij een boom.
    Gemeten met ronde/hulp/elementen.mjs. De grenzen, de luwte van planten en de windrichting zonder hoofdwind zijn schattingen. */
 import { hoogte, helling, klem, NX, NZ, X0, Z0, STAP, PLANTEN, GROEN, BUREN, WIND, OUDEMUUR } from './land.js';
-import { langs } from './kamp.js';
+import { langs, rilHoog } from './kamp.js';
 export { WIND }; // waar de wind vandaan komt: [oost, zuid], lengte 1
 export const GRENS = { wind: .6, nat: 6.5 };
 /* bij welk seizoen de wind mensen kost: Grastijd enkel de les, Droge tijd is de zomerstorm; en wanneer het genoeg regent */
@@ -41,9 +41,12 @@ export const hoger = (x, z) => { const h = helling(x, z, 4), l = h.s || 1; retur
 
 const klaar = p => p.klaar != null && !p.vernield, slaap = R => R.plannen.filter(p => (p.soort === 'afdak' || p.soort === 'hut') && klaar(p)), af = (R, s, straks) => R.plannen.filter(p => p.soort === s && !p.vernield && (p.klaar != null || straks?.(p)));
 /* staat er een muurtje of een geul aan die kant? straks(p) = tel ook dit plan al mee */
-const lijn = (R, s, x, z, naar, ver, straks) => af(R, s, straks).some(m => langs(m.vorm.punten, 1).some(([a, b]) => { const dx = a - x, dz = b - z, d = Math.hypot(dx, dz); return d < ver && (dx * naar[0] + dz * naar[1]) / d > .75; }));
-export const achterMuur = (R, x, z, straks) => achterRuine(x, z) || lijn(R, 'muur', x, z, WIND, LUW, straks);
-export const inWind = (R, x, z, straks) => wind(x, z) > GRENS.wind && !achterRuine(x, z) && !lijn(R, 'muur', x, z, WIND, LUW, straks); // de luwte achter een muurtje van 1 m reikt ongeveer 10 m
+const lijn = (R, s, x, z, naar, ver, straks) => af(R, s, straks).some(m => langs(m.vorm.punten, 1).some(([a, b]) => { const dx = a - x, dz = b - z, d = Math.hypot(dx, dz); return d < (ver.call ? ver(m) : ver) && (dx * naar[0] + dz * naar[1]) / d > .75; }));
+/* achter een takkenril reikt de luwte tien keer zo ver als de takken hoog liggen: 6 m als hij pas klaar is, 10 m als hij vol is (RIL in kamp.js). Vol is hij dus even goed als een muurtje tegen de wind; tegen de regen helpt enkel een muurtje */
+const rilLuw = p => Math.min(LUW, LUW * rilHoog(p));
+export const achterRil = (R, x, z, straks) => lijn(R, 'ril', x, z, WIND, rilLuw, straks);
+export const achterMuur = (R, x, z, straks) => achterRuine(x, z) || lijn(R, 'muur', x, z, WIND, LUW, straks) || achterRil(R, x, z, straks);
+export const inWind = (R, x, z, straks) => wind(x, z) > GRENS.wind && !achterMuur(R, x, z, straks); // de luwte achter een muurtje van 1 m reikt ongeveer 10 m
 export const inWater = (R, x, z, straks) => nat(x, z) > GRENS.nat && !lijn(R, 'geul', x, z, hoger(x, z), GEULVER, straks);
 export const waait = (R, straks) => { const vast = new Set(af(R, 'vast', straks).map(q => q.op)); return slaap(R).filter(p => p.soort === 'afdak' && !vast.has(p.id) && inWind(R, p.vorm.x, p.vorm.z, straks)); };
 export const staatNat = (R, straks) => slaap(R).filter(p => inWater(R, p.vorm.x, p.vorm.z, straks));
@@ -55,6 +58,7 @@ export function last(R) {
 /* rust er de helft van de zeilen bij een boom, dan kan iedereen 's middags in de schaduw uitrusten */
 export const schaduwrijk = R => { const s = slaap(R).filter(p => p.soort === 'afdak'); return !s.length || s.filter(p => koel(R, p.vorm.x, p.vorm.z)).length * 2 >= s.length; };
 /* een kort woord over een plek voor een slaapzeil of een hut: enkel als er iets scheelt */
-export const plekWoord = (R, soort, x, z) => [soort === 'afdak' && inWind(R, x, z) && 'In de wind', (soort === 'afdak' || soort === 'hut') && inWater(R, x, z) && 'Hier loopt regenwater'].filter(Boolean);
+const gepland = p => p.ploeg > 0; // een ril of een muurtje dat dit seizoen komt, telt al mee bij het kiezen
+export const plekWoord = (R, soort, x, z) => [soort === 'afdak' && inWind(R, x, z, gepland) && 'In de wind', (soort === 'afdak' || soort === 'hut') && inWater(R, x, z) && 'Hier loopt regenwater'].filter(Boolean);
 /* en als een oude muur er net voor zorgt dat het hier niet waait */
-export const goedWoord = (soort, x, z) => soort === 'afdak' && wind(x, z) > GRENS.wind && achterRuine(x, z) ? 'Uit de wind, achter een oude muur' : '';
+export const goedWoord = (soort, x, z, R) => soort !== 'afdak' || wind(x, z) <= GRENS.wind ? '' : achterRuine(x, z) ? 'Uit de wind, achter een oude muur' : R && achterRil(R, x, z, gepland) ? 'Uit de wind, achter de takkenril' : '';
