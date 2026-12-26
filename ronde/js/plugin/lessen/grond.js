@@ -106,6 +106,7 @@ export async function grondLes(c) {
   uit.keuze = keuze;
   if (keuze === 'leem' && !weinigLeem) { K.zeg(c.ouder, 'Goed. Leem houdt, en barst niet als hij droogt.'); }
   else {
+    uit.gemengd = true;
     K.zeg(c.ouder, keuze === 'leem' ? 'Er is hier te weinig leem. We mengen klei met zand en stro.' : 'Klei alleen barst. Met zand en stro erbij houdt hij.');
     if (oud) uit.mengsel = await meng(K, D, E, c);
     else { await wacht(2200); K.zeg(c.kind, 'Ik haal stro!'); }
