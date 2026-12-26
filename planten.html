@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="nl"><head><meta charset="utf-8">
+<title>Planten bekijken</title>
+<meta name="claude:search" content="Overzicht van alle planten van een bouwgame op een Corsicaans eiland in 3D: bomen, struiken, kruiden, grassen en klimplanten per laag, elk in zes seizoenen, jong, volgroeid en oud, tussen hun natuurlijke buren en met een mens voor de schaal. Ook: beplanting, controle, plantenviewer.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:ital,wght@0,400;0,500;0,600;1,500&display=swap">
+<link rel="stylesheet" href="./modellen/stijl.css"><link rel="stylesheet" href="./planten/stijl.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js","./kern/js/landdata.js":"./kern/js/jaar1/landdata.js"}}</script>
+</head><body>
+<canvas id="doek" aria-label="De plant tussen haar buren. Eén vinger of slepen draait. Twee vingers zoomen, draaien en verschuiven. Dubbel tikken gaat dichterbij."></canvas>
+<div id="laden" role="status"><p id="ladenT">De planten worden opgebouwd. Dat duurt enkele seconden.</p></div>
+<div id="boven" hidden><div id="seizoen" role="group" aria-label="Seizoen"></div></div>
+<div id="onder" hidden><div id="vorm" role="group" aria-label="Leeftijd of groep"></div></div>
+<aside id="paneel" hidden>
+  <nav><button id="lijst" aria-expanded="false">Alle planten</button><span id="telling"></span><button id="terug" aria-label="Vorige plant">‹</button><button id="verder" aria-label="Volgende plant">›</button></nav>
+  <div id="fiche">
+    <h1 id="naam" tabindex="-1"></h1><p id="latijn"></p><p id="laag"></p><dl id="maten" aria-label="Hoogte"></dl><p id="mens"></p>
+    <h2>Jouw oordeel</h2>
+    <div id="keuze" role="group" aria-label="Jouw oordeel"></div>
+    <label for="nota">Opmerking</label><textarea id="nota" rows="2" placeholder="Wat moet er anders, en in welk seizoen?"></textarea><p id="bewaard" role="status"></p>
+    <h2>Staat hier tussen</h2><p id="buren"></p>
+  </div>
+  <div id="alles" hidden></div>
+</aside>
+<script>window.__corsica = window.__jaar1 = window.__hand = window.__kruid = window.__spel = true; window.__eiland = 'tuin'</script>
+<script type="module">try { const { schik } = await import('./planten/js/schik.js'); window.__planten = { maak: schik }; await import('./kern/js/kern.js'); await import('./planten/js/pagina.js'); } catch (e) { console.error(e); document.getElementById('ladenT').textContent = 'De planten kunnen niet geladen worden. Herlaad de pagina. Lukt het dan nog niet, open ze dan op de computer.'; }</script>
+</body></html>
