@@ -17,7 +17,7 @@ import { BLADRIJK } from './bladeren.js';
 export const LINDE = !!(BLADRIJK && KROON);
 if (LINDE) { KLASSE_C.linde = 'loof'; const stam = y => y < 2 ? [84, 80, 72] : [88, 80, 68]; eigenKroon({ linde1: ['linde', 9, 3.3, 131, [44, 68, 27], stam, .25, 1.05, 'lindetak'], linde2: ['lindejong', 5.6, 1.6, 143, [48, 74, 29], stam, .22, 1.3, 'lindetak'] });
   TINT.linde = { regen: [.95, .9, .7], bloei: [1.34, 1.36, .8], groei: [1.2, 1.24, .86], oogst: [1, 1.04, .9] };
-  LEVEN.linde = { regen: [0], bloei: [.22] };
+  LEVEN.linde = { regen: [0], bloei: [0] };   /* loopt pas in april uit */
   TOOI.linde = { delen: [
     /* schutblad */ jaar([164, 112, 56, .8], null, null, null, [172, 196, 104, 1], [178, 172, 100, 1]),
     /* bloemen */ jaar(null, null, null, null, [226, 218, 138, 1], null),
