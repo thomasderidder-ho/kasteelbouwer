@@ -32,7 +32,9 @@ export function goedePlekken(R, soort, vormOp, stil) {
   /* noemde iemand een plek voor dit werk, dan staat die hier altijd bij, en eerst (vaste regel, Thomas 24-12) */
   for (const v of vondstenVoor(R, soort)) { const vorm = vormOp(v), q = plekFout(soort, vorm, R) ? L.filter(q => af(q, v.x, v.z) < 8).sort((a, b) => af(a, v.x, v.z) - af(b, v.x, v.z))[0] : { x: v.x, z: v.z, hoek: vorm.hoek, punt: 0 }; if (q && vrij(q)) uit.push({ ...q, tekst: v.tekst, let: false, vondst: true }); }
   for (const q of L) if (uit.length < 3 && vrij(q) && uit.every(u => u.tekst !== q.tekst)) uit.push(q);
-  for (const q of L) if (uit.length < 2 && vrij(q)) uit.push(q); return uit;
+  for (const q of L) if (uit.length < 2 && vrij(q)) uit.push(q);
+  /* proef stil kijken: van de drie plekken is er minstens één uit de wind en droog, als die er is. Anders levert goed kijken niets op */
+  const slecht = q => plekWoord(R, soort, q.x, q.z).length > 0; if (stil && uit.length > 1 && uit.every(slecht)) { const rest = uit.slice(0, -1), q = L.find(q => rest.every(u => af(u, q.x, q.z) > los) && !slecht(q)); if (q) { uit.pop(); uit.splice(Math.abs(Math.round(q.x * 7 + q.z * 13)) % (uit.length + 1), 0, q); /* niet altijd de laatste, anders hoef je niet te kijken */ } } return uit;
 }
 /* is er rond het kamp een plek die uit de wind en droog is? Enkel dan stelt het bord voor om een zeil te verhangen. Onthouden tot er iets bijkomt of wegvalt */
 let beterVan = '', beterIs = false;

@@ -52,7 +52,7 @@ export function maakStilkijk({ groep, g, schim }) {
   { const ix = []; for (let i = 0; i < LIJNEN; i++) for (let k = 0; k < PUNTEN - 1; k++) { const a = (i * PUNTEN + k) * 2; ix.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } wg.setIndex(ix); }
   erbij(wg, dun({ polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, vertexShader: 'attribute vec3 lk; attribute vec2 no; uniform float stVer; varying vec3 vL; varying vec2 vP; void main() { vL = lk; vec3 p = position + vec3(no.x * .75, .3, no.y * .75) * stVer; vP = p.xz; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }',
     fragmentShader: `${VLAAG} ${RAND} varying vec3 vL; varying vec2 vP; void main() { float t = stNat - .4, kop = t * 4.2 - vL.x, a = smoothstep(0., .5, kop) * vL.y * (1. - pow(abs(vL.z), 3.)) * stAan * rond(vP); if (a < .01) discard; float r = texture2D(uRuis, vec2(vL.x * .22 - t * .55, vL.z * .16 + .3)).g, glans = smoothstep(.5, .72, r) + .8 * exp(-kop * kop * 3.);
-      gl_FragColor = vec4(mix(mix(vec3(.11, .2, .26), vec3(.16, .3, .38), stVer), vec3(.46, .6, .66), clamp(glans, 0., 1.) * .6), a * .8); }` }), 4);
+      gl_FragColor = vec4(mix(mix(vec3(.11, .2, .26), vec3(.13, .25, .32), stVer), vec3(.34, .47, .53), clamp(glans, 0., 1.) * .6), a * .8); }` }), 4);
 
   /* het zeil van de voorvertoning klappert mee: hoe hoger boven de grond, hoe meer */
   const sm = schim.van('paal').material; sm.onBeforeCompile = sh => { Object.assign(sh.uniforms, u, { uKlap }); sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uKlap, uTijd; uniform vec4 stC; uniform vec2 stNaar;').replace('#include <project_vertex>', `vec4 mvPosition = vec4(transformed, 1.);
