@@ -15,6 +15,9 @@ export const BOUW = {   /* voet = straal van de stam aan de grond, als deel van 
   steeneik: { vork: .3, voet: .021, stammen: 2, knik: .34, stap: .19, dicht: 17, macht: 2.4, laag: .7, taps: .5, schotels: (r, H, R) => krans(r, H, R, 15, [.3, .95], .42, .72, .04) },
   /* kastanje: rechte, doorgaande stam, takken op verschillende hoogtes, hoge volle koepel. hakhout: na kap uitgelopen, vier of vijf rechte stammen uit één stoof */
   kastanje: { vork: .62, voet: .021, stammen: 1, knik: .2, stap: .25, dicht: 9.5, macht: 2.3, laag: .48, taps: .7, schotels: (r, H, R) => krans(r, H, R, 16, [.36, .95], .42, .82, .05) },
+  /* oude kastanje (Thomas 26-12: "de andere mogen ook een of 2 verticale hoofdstammen. Kastanje kan hoog worden"): zware stam die ver doorloopt, dikke zijtakken vanaf laag. oudkastanje2: twee hoofdstammen uit één voet */
+  oudkastanje: { vork: .74, voet: .039, stammen: 1, knik: .2, stap: .26, dicht: 7.5, macht: 2.3, laag: .3, taps: .5, schotels: (r, H, R) => krans(r, H, R, 20, [.3, .96], .4, .85, .06) },
+  oudkastanje2: { vork: .7, voet: .034, stammen: 2, knik: .18, stap: .26, dicht: 7.5, macht: 2.3, laag: .34, taps: .5, schotels: (r, H, R) => krans(r, H, R, 19, [.32, .96], .4, .85, .06) },
   hakhout: { vork: .72, voet: .0135, stammen: 4, knik: .16, stap: .25, dicht: 9.5, macht: 2.3, laag: .45, taps: .8, schotels: (r, H, R) => krans(r, H, R, 15, [.36, .95], .42, .9, .06) },
   /* eik: stam loopt door tot halverwege, zware kromme gesteltakken eronder en erboven, losse bladschotels */
   eik: { vork: .6, voet: .024, stammen: 1, knik: .36, stap: .22, dicht: 13, macht: 2.35, laag: .66, taps: .7, schotels: (r, H, R) => krans(r, H, R, 16, [.47, .97], .38, .66, .08) },
