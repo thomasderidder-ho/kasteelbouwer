@@ -28,6 +28,9 @@ export const LAGEN = [
     ['laurier1', 'Laurier', 'Laurus nobilis', 'beek', ['acanthus1', 'smeerwortel1', 'steekwinde1']],
     ['vlier1', 'Vlier', 'Sambucus nigra', 'beek', ['netel1', 'engelwortel1', 'braam1']],
     ['meidoorn1', 'Meidoorn', 'Crataegus monogyna', 'wei', ['roos1', 'braam1', 'silene1']],
+    ['vitex1', 'Monnikspeper', 'Vitex agnus-castus', 'beek', ['rus1', 'tamarisk1', 'riet1'], [['Jong', 'vitex2', .6], ['Lage struik', 'vitex2', 1], ['Volgroeid', 'vitex1', 1], ['Boompje', 'vitex3', 1]]],
+    ['etna1', 'Etnabrem', 'Genista etnensis', 'droog', ['cistus1', 'immortelle1', 'polgras1'], [['Jong', 'etna2', .55], ['Lage struik', 'etna2', 1], ['Volgroeid', 'etna1', 1], ['Boompje', 'etna3', 1]]],
+    ['granaat1', 'Granaatappel', 'Punica granatum', 'wei', ['salie1', 'acanthus1', 'roos1'], [['Jong', 'granaat2', .6], ['Lage struik', 'granaat2', 1], ['Volgroeid', 'granaat1', 1], ['Boompje', 'granaat3', 1]]],
     ['tamarisk1', 'Tamarisk', 'Tamarix africana', 'kust', ['lamsoor1', 'strandbiet1', 'kustzegge1']] ] },
   { id: 'struik', naam: 'Struik', L: [
     ['arbousier1', 'Aardbeiboom', 'Arbutus unedo', 'struweel'], ['boomheide1', 'Boomheide', 'Erica arborea', 'struweel', null, [['Jong', 'boomheide2', .8, .1], ['Volgroeid', 'boomheide1', .9, .55], ['Oud', 'boomheide1', .95, .95]]],

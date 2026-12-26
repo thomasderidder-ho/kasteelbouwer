@@ -35,6 +35,18 @@ export const BOUW = {   /* voet = straal van de stam aan de grond, als deel van 
   amandel: { vork: .3, voet: .022, stammen: 1, knik: .34, stap: .19, dicht: 11, macht: 2.35, laag: .75, schotels: (r, H, R) => krans(r, H, R, 11, [.45, .95], .4, .75, .1) },
   /* tamarisk: enkele dunne, overhellende stammen, lange twijgen die doorbuigen onder hun veren */
   tamarisk: { vork: .3, voet: .02, stammen: 4, knik: .5, stap: .2, dicht: 17, macht: 2.3, laag: .6, boog: -.25, taps: .5, schotels: (r, H, R) => krans(r, H, R, 14, [.32, .93], .4, .85, .1) },
+  /* monnikspeper: vele dunne stammen uit één voet die wijd uitwaaieren; als boompje op twee kromme stammen */
+  vitex: { vork: .3, voet: .0125, stammen: 7, knik: .42, stap: .19, dicht: 13, macht: 2.3, laag: .4, taps: .6, schotels: (r, H, R) => krans(r, H, R, 19, [.15, .94], .4, .85, .1) },
+  vitexlaag: { rok: 0, vork: .2, voet: .013, stammen: 8, knik: .35, stap: .18, dicht: 13, macht: 2.3, laag: .3, taps: .7, schotels: (r, H, R) => krans(r, H, R, 17, [.08, .92], .42, .9, .1) },
+  vitexboom: { vork: .4, voet: .021, stammen: 2, knik: .6, stap: .2, dicht: 13, macht: 2.35, laag: .6, taps: .5, schotels: (r, H, R) => krans(r, H, R, 17, [.38, .95], .38, .78, .09) },
+  /* Etnabrem: ijle, opgaande kroon van losse wolken twijgen met veel lucht, de twijgen hangen; oud een boompje met een kromme stam en een schermachtige kroon */
+  etna: { vork: .34, voet: .016, stammen: 3, knik: .5, stap: .2, dicht: 11, macht: 2.3, laag: .5, taps: .5, boog: -.2, schotels: (r, H, R) => krans(r, H, R, 14, [.36, .95], .36, .85, .13) },
+  etnalaag: { vork: .2, voet: .014, stammen: 5, knik: .4, stap: .19, dicht: 13, macht: 2.3, laag: .4, taps: .6, boog: -.25, schotels: (r, H, R) => krans(r, H, R, 15, [.12, .94], .4, .95, .12) },
+  etnaboom: { vork: .42, voet: .0185, stammen: 1, knik: .75, stap: .2, dicht: 11, macht: 2.35, laag: .7, taps: .45, boog: -.2, schotels: (r, H, R) => krans(r, H, R, 16, [.48, .96], .33, .7, .12) },
+  /* granaatappel: dichte, warrige struik met opslag vanaf de voet; als boompje op één gedraaide, knoestige stam */
+  granaat: { vork: .3, voet: .0135, stammen: 6, knik: .4, stap: .18, dicht: 20, macht: 2.35, laag: .35, taps: .6, schotels: (r, H, R) => krans(r, H, R, 19, [.13, .94], .4, .85, .1) },
+  granaatlaag: { rok: -.1, vork: .16, voet: .014, stammen: 8, knik: .35, stap: .17, dicht: 21, macht: 2.35, laag: .3, taps: .7, schotels: (r, H, R) => krans(r, H, R, 18, [.05, .93], .42, .95, .08) },
+  granaatboom: { vork: .36, voet: .024, stammen: 1, knik: .95, stap: .19, dicht: 19, macht: 2.35, laag: .75, taps: .4, schotels: (r, H, R) => krans(r, H, R, 16, [.4, .95], .4, .78, .08) },
   /* cipres: smalle zuil van steil opgaande veren rond één doorgaande stam, blad bijna tot op de grond. cipresbreed: losser, met armen die uitwijken */
   cipres: { rok: -.2, vork: .9, voet: .016, stammen: 1, knik: .02, stap: .2, dicht: 110, macht: 2.3, laag: 0, taps: .9, boog: -.3, schotels: (r, H, R) => zuil(r, H, R, 34, .05) },
   cipresbreed: { rok: -.2, vork: .68, voet: .017, stammen: 2, knik: .06, stap: .2, dicht: 80, macht: 2.3, laag: 0, taps: .9, boog: -.3, schotels: (r, H, R) => zuil(r, H, R, 30, .2) },
