@@ -13,7 +13,7 @@ const HARD = /^(graniet|lei|lava|zandsteen)$/.test(EILAND?.gesteente ?? 'graniet
 /* naam in het spel: [vorm, aantal per plaats, straal van het groepje in meter, waar: K enkel kalk, klei en zand, G enkel harde steen, nat: zo dicht mogelijk bij het water] */
 const SOORT = {
   kardoen: ['kardoen1', 7, 2.2, 'K'], zwartmoeskervel: ['smyrnium1', 8, 2.2], strandbiet: ['strandbiet1', 6, 2.4], zeevenkel: ['zeevenkel1', 6, 1.8], venkel: ['venkel1', 4, 2.2], blaassilene: ['silene1', 7, 1.8],
-  look: ['look1', 11, 1.5, 'G', 1], netel: ['netel1', 8, 1.4], cichorei: ['cichorei1', 5, 2.4], postelein: ['postelein1', 7, 1.3], waterkers: ['waterkers1', 9, 1.2, '', 1], bosaardbei: ['bosaardbei1', 12, 1.4, 'G'],
+  look: ['look1', 11, 1.5, 'G', 1], netel: ['netel1', 8, 1.4], cichorei: ['cichorei1', 5, 2.4], waterkers: ['waterkers1', 9, 1.2, '', 1], bosaardbei: ['bosaardbei1', 12, 1.4, 'G'],
   johannesbrood: ['johannesbrood1', 1, 1, 'K'], druif: ['druif1', 1, 1.5, '', 1], vlier: ['vlier1', 2, 3.4, 'G', 1], sleedoorn: ['sleedoorn1', 3, 2.4, 'G'], peer: ['wildepeer1', 1, 1, 'G'], meidoorn: ['meidoorn1', 2, 4],
   sorbus: ['peerlijsterbes1', 1, 1, 'G'], kweepeer: ['kweepeer1', 1, 1], roos: ['roos1', 2, 2.4], rozemarijn: ['rozemarijn1', 3, 2.2], tijm: ['tijm1', 8, 1.6], nepita: ['nepita1', 5, 1.5], laurier: ['laurier1', 2, 2.4, '', 1],
   mastiek: ['mastiek1', 2, 2.4], kappertje: ['kappertje1', 3, 1.8, 'K'], olijfwilg: ['olijfwilg1', 1, 1] }, PER = 3;
@@ -21,7 +21,7 @@ const SOORT = {
 const REUS = { kardoen: 2.25, zwartmoeskervel: 1.12, venkel: 1.2 };
 const hier = Object.entries(globalThis.__kruid && globalThis.__eet !== false && globalThis.__jaar1 ? SOORT : {}).filter(([, s]) => EILAND?.alles || !s[3] || s[3] === (HARD ? 'G' : 'K')), GEKEND = new Set(['kardoen1', 'mastiek1', ...EILANDSOORTEN]);
 /* vormen die dit eiland nog niet had */
-export const EETHIER = hier.map(([, s]) => s[0]).filter(n => !GEKEND.has(n)).concat(EILAND?.alles ? ['vijg2', 'vijg3', 'cipres2'] : []);   /* vijg als struik en vijg tegen een muur: voorlopig enkel in de plantenviewer, want ze horen bij tuinen en muren */
+export const EETHIER = hier.map(([, s]) => s[0]).filter(n => !GEKEND.has(n)).concat(EILAND?.alles ? ['vijg2', 'vijg3', 'cipres2', 'taxus5', 'kermeseik2'] : globalThis.__kruid ? ['taxus5', ...(EILANDSOORTEN.includes('kermeseik1') ? ['kermeseik2'] : [])] : []);   /* vijg als struik en vijg tegen een muur: voorlopig enkel in de plantenviewer, want ze horen bij tuinen en muren */
 
 /* lege plaatsen, achteraan in de plantenlijst, zodat de nummers van alle andere planten gelijk blijven */
 export function reserve(S) { if (EILAND?.alles) return []; const ix = Object.fromEntries(S.map(s => [s.naam, s.nr])), L = []; for (const [id, [vorm, n]] of hier) if (ix[vorm] !== undefined) for (let i = 0; i < n * PER; i++) L.push({ s: ix[vorm], id, x: 0, y: -999, z: 0, d: h2(L.length, 91) * 6.283, sx: 1, sy: 1, l: 1, g: 2, m: 1, leeg: true, weg: true }); return L; }
