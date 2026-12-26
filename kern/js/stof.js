@@ -9,7 +9,7 @@ import { LAGEN } from './eilanden/lagen.js';
 import { PLAVEISELGLSL, JONGGLSL } from './eilanden/vondsten.js';
 import { GESTEENTE, zandKleur } from './eilanden/gesteente.js';
 import { G, GANG } from './seizoen.js';
-import { ZWAAR } from './stand.js';
+import { ZWAAR, KIJKER, STAND } from './stand.js';
 import { fijnU, FIJN_KOP, RAFEL, RELIEF } from './fijngrond.js';
 import { KRUIDRIJK, UK, GRASVELD, GROND_KOP, GROND_VERF, GROND_MAAI, GROND_PLAT, grondU, grondKleur } from './kruidlaag.js';
 import { KUST } from './kust/baai.js';
@@ -30,7 +30,7 @@ export const HOLGAT = { uHol: { value: new THREE.Vector3(0, 0, 0) } };
 export const GATEN = { uGaten: { value: Array.from({ length: 7 }, () => new THREE.Vector4(0, -99, 1, 1)) }, uGatF: { value: new Array(7).fill(0) }, uGatO: { value: new THREE.Vector4(1e5, 1e5, 1, 0) } };
 Object.defineProperty(GATEN, 'glsl', { enumerable: false, value: `uniform vec4 uGaten[7], uGatO; uniform float uGatF[7];
 bool inGat(vec3 p, float ruim) { vec2 d = p.xz - uGatO.xy; if (dot(d, d) > 150. || dot(d, uGatO.zw) > 4.) return false; float u = dot(d, vec2(-uGatO.w, uGatO.z)); for (int i = 0; i < 7; i++) { vec2 q = (vec2(u, p.y) - uGaten[i].xy) / uGaten[i].zw; float l = length(q); if (l > 1.6) continue; float a = atan(q.y, q.x), f = uGatF[i]; if (l < ruim * (1. + .1 * sin(2. * a + f) + .08 * sin(3. * a + 2. * f) + .05 * sin(5. * a + 3. * f))) return true; } return false; }` });import {VOETKAART, VOET_KOP, VOET_BEGIN, VOET_VERF } from './stamvoet.js';
-const FG = KRUIDRIJK && ZWAAR;   // fijne grond van dichtbij: enkel op de game-pc
+const FG = KRUIDRIJK && (ZWAAR || KIJKER && STAND === 'midden');   // fijne grond van dichtbij: op de game-pc, en in de plantenviewer ook op iPhone
 
 /* de riviermonding (mond.js): zand blijft zand, ook op het steile kantje; en waar de golven hun hoogste punt halen, blijft een donkere streep zeegras en fijn hout liggen */
 const MONDIG = EIGENMOND ? 'float mondig(vec2 p) { return 0.; }' : 'float mondig(vec2 p) { return smoothstep(65., 68., p.x) * smoothstep(103., 100., p.x) * smoothstep(50., 53., p.y) * smoothstep(77., 73., p.y); }';

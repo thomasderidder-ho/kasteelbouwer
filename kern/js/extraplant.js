@@ -44,19 +44,20 @@ export function extraplanten(af, vorm) { const L = {}, maak = (naam, delen, bouw
         for (let j = 0; j < tel(3, 2); j++) klok(J, w + (j - 1) * 1.25, .05 + .02 * h2(k * 5 + i * 3 + j, 1015), .55 - .25 * j, k * 31 + i * 3 + j); } } });
 
   /* Euphorbia characias (herbouwd 26 december 2026 naar foto's per maand): een ronde bos van dikke, onvertakte stengels die onderaan eerst opzij liggen, kaal en roodbruin zijn en vol bladlittekens zitten, en zich dan oprichten.
-     De bovenste helft is een dichte flessenborstel van smal, blauwgrijs blad dat vlak uitstaat en onderaan afhangt. Twee op de drie stengels dragen een brede, rolronde kolf van geelgroene kommetjes met een donkerrood hart; de andere eindigen in een kuif jong blad.
+     De bovenste helft is een dichte flessenborstel van smal, blauwgrijs blad dat vlak uitstaat en onderaan afhangt. Een stengel bloeit pas in zijn tweede jaar en sterft daarna; elke struik heeft dus altijd evenveel of meer bloemloze stengels, die eindigen in een kuif jong blad. Een deel daarvan ligt plat op de grond en richt enkel zijn einde op. Jonge planten bloeien niet.
      Na de Oogsttijd sterven enkel de bloemstengels af; de bladstengels blijven het hele jaar */
   maak('characias1', [
     jaar([122, 72, 56, 1], [118, 74, 58, 1], [130, 82, 62, 1], [132, 86, 62, 1], [130, 84, 62, 1], [126, 78, 58, 1]),
     jaar([76, 106, 94, 1], [70, 100, 94, 1], [74, 108, 92, 1], [80, 114, 92, 1], [84, 110, 90, 1], [86, 106, 88, 1]),
-    jaar(null, [120, 146, 88, .9], [168, 194, 70, 1], [160, 182, 72, 1], [158, 140, 76, 1], [134, 96, 66, .98]),
+    jaar(null, null, [168, 194, 70, 1], [160, 182, 72, 1], [158, 140, 76, 1], [104, 84, 60, .72]),
     jaar([76, 106, 94, 1], [70, 100, 94, 1], [74, 108, 92, 1], [80, 114, 92, 1], [118, 122, 82, 1, 90, 110, 86], null),
-    jaar([128, 104, 76, 1], [118, 96, 74, 1], null, null, [134, 116, 80, 1], [144, 112, 76, 1])], b => { const N = tel(20, 12);
-    for (let k = 0; k < N; k++) { b.tak = 1 + k % 11; const a = k * G + .5 * h2(k, 1021), q = Math.sqrt((k + .2) / N), c = Math.cos(a), s = Math.sin(a), bl = k % 3 !== 1, H = (bl ? .95 : .74) * (1.04 - .3 * q * q) * (.88 + .24 * h2(k, 1023)), r = .5 * q, as = t => { const u = 1 - (1 - t) ** 2.1; return V(c * (.05 * q + r * u), H * t ** (1 + .75 * q), s * (.05 * q + r * u)); };
-      b.lijn(tel([0, .06, .14, .24, .38, .6, 1], [0, .12, .35, 1]).map(as), .0098, .0056, 0, tel(5, 3)); const top = bl ? .74 : .99, van = .34, n = tel(bl ? 84 : 92, bl ? 36 : 38);
+    jaar([128, 104, 76, 1], [118, 96, 74, 1], null, null, [134, 116, 80, 1], [144, 112, 76, 1]),
+    /* herfst en winter: de stengels die straks bloeien, dragen nog enkel een kuif blad; de bloei loopt van de Bloeitijd tot de Grastijd */ jaar([78, 108, 94, 1], [84, 112, 92, 1], null, null, null, null)], b => { const N = tel(23, 14), M0 = N + tel(13, 7);
+    for (let k = 0; k < M0; k++) { const ligt = k >= N, a = ligt ? (k - N) / (M0 - N) * 6.283 + .7 * h2(k, 1021) : k * G + .5 * h2(k, 1021), q = ligt ? .95 : Math.sqrt((k + .2) / N), c = Math.cos(a), s = Math.sin(a), bl = !ligt && k % 2 === 0; b.tak = (bl ? 12 : 0) + 1 + k % 11; const H = (bl ? .95 : .74) * (1.04 - .3 * q * q) * (.88 + .24 * h2(k, 1023)), r = .42 * q, ver = .42 + .3 * h2(k, 1031), op2 = .24 + .22 * h2(k, 1032), bocht = .5 * (h2(k, 1033) - .5), as = ligt ? t => { const w = a + bocht * t, R = .05 + ver * (1 - (1 - t) ** 1.5); return V(Math.cos(w) * R, .012 + .025 * Math.sin(t * 3.1) + op2 * Math.max(0, (t - .42) / .58) ** 1.7, Math.sin(w) * R); } : t => { const u = 1 - (1 - t) ** 2.1; return V(c * (.05 * q + r * u), H * t ** (1 + .75 * q), s * (.05 * q + r * u)); };
+      b.lijn(tel([0, .06, .14, .24, .38, .6, 1], [0, .12, .35, 1]).map(as), .0098, .0056, 0, tel(5, 3)); const top = bl ? .74 : .99, van = ligt ? .28 : .2, n = ligt ? tel(92, 40) : tel(bl ? 118 : 138, bl ? 48 : 54);
       for (let i = 0; i < n; i++) { const u = (i + .5) / n, t = van + (top - van) * u, w = i * G + k, l = (.118 - .035 * Math.max(0, u - .6)) * (.85 + .3 * h2(k * 41 + i, 1024)) * (.75 + .25 * glad(0, .15, u)) * tel(1, 1.12), e = -.5 + .62 * u + (bl ? 0 : 1.15 * glad(.7, 1, u)); blad(b, 'riem', as(t), w, l, tel(.0098, .0145), e + .22, e - .3, 2, bl ? 3 : 1, .62 + .34 * u + .26 * h2(k * 43 + i, 1025), .5); }
       for (let i = 0; i < tel(6, 3); i++) hang(b, as(van - .015 * i), i * G + k, .085, .009, 4);
-      if (!bl) continue; const T = as(1), d = T.clone().sub(as(.86)).normalize().add(V(0, .7, 0)).normalize(), L = .25 * (.8 + .4 * h2(k, 1026)), O = T.clone().addScaledVector(d, -L * .62), M = tel(58, 24), breed = .054 * (.9 + .25 * h2(k, 1030));
+      if (!bl) continue; for (let i = 0; i < tel(20, 9); i++) { const u = i / tel(20, 9), l = .09 - .035 * u; blad(b, 'riem', as(.73 + .26 * u), i * G + k + 1, l, tel(.0095, .014), .25 + 1.05 * u, -.05 + 1.1 * u, 2, 5, .8 + .3 * h2(k * 47 + i, 1034), .5); } const T = as(1), d = T.clone().sub(as(.86)).normalize().add(V(0, .7, 0)).normalize(), L = .25 * (.8 + .4 * h2(k, 1026)), O = T.clone().addScaledVector(d, -L * .62), M = tel(58, 24), breed = .054 * (.9 + .25 * h2(k, 1030));
       for (let i = 0; i < M; i++) { const t = (i + .5) / M, w = i * G + k * 2, u = V(Math.cos(w), 0, Math.sin(w)), R = breed * Math.min(1, .62 + t * 2.4) * Math.sqrt(Math.max(.05, 1 - Math.max(0, (t - .55) / .5) ** 2)) * (.78 + .4 * h2(k * 19 + i, 1028)), as2 = O.clone().addScaledVector(d, L * t), D = u.clone().multiplyScalar(1.1 - .75 * t * t).addScaledVector(d, .15 + .95 * t * t).normalize(), P = as2.clone().addScaledVector(u, R); if (i % tel(2, 4) === 0) b.stengel(as2.clone().addScaledVector(d, -.012), P, .0014, .001, 2, 3, .8); b.kom('charatros', P, D, tel(.0185, .029) * (.8 + .4 * h2(k * 23 + i, 1029)), .01, op(D.x, D.z, 1), 2, .72 + .46 * h2(k * 17 + i, 1027), tel(5, 4)); }
       b.kom('charatros', O.clone().addScaledVector(d, L * 1.02), d, .026, .01, V(0, 1, 0), 2, 1.1, 5); } });
 
@@ -117,13 +118,14 @@ const REGEL = {
 const TAPIJT = {
   bosaardbei1: [7, 90, 2.8, q => vlak(3, 5, 200, 300, q.h) * vlak(.06, .22, .6, .85, q.k) * vlak(.1, .25, .85, 1, q.v) * vlak(-1, 0, .34, .55, q.st) * glad(1.5, 3, q.w), 'ma'],
   varen1: [5, 34, 4.6, q => vlak(4, 8, 250, 350, q.h) * vlak(.04, .2, .7, .95, q.k) * vlak(.2, .36, .85, 1, q.v) * vlak(-1, 0, .4, .6, q.st) * glad(2, 4, q.w), 'ma'],
+  /* kardoen: dichte groep rond een oude moederplant, met zaailingen op 1 tot 2 m; de ene plek is groter of langgerekter dan de andere en niet elke plek heeft nog haar moeder */ kardoen1: [7, 10, .9, q => vlak(4, 9, 200, 300, q.h) * (1 - glad(.05, .22, q.k)) * vlak(-1, 0, .34, .55, q.v) * vlak(-1, 0, .34, .55, q.st), 'm'],
   tijm1: [8, 18, 1.1, q => vlak(4, 9, 250, 350, q.h) * (1 - glad(.05, .25, q.k)) * vlak(-1, 0, .28, .46, q.v) * vlak(.04, .14, .55, .75, q.st), 'm'] };
-const VER = { bosaardbei1: 24, varen1: 40, tijm1: 22, foetidus1: 70, alant1: 90, characias1: 34, hangzegge1: 20, zeegroen1: 26, kustzegge1: 26, ...LIJSTVER };
+const VER = { kardoen1: 42, bosaardbei1: 24, varen1: 40, tijm1: 22, foetidus1: 70, alant1: 90, characias1: 34, hangzegge1: 20, zeegroen1: 26, kustzegge1: 26, ...LIJSTVER };
 const steen = ONDERGROND[EILAND?.steen] || ONDERGROND[EILAND?.gesteente] || ONDERGROND.graniet, zuur = /^(graniet|lei|lava)$/.test(EILAND?.steen ?? 'graniet');
 /* kalkplanten krijgen op zure grond niet eens een vorm: dat spaart geheugen */
 /* grotere of oudere versies: ze komen in de plaats van een gewone plant, zie WISSEL in groep.js */
-const GROOT = new Set(['acanthus2', 'lupine2', 'salie2', 'linde1', 'linde2']);
-export const EXTRAHIER = KARAKTER ? [...Object.keys(REGEL).filter(n => EILAND?.alles || !(zuur && /foetidus|zeegroen|salie/.test(n)) && !(/foetidus|salie/.test(n) && EILAND?.gesteente === 'zand')), ...Object.keys(KLIMMERS), 'acanthus2', 'lupine2', ...(EILAND?.alles || !zuur && EILAND?.gesteente !== 'zand' ? ['salie2'] : []), 'linde1', 'linde2'] : [];
+const GROOT = new Set(['kardoen2', 'smeerwortel2', 'acanthus2', 'lupine2', 'salie2', 'linde1', 'linde2']);
+export const EXTRAHIER = KARAKTER ? [...Object.keys(REGEL).filter(n => EILAND?.alles || !(zuur && /foetidus|zeegroen|salie/.test(n)) && !(/foetidus|salie/.test(n) && EILAND?.gesteente === 'zand')), ...Object.keys(KLIMMERS), 'kardoen2', 'smeerwortel2', 'acanthus2', 'lupine2', ...(EILAND?.alles || !zuur && EILAND?.gesteente !== 'zand' ? ['salie2'] : []), 'linde1', 'linde2'] : [];
 /* waar het gras plaats maakt voor de lage soorten: [x, z] per plant */
 export const GRASVRIJ = [];
 export const zetGrasvrij = W => { if (W) for (const [x, z] of GRASVRIJ) for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { const i = Math.floor(x - X0) + a, j = Math.floor(z - Z0) + b; if (i >= 0 && j >= 0 && i < NX && j < NZ) W[(j * NX + i) * 4 + 3] = 255; } };

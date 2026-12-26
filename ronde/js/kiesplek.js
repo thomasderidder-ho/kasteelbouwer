@@ -3,7 +3,7 @@
    Of iets mag, beslist plekFout in kamp.js; hier wordt enkel gekozen tussen de plekken die mogen. */
 import { plekFout, buren, vanBoom, waterdiepte, SOORTEN } from './kamp.js';
 import { hoogte, totBeek, PLANTEN } from './land.js';
-import { plekWoord } from './elementen.js';
+import { plekWoord, goedWoord } from './elementen.js';
 const af = (a, x, z) => Math.hypot(a.x - x, a.z - z);
 /* hoogteverschil per meter over de breedte van het bouwwerk */
 function schuin(x, z, r) { let laag = 1e9, hoog = -1e9; for (let i = 0; i < 8; i++) { const h = hoogte(x + Math.sin(i * .785) * r, z + Math.cos(i * .785) * r); laag = Math.min(laag, h); hoog = Math.max(hoog, h); } return (hoog - laag) / (2 * r); }
@@ -18,7 +18,7 @@ const WAARDE = {
   bank: q => { const u = uitzicht(q.x, q.z); return [u * 2 - q.d * .15 - q.s * 12, [u > 1.2 ? 'Hoog, je kijkt ver' : u > .3 ? 'Een beetje hoger' : 'Lager gelegen', bij(q.d)]]; },
   slapen: q => [-q.s * 80 - q.d * .3, [vlak(q.s), bij(q.d)]],
   /* wind en regenwater wegen mee, maar beslissen niet: dicht bij het vuur in de wind blijft een echte keuze. Wie een zeil verhangt (los), zoekt net een betere plek: dan komt die eerst */
-  bed: (q, R, soort, stil) => { const w = stil ? [] /* proef stil kijken: wind en water zie je pas als je kijkt */ : plekWoord(R, soort, q.x, q.z); return [-q.s * 80 - q.d * .3 - w.length * (R.plannen.some(p => p.los) ? 60 : 4), [...w.map((t, i) => i ? t[0].toLowerCase() + t.slice(1) : t), !w.length && vlak(q.s), bij(q.d)]]; },
+  bed: (q, R, soort, stil) => { const w = stil ? [] /* proef stil kijken: wind en water zie je pas als je kijkt */ : plekWoord(R, soort, q.x, q.z), g = stil || w.length ? '' : goedWoord(soort, q.x, q.z, R); return [(g ? 6 : 0) - q.s * 80 - q.d * .3 - w.length * (R.plannen.some(p => p.los) ? 60 : 4), [...w.map((t, i) => i ? t[0].toLowerCase() + t.slice(1) : t), g || !w.length && vlak(q.s), bij(q.d)]]; },
 };
 Object.assign(WAARDE, { moes: WAARDE.akker, mijt: WAARDE.zon, hooi: WAARDE.zon, afdak: WAARDE.bed, hut: WAARDE.bed, rek: WAARDE.slapen, schaduw: WAARDE.slapen, palen: WAARDE.slapen });
 /* plekken die een melding noemde en die voor dit werk dienen */

@@ -18,7 +18,7 @@ export const GEVOEL = { schrik: new Set(['storm', 'zeilweg', 'boomvalt', 'boomka
 const BALLON = { riet: 'Hier groeit veel riet!', steen: 'Hier liggen genoeg stenen voor onze muurtjes.', inham: 'Hier zit veel vis!', dal: 'Hier kan ooit een dorp komen.', rug: 'Van hier zie je alles!', grot: 'Kijk, een grot!', leem: 'Daar zijn de geiten. Ze staan in de leem!' };
 const OP = .15;   // zoals in welzijn.js: het eten is op
 const ver = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-const EERSTE = ['weide', 'afdak', 'kuil', 'rek', 'schaduw', 'muur', 'hooi', 'hut', 'akker', 'moes', 'oogst', 'geul', 'bank', 'kring', 'palen'];
+const EERSTE = ['weide', 'afdak', 'kuil', 'rek', 'schaduw', 'ril', 'muur', 'hooi', 'hut', 'akker', 'moes', 'oogst', 'geul', 'bank', 'kring', 'palen'];
 const foto = R => ({ fase: R.fase, nu: R.nu, st: R.st, vind: Object.keys(R.vind).length, vinden: new Set(Object.keys(R.vind)), gevonden: new Set(Object.keys(R.gevonden ?? {})), boom: R.ontdekt.length, verte: R.mars?.ver ?? null, af: new Set(R.plannen.filter(p => p.klaar != null).map(p => p.soort)), kap: R.gekapt.length, gevallen: R.omgevallen, geiten: R.geitenThuis,
   schat: R.schatten?.length ?? 0, mee: (R.speur ?? []).map(g => g.mee), tocht: R.tocht?.fase ?? null, ziek: R.welzijn.ziek.length, weg: R.welzijn.weg.length, eten: R.eten });
 export function maakMomenten() {

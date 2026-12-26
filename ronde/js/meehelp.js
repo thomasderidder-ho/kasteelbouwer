@@ -7,6 +7,7 @@ import { houtbron, stapelVan, ligt, HOUT, raming, SEIZOEN, RENDEMENT } from './j
 import { LADING, ZETTIJD } from './kamp.js';
 import { loop } from './wegen.js';
 import { klem } from './land.js';
+import { takWerk, takOp, takNeer } from './takken.js';
 
 export const FUT = { werk: 85, rust: 35, weer: .7 }; // seconden tot iemand moe is; seconden om helemaal uit te rusten; vanaf hier helpt hij weer mee
 const DEEL = .5, VOL = { knot: 26, twijg: 32 }, TOT = .8; // een halve last per keer; ligt er al zoveel, dan is het genoeg; later in het seizoen beginnen ze er niet meer aan
@@ -20,16 +21,17 @@ export const fris = w => !w.moe;
 export const nieuwSeizoen = R => { for (const w of R.wie) { w.fut = 1; w.moe = false; w.klein = w.mee = null; w.klim = undefined; } };
 export const futIn = R => R.wie.map(w => [+(w.fut ?? 1).toFixed(2), +!!w.moe]), futUit = (R, l) => l?.forEach(([f, op], i) => Object.assign(R.wie[i], { fut: f, moe: !!op })); // bewaren
 
-/* dunne palen of twijgen halen, waar er het minst van ligt. Geeft true zolang hij onderweg is */
+/* eerst losse takken wegdragen (takken.js), dan dunne palen of twijgen halen, waar er het minst van ligt. Geeft true zolang hij onderweg is */
 export function kleinWerk(R, w, dt) {
   if (!w.klein) {
     if (R.fase !== 'uitvoeren' || R.t > TOT || !fris(w)) return false;
+    const tak = takWerk(R); if (tak) { w.klein = tak; return true; }
     const onderweg = k => R.wie.reduce((n, q) => n + (q.klein?.mat === k ? LADING[k] * DEEL : 0), 0), mat = ['knot', 'twijg'].map(k => [k, (ligt(R, k) + onderweg(k)) / VOL[k]]).sort((a, b) => a[1] - b[1])[0];
     if (mat[1] >= 1) return false; const b = houtbron(R, mat[0]); w.klein = { mat: mat[0], x: b.x, z: b.z, s: 0, vol: false };
   }
-  const T = w.klein, naar = T.vol ? stapelVan(R, T.mat) : T; w.doet = null; w.stil = false;
+  const T = w.klein, tak = T.mat === 'tak', naar = !T.vol ? T : tak ? T.naar : stapelVan(R, T.mat); w.doet = null; w.stil = false;
   if (loop(R.net, w, naar.x + w.dx * 2, naar.z + w.dz * 2, dt, R.sz === 4)) {
-    w.stil = true; if (!T.vol) { w.doet = 'hakken'; if ((T.s += dt) > HOUT[T.mat].hak + 1) { w.doet = null; T.vol = true; w.last = { mat: T.mat, n: 1 }; } } else { stapelVan(R, T.mat).rest += Math.round(LADING[T.mat] * DEEL); w.last = null; w.klein = null; }
+    w.stil = true; if (!T.vol) { w.doet = tak ? 'laden' : 'hakken'; if ((T.s += dt) > (tak ? 2.5 : HOUT[T.mat].hak + 1)) { w.doet = null; T.vol = true; if (tak) takOp(R, T); w.last = { mat: T.mat, n: 1 }; } } else { if (tak) takNeer(R, T); else stapelVan(R, T.mat).rest += Math.round(LADING[T.mat] * DEEL); w.last = null; w.klein = null; }
   }
   return true;
 }
@@ -42,7 +44,7 @@ export function doetVrij(R, w) {
 // Oorzaak: tijdens het plannen lag al het materiaal er al, en iedereen die vrij was hielp mee. Nu halen ze in het eerste seizoen vooraf hoogstens de helft, en werken ze rustig als er tijd is:
 // elk stuk krijgt meer aandacht, zodat het ene bouwwerk halverwege klaar is en het laatste kort voor de avond. Wat krap zit, gaat gewoon op volle snelheid. De beloftes veranderen dus niet.
 export const TEMPO = { vooruit: .5, eerste: [.55, .92], later: [.5, .85], hulp: .02, traagst: 5 }; // eerste en laatste bouwwerk klaar (deel van het seizoen); wie meehelpt, wint een klein beetje tijd
-const VOOR_STORM = new Set(['vast', 'net', 'oogst']), HAAST = new Set([...VOOR_STORM, 'herstel']); // voor de storm, of rijp: hier wacht niemand
+const VOOR_STORM = new Set(['vast', 'net', 'oogst']), HAAST = new Set([...VOOR_STORM, 'herstel', 'ril']); // voor de storm, of rijp: hier wacht niemand. Een takkenril gaat snel, en dan staan de zeilen er al achter
 export function doelTijden(R) { // bij Begin: wanneer elk beloofd bouwwerk klaar mag zijn, het kleinste eerst
   const l = R.plannen.filter(p => p.belofte === R.nu && p.klaar == null && !p.later && !p.gewas && !HAAST.has(p.soort)).map(p => [p, p.id === R.eerst ? 0 : raming(R, p).handen]).sort((a, b) => a[1] - b[1]), [a, b] = R.nu ? TEMPO.later : TEMPO.eerste;
   l.forEach(([p], i) => { p.doel = l.length < 2 ? b : a + (b - a) * i / (l.length - 1); });

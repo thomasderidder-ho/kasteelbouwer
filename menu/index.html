@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Kampvuur voor menu en wachtscherm</title>
+<meta name="claude:search" content="Proef van het menu en het wachtscherm: mensen bij het vuur onder de eik in de ochtendmist">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="menu.css">
+</head>
+<body>
+<div id="scene" aria-hidden="true">
+  <picture><source media="(orientation:landscape)" srcset="liggend.jpg"><img src="staand.jpg" alt=""></picture>
+  <video muted playsinline loop disablepictureinpicture></video>
+  <i class="gloed"></i><i class="nevel een"></i><i class="nevel twee"></i>
+</div>
+<main id="menu">
+  <h1 id="titel">Het eerste jaar op het eiland</h1>
+  <section id="paneel" aria-live="polite"></section>
+</main>
+<div id="wacht" role="status" hidden><p>Het eiland wordt klaargezet</p><u><i></i></u></div>
+<div id="wit" hidden><div><p id="waarheen"></p><button id="terug" type="button">Terug naar het menu</button></div></div>
+<script type="module" src="menu.js"></script>
+</body>
+</html>

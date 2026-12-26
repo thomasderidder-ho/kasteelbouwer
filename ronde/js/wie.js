@@ -84,7 +84,7 @@ async function kies() {
   if (P.speler && s.open) { await wacht(lezen, 6000); const o = P.geef(s.open); if (o) return open(o); }
   if (P.speler && (s.nieuw || window.__meteen) && !s.kies) return;
   window.__meteen = false;
-  /* de vraag staat over het laadscherm; het schip wacht tot er gekozen is */
+  /* de vraag staat over het beeld bij het kampvuur; de balk wacht tot er gekozen is */
   const L = document.getElementById('laden'), v = document.getElementById('voor'), in_ = document.getElementById('voorin'), el = (n, t, k) => { const e = document.createElement(n); if (t) e.textContent = t; if (k) e.className = k; return e; }, knop = (t, doe, k) => { const b = el('button', t, k); b.type = 'button'; b.onclick = doe; return b; };
   L?.classList.add('wacht'); v.classList.add('wie'); v.hidden = false;
   await new Promise(klaar => {
@@ -95,7 +95,7 @@ async function kies() {
     /* een nieuw spel begint met de keuze van het eiland */
     let raster = null; function nieuw() { const nu = window.__eiland; raster?.remove(); raster = maakRaster({ nu, aard: aardVan, terug: () => { raster.remove(); raster = null; v.hidden = false; if (!P.speler) wie(); else mijn(); }, kies: async id => { zetLand(basis, id); await ga(null); raster.remove(); raster = null; } }); v.hidden = true; document.body.append(raster); }
     let alles = false; function mijn() {
-      scherm = mijn; const L = P.van(P.speler), los = P.los(), u = el('div', '', 'spelen'), r = el('div', '', 'rij'), Bt = P.beurt(P.speler); if (P.speler !== BEHEER && isOp(Bt)) { r.append(knop('Iemand anders', () => { P.speler = null; onthoud({}); wie(); }, 'groot')); return toon(el('h1', `Tot morgen, ${naamVan(P.speler)}`), el('p', `Je speeltijd voor vandaag is op. ${slotZin(Bt)}`), el('p', 'Je spel is bewaard. Morgen kies je opnieuw.', 'klein'), r); } (alles ? L : L.slice(0, 4)).forEach((o, i) => u.append(spel(o, i ? '' : 'groot'))); if (!alles && L.length > 4) u.append(knop(`Toon ook de ${L.length - 4} oudere`, () => { alles = true; mijn(); }));
+      scherm = mijn; const L = P.van(P.speler), los = P.los(), u = el('div', '', 'spelen'), r = el('div', '', 'rij'), Bt = P.beurt(P.speler); if (P.speler !== BEHEER && isOp(Bt)) { r.append(knop('Iemand anders', () => { P.speler = null; onthoud({}); wie(); }, 'groot')); return toon(el('h1', `Tot morgen, ${naamVan(P.speler)}`), el('p', `Je speeltijd voor vandaag is op. ${slotZin(Bt)}`), el('p', 'Je spel is bewaard. Morgen geef je opnieuw in hoe lang je mag spelen.', 'klein'), r); } (alles ? L : L.slice(0, 4)).forEach((o, i) => u.append(spel(o, i ? '' : 'groot'))); if (!alles && L.length > 4) u.append(knop(`Toon ook de ${L.length - 4} oudere`, () => { alles = true; mijn(); }));
       r.append(knop('Iemand anders', () => { P.speler = null; onthoud({}); alles = false; wie(); }), knop('Nieuw spel', nieuw, L.length ? '' : 'groot')); r.lastChild.id = 'nieuwspel';
       const zelf = P.speler === BEHEER; toon(el('h1', `Dag ${naamVan(P.speler)}`), zoekend(), L.length ? u : !zoekt && el('p', 'Je hebt nog geen spel.'), los.length && !zelf ? el('p', los.length === 1 ? 'Er is nog een spel zonder naam. Is het van jou? Vraag Thomas om het aan jou te geven.' : 'Er zijn nog spelen zonder naam. Is er een van jou? Vraag Thomas om het aan jou te geven.', 'klein') : null,
         zelf && P.alle().length ? knop(los.length ? `Van wie is dit? ${los.length} ${los.length === 1 ? 'spel' : 'spelen'} zonder naam` : 'Een spel aan iemand anders geven', wijs) : null, zelf ? SPELERS.filter(([id]) => id !== BEHEER && isOp(P.beurt(id))).map(([id, naam]) => { const b = knop(`${naam} mag vandaag nog eens spelen`, () => { P.zetBeurt(id, geefBeurt(P.beurt(id))); mijn(); }); b.dataset.geef = id; return b; }) : null, zelf && Object.keys(PLUGINS).length ? knop('Extra\'s per speler', extra) : null, r); }
@@ -108,5 +108,5 @@ async function kies() {
   });
   /* hoe lang speel je? Eén keer per dag: wie later die dag terugkomt, speelt verder met de tijd die over is */
   if (P.speler) { const B = P.beurt(P.speler); if (!looptNog(B)) { const o = window.__open ? P.geef(window.__open) : null; v.hidden = false; const min = await kiesTijd(in_, { duur: B?.duur, vorige: B?.min || B?.vorige, vrij: P.speler === BEHEER, sz: o && !['aankomst', 'dagmars', 'kiezen'].includes(o.R.fase) ? o.R.sz : null }); P.zetBeurt(P.speler, nieuweBeurt(min, B?.duur)); } else P.zetBeurt(P.speler, B, false); }
-  v.hidden = true; v.classList.remove('wie'); L?.classList.remove('wacht'); window.__vanaf = performance.now(); await new Promise(r => { requestAnimationFrame(() => setTimeout(r, 30)); setTimeout(r, 200); }); /* eerst het schip tonen, want tijdens het laden staat het beeld vast */
+  v.hidden = true; v.classList.remove('wie'); L?.classList.remove('wacht'); window.__vanaf = performance.now(); await new Promise(r => { requestAnimationFrame(() => setTimeout(r, 30)); setTimeout(r, 200); }); /* eerst de balk tonen, want tijdens het laden staat het script vast */
 }

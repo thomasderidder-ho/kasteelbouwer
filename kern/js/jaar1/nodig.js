@@ -1,7 +1,7 @@
 /* Jaar 1: wat een bouwwerk vraagt naast wat er ligt, en in één woord of het nu kan. Leest enkel de regels, verandert niets.
    Enkel balken moeten vooraf gehaald worden: al het andere halen de bouwers zelf terwijl ze bouwen. */
 import * as Q from '../../../ronde/js/jaar.js';
-export const STOF = { balk: 'Balken', knot: 'Dunne palen', twijg: 'Twijgen', steen: 'Stenen', riet: 'Riet', leem: 'Leem', zeil: 'Zeil', gras: 'Lang gras', stam: 'De omgevallen boom' };
+export const STOF = { balk: 'Balken', knot: 'Dunne palen', twijg: 'Twijgen', tak: 'Takken', steen: 'Stenen', riet: 'Riet', leem: 'Leem', zeil: 'Zeil', gras: 'Lang gras', stam: 'De omgevallen boom' };
 const VOL = ['balk', 'knot', 'twijg', 'leem', 'riet', 'steen', 'gras'];
 /* hoeveel balken er dit seizoen nog bij komen */
 export const komtBalk = R => R.haal.balk ? Math.round(Q.houtSchatting(R, 'balk', R.haal.balk)) : 0;
