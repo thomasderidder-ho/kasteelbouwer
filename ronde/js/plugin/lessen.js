@@ -19,9 +19,9 @@ export default {
     }
     const niveau = Rg.niveauVan(m.speler);
     let L = null, id = null, laadt = null, bezig = false, spel = null, vraagNu = null;
-    const bewaar = () => id && m.bewaar.schrijf(id, L);
+    const bewaar = () => id && id !== 'nieuw' && m.bewaar.schrijf(id, L); // zonder nummer niets bewaren: anders erft het volgende nieuwe spel, ook van een ander, deze staat
     const meet = (wat, o = {}) => m.meting?.schrijf?.(`${id}-${Date.now()}`, { wat, niveau, ...o, nu: spel?.R?.nu, sz: spel?.R?.sz, t: Date.now() });
-    const laad = async sid => { const o = await m.bewaar.lees(sid).catch(() => null); L = o?.v === 1 ? o : Rg.nieuweStaat(); L.open = null; id = sid; };
+    const laad = async sid => { const o = sid === 'nieuw' ? null : await m.bewaar.lees(sid).catch(() => null); L = o?.v === 1 ? o : Rg.nieuweStaat(); L.open = null; id = sid; };
 
     /* een nieuw spel krijgt pas een nummer als het bewaard wordt: tot dan heet het 'nieuw', daarna verhuist wat we al weten */
     const spelId = s => s?.id ?? m.spel ?? null;
@@ -66,9 +66,10 @@ export default {
       },
       /* het seizoen is voorbij: een open vraag is een gemiste kans en gaat weg */
       avond(R) { if (!L || !vraagNu) return; spel?.weg(VRAAG); const q = Rg.avond(L, R); vraagNu = null; bewaar(); if (q) meet('gemist', { onderwerp: q.onderwerp }); },
-      /* wat de grondles koos, voor het uitzicht van de hutwanden die daarna gebouwd worden (enkel beeld, geen effect op de balans):
-         'leem' = glad, 'meng' = klei met zand en stro: stro zichtbaar en hier en daar een fijne krimpbarst. null = geen les gehad, dan blijft alles zoals het was */
-      wand() { const g = L?.grond; return g?.klaar && g.keuze ? (g.gemengd ? 'meng' : 'leem') : null; },
+      /* een hut die na de grondles geplaatst wordt, onthoudt de gekozen wand; oudere hutten blijven zoals ze waren */
+      geplaatst(g) { const w = L?.grond?.klaar && L.grond.keuze ? (L.grond.gemengd ? 'meng' : 'leem') : null; if (g?.soort !== 'hut' || !w) return; (L.hutten ??= []).push({ x: +g.x.toFixed(2), z: +g.z.toFixed(2), wand: w }); bewaar(); },
+      /* antwoord('wand', plan) voor het hutmodel, enkel beeld: 'leem' = glad, 'meng' = klei met zand en stro (stro zichtbaar, hier en daar een fijne krimpbarst), null = zoals nu */
+      wand(plan) { const v = plan?.vorm ?? plan; if (!L?.hutten || v?.x == null) return null; return L.hutten.find(h => Math.hypot(h.x - v.x, h.z - v.z) < 1)?.wand ?? null; },
       dicht() { if (L) bewaar(); import('./lessen/klank.js').then(k => k.stop()).catch(() => {}); },
     };
   },
