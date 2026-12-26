@@ -29,15 +29,15 @@ export const GROEP = {
   tijm1: ['uitloper', 16, .5, 1.3, 1], waterkers1: ['uitloper', 12, .5, 1.1, 0], bosaardbei1: ['uitloper', 60, .85, 1.1, 0], pkussen: ['uitloper', 10, 1.3, 1.6, 0], pkussenc: ['uitloper', 9, 1.2, 1.5, 0],
   riet1: ['wortelstok', 24, .55, 1.1, 0],
   affodil1: ['bol', 9, .9, 1.6, 0], zeeajuin1: ['bol', 3, .7, 2.2, 1], look1: ['bol', 14, .45, 1.4, 0], daslook1: ['bol', 60, 1.25, 1.1, 1],
-  acanthus1: ['uitloper', 5, .6, 1.4, 1], smeerwortel1: ['wortelstok', 60, 1, 1.1, 0], engelwortel1: ['zaad', 4, .9, 1.7, 0], salie1: ['zaad', 7, .9, 1.7, 0], lupine1: ['eenjarig', 20, 1, 1.4, 0],
-  lavendel1: ['zaad', 15, .75, 1.3, 0], immortelle1: ['zaad', 12, 1.3, 1.8, 0], cistus2: ['zaad', 11, 1.2, 1.4, 0], nieskruid1: ['zaad', 9, .8, 1.8, 0], foetidus1: ['zaad', 7, .8, 1.8, 1], characias1: ['zaad', 6, 1.3, 2.2, 1], kardoen1: ['zaad', 5, 2.2, 2, 1], kappertje1: ['zaad', 7, .95, 1.3, 0],
+  acanthus1: ['uitloper', 5, .6, 1.4, 1], smeerwortel1: ['wortelstok', 110, 1, 1.1, 0], engelwortel1: ['zaad', 4, .9, 1.7, 0], salie1: ['zaad', 7, .9, 1.7, 0], lupine1: ['eenjarig', 20, 1, 1.4, 0],
+  lavendel1: ['zaad', 15, .75, 1.3, 0], immortelle1: ['zaad', 12, 1.3, 1.8, 0], cistus2: ['zaad', 11, 1.2, 1.4, 0], nieskruid1: ['zaad', 9, .8, 1.8, 0], foetidus1: ['zaad', 7, .8, 1.8, 1], characias1: ['zaad', 6, 1.3, 2.2, 1], kardoen1: ['zaad', 10, .95, 1.2, 1], kappertje1: ['zaad', 7, .95, 1.3, 0],
   zeevenkel1: ['zaad', 7, .9, 1.8, 0], lamsoor1: ['zaad', 10, .6, 1.5, 0], venkel1: ['zaad', 6, .9, 1.9, 0], silene1: ['zaad', 7, .7, 1.7, 0], strandbiet1: ['zaad', 6, .9, 2, 0], cichorei1: ['zaad', 5, .9, 1.8, 0],
   vingerhoed1: ['tweejarig', 4, 1.2, 2, 1], toorts1: ['tweejarig', 2, 1.3, 2.2, 1], smyrnium1: ['tweejarig', 12, .8, 1.5, 0], distel1: ['tweejarig', 3, 2, 2.4, 0],
   polgras1: ['pol', 9, 1.6, 1.3, 0], hangzegge1: ['pol', 15, .4, 1, 1], kustzegge1: ['pol', 7, .7, 1.4, 0], kussen1: ['zaad', 8, 1.2, 1.5, 0],
   /* struiken: vast te gebruiken zodra de plantenlijsten opnieuw gebakken worden; leeftijd en hoogte van struiken worden bij het laden niet gewijzigd, want de spelregels lezen luwte uit de lijst */
   braam1: ['uitloper', 8, 2, 1.4, 1], brem2: ['zaad', 10, 1.6, 1.5, 0], cytisus1: ['zaad', 8, 1.6, 1.5, 0], genista1: ['zaad', 10, 1, 1.4, 0], cistus1: ['zaad', 12, 1.2, 1.4, 0], cistusr1: ['zaad', 10, 1.1, 1.4, 0], boomheide1: ['zaad', 7, 1.8, 1.5, 0], mirte1: ['zaad', 4, 2.5, 2.4, 0], mastiek1: ['zaad', 4, 3, 2.4, 0], rozemarijn1: ['zaad', 8, 1.3, 1.5, 0], wolfsmelk1: ['zaad', 6, 1.6, 1.9, 0], jeneverbes1: ['zaad', 3, 4, 2.6, 0] };
 /* hoe ver planten van een soort in elkaar mogen groeien: 1 = gewoon, lager = dichter opeen (tapijten en pollen die in elkaar haken) */
-const DICHT = { hangzegge1: .4, kappertje1: .55, riet1: .7, daslook1: .75, smeerwortel1: .7, bosaardbei1: .55, tijm1: .7, varen1: .75 }; export const dichtOpeen = n => DICHT[n] ?? 1;
+const DICHT = { hangzegge1: .4, kappertje1: .55, riet1: .7, daslook1: .75, smeerwortel1: .48, kardoen1: .42, bosaardbei1: .55, tijm1: .7, varen1: .75 }; export const dichtOpeen = n => DICHT[n] ?? 1;
 /* een soort die hier nog niet staat, gedraagt zich als een gewone zaaier */
 const GEWOON = ['zaad', 8, 1.2, 1.5, 0]; export const groepVan = n => GROEP[n] ?? GEWOON;
 /* voor zaaien.js: [aantal, helft binnen, staart]. Enkel de soorten die altijd in de lijst zitten; eilandflora.js vult aan */
@@ -46,6 +46,8 @@ export const SPREID = Object.fromEntries(['varen1', 'pkussen', 'pkussenc', 'lave
 export const afstand = (n, u) => { const [, half, staart] = SPREID[n] || (GROEP[n]?.slice(1, 4) ?? [0, 1.2, 1.5]); return Math.min(14, half * (-Math.log(1 - u * .999) / .693) ** (.5 + .5 * staart)); };
 
 /* leeftijd van 0 (zaailing) tot 1 (oud): e = plaats in de groep (0 midden, 1 rand), t = toeval van 0 tot 1 */
+/* kardoen: de moeder in het midden, daarrond volgroeide planten, vanaf ongeveer een meter kleine zaailingen (Thomas, 26 december 2026) */
+export const karJong = (d, t) => d < .05 ? .97 : d < 1.05 ? .42 + .4 * t : .03 + .22 * t;
 const OUD = {
   wortelstok: (e, t) => .98 - .72 * e ** 1.6 - .22 * t, uitloper: (e, t) => .85 - .3 * e - .5 * t * t, bol: (e, t) => t < .2 ? .12 + .5 * t : .55 + .4 * t, pol: (e, t) => t < .14 ? .12 : .4 + .6 * t,
   zaad: (e, t) => e < .12 ? .95 : klem(.86 - .5 * e - .45 * (t - .35), .04, .92), tweejarig: (e, t) => t < .46 ? .04 + .4 * t : .6 + .4 * t, eenjarig: (e, t) => .42 + .2 * t };
@@ -70,8 +72,8 @@ function groepen_(P, S) { kussensWeg(P, S); const per = new Map(); P.forEach((p,
     const groepen = new Map(); L.forEach((i, k) => { const w = wortel(k); groepen.has(w) ? groepen.get(w).push(i) : groepen.set(w, [i]); });
     for (const G of groepen.values()) { const n = G.length, gem = f => G.reduce((s, i) => s + f(P[i]), 0) / n, z0 = h2(G[0], 611), kloon = /wortelstok|uitloper|bol/.test(vorm);
       /* het midden: bij zaad de grootste plant, anders het zwaartepunt; bij grote zaaigroepen heeft elke plek haar eigen moeder, dus dan telt de afstand tot de dichtstbijzijnde grote plant */
-      const cx = gem(p => p.x), cz = gem(p => p.z), sx = gem(p => p.sx), sy = gem(p => p.sy), M = vorm === 'zaad' ? [...G].sort((a, b) => P[b].sx - P[a].sx).slice(0, Math.ceil(n / 7)) : null, rand = Math.max(.35, ...G.map(i => Math.hypot(P[i].x - cx, P[i].z - cz)));
+      const cx = gem(p => p.x), cz = gem(p => p.z), sx = gem(p => p.sx), sy = gem(p => p.sy), kar = naam === 'kardoen1' && n > 2, M = kar ? [[...G].sort((a, b) => Math.hypot(P[a].x - cx, P[a].z - cz) - Math.hypot(P[b].x - cx, P[b].z - cz))[0]] : vorm === 'zaad' ? [...G].sort((a, b) => P[b].sx - P[a].sx).slice(0, Math.ceil(n / 7)) : null, rand = Math.max(.35, ...G.map(i => Math.hypot(P[i].x - cx, P[i].z - cz)));
       for (const i of G) { const p = P[i], t = h2(i, 612), e = n < 2 ? .1 : M ? Math.min(...M.map(m => Math.hypot(P[m].x - p.x, P[m].z - p.z))) / (half * 1.6) : Math.hypot(p.x - cx, p.z - cz) / rand;
-        p.jong = n < 2 ? .3 + .65 * t : oudIn(naam, e, t); p.sx = sx; p.sy = sy; if (vorm === 'eenjarig') { p.sx *= .82 + .3 * e; p.sy *= 1.08 - .16 * e; }
+        p.jong = n < 2 ? .3 + .65 * t : kar ? karJong(e * half * 1.6, t) : oudIn(naam, e, t); p.sx = sx; p.sy = sy; if (vorm === 'eenjarig') { p.sx *= .82 + .3 * e; p.sy *= 1.08 - .16 * e; }
         if (kloon) { p.l = .94 + .12 * z0 + .05 * (t - .5); p.samen = (z0 - .5) * .34 + (t - .5) * .06; }
         /* oud midden van een grote wortelstokvlek: dun en open */ if (vorm === 'wortelstok' && n > 11 && z0 > .35 && e < .34 && h2(i, 613) < .72) p.sx = p.sy = p.m = .001; } } } }
