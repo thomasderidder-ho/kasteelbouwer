@@ -2,7 +2,7 @@
 // Na de helft van de Droge tijd breekt de storm in. Pure regels, zonder beeld: draait ook in node (zie ../proef.mjs).
 import { ZWAARTE } from './zwaarte.js';
 import { schatplek } from './schatten.js'; import { spoorBij, spoorAf } from './kinderspoor.js';
-import { toeval, hoogte, BRONNEN, BOMEN, DAGMARS, STRAND, KASTANJES, PLANTEN, X0, Z0, NX, NZ, STAP, klem, zacht, inBeek, landing, strandpunt, OEVER, DIEP as DIEPBOS, PUNT, zetPlek, vanKamp, visdammen } from './land.js';
+import { toeval, hoogte, helling, BRONNEN, BOMEN, DAGMARS, STRAND, KASTANJES, PLANTEN, X0, Z0, NX, NZ, STAP, klem, zacht, inBeek, landing, strandpunt, OEVER, DIEP as DIEPBOS, PUNT, zetPlek, vanKamp, visdammen } from './land.js';
 import { ruimteBij, ernaast, schuif } from './ruimte.js';
 import { nieuwNet, vergeet, route, lengte, loop, celVan, celX, celZ, snelheid, KLIM, bereik, steilOp } from './wegen.js';
 export { waterDragers } from './kamp.js';
@@ -93,6 +93,7 @@ export function kiesKamp(R, id) {
   const b = BOMEN.find(q => q.id === id); R.boom = id; if (zetPlek(id, R.zaad)) herzienVinden(); R.mars = null; R.kamp = { x: b.x, z: b.z }; let best = null; for (const w of R.wie) Object.assign(w, { last: null, doet: null, kant: 0, duur: 0 });
   for (let a = 0; a < 6.28; a += .26) { const x = b.x + Math.sin(a) * 5.4, z = b.z + Math.cos(a) * 5.4, q = Math.abs(hoogte(x, z) - hoogte(b.x, b.z)) + Math.hypot(x - STRAND.x, z - STRAND.z) * .01 + buren(R).reduce((s, n) => s + Math.max(0, 7.5 - ver(n, x, z)) * .3, 0); if (!best || q < best[0]) best = [q, x, z]; }
   R.vuur = { x: best[1], z: best[2] }; kiesAard(R); herzienVinden(); onthul(R, b.x, b.z, 44);
+  if (PUNT.landruine) { const { kant, puin } = PUNT.landruine; R.extra.push({ id: 'stapel-steen', mat: 'steen', stapel: true, ...steenplek(R), rest: RUINESTEEN, naam: 'de losse stenen' }); if (puin) R.ruine = { [kant]: 1 }; R.nieuws.push({ soort: puin ? 'ruine' : 'strandsteen' }); }
   for (const q of [BRONNEN[1], BRONNEN[2], STRAND]) for (const [x, z] of route(R.net, b.x, b.z, q.x, q.z)) onthul(R, x, z, 13); onthul(R, BRONNEN[1].x, BRONNEN[1].z, 18);
   for (const v of VONDSTEN.slice(0, LAND)) R.plek[v.id] = v.plek(R, R.r); R.oogst = groeiplaatsen(R); R.fase = 'plannen'; valtNacht(R); stelVoor(R);
 }
@@ -196,6 +197,18 @@ export function raming(R, p) { // in handen voor één seizoen
   let s = 0; const per = {}, mist = []; p.delen.forEach((d, i) => { if (p.gezet[i]) return; s += ZETTIJD(p) + .8; if (d.mat) per[d.mat] = (per[d.mat] || 0) + 1; }); const br = [];
   for (const m in per) { const n = Math.max(0, per[m] - (p.voorraad[m] || 0)), b = dichtsteBron(R, m, ...p.werf); if (!b) { mist.push(m); continue; } br.push(b); const rit = (b, n) => Math.ceil(n / lading(p, m)) * (2 * b.d / (snelheid(R.net, celVan(b.x, b.z), .1, true, R.sz === 4) * .95) + 3); if (b.stapel && b.rest < n) { const v = dichtsteBron(R, m, ...p.werf, true); s += rit(b, b.rest) + (v ? rit(v, n - b.rest) : 0); } else s += rit(b, n); }
   return { handen: s / (SEIZOEN * RENDEMENT), bronnen: br, mist };
+}
+/* Een ruïne geeft één keer losse stenen (Thomas, 26-12-2026: "Ruïne mag stenen opleveren, maar blijft wel bestaan"). Ze komen mee van de landingsplaats en liggen op een stapel in het kamp: een halve muur. Aan de muren van de ruïne komt niemand.
+   Overal evenveel, zodat de landingsplaatsen even sterk blijven; ligt er bij de ruïne geen puin, dan komen ze van het strand. PUNT.landruine = { kant, puin }. R.ruine = welk deel van het puin per kant weg is (0..1): het beeld leest dat. */
+const RUINESTEEN = 14;
+/* de stenen liggen aan de rand van het kamp, liefst waar toch geen slaapzeil kan staan: een vlakke, beschutte plek is te kostbaar */
+function steenplek(R) {
+  const K = R.kamp; let best = null;
+  for (let d = 9; d < 22; d += 1.5) for (let i = 0; i < 24; i++) {
+    const a = i * .262, x = K.x + Math.sin(a) * d, z = K.z + Math.cos(a) * d; if (hoogte(x, z) < .8 || inBeek(x, z) || helling(x, z).s > .3 || R.vol?.(x, z, 1.4) || ver(R.vuur, x, z) < 5 || BRONNEN.some(q => ver(q, x, z) < 6)) continue; // niet in de drinkplaats
+    const punt = lengte(route(R.net, K.x, K.z, x, z)) + (plekFout('afdak', { x, z, hoek: 0 }, R, true) ? 0 : 12); if (!best || punt < best.punt) best = { punt, x, z };
+  }
+  return { x: +(best?.x ?? K.x + 9).toFixed(1), z: +(best?.z ?? K.z).toFixed(1) };
 }
 const grasplek = R => R.extra.find(b => b.id === 'gras') || (() => { // een open stuk gras, niet te ver van de weide; nooit op een pad, in het kamp of tegen een bouwwerk
   const w = R.plannen.find(p => p.soort === 'weide')?.vorm || R.kamp, V = R.vuur || R.kamp, lopen = [...BRONNEN, STRAND].flatMap(b => route(R.net, V.x, V.z, b.x, b.z)); let p = null;
@@ -585,7 +598,7 @@ export function stap(R, dt) {
 }
 
 // ---- bewaren: op elk moment, ook midden in een seizoen ----
-const VELD = ['aard', 'over', 'gedaan', 'overVraag', 'waterVer', 'planten', 'zaden', 'twijfel', 'buikpijn', 'zwaar', 'buiten', 'uitslag', 'zaad', 'jaar', 'sz', 'nu', 't', 'klok', 'fase', 'st', 'boom', 'kamp', 'vuur', 'volgnr', 'extra', 'gekapt', 'gehaald', 'eten', 'eters', 'hooi', 'wijze', 'hout', 'haal', 'gezaaid', 'vis', 'waterDroog', 'natGeweest', 'val', 'omgevallen', 'valboom', 'poort', 'stapel', 'ontdekt', 'mars', 'bagage', 'mand', 'oogst', 'gewas', 'stormGeweest', 'schuil', 'vliegt', 'zoek', 'geitenThuis', 'tochtDoel', 'gemeld', 'vind', 'gevonden', 'plek', 'gezegd', 'beloftes', 'keuze', 'zorgen', 'alKlaar', 'nieuweVondst', 'speur', 'hulp', 'begin', 'verslag', 'eerst', 'balkZelf', 'feest', 'klaargezet', 'wacht', 'ritme', 'red', 'moed', 'moe', 'moeWerk', 'savonds', 'meehelp', 'schatten', 'schatplek', 'buit', 'rijk', 'natteGrond', 'groep', 'tochtPlan', 'welzijn', 'klacht', 'spoor'];
+const VELD = ['aard', 'ruine', 'over', 'gedaan', 'overVraag', 'waterVer', 'planten', 'zaden', 'twijfel', 'buikpijn', 'zwaar', 'buiten', 'uitslag', 'zaad', 'jaar', 'sz', 'nu', 't', 'klok', 'fase', 'st', 'boom', 'kamp', 'vuur', 'volgnr', 'extra', 'gekapt', 'gehaald', 'eten', 'eters', 'hooi', 'wijze', 'hout', 'haal', 'gezaaid', 'vis', 'waterDroog', 'natGeweest', 'val', 'omgevallen', 'valboom', 'poort', 'stapel', 'ontdekt', 'mars', 'bagage', 'mand', 'oogst', 'gewas', 'stormGeweest', 'schuil', 'vliegt', 'zoek', 'geitenThuis', 'tochtDoel', 'gemeld', 'vind', 'gevonden', 'plek', 'gezegd', 'beloftes', 'keuze', 'zorgen', 'alKlaar', 'nieuweVondst', 'speur', 'hulp', 'begin', 'verslag', 'eerst', 'balkZelf', 'feest', 'klaargezet', 'wacht', 'ritme', 'red', 'moed', 'moe', 'moeWerk', 'savonds', 'meehelp', 'schatten', 'schatplek', 'buit', 'rijk', 'natteGrond', 'groep', 'tochtPlan', 'welzijn', 'klacht', 'spoor'];
 
 const plaats = w => [+w.x.toFixed(1), +w.z.toFixed(1)];
 export function inpakken(R) {

@@ -84,7 +84,7 @@ export function plekFout(soort, vorm, R, stil) { // stil: enkel zoeken naar een 
     if (inBeek(x, z)) return 'Hier loopt de beek.';
     if (!R.gezien(x, z)) return 'Hier zijn we nog niet geweest.';
   }
-  for (const b of R.extra) if (b.stapel && (stil ? Math.hypot(vorm.x - b.x, vorm.z - b.z) < 5 : (b.rest > 0 || b.mat === 'brand' && R.hout > 0) && !isLijn(p) && erin(p, b.x, b.z, 1.6))) return 'Hier ligt hout.';
+  for (const b of R.extra) if (b.stapel && (stil ? Math.hypot(vorm.x - b.x, vorm.z - b.z) < 5 : (b.rest > 0 || b.mat === 'brand' && R.hout > 0) && !isLijn(p) && erin(p, b.x, b.z, 1.6))) return b.mat === 'steen' ? 'Hier liggen stenen.' : 'Hier ligt hout.';
   const [mx, mz] = midden(p), ver = Math.hypot(mx - K.x, mz - K.z);
   if (soort === 'weide') {
     if (Math.min(vorm.b, vorm.d) < 6 || vorm.b * vorm.d < 55) return 'Te klein. Hier passen geen vijf geiten in.';

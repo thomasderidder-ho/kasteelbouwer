@@ -152,6 +152,7 @@ Akkoord van Thomas: een slechte plek kost hoogstens twee mensen per seizoen. Het
 
 - `eilandaard.js`: de tabel en de zinnen, zonder het land in te laden (voor het raster met eilanden). `aardVan(naam)` geeft `goed`, `slecht`, `voordeel`, `nadeel`.
 - `aardplek.js`: de regels. Steen en leem liggen echt dichter of verder (`AFSTAND`, meter lopen), water scheelt één drager in de Oogsttijd en de Droge tijd. Vastgelegd bij het opslaan van het kamp (`R.aard`); een spel van vroeger houdt zijn eigen plaatsen.
+- Stenen van de ruïne (`steenplek`, `RUINESTEEN` in `jaar.js`): bij het opslaan van het kamp ligt er één keer een hoop van 14 losse stenen (een halve muur), bij elke landingsplaats evenveel. `PUNT.landruine = { kant, puin }` zegt of er een ruïne met puin staat; zonder puin komen de stenen van het strand. De muren van de ruïne blijven staan. `R.ruine = { A: 1 }` zegt welk deel van het puin weg is; het beeld leest dat. De hoop ligt nooit in de drinkplaats en liefst niet waar een slaapzeil kan staan.
 
 ## Klussen die uitdoven (`overname.js`, 26 december)
 

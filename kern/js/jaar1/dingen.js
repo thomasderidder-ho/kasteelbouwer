@@ -120,6 +120,7 @@ export function maakDingen({ KERN, blok, rond, T, K, mens, geit, vuurIs, vlieg, 
   const kringPlek = (R, i, n) => { if (R.raadHoek != null) return ringPlek(R, i, n); const a = R.kringHoek ??= K.yaw, /* één keer gekozen: de kringen liggen in het zand en draaien niet mee met de camera */ u = (i - (n - 1) / 2) * 3, v = 3.1; return [R.vuur.x + Math.cos(a) * u + Math.sin(a) * v, R.vuur.z - Math.sin(a) * u + Math.cos(a) * v]; };
   function rest(R, t) {
       if (!NIEUW.aan) { // de voorraad hout: elke soort heeft een eigen stapel die je van ver herkent
+        { const h = R.extra.find(q => q.id === 'stapel-steen'); if (h?.rest > 0) { T('steen'); for (let i = 0; i < h.rest; i++) { const a = i * 2.4 + h.x, d = .28 * Math.sqrt(i), x = h.x + Math.cos(a) * d, z = h.z + Math.sin(a) * d; blok(x, hoogte(x, z) + (i < 4 ? .36 : .1), z, i * 1.7, .34 + (i % 3) * .07, .24 + (i % 4) * .03, .3 + (i % 5) * .04, .68 + (i % 5) * .03, (i % 3 - 1) * .14); } } } /* losse stenen van de ruïne */
         T('hout'); const S = k => R.extra.find(q => q.id === 'stapel-' + k), stapel = (h, n, br, dik, lang, g) => { /* elke stam is anders: dikte, lengte, plaats en een lichte knik; het dikke eind ligt nu eens links, dan weer rechts */
           const w = (i, k) => { const v = Math.sin(i * 12.9898 + k * 78.233 + h.x) * 43758.5453; return v - Math.floor(v); }; let i = 0;
           for (let l = 0; i < n && l < br; l++) { let u = -(br - l) / 2 * dik * 1.12; for (let k = 0; k < br - l && i < n; k++, i++) {
