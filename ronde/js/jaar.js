@@ -203,7 +203,7 @@ export function raming(R, p) { // in handen voor één seizoen
    Overal evenveel, zodat de landingsplaatsen even sterk blijven; ligt er bij de ruïne geen puin, dan rapen ze op het strand. PUNT.landruine = { kant, puin, x, z }. R.ruine = welk deel van het puin per kant weg is (0..1): het beeld leest dat.
    R.breng: op = opgeraapt, n = op de ezel geladen, los = bij het kamp neergelegd. Weg zodra alles er ligt. */
 const RUINESTEEN = 14, BRENGERS = [4, 5], RAAP = 2, brengt = (R, i) => !!R.breng && BRENGERS.includes(i);
-const raapplek = () => { const L = PUNT.landruine; return L.puin ? { x: L.x, z: L.z } : landing(6.5, .8); };
+const raapplek = () => { const L = PUNT.landruine; return L?.puin ? { x: L.x, z: L.z } : landing(6.5, .8); };
 const ezelplek = () => { const p = raapplek(), d = Math.max(1, ver(p, STRAND.x, STRAND.z)); return { x: p.x + (STRAND.x - p.x) / d * 3.4, z: p.z + (STRAND.z - p.z) / d * 3.4 }; };
 const ruinePuin = R => { const L = PUNT.landruine; if (L?.puin) (R.ruine ??= {})[L.kant] = Math.min(1, R.breng.op / RUINESTEEN); };
 function brengRecht(R) { R.breng.n = R.breng.op; } // wat iemand in de hand had, ligt op de ezel
