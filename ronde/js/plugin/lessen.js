@@ -66,9 +66,10 @@ export default {
       },
       /* het seizoen is voorbij: een open vraag is een gemiste kans en gaat weg */
       avond(R) { if (!L || !vraagNu) return; spel?.weg(VRAAG); const q = Rg.avond(L, R); vraagNu = null; bewaar(); if (q) meet('gemist', { onderwerp: q.onderwerp }); },
-      /* wat de grondles koos, voor het uitzicht van de hutwanden die daarna gebouwd worden (enkel beeld, geen effect op de balans):
-         'leem' = glad, 'meng' = klei met zand en stro: stro zichtbaar en hier en daar een fijne krimpbarst. null = geen les gehad, dan blijft alles zoals het was */
-      wand() { const g = L?.grond; return g?.klaar && g.keuze ? (g.gemengd ? 'meng' : 'leem') : null; },
+      /* een hut die na de grondles geplaatst wordt, onthoudt de gekozen wand; oudere hutten blijven zoals ze waren */
+      geplaatst(g) { const w = L?.grond?.klaar && L.grond.keuze ? (L.grond.gemengd ? 'meng' : 'leem') : null; if (g?.soort !== 'hut' || !w) return; (L.hutten ??= []).push({ x: +g.x.toFixed(2), z: +g.z.toFixed(2), wand: w }); bewaar(); },
+      /* antwoord('wand', plan) voor het hutmodel, enkel beeld: 'leem' = glad, 'meng' = klei met zand en stro (stro zichtbaar, hier en daar een fijne krimpbarst), null = zoals nu */
+      wand(plan) { const v = plan?.vorm ?? plan; if (!L?.hutten || v?.x == null) return null; return L.hutten.find(h => Math.hypot(h.x - v.x, h.z - v.z) < 1)?.wand ?? null; },
       dicht() { if (L) bewaar(); import('./lessen/klank.js').then(k => k.stop()).catch(() => {}); },
     };
   },
