@@ -2,6 +2,7 @@
    Bewaren gaat per spel, met een eigen nummer (T.id): op het toestel zelf en in de databank van de pagina. Een spel wordt nooit gewist of door een ander spel overschreven.
    Databank: spel/<id> = de stand (speler, R, S zonder beelden, T, laatst, eiland, aanleg) · van/<id> = van wie een spel is, als Thomas het toewees (gaat voor) · bezet/<id> = welk toestel het spel nu open heeft · begins/<id>-<n> = begin van seizoen n.
    Spellen van voor 25-12-2026 hebben geen speler: die staan bij Thomas, die ze toewijst. */
+import { startPlugins } from './plugins.js';
 import { maakRaster } from './eilandraster.js';
 import { eilandNaam } from './eilanden.js';
 import { aardVan } from './eilandaard.js';
@@ -69,7 +70,8 @@ function zetLand(basis, eiland, aanleg) { const anders = eiland !== window.__eil
 const opslag = () => { try { return window.localStorage; } catch { return null; } };
 const wanneer = t => { const d = new Date(t), v = new Date(), dag = q => new Date(q.getFullYear(), q.getMonth(), q.getDate()).getTime(), n = Math.round((dag(v) - dag(d)) / 864e5), uur = `${d.getHours()}.${String(d.getMinutes()).padStart(2, '0')} uur`; return !t ? '' : n === 0 ? `vandaag, ${uur}` : n === 1 ? `gisteren, ${uur}` : d.toLocaleDateString('nl-BE', { day: 'numeric', month: 'long' }); };
 
-export async function kiesSpel() {
+export async function kiesSpel() { await kiesEen(); await startPlugins(window.__spelers); }
+async function kiesEen() {
   const q = new URLSearchParams(window.__q ?? location.search); if (q.has('test') || window.__begin || !window.__spel) return;
   const basis = window.__sleutel.slice(0, window.__sleutel.length - window.__eiland.length), P = window.__spelers = maakSpelers({ basis, opslag: opslag(), db: (async () => await window.claude?.use?.('db'))() });
   const s = sessie(), kaal = { speler: s.speler }; P.speler = SPELERS.some(x => x[0] === s.speler) ? s.speler : null; onthoud(kaal);

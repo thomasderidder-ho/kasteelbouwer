@@ -1,10 +1,8 @@
 /* Proef "stil kijken": de vlaag die over het land trekt terwijl de voorvertoning stil ligt (jaar1/stilkijk.js zet de waarden).
    Dit is een licht bestand zonder land of regels, zodat gras en planten het kunnen inladen. Staat de proef uit, dan zijn alle stukjes leeg en blijven de shaders zoals ze waren. */
 import * as THREE from 'three';
-/* DE SCHAKELAAR: bij welke spelers uit ronde/js/wie.js de proef aanstaat. Leegmaken = proef uit voor iedereen. Een bewaard spel verandert er niet door: de regels en de stand blijven dezelfde.
-   Het eigen adres ?stil dient om te testen */
-const AAN = ['klaus'];
-export const STIL = AAN.includes(globalThis.__spelers?.speler) || new URLSearchParams(globalThis.__q ?? globalThis.location?.search ?? '').has('stil');
+import { aan } from '../../ronde/js/plugins.js';
+export const STIL = aan('stilkijken'); // bij wie, staat in ronde/js/plugins.js
 export const RAAM = 15, N = 33, SNEL = 11; // halve breedte van het bekeken stuk land, meetpunten per zijde, meter per seconde
 const leeg = new THREE.DataTexture(new Uint16Array(4), 1, 1, THREE.RGBAFormat, THREE.HalfFloatType); leeg.needsUpdate = true;
 /* stC = midden en hoogte van de plek, stNaar = waar de wind heen waait, stT = seconden in de blik, stPlek = per plaats: wind, nat, hoogte */
