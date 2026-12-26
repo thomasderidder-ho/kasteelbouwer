@@ -203,7 +203,7 @@ const RUINESTEEN = 14;
 function steenplek(R) {
   const K = R.kamp; let best = null;
   for (let d = 9; d < 22; d += 1.5) for (let i = 0; i < 24; i++) {
-    const a = i * .262, x = K.x + Math.sin(a) * d, z = K.z + Math.cos(a) * d; if (hoogte(x, z) < .8 || inBeek(x, z) || helling(x, z).s > .3 || R.vol?.(x, z, 1.4) || ver(R.vuur, x, z) < 5) continue;
+    const a = i * .262, x = K.x + Math.sin(a) * d, z = K.z + Math.cos(a) * d; if (hoogte(x, z) < .8 || inBeek(x, z) || helling(x, z).s > .3 || R.vol?.(x, z, 1.4) || ver(R.vuur, x, z) < 5 || BRONNEN.some(q => ver(q, x, z) < 6)) continue; // niet in de drinkplaats
     const punt = lengte(route(R.net, K.x, K.z, x, z)) + (plekFout('afdak', { x, z, hoek: 0 }, R, true) ? 0 : 12); if (!best || punt < best.punt) best = { punt, x, z };
   }
   return { x: +(best?.x ?? K.x + 9).toFixed(1), z: +(best?.z ?? K.z).toFixed(1) };

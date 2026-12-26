@@ -31,7 +31,7 @@ export function belofteZin(R, p) {
 }
 // Wat ze zeggen als je bij het begin van een seizoen extra werk vraagt.
 export const extraZin = moed => ['We doen het nog één keer. Volgend seizoen willen we rust.', 'Alweer langer doorwerken? We worden moe.', 'Goed, dan werken we vanavond wat langer door.'][Math.min(2, moed)];
-export const ZELF = { ruine: 'We namen losse stenen mee van de ruïne aan het strand. De muren lieten we staan.', strandsteen: 'We namen losse stenen mee van het strand. Ze liggen bij het kamp.', zelfmee: 'Er komt te weinig eten bij. We zoeken ’s avonds allemaal nog even mee.', boombalk: 'De dikke takken van de oude boom zijn goede balken. Er zijn er genoeg voor één hut.', zelfhout: 'Het brandhout was op. We hebben het vanavond zelf gehaald.', zelfeten: 'Niemand zocht eten. Wij gaan zelf vissen.', zelfbalk: 'Voor de hut ontbreken er nog balken. Ik ga ze halen.' };
+export const ZELF = { ruine: 'We namen losse stenen mee van de ruïne bij het strand. De muren lieten we staan.', strandsteen: 'We namen losse stenen mee van het strand. Ze liggen bij het kamp.', zelfmee: 'Er komt te weinig eten bij. We zoeken ’s avonds allemaal nog even mee.', boombalk: 'De dikke takken van de oude boom zijn goede balken. Er zijn er genoeg voor één hut.', zelfhout: 'Het brandhout was op. We hebben het vanavond zelf gehaald.', zelfeten: 'Niemand zocht eten. Wij gaan zelf vissen.', zelfbalk: 'Voor de hut ontbreken er nog balken. Ik ga ze halen.' };
 
 // Als het slecht gaat: eerst ziek, dan een gezin dat weg wil, dan vertrek (welzijn.js).
 const TEL = ['', 'Eén mens', 'Twee mensen', 'Drie mensen', 'Vier mensen', 'Vijf mensen', 'Zes mensen', 'Zeven mensen'];
