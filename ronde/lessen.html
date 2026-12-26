@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Proef: lessen in het spel</title>
+<link rel="stylesheet" href="./stijl.css">
+<style>
+body{overflow:auto;background:#7d8a6a url() center/cover}
+#paneel{position:fixed;left:12px;top:12px;right:12px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:var(--glas);padding:8px;border-radius:4px;z-index:2}
+#paneel select,#paneel button{min-height:40px;font:inherit}
+#paneel p{flex-basis:100%;font-size:14px;color:var(--zacht)}
+</style>
+</head>
+<body>
+<div id="paneel">
+  <select id="niveau"><option value="jong">Oliver (5 vogels)</option><option value="oud">Klaus en Thomas (7 vogels)</option></select>
+  <select id="eiland"><option value="schuin">Schuine lagen (kalk)</option><option value="dalen">Granieten dalen</option><option value="vulkaan">Kegelvulkaan</option><option value="kommen">Kalkkommen</option><option value="duinen">Duinen</option></select>
+  <select id="vogel"></select>
+  <button id="nieuw">Vogel: eerste keer</button><button id="herhaal">Vogel: herkennen</button><button id="grond">Grond in je hand</button>
+  <p>Proefpagina van de plugin "lessen": opent de les zoals ze na "Ik kom luisteren" of "Ik kom kijken" in het spel opent, zonder het eiland. In het spel vraagt eerst een kind het aan een ouder.</p>
+</div>
+<script>window.__lessenGeluid = './lessen/geluid/';</script>
+<script type="module">
+import { VOGELS, REEKS } from './js/plugin/lessen/regels.js';
+const $ = id => document.getElementById(id), vul = () => { $('vogel').replaceChildren(...REEKS[$('niveau').value].map(v => new Option(VOGELS[v].Naam, v))); };
+$('niveau').onchange = vul; vul();
+const c = () => ({ niveau: $('niveau').value, eiland: $('eiland').value, sz: 3, ouder: 'Een herder', kind: 'Een kind', G: null });
+$('nieuw').onclick = async () => { const { vogelLes } = await import('./js/plugin/lessen/vogels.js'); const R = REEKS[$('niveau').value], v = $('vogel').value; console.log(await vogelLes({ ...c(), soort: 'nieuw', vogel: v, gekend: R.slice(0, R.indexOf(v)) })); };
+$('herhaal').onclick = async () => { const { vogelLes } = await import('./js/plugin/lessen/vogels.js'); const R = REEKS[$('niveau').value], v = $('vogel').value; console.log(await vogelLes({ ...c(), soort: 'herhaal', vogel: v, gekend: R.slice(0, Math.max(3, R.indexOf(v) + 1)) })); };
+$('grond').onclick = async () => { const { grondLes } = await import('./js/plugin/lessen/grond.js'); console.log(await grondLes({ ...c(), ouder: 'Een bouwer' })); };
+</script>
+</body>
+</html>

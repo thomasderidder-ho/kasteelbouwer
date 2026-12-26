@@ -26,7 +26,7 @@ while todo:
 for a_,_,c_ in os.walk(S+'kern/js/eilanden'):
     if os.path.basename(a_) == 'tuin': continue  # enkel voor de plantenviewer; alle acht eilanden zijn kiesbaar (beslissing Thomas, 26-12)
     for q in c_: put(os.path.relpath(a_+'/'+q,S))
-for d in ['kern/beeld/taken','kern/mens','kern/dier','kern/geluid/var','kern/geluid/stemmen','kern/geluid/muz','kern/geluid','ronde/beeld/eiland']:
+for d in ['kern/beeld/taken','kern/mens','kern/dier','kern/geluid/var','kern/geluid/stemmen','kern/geluid/muz','kern/geluid','ronde/beeld/eiland','ronde/lessen/geluid']:
     for q in os.listdir(S+d):
         if os.path.isfile(S+d+'/'+q): put(d+'/'+q)
 for q in ['kern/beeld/werk/muurtjes.jpg','kern/beeld/werk/steen.jpg','ronde/beeld/kuil.jpg','menu/liggend.jpg','menu/liggend.mp4','menu/staand.jpg','menu/staand.mp4']: put(q)

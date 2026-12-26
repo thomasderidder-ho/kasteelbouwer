@@ -18,5 +18,8 @@ Werkwijze voor de zeven eilanden die Thomas op 25-12-2026 koos naast Schuine lag
 4. `node kern/hulp/eiland-groot.mjs <naam> <werkmap>`, daarna `plant-bak.mjs` per aanlegplaats en `eiland-groot.mjs <naam> bij`.
 5. Keuren per aanlegplaats: `ronde/hulp/keuring.mjs <naam> 1`. Alle zeven gehaald op A, B en C met zaad 1.
 6. Kijkpagina: `kern/hulp/kijk/` (`eilanden.js` = lijst en standpunten, dan `planten.mjs` per eiland, dan `bouw.mjs`).
+7. Ruïnes: `kern/js/eilanden/ruineplan.js` (plaats, muren, zin; zuivere data) en `ruines.js` (bouwt ze steen voor steen). Per eiland één grote en twee kleine, bij elke aanlegplaats één.
+   - De grote is te zien van op het schip: `inZicht` haalt bomen, hoge struiken en losse rotsen weg uit de strook tussen schip en muren, `vanStrandTeZien` houdt de nevel van onbekend land daar weg. De grote kustrotsen (`KEIEN`) blijven, dus een nieuwe ruïne daar niet achter zetten.
+   - Thomas, 26-12: "Ruïne mag stenen opleveren, maar blijft wel bestaan". `R.ruine = { A: 0..1 }` zegt welk deel van de losse stenen weg is; het beeld laat ze verdwijnen, de muren blijven. `PUNT.landruine` zegt de regels of er bij de landing losse stenen liggen.
 
-Let op: de zeebodem aan de kaartrand blijft rond -12 m, anders zie je een rechte lichte rand. Op klei liggen geen grote rotsen aan het strand, enkel platte kalkknollen. De spelen op echte toestellen zijn nog niet gemeten.
+Let op: de zeebodem aan de kaartrand blijft rond -12 m, anders zie je een rechte lichte rand. Op klei liggen geen grote rotsen aan het strand, enkel platte kalkknollen. Snelheid op echte toestellen is nog niet gemeten.

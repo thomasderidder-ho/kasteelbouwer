@@ -145,3 +145,8 @@ table{border-collapse:collapse;font-variant-numeric:tabular-nums}td{padding:4px 
 @media (orientation:landscape){#voor.wie{--t:clamp(28px,min(4vw,8vh),62px);--p:calc(env(safe-area-inset-top,0px) + clamp(16px,7vh,72px) + 2*var(--t) + clamp(12px,3vh,28px));justify-content:flex-start;align-items:flex-start;padding:var(--p) 16px 12px calc(env(safe-area-inset-left,0px) + clamp(20px,4.5vw,80px))}#voor.wie #voorin{width:clamp(312px,28vw,400px);max-height:calc(100dvh - var(--p) - 12px)}}
 @media (orientation:landscape) and (max-height:480px){#voor.wie{--p:calc(env(safe-area-inset-top,0px) + clamp(16px,7vh,72px) + 34px)}#voor.wie #voorin{padding:12px;gap:8px}#voor.wie h1{font-size:22px}#voor.wie .spelers button{min-height:64px}#voor.wie .spelen button{padding:5px 12px;line-height:1.25}}
 #voor.wie button[aria-pressed=true]:hover{background:#275d8d}
+/* de gekozen speeltijd (beurt.js): een fijne lijn rond de seizoensring, en de keuze op het schip */
+.metbeurt #kop{pointer-events:auto;cursor:pointer}.metbeurt #ring,.stemmen.metbeurt #ring{width:52px;height:52px;flex:none}
+#voor.wie #voorin:has(.tijdkeuze){width:min(400px,100%)}.tijdkeuze{display:grid;gap:12px;justify-items:center}.tijdkeuze svg{width:min(230px,46vh);height:auto;touch-action:none;cursor:pointer;display:block;outline-offset:4px}.tijdkeuze p{text-align:center;text-wrap:balance;min-height:2.6em}
+.tijden{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;width:100%}.tijden button{min-height:48px;padding:0;font-size:20px;font-weight:600}#vertrek:disabled{opacity:.45}#voor.wie .tijden [aria-pressed=true]:hover{background:#275d8d}
+@media(max-height:480px){.tijdkeuze{grid-template-columns:auto 1fr;align-items:center}.tijdkeuze svg{grid-row:1/3;width:170px}.tijdkeuze p{text-align:left}}
