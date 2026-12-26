@@ -129,6 +129,7 @@ Lokale server op deze map, dan `/` openen. Met `?nieuw` begin je zonder bewaard 
 
 ## De raad kan nee zeggen (`raadOordeel` in `jaar.js`, 24 december)
 
+- Het kamp wordt nooit het dorp (Thomas, 26 december): de raad kiest tussen het dal en de heuvel. Een bewaard spel dat al in de raad zat, verliest enkel de keuze 'hier blijven'. Wie ze vroeger al maakte, houdt zijn einde.
 - Eén gezin mag tegen zijn, twee niet: dan zegt de raad nee. De speler belooft iets of kiest een andere plek.
 - Wie tegen is, gaat mee, maar niet graag: het gezin staat op van het vuur. Had het dat jaar al een slecht einde (`welzijn.leed`), dan vertrekt het met de boot. Dat staat er vóór de beslissing bij.
 - Er blijven altijd minstens drie gezinnen over. Een jaar mislukt nooit door de raad.
@@ -146,3 +147,14 @@ Akkoord van Thomas: een slechte plek kost hoogstens twee mensen per seizoen. Het
 - **Meten**: `node ronde/hulp/elementen.mjs schuin-A jaar blind,goed`. Mensen kwijt over een heel jaar, gemiddeld over 12 kampplaatsen: goede plek 0,6; enkel verhangen 2,0; leren uit klachten 3,3; niets oplossen 5,8.
 - `WIND` en `GROEN` komen uit `land.js` van het eiland. Boomnummers nakijken na een wijziging in de begroeiing: `node ronde/hulp/bomen.mjs`.
 - **Muurtjes** (Klaus, 25 december): hoogstens 8, en ook buiten de groene zone. Het spel zegt dan dat het muurtje geen wind tegenhoudt. Ze liggen nooit op elkaar; aansluiten mag. Wat op is, staat met de reden onder 'Al gekozen'.
+
+## Voordeel en nadeel per eiland (26 december)
+
+- `eilandaard.js`: de tabel en de zinnen, zonder het land in te laden (voor het raster met eilanden). `aardVan(naam)` geeft `goed`, `slecht`, `voordeel`, `nadeel`.
+- `aardplek.js`: de regels. Steen en leem liggen echt dichter of verder (`AFSTAND`, meter lopen), water scheelt één drager in de Oogsttijd en de Droge tijd. Vastgelegd bij het opslaan van het kamp (`R.aard`); een spel van vroeger houdt zijn eigen plaatsen.
+
+## Klussen die uitdoven (`overname.js`, 26 december)
+
+- Na twee seizoenen vraagt wie de klus doet of hij ze mag overnemen: eerst water, dan brandhout, hoogstens één per seizoen. Bij 'nog niet' vraagt hij het een seizoen later opnieuw.
+- Overgenomen brandhout verdwijnt uit de lijsten van de speler. Het spel zet er zo weinig mensen op als nodig is, en dat blijft te zien bij de verzamelaars.
+- Lopen er twee mensen of meer om water, dan klaagt de drager één keer. Kiest de speler voor een waterkuil, dan staat die het volgende seizoen bij 'Dit moet'.
