@@ -6,7 +6,7 @@ from mathutils.bvhtree import BVHTree
 from scipy.sparse import coo_matrix
 from scipy.spatial import cKDTree
 import mens_in as M
-a=np.load(sys.argv[1]); V,F,V0,rb=a['v'],a['f'],a['v0'],a['rand']; NAAM=str(a['naam']); Z=np.load(sys.argv[2]); LP,LF,GW=Z['P'].astype(float),Z['F'],Z['GW']; TJ=json.load(open(sys.argv[3])); BOT=M.BOT
+a=np.load(sys.argv[1]); V,F,V0,rb=a['v'],a['f'],a['v0'],a['rand']; NAAM=str(a['naam']); LAP='uv' in a.files; UVP=a['uv'] if LAP else None; Z=np.load(sys.argv[2]); LP,LF,GW=Z['P'].astype(float),Z['F'],Z['GW']; TJ=json.load(open(sys.argv[3])); BOT=M.BOT
 nrm=lambda v: v/np.maximum(np.linalg.norm(v,axis=-1,keepdims=True),1e-9); glad=lambda a,b,x: (lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1)); A=lambda *q: np.array(q,float)
 def norm(V,F): n=np.zeros_like(V); f=np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]]); [np.add.at(n,F[:,i],f) for i in range(3)]; return nrm(n)
 S_,E_,P_=A(0,1.358,.17),A(-.002,1.139,.361),A(.182,1.019,.489); u1,u2=nrm(E_-S_),nrm(P_-E_); la=np.linalg.norm(E_-S_)
@@ -24,7 +24,7 @@ def plat(q):
 def dec(doel):
     me=bpy.data.meshes.new('m'); me.from_pydata(V.tolist(),[],F.tolist()); o=bpy.data.objects.new('m',me); bpy.context.scene.collection.objects.link(o); m=o.modifiers.new('d','DECIMATE'); m.ratio=doel/len(F); e=o.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh(); e.calc_loop_triangles(); return np.array([q.co[:] for q in e.vertices]),np.array([t.vertices[:] for t in e.loop_triangles])
 hoog=BVHTree.FromPolygons(V.tolist(),F.tolist()); n0=len(F)
-DOEL={'broek-kort':(3600,700),'broek-wijd':(6500,1100),'hemd':(6500,1200),'kiel':(6500,1200),'hemd-groot':(7500,1300),'jas':(5200,1100),'vest':(3000,600),'lijfje':(3000,600),'jurk':(8000,1400),'jurk-op':(9000,1500)}[NAAM]
+DOEL={'broek-kuit':(4800,900),'kiel-kort':(6000,1100),'deken':(8000,1500),'overgooi':(4200,800),'zeilhoek':(6000,1100),'dekenrok':(7500,1400),'broek-kort':(3600,700),'broek-wijd':(6500,1100),'hemd':(6500,1200),'kiel':(6500,1200),'hemd-groot':(7500,1300),'jas':(5200,1100),'vest':(3000,600),'lijfje':(3000,600),'jurk':(8000,1400),'jurk-op':(9000,1500)}[NAAM]
 K_=nrm(np.random.default_rng(1).normal(size=(36,3)))
 def licht(P,N,ver=.20):
     o=np.zeros(len(P))
@@ -35,13 +35,13 @@ def licht(P,N,ver=.20):
         o[i]=s/w
     return o
 def fijn(P):   # normaal, platte maat en rust van het fijne net op deze plaats
-    n=np.zeros_like(P); r=np.zeros_like(P)
+    n=np.zeros_like(P); r=np.zeros((len(P),2 if LAP else 3)); BR=UVP if LAP else V0
     for i,p in enumerate(P):
-        loc,_,j,_=hoog.find_nearest(Vector(p)); t=V[F[j]]; q=np.linalg.lstsq(np.vstack([t.T,[1,1,1]]),np.append(np.array(loc),1),rcond=None)[0]; q=np.clip(q,0,1); q/=q.sum(); n[i]=q@N[F[j]]; r[i]=q@V0[F[j]]
+        loc,_,j,_=hoog.find_nearest(Vector(p)); t=V[F[j]]; q=np.linalg.lstsq(np.vstack([t.T,[1,1,1]]),np.append(np.array(loc),1),rcond=None)[0]; q=np.clip(q,0,1); q/=q.sum(); n[i]=q@N[F[j]]; r[i]=q@BR[F[j]]
     return nrm(n),r
 # gewichten: van de huid, breed uitgesmeerd waar de stof los hangt
 e=np.sort(np.concatenate([F[:,[0,1]],F[:,[1,2]],F[:,[2,0]]]),1); eu,ec=np.unique(e,axis=0,return_counts=True); SM=coo_matrix((np.ones(2*len(eu)),(np.r_[eu[:,0],eu[:,1]],np.r_[eu[:,1],eu[:,0]])),(len(V),)*2).tocsr(); gd=np.asarray(SM.sum(1)).ravel()[:,None]
-GEEN_ARM=NAAM in('vest','lijfje','jurk','jurk-op') or 'broek' in NAAM; mag=np.ones(len(LP),bool); arm=[i for i,b in enumerate(BOT) if b[:3]=='arm' or b[:4]=='hand' or (b[0]=='v' and b[1].isdigit())]
+GEEN_ARM=NAAM in('dekenrok','vest','lijfje','jurk','jurk-op') or 'broek' in NAAM; mag=np.ones(len(LP),bool); arm=[i for i,b in enumerate(BOT) if b[:3]=='arm' or b[:4]=='hand' or (b[0]=='v' and b[1].isdigit())]
 bh=np.zeros(len(LP)); bh=GW[:,arm].sum(1); hand=GW[:,[i for i in arm if BOT[i][:3]!='arm']].sum(1)
 f_ok=(hand[LF].max(1)<.3)&((bh[LF].max(1)<.5) if GEEN_ARM else True); LT=LF[f_ok]; hB=BVHTree.FromPolygons(LP.tolist(),LT.tolist())
 def hang(P,mouw):
@@ -50,9 +50,12 @@ def hang(P,mouw):
         q=np.array(p); loc,_,j,_=hB.find_nearest(Vector(q)); t=LP[LT[j]]; w=np.linalg.lstsq(np.vstack([t.T,[1,1,1]]),np.append(np.array(loc),1),rcond=None)[0]; w=np.clip(w,0,1); I[i]=LT[j]; W[i]=w/w.sum()
     return I,W
 I,W=hang(V,None); G=(GW[I]*W[:,:,None]).sum(1)
-ROK=NAAM in('jurk','jurk-op','hemd-groot','kiel'); los=glad(.97,.86,V[:,1]) if ROK or NAAM=='hemd' else (glad(.93,.84,V[:,1])*glad(.66,.78,V[:,1]) if 'broek' in NAAM else 0*V[:,1])
+ROK=NAAM in('jurk','jurk-op','hemd-groot','kiel','dekenrok'); los=glad(.97,.86,V[:,1]) if ROK or NAAM=='hemd' else (glad(.93,.84,V[:,1])*glad(.66,.78,V[:,1]) if 'broek' in NAAM else 0*V[:,1])
 G0=G.copy(); X=G.copy()
-for _ in range(110 if ROK else 45 if NAAM=='hemd' else 14): X=.3*X+.7*(SM@X)/gd
+if LAP and NAAM!='dekenrok':   # hoe verder van de huid, hoe minder de stof die ene arm of heup volgt
+    af=np.array([hB.find_nearest(Vector(p))[3] for p in V]); los=glad(.022,.09,af)*glad(1.42,1.30,V[:,1])
+elif NAAM=='kiel-kort': los=glad(.96,.86,V[:,1])
+for _ in range(320 if NAAM=='deken' else 200 if LAP else 110 if ROK else 45 if NAAM=='hemd' else 14): X=.3*X+.7*(SM@X)/gd
 G=G0+(X-G0)*los[:,None]; X=G.copy()
 for _ in range(4): X=.4*X+.6*(SM@X)/gd
 G=X; kv=cKDTree(V)
@@ -70,20 +73,20 @@ def lussen():
         if len(L)>12: uit.append((np.array(L),s in nb[k]))
     return uit
 def zoom(stap,z,r):
-    P,Fz,n_=[],[],0
+    P,Fz,n_,Lt=[],[],0,[]
     for L,dicht in lussen():
         q=V[L]; nn=N[L]; q=np.concatenate([q,q[:1]]) if dicht else q; nn=np.concatenate([nn,nn[:1]]) if dicht else nn; l=np.r_[0,np.cumsum(np.linalg.norm(np.diff(q,axis=0),axis=1))]; m=max(4,int(l[-1]/stap)); t=np.linspace(0,l[-1],m+1); c=np.stack([np.interp(t,l,q[:,i]) for i in range(3)],1); d=nrm(np.stack([np.interp(t,l,nn[:,i]) for i in range(3)],1)); ta=nrm(np.gradient(c,axis=0)); w=nrm(np.cross(ta,d))
         for k in range(m+1):
             for j in range(z): h=j/z*2*np.pi; P.append(c[k]+d[k]*np.cos(h)*r*.8+w[k]*np.sin(h)*r*1.5)
         for k in range(m):
             for j in range(z): p,p2=n_+k*z+j,n_+k*z+(j+1)%z; Fz+=[[p,p+z,p2],[p2,p+z,p2+z]]
-        n_=len(P)
+        Lt+=[(h/z*.012,x) for x in t for h in range(z)]; n_=len(P)
     P,Fz=np.array(P),np.array(Fz); nz=norm(P,Fz); c=P.reshape(-1,z,3).mean(1).repeat(z,0)
     if ((P-c)*nz).sum()<0: Fz=Fz[:,::-1]; nz=-nz
-    return P,Fz,nz
-al={k:[] for k in 'PNacuBWiw'}; ff=[]; o=0; r3=.0032 if NAAM in('jas','broek-wijd') else .0026 if 'jurk' in NAAM else .0019
+    return P,Fz,nz,np.array(Lt)
+al={k:[] for k in 'PNacuBWiw'}; ff=[]; o=0; r3=.0062 if NAAM=='zeilhoek' else .0040 if NAAM in('deken','dekenrok') else .0032 if NAAM in('jas','broek-wijd') else .0026 if 'jurk' in NAAM else .0019
 for lod in(0,1):
-    v,f=dec(DOEL[lod]); n,r=fijn(v); ao=licht(v,n); uv,mw=plat(r); fm=mw[f].sum(1)>1; y=v[f].mean(1)[:,1]; code=np.where(ROK&(y<.985),14,11); mp={}; vv=[]; g=[]
+    v,f=dec(DOEL[lod]); n,r=fijn(v); ao=licht(v,n); uv,mw=(r,np.zeros(len(r),bool)) if LAP else plat(r); fm=mw[f].sum(1)>1; y=v[f].mean(1)[:,1]; code=np.where(ROK&(y<.985),14,11); mp={}; vv=[]; g=[]
     for t,k,m_ in zip(f,code,fm):
         q=[]
         for i in t:
@@ -92,10 +95,12 @@ for lod in(0,1):
             q.append(mp[s])
         g.append(q)
     ix=np.array([s[0] for s in vv]); cd=np.array([s[1] for s in vv]); ms=np.array([s[2] for s in vv]); L=[(v[ix],n[ix],ao[ix],cd,None,np.array(g),r[ix],ms)]
-    zP,zF,zN=zoom(.011 if lod==0 else .035,6 if lod==0 else 3,r3); _,zr=fijn(zP); L.append((zP,zN,np.full(len(zP),.86),np.where(ROK&(zP[:,1]<.985),14,11),None,zF,zr,None))
+    zP,zF,zN,zL=zoom(.011 if lod==0 else .035,6 if lod==0 else 3,r3); _,zr=fijn(zP); TOUW=NAAM=='zeilhoek'; zc=np.where(ROK&(zP[:,1]<.985),14,11)
+    if TOUW: hals_=np.hypot(zr[:,0],zr[:,1])<.16; zc=np.where(hals_,11,15); zr=np.where(hals_[:,None],zr,zL)
+    L.append((zP,zN,np.full(len(zP),.86),zc,None,zF,zr,None))
     fl=[]
     for (p,n_,ao_,cd_,_,f_,r_,ms_) in L:
-        uv_,mw_=plat(r_)
+        uv_,mw_=(r_,None) if LAP else plat(r_)
         d,j=kv.query(p,k=4); g_=1/(d+1e-4); g_/=g_.sum(1,keepdims=True); w_=(G[j]*g_[:,:,None]).sum(1); k=np.argsort(-w_,1)[:,:4]; w4=np.take_along_axis(w_,k,1); w4/=w4.sum(1,keepdims=True); w4=np.round(w4*255).astype(int); w4[:,0]+=255-w4.sum(1); i_,b_=hang(p,None)
         for key,x in zip('PNacuBWiw',(p,n_,ao_,cd_,uv_,k,w4,i_,b_)): al[key].append(x)
         fl.append(f_+o); o+=len(p)
