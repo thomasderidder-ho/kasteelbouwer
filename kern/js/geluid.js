@@ -244,7 +244,7 @@ export function maakGeluid({ map = './geluid/', ac: eigen = null, keuze = {}, ni
     /* start en hervat; geeft true zodra er geluid is. De opnames laden intussen, wind en regen klinken meteen. */
     async start() { if (!eigen) wekIPhone(); if (!k) { bouw(); klaar = laad(); if (!eigen) document.addEventListener('visibilitychange', zichtbaar); } if (eigen) { await klaar; return true; } volg.speelt = true; await ac.resume(); if (!wekker) wekker = setInterval(stap, N.ms); return ac.state === 'running'; },
     async stop() { volg.speelt = false; clearInterval(wekker); wekker = 0; stilte?.pause(); liedEl?.pause(); await ac?.suspend(); },
-    get speelt() { return !!volg.speelt; }, get geladen() { return klaar; }, get muziek() { return k?.muziek; }, get thema() { return k?.thema; }, get context() { return ac; },
+    get speelt() { return !!volg.speelt; }, get geladen() { return klaar; }, get muziek() { return k?.muziek; }, get thema() { return k?.thema; }, get context() { return ac; }, get hard() { return hard; } /* 0 = stil, 1 = gewoon */,
     zet(o) { Object.assign(S, o); }, oor(x, y, z, rx = 1, rz = 0) { const l = Math.hypot(rx, rz) || 1; oor[0] = x; oor[1] = y; oor[2] = z; oor[3] = rx / l; oor[4] = rz / l; },
     blik({ cam, punt: q, rechts = [1, 0], volg: wie = null }) { M.volg = wie; this.oor(cam.x, cam.y, cam.z, ...rechts); M.doel = [q.x, q.y, q.z]; if (!M.aan) { M.aan = true; M.t = null; } }, wereld(o) { Object.assign(land, o); }, get mix() { return M; }, get peil() { return PEIL; }, waarde,
     /* ander toestel of zwaar belast: 'vol', 'midden' of 'licht'; al uitgepakt geluid blijft tot het vervangen wordt */

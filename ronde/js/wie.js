@@ -2,10 +2,10 @@
    Bewaren gaat per spel, met een eigen nummer (T.id): op het toestel zelf en in de databank van de pagina. Een spel wordt nooit gewist of door een ander spel overschreven.
    Databank: spel/<id> = de stand (speler, R, S zonder beelden, T, laatst, eiland, aanleg) · van/<id> = van wie een spel is, als Thomas het toewees (gaat voor) · bezet/<id> = welk toestel het spel nu open heeft · begins/<id>-<n> = begin van seizoen n.
    Spellen van voor 25-12-2026 hebben geen speler: die staan bij Thomas, die ze toewijst. */
-import { startPlugins } from './plugins.js';
 import { maakRaster } from './eilandraster.js';
 import { eilandNaam } from './eilanden.js';
 import { aardVan } from './eilandaard.js';
+import { PLUGINS, isAan, zetAan, leesKeuzes, startPlugins } from './plugins.js';
 export const SPELERS = [['klaus', 'Klaus'], ['oliver', 'Oliver'], ['thomas', 'Thomas']];
 const BEHEER = 'thomas', LAND = { '': 'Graniet', kalk: 'Kalk', lei: 'Leisteen', lava: 'Vulkaan', zand: 'Laag land', schuin: 'Schuine lagen' };
 const naamVan = id => SPELERS.find(s => s[0] === id)?.[1] ?? 'nog van niemand', landVan = e => eilandNaam(e.split('-')[0]) ?? LAND[e] ?? LAND[e.split('-')[0]] ?? e; /* de vroegere eilanden houden hun oude naam */
@@ -70,12 +70,13 @@ function zetLand(basis, eiland, aanleg) { const anders = eiland !== window.__eil
 const opslag = () => { try { return window.localStorage; } catch { return null; } };
 const wanneer = t => { const d = new Date(t), v = new Date(), dag = q => new Date(q.getFullYear(), q.getMonth(), q.getDate()).getTime(), n = Math.round((dag(v) - dag(d)) / 864e5), uur = `${d.getHours()}.${String(d.getMinutes()).padStart(2, '0')} uur`; return !t ? '' : n === 0 ? `vandaag, ${uur}` : n === 1 ? `gisteren, ${uur}` : d.toLocaleDateString('nl-BE', { day: 'numeric', month: 'long' }); };
 
-export async function kiesSpel() { await kiesEen(); await startPlugins(window.__spelers); }
-async function kiesEen() {
+/* eerst kiezen, dan de plugins van die speler starten, dan pas laadt het eiland */
+export async function kiesSpel() { await kies(); const P = window.__spelers; if (P?.speler) await leesKeuzes(await wacht(P.klaar, 4000)); await startPlugins({ speler: P?.speler, spel: window.__open ?? null, db: P?.db }); }
+async function kies() {
   const q = new URLSearchParams(window.__q ?? location.search); if (q.has('test') || window.__begin || !window.__spel) return;
   const basis = window.__sleutel.slice(0, window.__sleutel.length - window.__eiland.length), P = window.__spelers = maakSpelers({ basis, opslag: opslag(), db: (async () => await window.claude?.use?.('db'))() });
   const s = sessie(), kaal = { speler: s.speler }; P.speler = SPELERS.some(x => x[0] === s.speler) ? s.speler : null; onthoud(kaal);
-  const lezen = P.ververs();
+  const lezen = P.ververs(); P.klaar.then(leesKeuzes);
   const open = async o => { await wacht(P.neem(o), 4000); onthoud({ speler: P.speler }); zetLand(basis, o.eiland, o.aanleg); window.__open = o.id; };
   if (P.speler && s.open) { await wacht(lezen, 6000); const o = P.geef(s.open); if (o) return open(o); }
   if (P.speler && (s.nieuw || window.__meteen) && !s.kies) return;
@@ -94,7 +95,10 @@ async function kiesEen() {
       scherm = mijn; const L = P.van(P.speler), los = P.los(), u = el('div', '', 'spelen'), r = el('div', '', 'rij'); (alles ? L : L.slice(0, 4)).forEach((o, i) => u.append(spel(o, i ? '' : 'groot'))); if (!alles && L.length > 4) u.append(knop(`Toon ook de ${L.length - 4} oudere`, () => { alles = true; mijn(); }));
       r.append(knop('Iemand anders', () => { P.speler = null; onthoud({}); alles = false; wie(); }), knop('Nieuw spel', nieuw, L.length ? '' : 'groot')); r.lastChild.id = 'nieuwspel';
       const zelf = P.speler === BEHEER; toon(el('h1', `Dag ${naamVan(P.speler)}`), zoekend(), L.length ? u : !zoekt && el('p', 'Je hebt nog geen spel.'), los.length && !zelf ? el('p', los.length === 1 ? 'Er is nog een spel zonder naam. Is het van jou? Vraag Thomas om het aan jou te geven.' : 'Er zijn nog spelen zonder naam. Is er een van jou? Vraag Thomas om het aan jou te geven.', 'klein') : null,
-        zelf && P.alle().length ? knop(los.length ? `Van wie is dit? ${los.length} ${los.length === 1 ? 'spel' : 'spelen'} zonder naam` : 'Een spel aan iemand anders geven', wijs) : null, r); }
+        zelf && P.alle().length ? knop(los.length ? `Van wie is dit? ${los.length} ${los.length === 1 ? 'spel' : 'spelen'} zonder naam` : 'Een spel aan iemand anders geven', wijs) : null, zelf && Object.keys(PLUGINS).length ? knop('Extra\'s per speler', extra) : null, r); }
+    /* Thomas zet plugins aan of uit per speler. Het geldt vanaf de volgende keer dat die speler een spel opent */
+    function extra() { scherm = extra; const u = el('div', '', 'toewijzen'); for (const [naam, L] of Object.entries(PLUGINS)) { const d = el('div'), k = el('div', '', 'keuzes'); d.dataset.plugin = naam; d.append(el('b', L.titel), el('small', 'Aan bij de spelers die gekleurd zijn.')); for (const [id, wie] of SPELERS) { const b = knop(wie, () => { const aan = !isAan(naam, id); zetAan(P.db, naam, id, aan); b.setAttribute('aria-pressed', aan); }); b.setAttribute('aria-pressed', isAan(naam, id)); k.append(b); } d.append(k); u.append(d); }
+      const r = el('div', '', 'rij'); r.append(knop('Klaar', mijn, 'groot')); toon(el('h1', 'Extra\'s per speler'), u, r); }
     function wijs() { scherm = wijs; const u = el('div', '', 'toewijzen'), A = P.alle(); for (const o of [...A.filter(o => !o.speler), ...A.filter(o => o.speler)]) { const d = el('div'), k = el('div', '', 'keuzes'), min = Math.round((o.T.totaal ?? 0) / 60); d.dataset.spel = o.id; d.append(el('b', `${o.waar || 'Spel'}, ${landVan(o.eiland)}`), el('small', [`Laatst gespeeld: ${wanneer(o.laatst)}`, min ? `${min} min gespeeld` : 'minder dan 1 min gespeeld'].join('. '))); for (const [id, naam] of SPELERS) { const b = knop(naam, () => { P.wijs(o.id, id); for (const c of k.children) c.setAttribute('aria-pressed', c === b); }); b.setAttribute('aria-pressed', o.speler === id); k.append(b); } d.append(k); u.append(d); }
       const r = el('div', '', 'rij'); r.append(knop('Klaar', mijn, 'groot')); toon(el('h1', 'Van wie is dit spel?'), zoekend(), u, r); }
     (P.speler ? mijn : wie)(); if (P.speler && s.kies) nieuw(); lezen.finally(() => { zoekt = false; if (in_.querySelector('button:disabled')) return; const y = in_.scrollTop; scherm(); in_.scrollTop = y; }); setTimeout(() => { if (zoekt) { zoekt = false; if (!in_.querySelector('button:disabled')) scherm(); } }, 12000);

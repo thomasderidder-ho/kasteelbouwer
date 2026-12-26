@@ -24,6 +24,7 @@ Object.assign(WAARDE, { moes: WAARDE.akker, mijt: WAARDE.zon, hooi: WAARDE.zon, 
 /* plekken die een melding noemde en die voor dit werk dienen */
 export const vondstenVoor = (R, soort) => soort === 'kuil' && R.natteGrond ? [{ ...R.natteGrond, tekst: 'Natte grond, gevonden door de kinderen' }] : [];
 export function goedePlekken(R, soort, vormOp, stil) {
+  stil &&= !R.plannen.some(p => p.los); // wie een zeil verhangt, krijgt meteen te horen waar het beter is
   const S = SOORTEN[soort], W = WAARDE[soort]; if (!W || S.gebaar === 'lijn' || S.gebaar === 'direct') return [];
   const ver = soort === 'kuil' ? 44 : 33, r = S.gebaar === 'vlak' ? soort === 'moes' ? 6 : 4 : 2.4, groot = [...PLANTEN.filter(p => !p.soort && af(p, R.kamp.x, R.kamp.z) < ver + 12), ...buren(R), R.kamp], L = [];
   for (let x = R.kamp.x - ver; x <= R.kamp.x + ver; x += 2) for (let z = R.kamp.z - ver; z <= R.kamp.z + ver; z += 2) { if (af(R.kamp, x, z) > ver) continue; const vorm = vormOp({ x, z }); if (plekFout(soort, vorm, R)) continue;
