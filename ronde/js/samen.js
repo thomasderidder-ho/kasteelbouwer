@@ -18,7 +18,7 @@ import { gebruik } from './gebruik.js';
 import { winterVuren } from './vuren.js';
 import { avonds, avondkring, avondpraat, hondAvond } from './avond.js';
 import { gezinnen, wandel, klink, werkplek } from './gezin.js';
-import { kiesWerkje, plaatsBij, mist, zetStuk, velden, SPOREN } from './kinderspoor.js';
+import { kiesWerkje, plaatsBij, mist, zetStuk, velden, kampje, SPOREN } from './kinderspoor.js';
 
 const ver = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), naar = (w, q) => Math.atan2(q.x - w.x, q.z - w.z), TAU = Math.PI * 2;
 export const LOOP = .42; // wandelpas: 1,4 m/s
@@ -59,7 +59,9 @@ export function omheen(w, c, r, q) { const dx = q.x - w.x, dz = q.z - w.z, l = M
 
 // ---- opstaan: wie zit en weer aan het werk moet, komt eerst recht ----
 export function ontspan(w) { const k = w.kring; if (k) { const i = k.wie.indexOf(w); if (i >= 0) k.wie[i] = null; if (k.spreker === w) k.spreker = null; } w.kring = null; w.loopt = null; w.bz = null; w.bezig = null; if (w.hond) { w.hond.baas = null; w.hond = null; } w.praat = 0; w.kijk = null; w.rust = null; w.lachT = w.lacht = w.zij = 0; }
-export function staOp(w, dt) { if (w.zit && w.talm > 0) { w.talm -= dt; w.laat = (w.laat || 0) + dt; w.stil = true; w.doet = null; return true; } /* een nieuwe fase: iedereen staat op zijn eigen moment op (ochtend.js) */ if (w.zit && LIGT.has(w.houding)) { ontspan(w); w.houding = 0; w.recht = 1.6; } if (w.recht > 0) { w.recht -= dt; w.stil = true; w.doet = null; return true; } if (w.zit) { ontspan(w); w.zit = false; w.op = w.kind ? 1.3 : 2; /* zolang duurt opstaan echt (kern/js/kamp/overgang.js) */ } if (!(w.op > 0)) { if (w.laat > 0) { w.schuld = w.laat; w.laat = 0; w.stil = false; } return false; } w.bed = null; w.deken = 0; w.op -= dt; w.stil = true; w.doet = null; return true; }
+/* zittend opschuiven, in en uit een laag kamp; w.hol = de ingang van het kamp waar hij in zit: wie opstaat, schuift eerst tot daar */
+const schuif = (w, q, dt) => { const d = ver(w, q), s = .45 * dt; if (d <= s) { w.x = q.x; w.z = q.z; return true; } w.x += (q.x - w.x) / d * s; w.z += (q.z - w.z) / d * s; return false; };
+export function staOp(w, dt) { if (w.hol) { if (w.zit && ver(w, w.hol) < 4 && !schuif(w, w.hol, dt)) { w.stil = true; w.doet = null; return true; } w.hol = null; } if (w.zit && w.talm > 0) { w.talm -= dt; w.laat = (w.laat || 0) + dt; w.stil = true; w.doet = null; return true; } /* een nieuwe fase: iedereen staat op zijn eigen moment op (ochtend.js) */ if (w.zit && LIGT.has(w.houding)) { ontspan(w); w.houding = 0; w.recht = 1.6; } if (w.recht > 0) { w.recht -= dt; w.stil = true; w.doet = null; return true; } if (w.zit) { ontspan(w); w.zit = false; w.op = w.kind ? 1.3 : 2; /* zolang duurt opstaan echt (kern/js/kamp/overgang.js) */ } if (!(w.op > 0)) { if (w.laat > 0) { w.schuld = w.laat; w.laat = 0; w.stil = false; } return false; } w.bed = null; w.deken = 0; w.op -= dt; w.stil = true; w.doet = null; return true; }
 
 // ---- volwassenen ----
 export function rust(R, w, dt, nat) {
@@ -131,7 +133,7 @@ function speelveld(R, r, kids = []) { const weg = samen(R).kringen.map(k => ({ .
 export const spelUit = (R, n) => { const S = samen(R), G = S.spel[n]; if (!G) return; if (G.geit) G.geit.bezoek = null; for (const k of G.kids) { k.bezig = null; k.kijk = null; k.praat = 0; if (G.soort !== 'warm') k.zit = false; } if (S.stok?.n === n) S.stok = null; if (S.bal?.n === n) S.bal = null; if (G.hond) { G.hond.spel = false; G.hond.zit = false; } S.spel[n] = null; };
 export function speel(R, kids, hond, n, dt) { // één groepje; hond is de hond die met hen meeloopt, of null
   const S = samen(R), raad = R.fase === 'raad' || R.fase === 'einde'; if (R.fase === 'avond') { spelUit(R, n); if (hond) hond.spel = false; kids.forEach(k => avondkring(R, k, 12 + R.kinderen.indexOf(k), dt)); return; } // 's avonds zit elk kind bij zijn gezin
-  const blijf = S.spel[n]?.soort === 'warm' && S.spel[n].s > dt && !raad; let wacht = false; for (const k of kids) { if (k.avond) k.avond = false; if (!(blijf && k.zit) && !(raad && S.oor?.k === k) && staOp(k, dt)) wacht = true; } if (wacht) return;
+  const blijf = (S.spel[n]?.soort === 'warm' || S.spel[n]?.in /* in hun kamp */) && S.spel[n].s > dt && !raad; let wacht = false; for (const k of kids) { if (k.avond) k.avond = false; if (!(blijf && k.zit) && !(raad && S.oor?.k === k) && staOp(k, dt)) wacht = true; } if (wacht) return;
   if (raad) kids = luisteren(R, kids, n, dt); let G = S.spel[n]; if (G && ((G.s -= dt) < 0 || G.raad !== raad || G.soort === 'stok' && !hond)) { spelUit(R, n); G = null; for (const k of kids) if (k.zit) k.talm = samen(R).r() * 4; }
   if (!G) { const id = !raad && kiesWerkje(R, kids, S.r, S.spel[1 - n]?.id); if (id) { const q = R.spoor[id]; (S.vorig ||= [])[n] = 'maak'; G = S.spel[n] = { soort: 'maak', id, raad, kids, s: 40 + S.r() * 25, u: 0, tikker: 0, hond: null, legT: 1.5, veld: { x: q.x, z: q.z, r: SPOREN[id].r } }; } }
   if (!G) { const w = R.plannen.find(p => p.soort === 'weide' && p.klaar != null && !p.vernield), koud = !raad && R.boom && R.sz === 4, l = (raad ? STIL : R.boom ? gebruik(R).spelen : SPELEN).filter(s => (raad || s === 'warm' || s !== S.vorig?.[n]) && (s !== 'warm' || !S.vorig || S.vorig[n] !== 'warm' || samen(R).r() < .5) && (s !== 'stok' || hond) && (s !== 'geit' || w && R.geitenThuis && !S.spel[1 - n]?.geit)), soort = koud && R.fase === 'plannen' ? 'warm' : kies(R, l) || 'zand'; (S.vorig ||= [])[n] = soort; G = S.spel[n] = { soort, raad, kids, s: 35 + samen(R).r() * 30, u: 0, tikker: 0, hond }; if (soort === 'warm') G.veld = warmplek(R, n, kids.length); else if (soort !== 'geit') { const p = raad && S.raadveld?.[n] || speelveld(R, soort === 'zand' ? 1.3 : 3.6, kids) || hart(R); if (raad) (S.raadveld ||= [])[n] = p; /* tijdens de raad blijft elk groepje op zijn plek */ G.veld = { x: p.x, z: p.z, r: soort === 'zand' ? 1.2 : 3.6 }; }
@@ -151,8 +153,19 @@ export function speel(R, kids, hond, n, dt) { // één groepje; hond is de hond 
 }
 
 /* aan hun eigen schip, steen of speelgoed (kinderspoor.js): wie aan de beurt is, legt een stuk; de anderen kijken toe. Is alles af, dan spelen ze ermee */
+/* in hun kamp zitten: eerst tot voor de ingang, dan om beurten naar binnen; op het einde langs dezelfde weg weer naar buiten. Wie er niet meer bij kan, zit voor de ingang */
+function inKamp(R, G, H, kids, dt) { const uit = G.s < 9, wie = Math.floor(G.u / 5) % (kids.length + 2);
+  kids.forEach((k, i) => { const p = H.binnen[H.binnen.length - 1 - i] /* de eerste kruipt het diepst */, q = p || { x: H.ingang.x + Math.cos(H.ingang.hoek) * .9, z: H.ingang.z - Math.sin(H.ingang.hoek) * .9, hoek: H.ingang.hoek + 2.6 }; G.in ||= [];
+    if (uit) { k.bezig = null; k.praat = 0; k.kijk = null; if (!staOp(k, dt)) G.in[i] = 0; return; }
+    if (!G.in[i]) { k.bezig = null; k.praat = 0; k.kijk = null; if (staOp(k, dt)) return;
+      if (i && !G.in[i - 1]) { k.stil = ver(k, G.veld) < 3 || loop(R.net, k, H.ingang.x + Math.sin(H.ingang.hoek) * .8 * i, H.ingang.z + Math.cos(H.ingang.hoek) * .8 * i, dt, false, .7); return; }
+      const w = p ? omheen(k, G.veld, ver(H.ingang, G.veld) - .12, H.ingang) : q; k.stil = false; if (loop(R.net, k, w.x, w.z, dt, false, .8) && (!p || w === H.ingang)) { G.in[i] = p ? 1 : 2; G.neer = 1.6; } return; }
+    k.stil = k.zit = true; k.houding ??= 1; k.hoek = p && G.in[i] === 1 ? H.ingang.hoek + Math.PI : q.hoek; k.bezig = null;
+    if (G.in[i] === 1) { k.praat = 0; k.kijk = null; k.hol = H.ingang; if ((G.neer -= dt) > 0) return; if (schuif(k, p, dt)) G.in[i] = 2; return; } /* onder een laag dak ga je niet staan: hij zakt voor de ingang en schuift dan naar binnen */
+    k.praat = wie === i ? 1 : 0; k.kijk = wie === i ? kids[(i + 1) % kids.length] : wie < kids.length ? kids[wie] : null; }); }
 function maken(R, G, kids, n, dt) {
   if (!R.spoor?.[G.id]) { G.s = 0; return; } const e = echt(R, dt), schip = G.id === 'schip', open = mist(R, G.id).filter(i => i !== 20 || G.id !== 'steen'), wie = Math.floor(G.u / (open.length > 8 ? 2.5 : 6)) % kids.length, maker = SPOREN[G.id].wie == null ? kids[wie] : kids.find(k => R.kinderen.indexOf(k) === SPOREN[G.id].wie) || kids[0]; let er = false;
+  const H = (!open.length || R.fase === 'plannen') && kampje(R, G.id); if (H) return inKamp(R, G, H, kids, dt);
   kids.forEach((k, i) => { const q = plaatsBij(R, G.id, i, kids.length), p = k.stil || schip ? q : omheen(k, G.veld, G.veld.r, q); k.stil = loop(R.net, k, p.x, p.z, dt, false, .7) && p === q; if (!k.stil) { k.bezig = null; k.kijk = null; k.praat = 0; return; }
     const legt = open.length && k === maker, spreekt = !legt && Math.floor(G.u / 4) % (kids.length + 1) === i; k.hoek = schip && !legt ? q.hoek : naar(k, G.veld); k.bezig = legt || !schip ? 'tekenen' : null; k.praat = spreekt ? 1 : 0; k.kijk = open.length && !legt ? maker : null; if (schip && !open.length && i === 1 && G.u % 11 < dt) k.groet = 1.4; if (k === maker) er = true; }); // de uitkijk op de voorsteven
   if (er && open.length && (G.legT -= e) < 0) { G.legT = (open.length > 8 ? .7 : 1.3) + samen(R).r() * .9; /* bij groot werk legt om beurten iedereen */ zetStuk(R, G.id, open[0]); G.s = Math.max(G.s, 6); }
