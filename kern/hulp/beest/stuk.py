@@ -55,7 +55,7 @@ G0=G.copy(); X=G.copy()
 if LAP and NAAM!='dekenrok':   # hoe verder van de huid, hoe minder de stof die ene arm of heup volgt
     af=np.array([hB.find_nearest(Vector(p))[3] for p in V]); los=glad(.022,.09,af)*glad(1.42,1.30,V[:,1])
 elif NAAM=='kiel-kort': los=glad(.96,.86,V[:,1])
-for _ in range(320 if NAAM=='deken' else 200 if LAP else 110 if ROK else 45 if NAAM=='hemd' else 14): X=.3*X+.7*(SM@X)/gd
+for _ in range(320 if NAAM=='deken' else 200 if LAP else 260 if NAAM=='jurk' else 110 if ROK else 45 if NAAM=='hemd' else 14): X=.3*X+.7*(SM@X)/gd
 G=G0+(X-G0)*los[:,None]; X=G.copy()
 for _ in range(4): X=.4*X+.6*(SM@X)/gd
 G=X; kv=cKDTree(V)

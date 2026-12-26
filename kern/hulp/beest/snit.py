@@ -42,8 +42,8 @@ STUK['kiel-kort']=dict(vorm=lambda P:mouw(P,romp(P,(.150,.182),(.180,.220),.52),
 def overhoofd(u,v,r=.17,xo=-.02):   # begin: over schouders en armen gelegd, voor en achter recht naar beneden
     a=np.abs(u); z=np.where(a<.18,a,.18+(a-.18)*.68); y=np.where(a<.18,1.462-.10*a,1.444-(a-.18)*.733); w=np.abs(v); b=r*np.pi/2; h=np.minimum(w/r,np.pi/2); return np.stack([xo+np.sign(v)*r*np.sin(h),y-r+r*np.cos(h)-np.maximum(w-b,0),np.sign(u)*z],1)
 def gleuf(u,v,voor,br=.095): return ((u/br)**2+((v+.022)/.078)**2<1)|((np.abs(u)<.008+.05*np.clip(1-(v-.04)/.10,0,1)*(v>.03))&(v>0)&(v<voor))
-def rond(u,v,yb=1.0): h=1.05+u/1.16*2*np.pi*1.20; t=u/1.16; k=1+.10*t; return np.stack([.022+np.cos(h)*(.165+.10*v)*k,yb-v,np.sin(h)*(.190+.10*v)*k],1),h,t
-STUK['deken']=dict(doek=(.43,.93,-.93),weg=lambda u,v:gleuf(u,v,.19),zet=overhoofd,uv=lambda u,v:np.stack([u,v],1),dik=.020,stijf=.55)
+def rond(u,v,yb=1.0): h=-.75+u/1.16*2*np.pi*1.20; t=u/1.16; k=1+.10*t; return np.stack([.022+np.cos(h)*(.165+.10*v)*k,yb-v,np.sin(h)*(.190+.10*v)*k],1),h,t
+STUK['deken']=dict(doek=(.3875,1.03,-1.03),weg=lambda u,v:gleuf(u,v,.19),zet=overhoofd,uv=lambda u,v:np.stack([u,v],1),dik=.020,stijf=.55)
 STUK['overgooi']=dict(doek=(.235,.60,-.62),weg=lambda u,v:gleuf(u,v,.15),zet=overhoofd,uv=lambda u,v:np.stack([u,v],1),dik=.008,stijf=.10)
 _H=A((.47,-.02),(-.14,.84),(-.47,.10),(.05,-1.06)); STUK['zeilhoek']=dict(doek=(.4875,.8475,-1.0775),weg=lambda u,v:gleuf(u,v,.13)|(v>.775)|(v<-1.0)|(np.abs(u)>.44)|np.any([(b[0]-a[0])*(v-a[1])-(b[1]-a[1])*(u-a[0])<0 for a,b in zip(_H,np.roll(_H,-1,0))],0),zet=overhoofd,uv=lambda u,v:np.stack([u,v],1),dik=.018,stijf=1.6)
 STUK['dekenrok']=dict(doek=(None,1.16,.54),weg=lambda u,v:v<-9,zet=lambda u,v:rond(u,v)[0],uv=lambda u,v:np.stack([v,u],1),dik=.012,stijf=1.1)
