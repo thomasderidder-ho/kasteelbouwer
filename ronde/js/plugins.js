@@ -20,6 +20,7 @@
 export const PLUGINS = {
   stilkijken: { titel: 'Eerst kijken, dan bouwen: gras en water tonen of een plek goed is (vier speelbeurten)', voor: ['klaus'], laad: () => import('./plugin/stilkijken.js') },
   // naam: { titel: 'wat Thomas leest bij aan- en uitzetten', voor: ['klaus'], laad: () => import('./plugin/naam.js') },
+  lessen: { titel: 'Lessen: een kind vraagt iets aan een ouder (vogels aan hun zang, grond in je hand)', voor: [], laad: () => import('./plugin/lessen.js') },
 };
 let actief = [];
 const uit = (p, waar, e) => { actief = actief.filter(q => q !== p); console.info(`plugin ${p.naam} staat uit (${waar})`, e?.message ?? e); };
