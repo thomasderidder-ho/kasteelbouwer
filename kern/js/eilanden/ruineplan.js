@@ -88,7 +88,7 @@ export const RUINES = Object.entries(PLAN[NAAM] ?? {}).map(([kant, r]) => ({ kan
 /* rapen: het vak waar de meeste losse stenen liggen, en hoeveel er in beeld liggen (geen spelhoeveelheid); null als er geen puin is */
 for (const r of RUINES) { const P = r.delen.filter(d => d.wat === 'puin').sort((a, b) => b.n - a.n); if (P.length) { const [x, z] = r.op(P[0].u, P[0].v); r.rapen = { x, z, stenen: P.reduce((n, d) => n + d.n, 0) }; } else r.rapen = null; }
 /* de ruïne bij de gekozen aanlegplaats, voor de spelregels */
-export const LANDRUINE = RUINES.filter(r => r.kant === KANT).map(r => ({ kant: r.kant, puin: !!r.rapen }))[0] ?? null;
+export const LANDRUINE = RUINES.filter(r => r.kant === KANT).map(r => ({ kant: r.kant, puin: !!r.rapen, x: r.rapen?.x, z: r.rapen?.z }))[0] ?? null;
 /* waar geen plant of losse steen mag staan: lijnen [x0, z0, x1, z1, halve breedte] en cirkels voor bomen */
 const LIJN = [], OPEN = []; for (const r of RUINES) { r.straal = 4; const zie = L => { for (const d of L) { const l = (a, b, w) => { const p = r.op(...a), q = r.op(...b); LIJN.push([...p, ...q, w, d.wat]); r.straal = Math.max(r.straal, Math.hypot(...a) + 1, Math.hypot(...b) + 1); };
   if (d.wat === 'kantel') zie(d.delen); else if (d.wat === 'muur') l(d.a, d.b, (d.dik ?? .55) / 2 + .1); else if (d.wat === 'trap') l(d.a, d.b, d.breed / 2); else if (d.wat === 'vloer') l([(d.a[0] + d.b[0]) / 2, d.a[1]], [(d.a[0] + d.b[0]) / 2, d.b[1]], Math.abs(d.b[0] - d.a[0]) / 2); else if (d.wat === 'wand') l([-d.lang / 2 + 1, d.v + 1.6], [d.lang / 2 - 1, d.v + 1.6], 2.6);
