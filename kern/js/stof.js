@@ -1,5 +1,6 @@
 /* Kern, laag 1: gedeelde waarden, ruisbeeld en de grond. De kleur van de grond wordt één keer van bovenaf berekend (heel de uitsnede + een scherp vierkant rond het
    kijkpunt, zelfde berekening, dus zonder naad) en daarna enkel nog afgelezen. Steile wanden krijgen gesteente in hellende lagen. */
+import { STIL, ST } from './stilvlaag.js';
 import * as THREE from 'three';
 import { h2, CORSICA, JAAR1 } from './land.js';
 import { GRANIET } from './corsica.js';
@@ -35,7 +36,7 @@ const FG = KRUIDRIJK && ZWAAR;   // fijne grond van dichtbij: enkel op de game-p
 const MONDIG = EIGENMOND ? 'float mondig(vec2 p) { return 0.; }' : 'float mondig(vec2 p) { return smoothstep(65., 68., p.x) * smoothstep(103., 100., p.x) * smoothstep(50., 53., p.y) * smoothstep(77., 73., p.y); }';
 const AANSPOEL = `if (mo > 0.) { float zee = smoothstep(34., 41., 0. + vP.x * .5 + (76. - vP.y) * -.06), sl = (g2.r - .5) * .34 + (g3.g - .5) * .2, a = exp(-pow((h - .86 - sl) / .05, 2.)) + .7 * exp(-pow((h - .6 - sl * .8) / .035, 2.)); c = mix(c, vec3(.2, .16, .115) * (.6 + .8 * g4.b), clamp(a, 0., 1.) * smoothstep(.42, .6, g4.r * .6 + texture2D(uRuis, vP * 1.9).g * .4 + .06) * smoothstep(.36, .56, g2.b + (g3.r - .5) * .3) * mo * zee * .85);
         vec3 ce = cellen(vP * 5.2 + g4.rg); float gr = mo * smoothstep(.5, .62, g3.b * .55 + g2.g * .45) * smoothstep(.2, .7, h) * step(ce.z, .8); c = mix(c, mix(vec3(.45, .4, .35), vec3(.74, .67, .57), h22(vec2(ce.z * 40.)).x), gr * smoothstep(.02, .12, ce.y) * .6); }`;
-export const U = { uTijd: { value: 0 }, uRuis: { value: null }, uHoogte: { value: null }, uZon: { value: new THREE.Vector3(0, 1, 0) }, uZonK: { value: new THREE.Color() }, uWolk: { value: new THREE.Vector4(.5, .5, 0, 0) }, uSneeuw: { value: 0 }, uHemel: { value: new THREE.Color() }, uBij: { value: 1 }, uSch: { value: null }, uSchM: { value: new THREE.Matrix4() }, ...G };
+export const U = { uTijd: { value: 0 }, uRuis: { value: null }, uHoogte: { value: null }, uZon: { value: new THREE.Vector3(0, 1, 0) }, uZonK: { value: new THREE.Color() }, uWolk: { value: new THREE.Vector4(.5, .5, 0, 0) }, uSneeuw: { value: 0 }, uHemel: { value: new THREE.Color() }, uBij: { value: 1 }, uSch: { value: null }, uSchM: { value: new THREE.Matrix4() }, ...G, ...(STIL ? ST : {}) };
 const GAT = CORSICA ? `float wolk0(vec3 p); float wolk(vec3 p) { return max(wolk0(p), smoothstep(36., 20., distance(p.xz, vec2(${EILAND ? EILAND.bos ? (EILAND.bos[0] + 6).toFixed(1) + ',' + (EILAND.bos[1] + 3).toFixed(1) : '900., 900.' : '-121., 115.'})))); }` : '';   // een gat in de wolken boven het kastanjebos
 /* uBij: hoeveel van het licht van de zon komt (1 = volle zon, 0 = schemer en nacht). Sommige stoffen krijgen extra omgevingslicht, omdat zonnig gras, grond en blad licht terugkaatsen.
    Zonder zon is er niets dat terugkaatst: daar geldt voor elke stof hetzelfde. Eén regel voor alles: bij(x) in plaats van x. lucht.js zet de waarde, elk beeld */

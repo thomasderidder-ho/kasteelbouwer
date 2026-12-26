@@ -11,13 +11,14 @@
      dicht()              de pagina gaat dicht of naar de achtergrond
    m = { speler, spel, meting, bewaar }. spel = nummer van het bewaarde spel, of null bij een nieuw spel. meting.schrijf(id, object) en meting.lees() gaan naar de eigen verzameling meting in de databank.
      bewaar.lees(id) en bewaar.schrijf(id, object): wat een plugin zelf wil onthouden, per bewaard spel (geef spel.id mee). Staat ook op het toestel, zodat het zonder databank werkt.
-   spel = { R, beeld, id, ... }: R en beeld enkel om te lezen. Een plugin schrijft nooit in R of S, dus een bewaard spel is met en zonder plugin gelijk. ververs() tekent de woorden bij de voorvertoning opnieuw.
+   spel = { R, beeld, id, ... }: R en beeld enkel om te lezen. plek(soort, x, z) geeft { wind, water, woorden }: wat de regels over een plek weten. Een plugin schrijft nooit in R of S, dus een bewaard spel is met en zonder plugin gelijk. ververs() tekent de woorden bij de voorvertoning opnieuw.
      vrij() niets staat open, niemand praat en het seizoen loopt: nu mag een plugin iets vragen. zeg(w, tekst) ballon zonder knop. noteer(id, w, tekst) regel in het dagboek
      vraag(id, w, tekst, [[woord, doe], ...]) ballon bij bewoner w met knoppen, blijft staan tot de speler kiest; weg(id) haalt ze weg. volg(w) de camera gaat mee met w. kijk(x, z, afstand) de camera gaat naar een plek
      geluid.G.hard is het volume van het spel (0 = stil), geluid.G.context de audiocontext, geluid.G.speelt of er al geluid mag
    Moet het tekenen van het land zelf anders (shaders), dan mag een bestand in kern/ aan('naam') vragen: dat geldt vanaf het laden. Start een plugin om enkel te meten, dan geeft start { alleenMeten: true } mee en blijft aan('naam') neen.
    Gaat er iets fout, dan gaat de plugin uit tot de pagina opnieuw laadt en loopt het spel door. */
 export const PLUGINS = {
+  stilkijken: { titel: 'Eerst kijken, dan bouwen: gras en water tonen of een plek goed is (vier speelbeurten)', voor: ['klaus'], laad: () => import('./plugin/stilkijken.js') },
   // naam: { titel: 'wat Thomas leest bij aan- en uitzetten', voor: ['klaus'], laad: () => import('./plugin/naam.js') },
 };
 let actief = [];
