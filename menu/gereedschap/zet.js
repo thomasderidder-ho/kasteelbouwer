@@ -14,10 +14,13 @@ window.S = async (o={})=>{
   window.W={}; for(const q of o.wie){const w=q.k!=null?R.kinderen[q.k]:R.wie[q.i]; Object.assign(w,{uit:false,zit:true,stil:true,...plek(q.r,q.d),houding:q.h,bezig:q.b||null}); const n=q.naar?plek(...q.naar):V; w.hoek=Math.atan2(n.x-w.x,n.z-w.z)+(q.dr||0); W[q.n]=w; w.a0=w.hoek;}
   for(const q of o.wie) if(q.tegen){W[q.n].tegen=W[q.tegen];W[q.n].avond=true;}
   if(o.hond){const h=R.honden[0];Object.assign(h,plek(o.hond[0],o.hond[1]),{stil:true,lig:true,zit:false,hoek:Math.atan2(V.x-h.x,V.z-h.z)+(o.hond[2]||0)});}
+  /* de kudde graast verderop in de mist */
+  window.VAST=[...(o.geiten||[]).map((q,i)=>[R.geiten[i],q]),...(o.ezel?[[R.ezel,o.ezel]]:[])].map(([g,[r,d,h]])=>{const q=plek(r,d);return [g,{...q,nx:q.x,nz:q.z,dx:0,dz:0,heen:[q.x,q.z],stil:true,hoek:h}];});houVast();
   window.CAM=o.cam; be.meteen=true; return JSON.stringify({V,kamp:R.kamp,hond:Object.keys(R.honden[0])});
 };
+window.houVast=()=>{for(const [g,q] of window.VAST||[])Object.assign(g,q);};
 window.zetCam=()=>{const {R}=PROEF,be=PROEF.beeld,[yaw,afst,el,r=0,d=0,hoog=0]=CAM,kantel=el-BASIS(afst),q=P(r,d);Object.assign(be.K,{x:q.x,z:q.z,dx:q.x,dz:q.z,afst,dafst:afst,yaw,dyaw:yaw,kantel,dkantel:kantel,volg:null,hoog,dhoog:hoog});};
-window.beeldje=(dt,echt=true)=>{const {R}=PROEF,be=PROEF.beeld;window.__klok+=dt*1000;zetCam();be.kern.stap=echt?__st:()=>{};if(echt)be.kern.vuil=true;be.teken(R,dt,__T+=dt);};
+window.beeldje=(dt,echt=true)=>{const {R}=PROEF,be=PROEF.beeld;window.__klok+=dt*1000;zetCam();houVast();be.kern.stap=echt?__st:()=>{};if(echt)be.kern.vuil=true;be.teken(R,dt,__T+=dt);};
 window.rijp=async(n=24)=>{const be=PROEF.beeld,o=__klok;for(let k=0;k<n;k++){window.__klok+=3000;beeldje(.04,k%8===0);await new Promise(r=>setTimeout(r,k<8?50:5));}be.meteen=false;beeldje(.02);beeldje(.02);};
 window.loop=(s,dt=.05)=>{const be=PROEF.beeld;for(let i=0;i<s/dt;i++)beeldje(dt,false);};
 

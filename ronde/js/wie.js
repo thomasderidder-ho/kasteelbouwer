@@ -75,7 +75,7 @@ export async function kiesSpel() {
   if (P.speler && s.open) { await wacht(lezen, 6000); const o = P.geef(s.open); if (o) return open(o); }
   if (P.speler && (s.nieuw || window.__meteen)) return;
   window.__meteen = false;
-  /* de vraag staat over het laadscherm; het schip wacht tot er gekozen is */
+  /* de vraag staat over het beeld bij het kampvuur; de balk wacht tot er gekozen is */
   const L = document.getElementById('laden'), v = document.getElementById('voor'), in_ = document.getElementById('voorin'), el = (n, t, k) => { const e = document.createElement(n); if (t) e.textContent = t; if (k) e.className = k; return e; }, knop = (t, doe, k) => { const b = el('button', t, k); b.type = 'button'; b.onclick = doe; return b; };
   L?.classList.add('wacht'); v.classList.add('wie'); v.hidden = false;
   await new Promise(klaar => {
@@ -92,5 +92,5 @@ export async function kiesSpel() {
       const r = el('div', '', 'rij'); r.append(knop('Klaar', mijn, 'groot')); toon(el('h1', 'Van wie is dit spel?'), zoekend(), u, r); }
     (P.speler ? mijn : wie)(); lezen.finally(() => { zoekt = false; if (in_.querySelector('button:disabled')) return; const y = in_.scrollTop; scherm(); in_.scrollTop = y; }); setTimeout(() => { if (zoekt) { zoekt = false; if (!in_.querySelector('button:disabled')) scherm(); } }, 12000);
   });
-  v.hidden = true; v.classList.remove('wie'); L?.classList.remove('wacht'); window.__vanaf = performance.now(); await new Promise(r => { requestAnimationFrame(() => setTimeout(r, 30)); setTimeout(r, 200); }); /* eerst het schip tonen, want tijdens het laden staat het beeld vast */
+  v.hidden = true; v.classList.remove('wie'); L?.classList.remove('wacht'); window.__vanaf = performance.now(); await new Promise(r => { requestAnimationFrame(() => setTimeout(r, 30)); setTimeout(r, 200); }); /* eerst de balk tonen, want tijdens het laden staat het script vast */
 }
