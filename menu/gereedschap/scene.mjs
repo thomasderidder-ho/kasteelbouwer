@@ -13,7 +13,7 @@ export const VUUR=[-18.5,-18.15];
 const LAND={...K,mist:[.0012,.03,10,80]};
 /* de kudde graast verderop in de mist */
 const KUDDE={geiten:[[-3.3,5,1],[-4.6,6.8,2.5],[-2.2,8,-1]],ezel:[-5.2,4.4,1.9]};
-export const LIG={cam:[2.2,8.8,.05,-1.1,0,.6],licht:LAND,vuur:VUUR,...KUDDE,maat:[1600,900]}, STA={cam:[2.2,13,.07,.35,0,.6],licht:LAND,vuur:VUUR,geiten:[[-3.1,5.2,1],[-.4,9.5,2.5],[1.6,7.5,-1]],ezel:[-2,6.6,1.9],maat:[720,1560]};
+export const LIG={cam:[2.2,8.8,.05,-1.5,0,.6],raam:[1040,560,2040,1180],licht:LAND,vuur:VUUR,...KUDDE,maat:[1600,900]}, STA={cam:[2.2,13,.07,.35,0,.6],licht:LAND,vuur:VUUR,geiten:[[-3.1,5.2,1],[-.4,9.5,2.5],[1.6,7.5,-1]],ezel:[-2,6.6,1.9],raam:[60,1040,980,1560],maat:[720,1560]};
 /* gesprek: wie praat van..tot tegen wie; lach van..tot */
 export const PRAAT=[['carlu',1.4,5.4,'anto'],['anto',5.9,7.6,'carlu'],['carlu',8.1,11.2,'bianca'],['ilaria',14.0,15.7,'vannina'],['vannina',16.2,18.0,'ilaria']], LACH=[['anto',11.3,13.2],['bianca',11.6,13.0],['kind',11.4,12.9],['vannina',11.9,13.0]];
 export const DUUR=20, OVER=1;

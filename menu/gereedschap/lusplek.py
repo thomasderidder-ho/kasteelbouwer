@@ -1,29 +1,27 @@
-import sys,glob,numpy as np
-from PIL import Image
-n=sys.argv[1];F=sorted(glob.glob(f'f-{n}/*.jpg'))[:-1] if n=='LIG' else sorted(glob.glob(f'f-{n}/*.jpg'))
-box=(520,450,1500,870) if n=='LIG' else (0,780,720,1040)
-A=[]
-for f in F:
-    im=Image.open(f).convert('L').crop(box);A.append(np.asarray(im.resize((im.width//4,im.height//4),Image.BOX),dtype=np.float32))
-A=np.array(A)
-h,w=A.shape[1:]
-# vuur uitsluiten
-m=np.ones((h,w),bool)
-if n=='LIG': m[30:80,90:125]=False
-else: m[20:50,70:100]=False
-B=A[:,m];N=len(B);O=24
-# afstand i..i+O tegen j..j+O, gemeten op 3 plaatsen
-s=(B**2).sum(1);D=(s[:,None]+s[None]-2*B@B.T)/B.shape[1]
-P=[]
-for i in range(0,N-O):
-  for j in range(i+192,N-O):
-    P.append((max(D[i,j],D[i+12,j+12],D[i+O-1,j+O-1]),i,j))
-P.sort();print(n,N,'buren',D[10,22].round(1))
-seen=[]
-for d,i,j in P:
-    if all(abs(i-a)+abs(j-b)>20 for a,b in seen): seen.append((i,j));print(round(float(d),1),i,j,(j-i)/24)
-    if len(seen)>9:break
-# langste met goede afstand
-for L in (240,288,336,384,432):
-    q=[p for p in P if p[2]-p[1]>=L];print(L/24,[(round(float(a),1),i,j) for a,i,j in q[:1]])
-print('huidig',D[0,min(480,N-1)])
+#!/usr/bin/env python3
+"""lusplek.py LIG|STA : zoekt twee ogenblikken waarop iedereen bijna gelijk zit, om de lus zonder naad te sluiten. Het vuur telt niet mee."""
+import sys
+import cv2
+import numpy as np
+from beelden import MENSEN, RAAM, VUUR, aantal, raam
+
+naam = sys.argv[1]
+x, y = RAAM[naam][:2]
+m0, m1, m2, m3 = (v - o for v, o in zip(MENSEN[naam], (x, y, x, y)))
+v0, v1, v2, v3 = (v - o for v, o in zip(VUUR[naam], (x, y, x, y)))
+B = []
+for i in range(aantal(naam)):
+    g = cv2.cvtColor(raam(naam, i), cv2.COLOR_BGR2GRAY)
+    g[v1:v3, v0:v2] = 0
+    g = g[m1:m3, m0:m2]
+    B.append(cv2.resize(g, (g.shape[1] // 6, g.shape[0] // 6), interpolation=cv2.INTER_AREA).astype(np.float32).ravel())
+B = np.array(B)
+N, O = len(B), 24
+s = (B ** 2).sum(1)
+D = (s[:, None] + s[None] - 2 * B @ B.T) / B.shape[1]
+P = sorted((float(max(D[i, j], D[i + 12, j + 12], D[i + O - 1, j + O - 1])), i, j) for i in range(N - O) for j in range(i + 200, N - O))
+print(naam, N, 'ter vergelijking, een halve seconde later:', round(float(D[10, 22]), 1))
+for L in (200, 264, 312, 336, 352):
+    q = [p for p in P if p[2] - p[1] >= L][:1]
+    if q:
+        print(f'minstens {L / 24:.0f} s: verschil {q[0][0]:.1f}, van {q[0][1]} tot {q[0][2]} ({(q[0][2] - q[0][1]) / 24:.1f} s)')

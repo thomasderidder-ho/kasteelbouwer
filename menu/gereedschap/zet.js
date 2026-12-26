@@ -28,3 +28,10 @@ window.loop=(s,dt=.05)=>{const be=PROEF.beeld;for(let i=0;i<s/dt;i++)beeldje(dt,
 window.spel=(u,PR,LA)=>{const na={carlu:.0,anto:.25,bianca:.7,kind:.5,vannina:1.3,ilaria:.9},werk={vannina:2.2,ilaria:1.8};
  for(const n in W){const w=W[n];w.praat=0;w.kijk=null;w.lacht=0;for(const [s,a,b,t] of PR){if(n===s&&u>a&&u<b)w.praat=1.45;if(n===s&&u>a-.4&&u<b+.7)w.kijk=W[t];else if(n===t&&u>a+.15&&u<b+.6)w.kijk=W[s];else if(n!==s&&u>a+na[n]&&u<b+.2+na[n]*.4&&!(werk[n]&&u>a+na[n]+werk[n]))w.kijk=W[s];}
  for(const [s,a,b] of LA)if(n===s)w.lacht=Math.max(0,Math.min(1,(u-a)/.35,(b-u)/.6));}};
+
+/* enkel een venster tekenen [x0,y0,x1,y1] in beeldpunten van boven links: mensen en vuur bewegen snel en krijgen elk beeld; de rest (blad, gras, mist) enkel elk derde beeld (film.py vult aan) */
+window.raam=null;{const ren=PROEF.beeld.kern.ren,teken=ren.render.bind(ren),zet=ren.setRenderTarget.bind(ren);
+ren.render=(s,c)=>{const t=ren.getRenderTarget(),cv=ren.domElement;if(!window.raam||(t&&(t.width===t.height))){if(!window.raam&&t?.__r){t.scissor.set(0,0,t.width,t.height);t.scissorTest=false;t.__r=0;zet(t);}if(!t)ren.setScissorTest(false);return teken(s,c);}
+ const b=t?t.width:cv.width,h=t?t.height:cv.height,k=b/cv.width,m=16,[x0,y0,x1,y1]=window.raam,x=Math.max(0,Math.floor((x0-m)*k)),y=Math.max(0,Math.floor(h-(y1+m)*k)),w=Math.min(b-x,Math.ceil((x1-x0+2*m)*k)),q=Math.min(h-y,Math.ceil((y1-y0+2*m)*k));
+ if(t){t.scissor.set(x,y,w,q);t.scissorTest=true;t.__r=1;zet(t);}else{const p=ren.getPixelRatio();ren.setScissor(x/p,y/p,w/p,q/p);ren.setScissorTest(true);}teken(s,c);};}
+window.uit=(r,q=.95)=>{const cv=document.querySelector('canvas');if(!r)return cv.toDataURL('image/jpeg',q);const c=window.__uit??=document.createElement('canvas');c.width=r[2]-r[0];c.height=r[3]-r[1];c.getContext('2d').drawImage(cv,-r[0],-r[1]);return c.toDataURL('image/jpeg',q);};
