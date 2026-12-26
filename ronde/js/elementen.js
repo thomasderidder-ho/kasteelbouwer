@@ -26,6 +26,9 @@ const MUURSTUK = OUDEMUUR.flatMap(m => { const l = Math.hypot(m.x1 - m.x0, m.z1 
   return Array.from({ length: n }, (_, i) => { const t = (i + .5) / n, q = t * (h.length - 1), k = Math.min(h.length - 1, q | 0), x = m.x0 + (m.x1 - m.x0) * t, z = m.z0 + (m.z1 - m.z0) * t, open = gat.some(([p, b, onder]) => onder < 1 && Math.abs(t * l - p) < b / 2); return { x, z, l: l / n, h: open ? 0 : h[k] + ((h[k + 1] ?? h[k]) - h[k]) * (q - k), y: hoogte(x, z) }; }).filter(s => s.h >= RUINE.laag); });
 export const achterRuine = (x, z) => MUURSTUK.length > 0 && onthoud(`r${x},${z}`, () => { const y = hoogte(x, z); let b = 0; for (const s of MUURSTUK) { const dx = s.x - x, dz = s.z - z, d = Math.hypot(dx, dz) || .01, h = Math.min(s.h, s.y + s.h - y); if (h >= RUINE.laag && d < Math.min(RUINE.verst, h * RUINE.reikt) && (dx * WIND[0] + dz * WIND[1]) / d > .75) b += s.l; } return b >= RUINE.breed; });
 
+/* is er vlak bij het kamp al genoeg luwte achter een oude muur om er de zeilen te hangen (80 m2 binnen 24 m)? Dan hoeft er geen takkenril te komen */
+export const oudeLuwte = R => { if (!MUURSTUK.length) return false; let n = 0; for (let i = -24; i <= 24; i += 2) for (let j = -24; j <= 24; j += 2) if (Math.hypot(i, j) < 24 && achterRuine(R.kamp.x + i, R.kamp.z + j)) n++; return n >= 20; };
+
 /* hoeveel regenwater van hogerop over elke plek loopt: van hoog naar laag doorgegeven aan de lagere buren. Eén keer berekend, pas als het nodig is */
 let stroom = null;
 function maakStroom() {

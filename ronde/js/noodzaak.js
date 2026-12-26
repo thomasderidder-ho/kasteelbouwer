@@ -8,7 +8,7 @@ import * as Q from './jaar.js';
 import { SOORTEN, stukkeZeilen } from './kamp.js';
 import { mensen, slaapt } from './welzijn.js';
 import { ZWAARTE } from './zwaarte.js';
-import { waait, staatNat, wind, GRENS, achterMuur } from './elementen.js';
+import { waait, staatNat, wind, GRENS, achterMuur, oudeLuwte } from './elementen.js';
 import { kanBeter } from './kiesplek.js';
 import { neemtOver, wilKuil } from './overname.js';
 
@@ -28,7 +28,7 @@ export function nodigNu(R) {
   if (!staat(R, 'weide').some(p => p.klaar != null)) zet('weide', R.nu ? 'De geitenweide herstellen' : 'Een weide voor de geiten', 'Anders moet er elke dag iemand de geiten vasthouden.', komt(R, 'weide').length, plan(R, 'weide'), 'Hou de geiten nog een seizoen vast.');
   { const n = etenStraks(R), genoeg = R.sz === 4 ? .6 : 1; zet('eten', 'Eten zoeken', 'Is het eten op? Dan worden mensen ziek. Duurt dat lang, dan vertrekken ze.', n >= genoeg, { naar: 'eten' }, n < genoeg && !R.meehelp ? 'Laat de verkenners een seizoen meehelpen.' : 'Kies iets dat meer eten geeft.'); }
   const bed = beddenStraks(R), stuk = stukkeZeilen(R).length;
-  if (R.nu === 0 && R.vuur && (wind(R.vuur.x, R.vuur.z) > GRENS.wind || wind(R.kamp.x, R.kamp.z) > GRENS.wind) && !achterMuur(R, R.vuur.x, R.vuur.z) && !staat(R, 'ril').some(p => p.klaar != null)) zet('ril', 'Een takkenril tegen de wind', 'Hier waait het hard. Zonder ril gooit de wind de slaapzeilen om.', komt(R, 'ril').length, plan(R, 'ril'), 'Hang de slaapzeilen op een plek uit de wind.');
+  if (R.nu === 0 && R.vuur && (wind(R.vuur.x, R.vuur.z) > GRENS.wind || wind(R.kamp.x, R.kamp.z) > GRENS.wind) && !achterMuur(R, R.vuur.x, R.vuur.z) && !oudeLuwte(R) && !staat(R, 'ril').some(p => p.klaar != null)) zet('ril', 'Een takkenril tegen de wind', 'Hier waait het hard. Zonder ril gooit de wind de slaapzeilen om.', komt(R, 'ril').length, plan(R, 'ril'), 'Hang de slaapzeilen op een plek uit de wind.');
   if (R.nu === 0) { if (Q.slaapplaats(R) < 6) zet('slapen', 'Twee slaapzeilen', 'Anders slaapt bijna iedereen zonder dak.', bed >= 6, plan(R, 'afdak'), 'Begin met één zeil en hang de rest later op.'); }
   else if ((R.nu === 1 || R.nu === 2 && !R.stormGeweest) && Q.slaapplaats(R) < M && staat(R, 'afdak').length < 5) zet('slapen', `Slaapzeil voor ${M - Q.slaapplaats(R)} mensen`, 'Wie na de zomer nog zonder dak slaapt, wordt ziek.', bed >= M, plan(R, 'afdak'), 'Doe de rest na de zomer, met een hut.'); // ook in de Droge tijd: een los zeil dat wegwaait, is daarna snel weer opgehangen
   if ((R.nu === 1 || R.nu === 2 && !R.stormGeweest) && Q.kanSoort(R, 'rek') && !staat(R, 'rek').some(p => p.klaar != null)) zet('rek', 'Een voorraadrek', 'Op de grond wordt een deel van ons eten slecht.', komt(R, 'rek').length, plan(R, 'rek'), 'Zoek elk seizoen wat meer eten.');
