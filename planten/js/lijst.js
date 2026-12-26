@@ -15,6 +15,7 @@ export const LAGEN = [
     ['parasolden2', 'Parasolden', 'Pinus pinea', 'kust', ['jeneverbes1', 'mastiek2', 'cistus2'], [['Jong', 'parasolden2', .5], ['Volgroeid', 'parasolden2', 1.1], ['Oud', 'parasolden3', 1.4]]],
     ['aleppoden1', 'Aleppoden', 'Pinus halepensis', 'droog', ['rozemarijn1', 'kermeseik1', 'tijm1'], [['Jong', 'aleppoden2', .5], ['Volgroeid', 'aleppoden1', 1], ['Oud', 'aleppoden1', 1.4]]],
     ['els1', 'Corsicaanse els', 'Alnus cordata', 'beek', ['hangzegge1', 'varen1', 'engelwortel1'], [['Jong', 'els1', .6], ['Volgroeid', 'els1', 1.2], ['Oud', 'els1', 2]]],
+    ['linde1', 'Zomerlinde', 'Tilia platyphyllos', 'bos', ['varen1', 'daslook1', 'foetidus1'], [['Jong', 'linde2', 1], ['Volgroeid', 'linde1', 1], ['Oud', 'linde1', 1.5]]],
     ['cipres1', 'Cipres', 'Cupressus sempervirens', 'wei', null, [['Jong', 'cipres1', .5], ['Volgroeid', 'cipres1', 1]]] ] },
   { id: 'klein', naam: 'Kleine en vruchtbomen', L: [
     ['olijf1', 'Olijf', 'Olea europaea', 'wei', ['asphodel', 'lavendel1', 'silene1'], [['Jong', 'olijf2', .6], ['Volgroeid', 'olijf2', 1.3], ['Oud, solitair', 'olijf1', 1.95]]],

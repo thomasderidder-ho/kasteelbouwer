@@ -122,8 +122,8 @@ const VER = { bosaardbei1: 24, varen1: 40, tijm1: 22, foetidus1: 70, alant1: 90,
 const steen = ONDERGROND[EILAND?.steen] || ONDERGROND[EILAND?.gesteente] || ONDERGROND.graniet, zuur = /^(graniet|lei|lava)$/.test(EILAND?.steen ?? 'graniet');
 /* kalkplanten krijgen op zure grond niet eens een vorm: dat spaart geheugen */
 /* grotere of oudere versies: ze komen in de plaats van een gewone plant, zie WISSEL in groep.js */
-const GROOT = new Set(['acanthus2', 'lupine2', 'salie2']);
-export const EXTRAHIER = KARAKTER ? [...Object.keys(REGEL).filter(n => EILAND?.alles || !(zuur && /foetidus|zeegroen|salie/.test(n)) && !(/foetidus|salie/.test(n) && EILAND?.gesteente === 'zand')), ...Object.keys(KLIMMERS), 'acanthus2', 'lupine2', ...(EILAND?.alles || !zuur && EILAND?.gesteente !== 'zand' ? ['salie2'] : [])] : [];
+const GROOT = new Set(['acanthus2', 'lupine2', 'salie2', 'linde1', 'linde2']);
+export const EXTRAHIER = KARAKTER ? [...Object.keys(REGEL).filter(n => EILAND?.alles || !(zuur && /foetidus|zeegroen|salie/.test(n)) && !(/foetidus|salie/.test(n) && EILAND?.gesteente === 'zand')), ...Object.keys(KLIMMERS), 'acanthus2', 'lupine2', ...(EILAND?.alles || !zuur && EILAND?.gesteente !== 'zand' ? ['salie2'] : []), 'linde1', 'linde2'] : [];
 /* waar het gras plaats maakt voor de lage soorten: [x, z] per plant */
 export const GRASVRIJ = [];
 export const zetGrasvrij = W => { if (W) for (const [x, z] of GRASVRIJ) for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { const i = Math.floor(x - X0) + a, j = Math.floor(z - Z0) + b; if (i >= 0 && j >= 0 && i < NX && j < NZ) W[(j * NX + i) * 4 + 3] = 255; } };

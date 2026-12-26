@@ -16,7 +16,7 @@ export function windveld({ H, n, nz, stap, wind }) { const l = Math.hypot(...win
   return { open, zout }; }
 /* tot hoeveel wind een soort zich nog thuis voelt (0 tot 1); daarboven verdwijnt ze snel. Wie hier niet staat, verdraagt alles.
    Aleppoden, olijf en tamarisk houden stand op de rug; johannesbrood en steeneik willen de luwte van een helling; donzige eik, els en de besdragende struiken met groot blad staan enkel diep in de dalen */
-export const WINDVAST = { aleppoden1: .72, aleppoden2: 1, tamarisk1: 1, olijf2: .72, johannesbrood1: .5, amandel2: .45, parasolden2: .4, steeneik2: .48, steeneik1: .34, eik1: .2, donzeik1: .22, els1: .2, ahorn1: .1, kastanje1: .1, kastanje2: .1,
+export const WINDVAST = { aleppoden1: .72, aleppoden2: 1, tamarisk1: 1, olijf2: .72, johannesbrood1: .5, amandel2: .45, parasolden2: .4, steeneik2: .48, steeneik1: .34, eik1: .2, donzeik1: .22, els1: .2, ahorn1: .1, linde1: .08, linde2: .08, kastanje1: .1, kastanje2: .1,
   arbousier1: .3, sneeuwbal1: .3, vuur1: .3, vlam1: .4, braam1: .5, mirte1: .6, riet1: .7, filaria1: .75 };
 export const windpast = (naam, wind) => { const v = WINDVAST[naam] ?? 1; return wind <= v ? 1 : klem(1 - (wind - v) / .25); };
 

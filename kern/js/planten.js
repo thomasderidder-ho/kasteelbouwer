@@ -35,6 +35,7 @@ import { eetplanten } from './eetplant.js';
 import { eethout } from './eethout.js';
 import { herfst, BLIJFT } from './herfst.js';
 import { ELS } from './els.js';
+import { zetLinden } from './linde.js';
 import { EETHIER, reserve, zetReserve } from './eetplek.js';
 import { groepeer } from './groep.js';
 import { EXTRAHIER, extraplanten, legKlimmers, zaaiExtra } from './extraplant.js';
@@ -154,7 +155,7 @@ export function maakPlanten({ ren, land, dorp, S: Q, voor, ruim }) {
   FIJN = CORSICA && !PROEF ? Q.blad : 1; VELM = Q.dicht < 15 ? 192 : 256; const S = vormen(), t0 = performance.now(), { P, K, klaar } = groei(land, dorp, S, Q.dichtePlanten !== false, voor); zaaiExtra({ land, P, S, K, voet }); ruim?.(P); const NP = P.length, RES = reserve(S);
   /* bomen die van de wind weg groeien (wind.js), enkel op een eiland met een hoofdwind: p.hel = meter opzij per meter hoogte */
   const HWIND = EILAND && land.leef ? HOOFDWIND[EILAND.steen] : null, HW = HWIND || KARAKTER, WZ = KARAKTER ? zeewind(land.raster.grof) : null; if (HWIND) P.forEach((p, i) => { if (p.g === 0 && S[p.s].h * p.sy > .8) { const hel = scheefstand({ naam: S[p.s].naam, x: p.x, z: p.z, wind: HWIND, hoogte: land.raster.grof, r: S[p.s].r * p.sx, luw: (x, z) => K[(Math.round(klem(z - Z0, 0, NZ - 1)) * NX + Math.round(klem(x - X0, 0, NX - 1))) * (CORSICA ? 4 : 1)] / 255, toeval: n => h2(i, 300 + n) }); if (hel[0] || hel[1]) p.hel = hel; } });
-  if (KARAKTER) { groepeer(P, S); P.forEach((p, i) => { if (!p.gast) karakter(p, S[p.s], i, WZ, p.jong); }); legKlimmers(P, S); }
+  if (KARAKTER) { groepeer(P, S); zetLinden(P, S, land); P.forEach((p, i) => { if (!p.gast) karakter(p, S[p.s], i, WZ, p.jong); }); legKlimmers(P, S); }
   // tegels: één tekenopdracht per groot vak
   const V = Math.max(1, Math.round(BX / 105)), VZ = Math.max(1, Math.round(BZ / 105)), vakVan = p => Math.min(V - 1, Math.floor((p.x - X0) / BX * V)) + V * Math.min(VZ - 1, Math.floor((p.z - Z0) / BZ * VZ)), TG = 20, teg = new Map(); P.forEach((p, i) => { p.R = S[p.s].R * Math.max(p.sx, p.sy); const t = Math.floor((p.x - X0) / TG) + 100 * Math.floor((p.z - Z0) / TG); if (!teg.has(t)) teg.set(t, { k: [], x: (Math.floor((p.x - X0) / TG) + .5) * TG + X0, z: (Math.floor((p.z - Z0) / TG) + .5) * TG + Z0, y: 0, R: 0 }); const g = teg.get(t); g.k.push(i); g.y += p.y; g.R = Math.max(g.R, p.R); }); for (const g of teg.values()) g.y /= g.k.length;
   for (const p of RES) { p.R = S[p.s].R; P.push(p); }   // lege plaatsen voor eetbare planten (eetplek.js): pas in een tegel zodra ze een plek hebben

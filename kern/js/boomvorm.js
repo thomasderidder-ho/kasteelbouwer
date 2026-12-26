@@ -19,6 +19,9 @@ export const BOUW = {   /* voet = straal van de stam aan de grond, als deel van 
   /* eik: stam loopt door tot halverwege, zware kromme gesteltakken eronder en erboven, losse bladschotels */
   eik: { vork: .6, voet: .024, stammen: 1, knik: .36, stap: .22, dicht: 13, macht: 2.35, laag: .66, taps: .7, schotels: (r, H, R) => krans(r, H, R, 16, [.47, .97], .38, .66, .08) },
   /* Franse esdoorn: klein, dicht en rond, vaak met twee stammen */
+  /* zomerlinde: rechte stam die ver doorloopt, eerst schuin opgaande en dan uitbuigende takken, hoge dichte koepel met de grootste breedte onder het midden. lindejong: smaller en spits, nog een echte kegel */
+  linde: { vork: .74, voet: .0175, stammen: 1, knik: .12, stap: .24, dicht: 17, macht: 2.35, laag: .34, taps: .72, schotels: (r, H, R) => krans(r, H, R, 22, [.24, .97], .4, .82, .05) },
+  lindejong: { vork: .86, voet: .0145, stammen: 1, knik: .06, stap: .2, dicht: 21, macht: 2.35, laag: .2, taps: .8, schotels: (r, H, R) => kegel(r, H, R, 20) },
   ahorn: { vork: .44, voet: .018, stammen: 2, knik: .24, stap: .2, dicht: 15, macht: 2.35, laag: .55, taps: .6, schotels: (r, H, R) => krans(r, H, R, 15, [.3, .94], .42, .8, .04) },
   /* olijf: korte, knoestige stam die onder manshoogte vorkt; ijle pluimen die omhoog staan */
   olijf: { vork: .3, voet: .04, stammen: 1, knik: .55, stap: .17, dicht: 17, macht: 2.35, laag: .72, schotels: (r, H, R) => krans(r, H, R, 11, [.42, .95], .38, .85, .1) },
