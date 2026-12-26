@@ -13,7 +13,7 @@ const HARD = /^(graniet|lei|lava|zandsteen)$/.test(EILAND?.gesteente ?? 'graniet
 /* naam in het spel: [vorm, aantal per plaats, straal van het groepje in meter, waar: K enkel kalk, klei en zand, G enkel harde steen, nat: zo dicht mogelijk bij het water] */
 const SOORT = {
   kardoen: ['kardoen1', 7, 2.2, 'K'], zwartmoeskervel: ['smyrnium1', 8, 2.2], strandbiet: ['strandbiet1', 6, 2.4], zeevenkel: ['zeevenkel1', 6, 1.8], venkel: ['venkel1', 4, 2.2], blaassilene: ['silene1', 7, 1.8],
-  look: ['look1', 11, 1.5, 'G', 1], netel: ['netel1', 8, 1.4], cichorei: ['cichorei1', 5, 2.4], postelein: ['postelein1', 7, 1.3], waterkers: ['waterkers1', 9, 1.2, '', 1], bosaardbei: ['bosaardbei1', 12, 1.4, 'G'],
+  look: ['look1', 11, 1.5, 'G', 1], netel: ['netel1', 8, 1.4], cichorei: ['cichorei1', 5, 2.4], waterkers: ['waterkers1', 9, 1.2, '', 1], bosaardbei: ['bosaardbei1', 12, 1.4, 'G'],
   johannesbrood: ['johannesbrood1', 1, 1, 'K'], druif: ['druif1', 1, 1.5, '', 1], vlier: ['vlier1', 2, 3.4, 'G', 1], sleedoorn: ['sleedoorn1', 3, 2.4, 'G'], peer: ['wildepeer1', 1, 1, 'G'], meidoorn: ['meidoorn1', 2, 4],
   sorbus: ['peerlijsterbes1', 1, 1, 'G'], kweepeer: ['kweepeer1', 1, 1], roos: ['roos1', 2, 2.4], rozemarijn: ['rozemarijn1', 3, 2.2], tijm: ['tijm1', 8, 1.6], nepita: ['nepita1', 5, 1.5], laurier: ['laurier1', 2, 2.4, '', 1],
   mastiek: ['mastiek1', 2, 2.4], kappertje: ['kappertje1', 3, 1.8, 'K'], olijfwilg: ['olijfwilg1', 1, 1] }, PER = 3;
