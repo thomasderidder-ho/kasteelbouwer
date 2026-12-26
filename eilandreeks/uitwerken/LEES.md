@@ -19,4 +19,4 @@ Werkwijze voor de zeven eilanden die Thomas op 25-12-2026 koos naast Schuine lag
 5. Keuren per aanlegplaats: `ronde/hulp/keuring.mjs <naam> 1`. Alle zeven gehaald op A, B en C met zaad 1.
 6. Kijkpagina: `kern/hulp/kijk/` (`eilanden.js` = lijst en standpunten, dan `planten.mjs` per eiland, dan `bouw.mjs`).
 
-Let op: de zeebodem aan de kaartrand blijft rond -12 m, anders zie je een rechte lichte rand. Op klei liggen geen grote rotsen aan het strand, enkel platte kalkknollen. De spelen op echte toestellen zijn nog niet gemeten.
+Let op: de zeebodem aan de kaartrand blijft rond -12 m, anders zie je een rechte lichte rand. Op klei liggen geen grote rotsen aan het strand, enkel platte kalkknollen. Snelheid op echte toestellen is nog niet gemeten.

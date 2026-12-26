@@ -7,6 +7,7 @@ import * as Q from './jaar.js';
 import { SOORTEN } from './kamp.js';
 import { hoogte, inBeek } from './land.js';
 import { VINDEN } from './vinden.js';
+import { vraagOver, vraagWaterVer, neemtOver } from './overname.js';
 import { SOORT, kiesPlant } from './planten.js';
 
 export const MOMENTEN = 2, UITNODIGINGEN = 3; // hoogstens zoveel per seizoen
@@ -36,7 +37,8 @@ const VRAAG = {
     return k.length > 1 && { wie: 3, naam: 'Een herder', tekst: 'De lucht wordt zwart. Er komt een storm! We hebben nog tijd voor één ding.', keuzes: k };
   },
   eten: R => R.eten < 1 && R.t < .85 && R.eters < 6 && R.handen.vrij > 2 && { wie: 0, naam: 'Een visser', tekst: 'Ons eten is bijna op. Moet er iemand extra eten zoeken?', keuzes: [['Ja, stuur iemand mee', () => extra(R, () => { R.eters++; })], ['Nee, bouw verder', () => {}]] },
-  hout: R => R.hout <= 0 && !R.haal.brand && R.t < .8 && R.handen.vrij > 2 && { wie: 7, naam: 'Een bouwer', tekst: 'We hebben geen brandhout meer. Moet er iemand hout halen in het bos?', keuzes: [['Ja, haal hout', () => extra(R, () => { R.haal.brand++; })], ['Nee, raap takken bij het kamp', () => {}]] },
+  over: vraagOver, ver: vraagWaterVer, // een bewoner wil een klus overnemen; het water is te ver
+  hout: R => !neemtOver(R, 'brand') && R.hout <= 0 && !R.haal.brand && R.t < .8 && R.handen.vrij > 2 && { wie: 7, naam: 'Een bouwer', tekst: 'We hebben geen brandhout meer. Moet er iemand hout halen in het bos?', keuzes: [['Ja, haal hout', () => extra(R, () => { R.haal.brand++; })], ['Nee, raap takken bij het kamp', () => {}]] },
   plant(R) { // een giftige plant lijkt op wat ze vonden: iemand waarschuwt
     const q = R.twijfel, S = q && SOORT[q.id]; if (!S) return null; const [raad, goed, fout] = S.twijfel, k = [[goed, () => kiesPlant(R, true)], [fout, () => kiesPlant(R, false)]]; if ((R.zaad + q.id.length + R.nu) % 2) k.reverse();
     return { wie: 2, naam: 'De oudste', tekst: `Pas op! Er is een giftige plant die op ${S.naam.toLowerCase()} lijkt. ${raad} Pluk zoiets in het echt nooit zonder iemand die planten kent. Welke nemen we mee?`, keuzes: k };
@@ -49,7 +51,7 @@ const VRAAG = {
     return p && { wie: 6, naam: 'Een bouwer', tekst: `Er zijn geen balken meer. Wat doen we met ${{ hut: 'de hut' }[p.soort] || SOORTEN[p.soort].naam.toLowerCase()}?`, keuzes: [['Haal balken', () => extra(R, () => { R.haal.balk++; })], ['Later afmaken', () => { p.later = true; }]] };
   },
 };
-const RIJ = ['storm', 'eten', 'balk', 'hout', 'plant', 'zomer', 'winter', 'tocht']; // het dringendste eerst
+const RIJ = ['storm', 'eten', 'balk', 'hout', 'plant', 'ver', 'over', 'zomer', 'winter', 'tocht']; // het dringendste eerst
 export function vraagt(R) { // de vraag die nu openstaat, of een nieuwe die nu mag komen
   if (R.fase !== 'uitvoeren') return null; const M = ritme(R); if (R.wacht) { const v = VRAAG[R.wacht]?.(R); if (v) return { id: R.wacht, ...v }; R.wacht = null; }
   if (R.zoek || M.n >= MOMENTEN || R.sz === 2 && R.stormGeweest && R.eten > .5) return null; // na de storm eerst rust: herstellen komt in het volgende plan
