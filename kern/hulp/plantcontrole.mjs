@@ -5,7 +5,7 @@
      scherp = fijnheid van het beeld tegenover de maatstaf (1 = even fijn)
      vergroot = zoveel schermpunten moet één punt van het platte beeld vullen op de wisselplek (1 of minder = scherp)
    Dit meet het beeld, niet de snelheid: die is enkel op het echte toestel te meten.
-   node kern/hulp/plantcontrole.mjs [iphone|mac|pc] [spel|viewer] [seizoen] [uit.json]     DIR=map met de code, BEELD=map voor beelden, SOORT=regex */
+   node kern/hulp/plantcontrole.mjs [iphone|mac|pc] [spel|viewer] [zaai|regen|bloei|groei|oogst|droog] [uit.json]     DIR=map met de code, BEELD=map voor beelden, SOORT=regex */
 import fs from 'fs'; import { open } from './toestel.mjs';
 const [toestel = 'iphone', waar = 'spel', seizoen = 'groei', uit] = process.argv.slice(2);
 const { p, stop, fout } = await open({ toestel, q: waar === 'spel' ? 'ver=spel' : '', dir: process.env.DIR }); await p.waitForFunction(() => window.__klaar2, null, { timeout: 900000 });
