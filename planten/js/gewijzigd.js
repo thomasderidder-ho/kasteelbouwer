@@ -8,5 +8,6 @@ const RONDES = [
     toorts1: 'dode aar in herfst en winter', vingerhoed1: 'soms een tweede bloemstengel', hangzegge1: 'veel dichtere groep', riet1: 'onderste meter voller',
     ...Object.fromEntries(['vlam1', 'druif1', 'sleedoorn1', 'vijg1', 'vlier1', 'wildepeer1', 'peerlijsterbes1', 'kweepeer1', 'amandel1', 'meidoorn1', 'roos1', 'els1', 'donzeik1'].map(n => [n, 'enkel de herfstkleur in de Zaaitijd'])) }],
   [1798280348656, { kastanje1: 'twee oude vormen hoger, met één of twee rechte hoofdstammen; één lage oude vorm blijft', ahorn1: 'roder in de Zaaitijd', linde1: 'bloei een derde kleiner', els1: 'verdroogde proppen bijna zwart in Zaaitijd en Wintertijd, meer ervan, en alle fijne twijgen', olijf1: 'drie vormen erbij voor een olijfgaard: open vaas, meerstammig en geknot', vijg1: 'een vorm tegen een hoge muur en een vorm over een tuinmuur, met de muur erbij' }],
-  [1798280671201, { kweepeer1: 'citroengele vruchten in volle, peerachtige vorm' }] ];
+  [1798280671201, { kweepeer1: 'citroengele vruchten in volle, peerachtige vorm' }],
+  [1798281665872, { characias1: 'meer bloemloze stengels, liggende stengels die zich oprichten, geen bloei meer in herfst en winter', kardoen1: 'moederplant tot 3 m met hoger en meer blad, in het midden van de groep', salie1: 'groep met de brede, kruipende vorm ertussen', smeerwortel1: 'bloemloze rozetten tussen de bloeiende stengels' }] ];
 export const GEWIJZIGD = {}; for (const [sinds, L] of RONDES) for (const id in L) GEWIJZIGD[id] = { sinds, wat: L[id] };
