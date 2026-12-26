@@ -19,9 +19,9 @@ export default {
     }
     const niveau = Rg.niveauVan(m.speler);
     let L = null, id = null, laadt = null, bezig = false, spel = null, vraagNu = null;
-    const bewaar = () => id && m.bewaar.schrijf(id, L);
+    const bewaar = () => id && id !== 'nieuw' && m.bewaar.schrijf(id, L); // zonder nummer niets bewaren: anders erft het volgende nieuwe spel, ook van een ander, deze staat
     const meet = (wat, o = {}) => m.meting?.schrijf?.(`${id}-${Date.now()}`, { wat, niveau, ...o, nu: spel?.R?.nu, sz: spel?.R?.sz, t: Date.now() });
-    const laad = async sid => { const o = await m.bewaar.lees(sid).catch(() => null); L = o?.v === 1 ? o : Rg.nieuweStaat(); L.open = null; id = sid; };
+    const laad = async sid => { const o = sid === 'nieuw' ? null : await m.bewaar.lees(sid).catch(() => null); L = o?.v === 1 ? o : Rg.nieuweStaat(); L.open = null; id = sid; };
 
     /* een nieuw spel krijgt pas een nummer als het bewaard wordt: tot dan heet het 'nieuw', daarna verhuist wat we al weten */
     const spelId = s => s?.id ?? m.spel ?? null;
