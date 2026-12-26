@@ -1,0 +1,20 @@
+:root{color-scheme:light;--papier:#f3f1ec;--veld:#fff;--inkt:#2b2a28;--zacht:#625f59;--lijn:#cbc6bb;--merk:#2b2a28;--opmerk:#f3f1ec;--goed:#3f7d3b;--fout:#b43520;--stel:#2a669b;--r:env(safe-area-inset-right,0px);--b:env(safe-area-inset-bottom,0px);--breed:384px}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--papier:#24231f;--veld:#2f2d29;--inkt:#ece8df;--zacht:#aaa498;--lijn:#4a4740;--merk:#ece8df;--opmerk:#24231f;--goed:#86c07f;--fout:#ee8a74;--stel:#86bae6}}
+:root[data-theme=dark]{color-scheme:dark;--papier:#24231f;--veld:#2f2d29;--inkt:#ece8df;--zacht:#aaa498;--lijn:#4a4740;--merk:#ece8df;--opmerk:#24231f;--goed:#86c07f;--fout:#ee8a74;--stel:#86bae6}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}[hidden]{display:none!important}
+html,body{height:100%;margin:0;overflow:hidden;background:#7d8a6c;color:var(--inkt);font:500 16px/1.42 "Barlow Semi Condensed","Arial Narrow",sans-serif;overscroll-behavior:none}
+h1,h2,p,ul{margin:0}h1{font-size:28px;line-height:1.1;font-weight:600;outline:0}h2{font-size:17px;font-weight:600;margin:20px 0 8px}
+button,select{font:inherit;color:inherit;background:var(--veld);border:1px solid var(--lijn);border-radius:4px;min-height:44px;padding:6px 12px;cursor:pointer;touch-action:manipulation}select{width:100%;margin:4px 0 10px}
+button:hover{border-color:var(--zacht)}:focus-visible{outline:3px solid var(--stel);outline-offset:2px}button[aria-pressed=true]{background:var(--merk);border-color:var(--merk);color:var(--opmerk)}
+#doek{position:fixed;left:0;top:0;width:calc(100% - var(--breed) - var(--r));height:100%;touch-action:none;display:block;cursor:grab}#doek:active{cursor:grabbing}
+#laden{position:fixed;inset:0;display:grid;place-items:center;text-align:center;background:var(--papier);z-index:9;font-size:20px}#ladenT{color:var(--zacht);font-size:16px;font-variant-numeric:tabular-nums}
+#paneel{position:fixed;top:0;right:0;bottom:0;width:calc(var(--breed) + var(--r));padding-right:var(--r);background:var(--papier);display:flex;flex-direction:column}
+nav{display:flex;gap:6px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--lijn)}nav span{flex:1;text-align:center;color:var(--zacht);font-size:15px;font-variant-numeric:tabular-nums}#terug,#verder{width:44px;font-size:24px;line-height:1;padding:0 0 4px}
+#fiche,#vraag{overflow-y:auto;overscroll-behavior:contain;padding:16px 16px calc(24px + var(--b));flex:1}
+#waar,#plekT,label{color:var(--zacht)}#kenmerken{padding-left:18px;margin-top:12px;font-size:18px}#kenmerken li{margin:3px 0}
+.rooster{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.rooster button{padding:0 0 5px;overflow:hidden;font-size:14px;line-height:1.15;display:flex;flex-direction:column;gap:4px;align-items:stretch;text-align:center}.rooster canvas{width:100%;aspect-ratio:4/3;display:block}.rooster span{padding:0 4px}
+#keuze{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:14px}#keuze button{padding:0}#keuze button.klaar{padding-bottom:6px}#keuze .goed{outline:4px solid var(--goed);outline-offset:-4px}#keuze .fout{outline:4px solid var(--fout);outline-offset:-4px}
+#uitslag{min-height:48px;margin:12px 0;font-size:18px}#volgende{width:100%}
+#onder{position:fixed;left:12px;right:calc(var(--breed) + 12px + var(--r));bottom:calc(14px + var(--b));display:flex;gap:8px;justify-content:center;pointer-events:none}#onder>*{pointer-events:auto}#doe{display:flex}#onder button{background:var(--papier)}#onder button[aria-pressed=true]{background:var(--merk)}#doe button{border-radius:0;margin-left:-1px}#doe button:first-child{border-radius:4px 0 0 4px}#doe button:last-child{border-radius:0 4px 4px 0}
+@media (max-width:760px) and (orientation:portrait){#doek{width:100%;height:50%}#paneel{top:50%;left:0;width:auto;padding-right:0}#onder{right:12px;bottom:calc(50% + 10px)}nav{padding:6px 12px}#fiche,#vraag{padding:12px 12px calc(20px + var(--b))}h1{font-size:24px}#keuze{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (orientation:landscape) and (max-width:960px){:root{--breed:320px}}

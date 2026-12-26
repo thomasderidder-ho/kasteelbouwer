@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="nl"><head><meta charset="utf-8">
+<title>Vogels bekijken</title>
+<meta name="claude:search" content="Vogelgids in 3D bij een bouwgame op een Corsicaans eiland: 49 vogels die je rondom bekijkt, zittend, zingend en vliegend, met kenmerken, leefplek en seizoen. Met een zoekspel waarin je de gevraagde vogel kiest uit zes die samen op één plek leven. Ook: vogels herkennen, vogelkenner, vogelviewer.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:ital,wght@0,400;0,500;0,600;1,500&display=swap">
+<link rel="stylesheet" href="./vogels/stijl.css">
+</head><body>
+<canvas id="doek" aria-label="De vogel op zijn plek. Eén vinger of slepen draait. Twee vingers zoomen. Dubbel tikken gaat dichterbij."></canvas>
+<div id="laden" role="status"><p>De vogels worden getekend.<br><span id="ladenT">Even geduld</span></p></div>
+<div id="onder"><div id="doe" role="group" aria-label="Wat de vogel doet"><button data-doe="zit" aria-pressed="true">Zit</button><button data-doe="zing" aria-pressed="false">Roept</button><button data-doe="vlieg" aria-pressed="false">Vliegt</button></div><button id="ver" aria-pressed="false">Van ver</button></div>
+<aside id="paneel">
+  <nav><button id="kijk" aria-pressed="true">Bekijken</button><button id="zoek" aria-pressed="false">Zoeken</button><span id="telling"></span><button id="terug" aria-label="Vorige vogel">‹</button><button id="verder" aria-label="Volgende vogel">›</button></nav>
+  <div id="fiche">
+    <h1 id="naam" tabindex="-1"></h1><p id="waar"></p><ul id="kenmerken"></ul>
+    <h2 id="lijktT">Lijkt op</h2><div id="lijkt" class="rooster"></div>
+    <h2>Alle vogels</h2><label for="plek">Leefplek</label><select id="plek"></select><div id="alles" class="rooster"></div>
+  </div>
+  <div id="vraag" hidden><p id="plekT"></p><h1 id="vraagT" tabindex="-1"></h1><div id="keuze" class="rooster"></div><p id="uitslag" role="status"></p><button id="volgende">Volgende vogel</button></div>
+</aside>
+<script type="module" src="./vogels/pagina.js"></script>
+</body></html>
